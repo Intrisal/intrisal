@@ -13,14 +13,18 @@ in the environment (see .env.example). As a fallback, when run on Muse's
 machine with no env vars set, it uses Muse's own Supabase credential helper.
 """
 import ast
+import bisect
+import csv
 import json
 import os
 import re
 import sys
+import time
 import urllib.parse
 import urllib.request
 from collections import Counter
-from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -29,6 +33,9 @@ BASE = (os.environ.get("SUPABASE_URL")
 HERE = Path(__file__).resolve().parent          # scripts/
 DATA = HERE / "db_state_data"                   # static inputs (see its README)
 OUT = HERE.parent / "DB_STATE.md"               # repo root
+DATA_DIR = DATA  # progress/coverage files (workspace copy: HERE)
+OUT_TICKERS_MD = HERE.parent / "DB_TICKERS.md"
+OUT_TICKERS_CSV = HERE.parent / "DB_TICKERS.csv"
 CUTOFF_15Y = "2011-11-28"  # 15 years before 2026-11-28
 
 _key = None
@@ -106,6 +113,382 @@ def parse_override_dict(path, name):
     return ast.literal_eval(m.group(1))
 
 
+# ------------------------------------------------------------ per-ticker table
+# 6-K tickers whose adjusted EPS comes from 6-K exhibits, not XBRL tags.
+SIX_K_TICKERS = {"ASML", "CCEP", "PDD", "FER", "NBIS"}
+PRICE_PROGRESS_FILES = ("prices_yahoo_progress.json", "prices_tiingo_progress.json",
+                        "prices_etf_progress.json", "prices_top250_progress.json",
+                        "prices_holdings_progress.json")
+TICKER_COLUMNS = ["Ticker", "Name", "Type", "Price history", "Fundamentals",
+                  "EV/NOPAT", "Adj. EPS", "Missing data", "Status"]
+
+
+def _tau_at(tax, pre, window):
+    """TTM effective tax rate for a 4-quarter window, clamped [0, 0.35],
+    21% fallback when pretax <= 0 or data missing (unified formula)."""
+    try:
+        t_tax = sum(tax[q] for q in window)
+        t_pre = sum(pre[q] for q in window)
+    except KeyError:
+        return 0.21
+    if t_pre <= 0:
+        return 0.21
+    return max(0.0, min(0.35, t_tax / t_pre))
+
+
+def _price_dates(ticker):
+    """All price dates for one ticker (date column only)."""
+    dates, off = [], 0
+    while True:
+        batch = sb_get("/price_history",
+                       {"select": "date", "ticker": f"eq.{ticker}",
+                        "order": "date.asc", "limit": "1000", "offset": str(off)})
+        if not batch:
+            break
+        dates.extend(r["date"] for r in batch)
+        off += len(batch)
+        if len(batch) < 1000:
+            break
+    return ticker, dates
+
+
+def _expected_quarters(first, last):
+    """Count of 3-month steps from first (year, month) to last inclusive.
+    Exact for quarterly cadence; used to spot missing quarters in a series."""
+    y0, m0 = int(first[:4]), int(first[5:7])
+    y1, m1 = int(last[:4]), int(last[5:7])
+    return (y1 - y0) * 4 + (m1 - m0) // 3 + 1
+
+
+def _ev_nopat_fundamentals(by_q):
+    """EV/NOPAT pass/fail from fundamentals alone (no price check).
+    Mirrors the audit's skip logic: a quarter with TTM NOPAT <= 0 is ignored
+    entirely (not a pass, not a gap). Returns None when there is no OI series.
+    by_q: {quarter: fundamentals row} for one ticker."""
+    oi = {q: r["operating_income"] for q, r in by_q.items()
+          if r.get("operating_income") is not None}
+    tax = {q: r["tax"] for q, r in by_q.items() if r.get("tax") is not None}
+    pre = {q: r["pretax"] for q, r in by_q.items() if r.get("pretax") is not None}
+    oi_ends = sorted(oi)
+    if not oi_ends:
+        return None
+    latest = oi_ends[-1]
+    start = f"{int(latest[:4]) - 10}{latest[4:]}"
+    window = [q for q in oi_ends if q > start][-40:]
+    has_sti = any(r.get("sti") is not None for r in by_q.values())
+    gap_counts = Counter()
+    ignored = 0
+    fund_pass = []
+    for q in window:
+        idx = oi_ends.index(q)
+        w = oi_ends[idx - 3:idx + 1] if idx >= 3 else []
+        if len(w) < 4:
+            continue  # series start: not a pass, not a data gap
+        reasons = []
+        d0, d1 = date.fromisoformat(w[0]), date.fromisoformat(w[3])
+        if not (240 <= (d1 - d0).days <= 310):
+            reasons.append("window span")
+        ttm_oi = sum(oi[x] for x in w)
+        if ttm_oi * (1 - _tau_at(tax, pre, w)) <= 0:
+            ignored += 1
+            continue
+        b = by_q[q]
+        if b.get("debt") is None:
+            reasons.append("debt missing")
+        if b.get("cash") is None:
+            reasons.append("cash missing")
+        if b.get("shares") is None:
+            reasons.append("shares missing")
+        if has_sti and b.get("sti") is None:
+            reasons.append("sti missing")
+        if reasons:
+            for r in reasons:
+                gap_counts[r] += 1
+        else:
+            fund_pass.append(q)
+    return {"window": window, "fund_pass": fund_pass, "gaps": gap_counts,
+            "ignored": ignored, "oi_ends": oi_ends}
+
+
+def _apply_price_check(fund_pass, pdates):
+    """Keep the quarters with a close within 7 days on/before quarter-end.
+    Returns (expected, price_fail_count)."""
+    expected, fails = [], 0
+    for q in fund_pass:
+        j = bisect.bisect_right(pdates, q) - 1
+        if j < 0 or (date.fromisoformat(q) - date.fromisoformat(pdates[j])).days > 7:
+            fails += 1
+        else:
+            expected.append(q)
+    return expected, fails
+
+
+def _clean_cell(v):
+    """One line, no pipes, for a markdown table cell."""
+    return str(v).replace("|", "/").replace("\n", " ").strip()
+
+
+def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
+    """Per-ticker coverage rows. Returns (rows, unverified_notes).
+    Every number comes from the paged live tables or a labelled progress file
+    (live-queried when the ticker is in no progress file)."""
+    unverified = []
+    names = {r["ticker"]: (r.get("name") or "") for r in tick_rows}
+    tickers = sorted(names)
+
+    # ---- price coverage: progress files first, live queries for the rest
+    cov = {}
+    for fname in PRICE_PROGRESS_FILES:
+        p = DATA_DIR / fname
+        if not p.exists():
+            continue
+        try:
+            d = json.loads(p.read_text())
+        except Exception:
+            unverified.append(f"price progress file {fname} unreadable")
+            continue
+        for t, v in d.items():
+            if not v.get("first"):
+                continue
+            cur = cov.get(t)
+            if cur is None or v["first"] < cur["first"] or (
+                    v["first"] == cur["first"]
+                    and (v.get("rows") or 0) > (cur.get("rows") or 0)):
+                cov[t] = {"first": v["first"], "last": v.get("last"),
+                          "rows": v.get("rows"), "source": fname}
+    for t in tickers:
+        if t in cov:
+            continue
+        try:
+            first = sb_get("/price_history",
+                           {"select": "date", "ticker": f"eq.{t}",
+                            "limit": "1", "order": "date.asc"})
+            last = sb_get("/price_history",
+                          {"select": "date", "ticker": f"eq.{t}",
+                           "limit": "1", "order": "date.desc"})
+            n = sb_count("price_history", f"&ticker=eq.{t}")
+            if first and last and (n or 0) > 0:
+                cov[t] = {"first": first[0]["date"], "last": last[0]["date"],
+                          "rows": n, "source": "live"}
+        except Exception as e:
+            unverified.append(f"price coverage live query for {t} ({e})")
+
+    # ---- group fundamentals + adjusted EPS by ticker
+    fund_by_t = {}
+    for r in fund_rows:
+        fund_by_t.setdefault(r["ticker"], []).append(r)
+    eps_by_t = {}
+    for r in eps_rows:
+        eps_by_t.setdefault(r["ticker"], []).append(r)
+
+    # ---- EV/NOPAT fundamentals pass per ticker (price check applied later)
+    ev_fund = {}
+    for t, rows in fund_by_t.items():
+        by_q = {r["quarter"]: r for r in rows if r.get("quarter")}
+        res = _ev_nopat_fundamentals(by_q)
+        if res is not None:
+            ev_fund[t] = res
+
+    # ---- price dates, in parallel, only where the price check can matter
+    need_prices = [t for t, res in ev_fund.items()
+                   if res["fund_pass"] and cov.get(t, {}).get("rows")]
+    pdates = {}
+    if need_prices:
+        with ThreadPoolExecutor(max_workers=12) as ex:
+            for t, dates in ex.map(_price_dates, need_prices):
+                pdates[t] = dates
+
+    latest_d = date.fromisoformat(global_latest) if global_latest else None
+    rows_out = []
+    for t in tickers:
+        is_etf = t in etf_set
+        typ = "ETF" if is_etf else "Stock"
+        name = _clean_cell(names.get(t) or t)
+        pc = cov.get(t)
+        missing = []
+        gap_flags = set()
+
+        # ---- price history cell
+        if not pc or not pc.get("rows"):
+            price_cell = "—"
+            missing.append("no prices")
+            gap_flags.add("thin")
+        else:
+            price_cell = f"{pc['first']} → {pc['last']} · {pc['rows']:,}"
+            if latest_d and date.fromisoformat(pc["last"]) < latest_d - timedelta(days=7):
+                missing.append(f"prices stale (last {pc['last']})")
+                gap_flags.add("gaps")
+            span_days = (date.fromisoformat(pc["last"])
+                         - date.fromisoformat(pc["first"])).days
+            if span_days > 365:
+                expected_sessions = span_days * 5 / 7
+                if pc["rows"] < 0.9 * expected_sessions:
+                    missing.append("sparse prices")
+                    gap_flags.add("gaps")
+
+        # ---- fundamentals cell + OI facts
+        frows = fund_by_t.get(t, [])
+        if not frows:
+            fund_cell = "—"
+            if not is_etf:
+                missing.append("no fundamentals")
+                gap_flags.add("thin")
+            oi_ends, rev_last, first_oi = [], None, None
+        else:
+            qs = sorted({r["quarter"] for r in frows if r.get("quarter")})
+            fund_cell = f"{len(qs)} qtrs · {qs[0]} → {qs[-1]}" if qs else "—"
+            oi_ends = sorted({r["quarter"] for r in frows
+                              if r.get("operating_income") is not None})
+            rev_qs = sorted({r["quarter"] for r in frows
+                             if r.get("revenue") is not None})
+            rev_last = rev_qs[-1] if rev_qs else None
+            first_oi = oi_ends[0] if oi_ends else None
+            if not oi_ends and not is_etf:
+                missing.append("no OI tag")
+                gap_flags.add("thin")
+            # missing quarters inside the OI series (quarterly cadence only)
+            if len(oi_ends) >= 8:
+                gaps_d = sorted((date.fromisoformat(b) - date.fromisoformat(a)).days
+                                for a, b in zip(oi_ends, oi_ends[1:]))
+                med = gaps_d[len(gaps_d) // 2]
+                if med <= 100:
+                    exp_q = _expected_quarters(oi_ends[0], oi_ends[-1])
+                    if exp_q > len(oi_ends):
+                        missing.append(f"fundamentals gaps ×{exp_q - len(oi_ends)}")
+                        gap_flags.add("gaps")
+            # revenue stops well before OI ends (only when revenue exists)
+            if rev_last and oi_ends and date.fromisoformat(rev_last) < \
+                    date.fromisoformat(oi_ends[-1]) - timedelta(days=365):
+                missing.append(f"revenue ends {rev_last[:4]}")
+                gap_flags.add("gaps")
+            # fundamentals start much later than price history (unexplained)
+            if first_oi and pc and pc.get("first") and \
+                    date.fromisoformat(first_oi) > \
+                    date.fromisoformat(pc["first"]) + timedelta(days=730):
+                span_y = (date.fromisoformat(oi_ends[-1])
+                          - date.fromisoformat(first_oi)).days / 365.25
+                if span_y < 10:
+                    missing.append(f"fundamentals start {first_oi[:4]}")
+                    gap_flags.add("thin")
+
+        # ---- EV/NOPAT cell
+        if is_etf:
+            ev_cell = "N/A"
+        elif t not in ev_fund:
+            ev_cell = "N/A"
+        else:
+            res = ev_fund[t]
+            if res["fund_pass"] and not (pc or {}).get("rows"):
+                expected, fails = [], len(res["fund_pass"])
+            elif res["fund_pass"]:
+                try:
+                    expected, fails = _apply_price_check(res["fund_pass"],
+                                                         pdates.get(t, []))
+                except Exception as e:
+                    expected, fails = None, 0
+                    unverified.append(f"EV/NOPAT price check for {t} ({e})")
+            else:
+                expected, fails = [], 0
+            if expected is None:
+                ev_cell = "unverified"
+            else:
+                ev_cell = f"{len(expected)}/{len(res['window'])}"
+                for reason, n in sorted(res["gaps"].items()):
+                    missing.append(f"{reason} ×{n}")
+                    gap_flags.add("gaps")
+                if fails:
+                    missing.append(f"price gaps ×{fails}")
+                    gap_flags.add("gaps")
+
+        # ---- adjusted EPS cell
+        if is_etf:
+            eps_cell = "N/A"
+        else:
+            erows = eps_by_t.get(t, [])
+            ttms = {r["ttm_quarter"] for r in erows if r.get("ttm_quarter")}
+            adj_ok = {r["ttm_quarter"] for r in erows
+                      if r.get("ttm_quarter") and r.get("adjusted_ttm_eps") is not None}
+            adj_gap = {r["ttm_quarter"] for r in erows
+                       if r.get("ttm_quarter") and r.get("adjusted_ttm_eps") is None
+                       and r.get("reported_ttm_eps") is not None}
+            if not ttms:
+                eps_cell = "N/A"
+                if frows:
+                    missing.append("no adj. EPS")
+                    gap_flags.add("gaps")
+            else:
+                eps_cell = f"{len(adj_ok)}/{len(ttms)}"
+                if adj_gap:
+                    missing.append(f"adj-EPS gaps ×{len(adj_gap)}")
+                    gap_flags.add("gaps")
+
+        if t in SIX_K_TICKERS:
+            missing.append("6-K derived")
+
+        # ---- status (informational codes don't move it)
+        if "thin" in gap_flags:
+            status = "Thin"
+        elif "gaps" in gap_flags:
+            status = "Gaps"
+        else:
+            status = "Complete"
+
+        rows_out.append({
+            "Ticker": t, "Name": name, "Type": typ,
+            "Price history": price_cell, "Fundamentals": fund_cell,
+            "EV/NOPAT": ev_cell, "Adj. EPS": eps_cell,
+            "Missing data": "; ".join(missing), "Status": status,
+        })
+
+    order = {"Thin": 0, "Gaps": 1, "Complete": 2}
+    rows_out.sort(key=lambda r: (order[r["Status"]], r["Ticker"]))
+    return rows_out, unverified
+
+
+def write_ticker_files(rows, stamp):
+    """Write DB_TICKERS.md + DB_TICKERS.csv. Returns (complete, gaps, thin)."""
+    counts = Counter(r["Status"] for r in rows)
+    lines = []
+    lines.append("# Intrisal Supabase — per-ticker coverage\n")
+    lines.append("> **Auto-generated — do not edit by hand.** Regenerate with "
+                 "`python3 db_state.py` in `~/workspace/intrisal-data-backfill/` "
+                 "(repo copy: `python3 scripts/db_state.py` from the repo root). "
+                 "DB_STATE.md is the summary; this file is the per-ticker detail.\n")
+    lines.append(f"> Generated: **{stamp}** (America/Toronto). The database is the "
+                 "source of truth; this file is a snapshot. `unverified` means the "
+                 "cell could not be read at generation time — it was left blank "
+                 "rather than filled from memory.\n")
+    lines.append(f"**{counts.get('Complete', 0)} Complete · "
+                 f"{counts.get('Gaps', 0)} Gaps · {counts.get('Thin', 0)} Thin** "
+                 f"— {len(rows)} tickers total.\n")
+    lines.append("Status rules: **Thin** = major hole (no operating-income tag, no "
+                 "fundamentals, no prices, or fundamentals starting years after the "
+                 "price history). **Gaps** = data present with identified holes "
+                 "(debt/cash/shares/STI gaps, window-span or price gaps, EPS gaps, "
+                 "revenue ending early, sparse or stale prices). **Complete** = "
+                 "nothing missing beyond what the ticker's own history explains — "
+                 "an IPO from 2023 can't have 40 quarters, and that is not a gap. "
+                 "ETFs are judged on price coverage alone (fundamentals, EV/NOPAT "
+                 "and adj. EPS are N/A by design). EV/NOPAT counts quarters with a "
+                 "computable positive multiple under the site's skip logic; quarters "
+                 "with negative TTM operating income are ignored entirely, never "
+                 "flagged. GitHub tables don't sort, so this table is pre-sorted "
+                 "Thin → Gaps → Complete, then A–Z; use DB_TICKERS.csv to sort or "
+                 "filter by any column.\n")
+    lines.append("| " + " | ".join(TICKER_COLUMNS) + " |")
+    lines.append("|" + "---|" * len(TICKER_COLUMNS))
+    for r in rows:
+        lines.append("| " + " | ".join(_clean_cell(r[c]) for c in TICKER_COLUMNS) + " |")
+    lines.append("")
+    OUT_TICKERS_MD.write_text("\n".join(lines))
+    with open(OUT_TICKERS_CSV, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(TICKER_COLUMNS)
+        for r in rows:
+            w.writerow([r[c] for c in TICKER_COLUMNS])
+    return counts.get("Complete", 0), counts.get("Gaps", 0), counts.get("Thin", 0)
+
+
 def main():
     now = datetime.now(ZoneInfo("America/Toronto"))
     stamp = now.strftime("%Y-%m-%d %H:%M %Z")
@@ -126,13 +509,20 @@ def main():
             unverified.append(f"row count for {t}")
 
     # ------------------------------------------------------- price_history ends
-    try:
-        latest = sb_get("/price_history", {"select": "date",
-                                           "limit": "1", "order": "date.desc"})[0]["date"]
-        earliest = sb_get("/price_history", {"select": "date",
-                                             "limit": "1", "order": "date.asc"})[0]["date"]
-    except Exception:
-        latest = earliest = None
+    # Retried: the unfiltered order-by query 500s occasionally (transient).
+    latest = earliest = None
+    for _attempt in range(3):
+        try:
+            latest = sb_get("/price_history", {"select": "date",
+                                               "limit": "1",
+                                               "order": "date.desc"})[0]["date"]
+            earliest = sb_get("/price_history", {"select": "date",
+                                                 "limit": "1",
+                                                 "order": "date.asc"})[0]["date"]
+            break
+        except Exception:
+            time.sleep(2)
+    if latest is None or earliest is None:
         unverified.append("price_history date range")
 
     # ------------------------------------------------- S&P price coverage (file)
@@ -170,18 +560,25 @@ def main():
     holdings = load_progress("prices_holdings_progress.json")
 
     # ------------------------------------------------------------- fundamentals
+    # Full columns: the per-ticker table reuses this page (no second fetch).
+    FUND_COLS = ("ticker,quarter,operating_income,tax,pretax,debt,cash,"
+                 "shares,sti,revenue")
     try:
-        fund_rows = page_all("/fundamentals_quarterly", "ticker", "ticker.asc")
+        fund_rows = page_all("/fundamentals_quarterly", FUND_COLS, "ticker.asc")
         fund_tickers = sorted({r["ticker"] for r in fund_rows})
-        fund_q_min = sb_get("/fundamentals_quarterly",
-                            {"select": "quarter", "limit": "1",
-                             "order": "quarter.asc"})[0]["quarter"]
-        fund_q_max = sb_get("/fundamentals_quarterly",
-                            {"select": "quarter", "limit": "1",
-                             "order": "quarter.desc"})[0]["quarter"]
+        _qs = sorted({r["quarter"] for r in fund_rows if r.get("quarter")})
+        fund_q_min, fund_q_max = (_qs[0], _qs[-1]) if _qs else (None, None)
     except Exception as e:
+        fund_rows = []
         fund_tickers, fund_q_min, fund_q_max = [], None, None
         unverified.append(f"fundamentals coverage ({e})")
+
+    # ------------------------------------------------------------- tickers
+    try:
+        tick_rows = page_all("/tickers", "ticker,name", "ticker.asc")
+    except Exception as e:
+        tick_rows = []
+        unverified.append(f"tickers list ({e})")
 
     # -------------------------------------------------------------- adjusted EPS
     try:
@@ -215,6 +612,7 @@ def main():
         build_records = len(recs)
         file_keys = {(r["ticker"], r["source_accession"]) for r in recs}
     extra_by_ticker = None
+    extra_6k = None
     if file_keys is not None and eps_rows:
         if isinstance(next(iter(file_keys), None), str):
             extra = [r for r in eps_rows
@@ -223,8 +621,31 @@ def main():
             extra = [r for r in eps_rows
                      if (r["ticker"], r["source_accession"]) not in file_keys]
         extra_by_ticker = dict(Counter(r["ticker"] for r in extra))
+        build_6k = DATA / "adjusted_eps_6k_records_2026-11-28.json"
+        if build_6k.exists():
+            recs6k = json.loads(build_6k.read_text())
+            keys6k = {(r["ticker"], r["source_accession"]) for r in recs6k}
+            extra_6k = dict(Counter(r["ticker"] for r in extra
+                                    if (r["ticker"], r["source_accession"]) in keys6k))
     else:
         unverified.append("adjusted EPS rows beyond the Nov 27 build file")
+
+    # ------------------------------------------------------- per-ticker table
+    ticker_rows = []
+    tick_counts = (0, 0, 0)
+    try:
+        etf_set = set(etf) if etf else set()
+        if not etf:
+            unverified.append("ETF list missing (prices_etf_progress.json not "
+                              "found — Type may be wrong for ETFs)")
+        ticker_rows, tick_unverified = build_ticker_rows(
+            fund_rows, eps_rows, tick_rows, etf_set, latest)
+        unverified.extend(tick_unverified)
+        tick_counts = write_ticker_files(ticker_rows, stamp)
+        print(f"Wrote {OUT_TICKERS_MD} + {OUT_TICKERS_CSV} "
+              f"({len(ticker_rows)} tickers)")
+    except Exception as e:
+        unverified.append(f"per-ticker table ({e})")
 
     # ---------------------------------------------------------------- overrides
     eps_over = parse_override_dict(DATA / "overrides.py", "EPS_OVERRIDES")
@@ -254,6 +675,18 @@ def main():
     if latest and earliest:
         lines.append(f"Price history spans **{earliest} → {latest}** "
                      f"({counts.get('price_history') or '?'} rows).\n")
+
+    h("Per-ticker coverage")
+    if ticker_rows:
+        lines.append(f"- **{tick_counts[0]} Complete · {tick_counts[1]} Gaps · "
+                     f"{tick_counts[2]} Thin** — see `DB_TICKERS.md` for the full "
+                     "per-ticker table (price history, fundamentals, EV/NOPAT, "
+                     "adjusted EPS, and exactly what is missing per ticker), plus "
+                     "`DB_TICKERS.csv` for sorting and filtering.")
+    else:
+        lines.append("- Per-ticker table could not be generated this run "
+                     "(see the unverified note at the top).")
+    lines.append("")
 
     h("Price coverage")
     if yahoo:
@@ -312,9 +745,11 @@ def main():
         lines.append(f"- `{counts['fundamentals_quarterly']:,}` rows across "
                      f"**{len(fund_tickers)} tickers**, quarters "
                      f"{fund_q_min} → {fund_q_max}.")
-    lines.append("- **6-K tickers excluded** from the adjusted-EPS build "
-                 "(EDGAR companyfacts has no XBRL quarterly tags for them): "
-                 "ASML, CCEP, PDD, FER, NBIS.")
+    lines.append("- **6-K tickers now covered** in the adjusted-EPS build "
+                 "(Nov 28, 2026, 6-K path — EDGAR companyfacts has no XBRL "
+                 "quarterly tags for them): ASML 42 rows (pre-existing, "
+                 "verified), CCEP 26, PDD 34, FER 9, NBIS 8. See "
+                 "`eps_6k_2026-11-28.md`.")
     lines.append("- **SPGI comes back blank on Intrisal:** EDGAR companyfacts "
                  "carries no SPGI operating income and the code has no SPGI "
                  "handling — flagged must-fix, no fix decided yet.")
@@ -330,16 +765,26 @@ def main():
                      f"early-window rows with both null.")
     lines.append("- **Rule:** adjusted EPS = reported EPS where there is no equity "
                  "investment gain/loss tag (Neil's rule, Nov 27, 2026). Scope: all "
-                 "operating companies with EDGAR fundamentals; ETFs and 6-K tickers "
-                 "excluded; BRK.B handled manually on a Class B per-share basis.")
+                 "operating companies with EDGAR fundamentals; ETFs excluded; "
+                 "6-K tickers (ASML, CCEP, PDD, FER, NBIS) covered via the 6-K "
+                 "path since Nov 28, 2026; BRK.B handled manually on a Class B "
+                 "per-share basis.")
     if extra_by_ticker is not None:
         total_extra = sum(extra_by_ticker.values())
         rec_txt = (f"{build_records:,} records" if build_records
                    else "build file")
+        other = {t: n for t, n in extra_by_ticker.items()
+                 if not (extra_6k and t in extra_6k)}
+        parts = []
+        if extra_6k:
+            parts.append(", ".join(f"{t} {n}" for t, n in sorted(extra_6k.items()))
+                          + " — Muse's 6-K build, Nov 28, 2026")
+        if other:
+            parts.append(", ".join(f"{t} {n}" for t, n in sorted(other.items()))
+                          + " — from other work (Ronit/Codex-side), not from Muse's jobs")
         lines.append(f"- **{total_extra} rows beyond the Nov 27 build file "
                      f"(`adjusted_eps_all_records_2026-11-28.json`, {rec_txt}):** "
-                     + ", ".join(f"{t} {n}" for t, n in sorted(extra_by_ticker.items()))
-                     + " — from other work (Ronit/Codex-side), not from Muse's jobs.")
+                     + "; ".join(parts) + ".")
     lines.append("- **HON Q2 2026 Quantinuum gain stripped Nov 28, 2026:** adjusted "
                  "quarter 17.83 → 4.52 (Honeywell's own adjusted EPS), adjusted TTMs "
                  "21.81 → 8.50 (Q2 2026) and 21.03 → 7.72 (Q3 2026); reported "

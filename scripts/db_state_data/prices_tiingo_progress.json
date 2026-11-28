@@ -1,0 +1,608 @@
+{
+ "AAPL": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "ABNB": {
+  "first": "2020-12-10",
+  "last": "2026-11-25",
+  "rows": 1497,
+  "status": "done"
+ },
+ "ADBE": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "ADI": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "ADP": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "ADSK": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "AEP": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "ALAB": {
+  "first": "2024-03-20",
+  "last": "2026-11-25",
+  "rows": 675,
+  "status": "done"
+ },
+ "ALNY": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "AMAT": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "AMD": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "AMGN": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "AMZN": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "APP": {
+  "first": "2021-04-15",
+  "last": "2026-11-25",
+  "rows": 1412,
+  "status": "done"
+ },
+ "ARM": {
+  "first": "2023-09-14",
+  "last": "2026-11-25",
+  "rows": 804,
+  "status": "done"
+ },
+ "ASML": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "AVGO": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "AXON": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "BKNG": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "BKR": {
+  "first": "2017-07-05",
+  "last": "2026-11-25",
+  "rows": 2363,
+  "status": "done"
+ },
+ "CCEP": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "CDNS": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "CEG": {
+  "first": "2022-02-02",
+  "last": "2026-11-25",
+  "rows": 1209,
+  "status": "done"
+ },
+ "CMCSA": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "COST": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "CPRT": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "CRWD": {
+  "first": "2019-06-12",
+  "last": "2026-11-25",
+  "rows": 1876,
+  "status": "done"
+ },
+ "CRWV": {
+  "first": "2025-03-28",
+  "last": "2026-11-25",
+  "rows": 419,
+  "status": "done"
+ },
+ "CSCO": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "CSX": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "CTAS": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "DASH": {
+  "first": "2020-12-09",
+  "last": "2026-11-25",
+  "rows": 1498,
+  "status": "done"
+ },
+ "DDOG": {
+  "first": "2019-09-19",
+  "last": "2026-11-25",
+  "rows": 1807,
+  "status": "done"
+ },
+ "DXCM": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "EXC": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "FANG": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "FAST": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "FER": {
+  "first": "2023-06-29",
+  "last": "2026-11-25",
+  "rows": 857,
+  "status": "done"
+ },
+ "FTNT": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "GEHC": {
+  "first": "2023-01-04",
+  "last": "2026-11-25",
+  "rows": 978,
+  "status": "done"
+ },
+ "GILD": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "GOOG": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "GOOGL": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "HON": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "HONA": {
+  "first": "2026-06-29",
+  "last": "2026-11-25",
+  "rows": 106,
+  "status": "done"
+ },
+ "IDXX": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "INTC": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "INTU": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "ISRG": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "KDP": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "KLAC": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "LIN": {
+  "first": "2018-10-01",
+  "last": "2026-11-25",
+  "rows": 2050,
+  "status": "done"
+ },
+ "LITE": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "LRCX": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "MAR": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "MCHP": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "MDLZ": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "MELI": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "META": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "MNST": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "MPWR": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "MRNA": {
+  "first": "2018-12-07",
+  "last": "2026-11-25",
+  "rows": 2003,
+  "status": "done"
+ },
+ "MRVL": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "MSFT": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "MSTR": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "MU": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "NBIS": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2402,
+  "status": "done"
+ },
+ "NFLX": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "NVDA": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "NXPI": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "ODFL": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "ORLY": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "PANW": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "PAYX": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "PCAR": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "PDD": {
+  "first": "2018-07-26",
+  "last": "2026-11-25",
+  "rows": 2096,
+  "status": "done"
+ },
+ "PEP": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "PLTR": {
+  "first": "2020-09-30",
+  "last": "2026-11-25",
+  "rows": 1547,
+  "status": "done"
+ },
+ "PYPL": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "QCOM": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "REGN": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "RKLB": {
+  "first": "2021-08-24",
+  "last": "2026-11-25",
+  "rows": 1321,
+  "status": "done"
+ },
+ "ROP": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "ROST": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "SBUX": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "SHOP": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "SNDK": {
+  "first": "2025-02-24",
+  "last": "2026-11-25",
+  "rows": 443,
+  "status": "done"
+ },
+ "SNPS": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "SPCX": {
+  "first": "2026-06-12",
+  "last": "2026-11-25",
+  "rows": 116,
+  "status": "done"
+ },
+ "STX": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "TER": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "TMUS": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "TRI": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "TSLA": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "TTWO": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "TXN": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "VRTX": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "WDAY": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "WDC": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "WMT": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ },
+ "XEL": {
+  "first": "2016-11-28",
+  "last": "2026-11-25",
+  "rows": 2513,
+  "status": "done"
+ }
+}

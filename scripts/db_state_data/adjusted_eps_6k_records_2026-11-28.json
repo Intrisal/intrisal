@@ -1,0 +1,2254 @@
+[
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-17-000030",
+  "filed_on": "2017-04-12",
+  "source_quarter": "2016-12-31",
+  "ttm_quarter": "2016-12-31",
+  "reported_quarter_eps": 0.746692,
+  "adjusted_quarter_eps": 0.746692,
+  "reported_ttm_eps": 1.58688,
+  "adjusted_ttm_eps": 1.58688,
+  "inputs": {
+   "periodStart": "2016-07-02",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.27872340425531916,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "EUR",
+   "periodType": "fy",
+   "quarterFx": {
+    "2016-04-01": 1.129235,
+    "2016-07-01": 1.116629,
+    "2016-09-30": 1.116629,
+    "2016-12-31": 1.078945
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 1.42
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-16-000018",
+  "filed_on": "2016-09-22",
+  "source_quarter": "2016-07-01",
+  "ttm_quarter": "2016-07-01",
+  "reported_quarter_eps": 0.825794,
+  "adjusted_quarter_eps": 0.825794,
+  "reported_ttm_eps": null,
+  "adjusted_ttm_eps": null,
+  "inputs": {
+   "periodStart": "2016-01-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.1566265060240964,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "half",
+   "quarterFx": {
+    "2016-07-01": 1.115938
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany"
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-16-000028",
+  "filed_on": "2016-11-10",
+  "source_quarter": "2016-09-30",
+  "ttm_quarter": "2016-09-30",
+  "reported_quarter_eps": 0.748141,
+  "adjusted_quarter_eps": 0.748141,
+  "reported_ttm_eps": null,
+  "adjusted_ttm_eps": null,
+  "inputs": {
+   "periodStart": "2016-07-02",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.128,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "quarter",
+   "quarterFx": {
+    "2016-09-30": 1.116629
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany"
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-18-000022",
+  "filed_on": "2018-03-15",
+  "source_quarter": "2017-12-31",
+  "ttm_quarter": "2017-12-31",
+  "reported_quarter_eps": 0.587987,
+  "adjusted_quarter_eps": 0.587987,
+  "reported_ttm_eps": 1.57871,
+  "adjusted_ttm_eps": 1.57871,
+  "inputs": {
+   "periodStart": "2017-07-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.577391304347826,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "EUR",
+   "periodType": "fy",
+   "quarterFx": {
+    "2017-03-31": 1.064797,
+    "2017-06-30": 1.102131,
+    "2017-09-29": 1.174608,
+    "2017-12-31": 1.177386
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 1.41
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-17-000073",
+  "filed_on": "2017-08-14",
+  "source_quarter": "2017-06-30",
+  "ttm_quarter": "2017-06-30",
+  "reported_quarter_eps": 0.985551,
+  "adjusted_quarter_eps": 0.985551,
+  "reported_ttm_eps": 1.793828,
+  "adjusted_ttm_eps": 1.793828,
+  "inputs": {
+   "periodStart": "2017-01-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.238013698630137,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "half",
+   "quarterFx": {
+    "2016-09-30": 1.116629,
+    "2016-12-31": 1.078945,
+    "2017-03-31": 1.064797,
+    "2017-06-30": 1.102131
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 1.59
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-17-000041",
+  "filed_on": "2017-05-04",
+  "source_quarter": "2017-03-31",
+  "ttm_quarter": "2017-03-31",
+  "reported_quarter_eps": 0.319439,
+  "adjusted_quarter_eps": 0.319439,
+  "reported_ttm_eps": 1.624011,
+  "adjusted_ttm_eps": 1.624011,
+  "inputs": {
+   "periodStart": "2017-01-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.24615384615384617,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "quarter",
+   "quarterFx": {
+    "2016-07-01": 1.116629,
+    "2016-09-30": 1.116629,
+    "2016-12-31": 1.078945,
+    "2017-03-31": 1.064797
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 1.47
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-17-000098",
+  "filed_on": "2017-11-07",
+  "source_quarter": "2017-09-29",
+  "ttm_quarter": "2017-09-29",
+  "reported_quarter_eps": 0.728257,
+  "adjusted_quarter_eps": 0.728257,
+  "reported_ttm_eps": 1.773943,
+  "adjusted_ttm_eps": 1.773943,
+  "inputs": {
+   "periodStart": "2017-07-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.23425692695214106,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "quarter",
+   "quarterFx": {
+    "2016-12-31": 1.078945,
+    "2017-03-31": 1.064797,
+    "2017-06-30": 1.102131,
+    "2017-09-29": 1.174608
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 1.58
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-19-000025",
+  "filed_on": "2019-03-14",
+  "source_quarter": "2018-12-31",
+  "ttm_quarter": "2018-12-31",
+  "reported_quarter_eps": 1.163762,
+  "adjusted_quarter_eps": 1.163762,
+  "reported_ttm_eps": 2.190711,
+  "adjusted_ttm_eps": 2.190711,
+  "inputs": {
+   "periodStart": "2018-06-30",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.2372093023255814,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "EUR",
+   "periodType": "fy",
+   "quarterFx": {
+    "2018-03-30": 1.229214,
+    "2018-06-29": 1.19149,
+    "2018-09-28": 1.162902,
+    "2018-12-31": 1.141412
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 1.86
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-18-000060",
+  "filed_on": "2018-08-09",
+  "source_quarter": "2018-06-29",
+  "ttm_quarter": "2018-06-29",
+  "reported_quarter_eps": 1.028799,
+  "adjusted_quarter_eps": 1.028799,
+  "reported_ttm_eps": 1.609168,
+  "adjusted_ttm_eps": 1.609168,
+  "inputs": {
+   "periodStart": "2018-01-01",
+   "dilutedShares": 489000000,
+   "equityGains": null,
+   "taxRate": 0.25535714285714284,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "half",
+   "quarterFx": {
+    "2017-09-29": 1.174608,
+    "2017-12-31": 1.177386,
+    "2018-03-30": 1.229214,
+    "2018-06-29": 1.19149
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 1.35
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-18-000034",
+  "filed_on": "2018-04-26",
+  "source_quarter": "2018-03-30",
+  "ttm_quarter": "2018-03-30",
+  "reported_quarter_eps": 0.307304,
+  "adjusted_quarter_eps": 0.307304,
+  "reported_ttm_eps": 1.566574,
+  "adjusted_ttm_eps": 1.566574,
+  "inputs": {
+   "periodStart": "2018-01-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.25301204819277107,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "quarter",
+   "quarterFx": {
+    "2017-06-30": 1.102131,
+    "2017-09-29": 1.174608,
+    "2017-12-31": 1.177386,
+    "2018-03-30": 1.229214
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 1.36
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-18-000093",
+  "filed_on": "2018-10-25",
+  "source_quarter": "2018-09-28",
+  "ttm_quarter": "2018-09-28",
+  "reported_quarter_eps": 0.848918,
+  "adjusted_quarter_eps": 0.848918,
+  "reported_ttm_eps": 1.72983,
+  "adjusted_ttm_eps": 1.72983,
+  "inputs": {
+   "periodStart": "2018-06-30",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.2510460251046025,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "quarter",
+   "quarterFx": {
+    "2017-12-31": 1.177386,
+    "2018-03-30": 1.229214,
+    "2018-06-29": 1.19149,
+    "2018-09-28": 1.162902
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 1.46
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-20-000024",
+  "filed_on": "2020-03-16",
+  "source_quarter": "2019-12-31",
+  "ttm_quarter": "2019-12-31",
+  "reported_quarter_eps": 1.386953,
+  "adjusted_quarter_eps": 1.386953,
+  "reported_ttm_eps": 2.595821,
+  "adjusted_ttm_eps": 2.595821,
+  "inputs": {
+   "periodStart": "2019-06-29",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.25,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "EUR",
+   "periodType": "fy",
+   "quarterFx": {
+    "2019-06-28": 1.129784,
+    "2019-12-31": 1.109562
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 2.32
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-19-000105",
+  "filed_on": "2019-08-08",
+  "source_quarter": "2019-06-28",
+  "ttm_quarter": "2019-06-28",
+  "reported_quarter_eps": 1.208869,
+  "adjusted_quarter_eps": 1.208869,
+  "reported_ttm_eps": 2.372631,
+  "adjusted_ttm_eps": 2.372631,
+  "inputs": {
+   "periodStart": "2019-01-01",
+   "dilutedShares": 475000000,
+   "equityGains": null,
+   "taxRate": 0.25073746312684364,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "half",
+   "quarterFx": {
+    "2018-12-31": 1.15224,
+    "2019-06-28": 1.129784
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 2.08
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-21-000022",
+  "filed_on": "2021-03-12",
+  "source_quarter": "2020-12-31",
+  "ttm_quarter": "2020-12-31",
+  "reported_quarter_eps": 0.956459,
+  "adjusted_quarter_eps": 0.956459,
+  "reported_ttm_eps": 1.265032,
+  "adjusted_ttm_eps": 1.265032,
+  "inputs": {
+   "periodStart": "2020-06-27",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.23140495867768596,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "EUR",
+   "periodType": "fy",
+   "quarterFx": {
+    "2020-06-26": 1.102047,
+    "2020-12-31": 1.180813
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 1.09
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-20-000079",
+  "filed_on": "2020-08-06",
+  "source_quarter": "2020-06-26",
+  "ttm_quarter": "2020-06-26",
+  "reported_quarter_eps": 0.308573,
+  "adjusted_quarter_eps": 0.308573,
+  "reported_ttm_eps": 1.695526,
+  "adjusted_ttm_eps": 1.695526,
+  "inputs": {
+   "periodStart": "2020-01-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.4028436018957346,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "half",
+   "quarterFx": {
+    "2019-12-31": 1.109562,
+    "2020-06-26": 1.102047
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 1.53
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-22-000021",
+  "filed_on": "2022-03-15",
+  "source_quarter": "2021-12-31",
+  "ttm_quarter": "2021-12-31",
+  "reported_quarter_eps": 1.881082,
+  "adjusted_quarter_eps": 1.881082,
+  "reported_ttm_eps": 2.519916,
+  "adjusted_ttm_eps": 2.519916,
+  "inputs": {
+   "periodStart": "2021-07-03",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.19956850053937433,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "EUR",
+   "periodType": "fy",
+   "quarterFx": {
+    "2021-07-02": 1.205346,
+    "2021-12-31": 1.161162
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 2.15
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-21-000073",
+  "filed_on": "2021-09-02",
+  "source_quarter": "2021-07-02",
+  "ttm_quarter": "2021-07-02",
+  "reported_quarter_eps": 0.638833,
+  "adjusted_quarter_eps": 0.638833,
+  "reported_ttm_eps": 1.595292,
+  "adjusted_ttm_eps": 1.595292,
+  "inputs": {
+   "periodStart": "2021-01-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.4593406593406593,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "half",
+   "quarterFx": {
+    "2020-12-31": 1.180813,
+    "2021-07-02": 1.205346
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 1.34
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-23-000019",
+  "filed_on": "2023-03-17",
+  "source_quarter": "2022-12-31",
+  "ttm_quarter": "2022-12-31",
+  "reported_quarter_eps": 1.854952,
+  "adjusted_quarter_eps": 1.854952,
+  "reported_ttm_eps": 3.451306,
+  "adjusted_ttm_eps": 3.451306,
+  "inputs": {
+   "periodStart": "2022-07-02",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.20113314447592068,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "EUR",
+   "periodType": "fy",
+   "quarterFx": {
+    "2022-07-01": 1.093393,
+    "2022-12-31": 1.013635
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 3.29
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-22-000054",
+  "filed_on": "2022-08-04",
+  "source_quarter": "2022-07-01",
+  "ttm_quarter": "2022-07-01",
+  "reported_quarter_eps": 1.596354,
+  "adjusted_quarter_eps": 1.596354,
+  "reported_ttm_eps": 3.477436,
+  "adjusted_ttm_eps": 3.477436,
+  "inputs": {
+   "periodStart": "2022-01-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.24832962138084633,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "half",
+   "quarterFx": {
+    "2021-12-31": 1.161162,
+    "2022-07-01": 1.093393
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 3.08
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-24-000025",
+  "filed_on": "2024-03-15",
+  "source_quarter": "2023-12-31",
+  "ttm_quarter": "2023-12-31",
+  "reported_quarter_eps": 1.914919,
+  "adjusted_quarter_eps": 1.914919,
+  "reported_ttm_eps": 3.924941,
+  "adjusted_ttm_eps": 3.924941,
+  "inputs": {
+   "periodStart": "2023-07-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.2604355716878403,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "EUR",
+   "periodType": "fy",
+   "quarterFx": {
+    "2023-06-30": 1.080657,
+    "2023-12-31": 1.081875
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 3.63
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-23-000057",
+  "filed_on": "2023-08-02",
+  "source_quarter": "2023-06-30",
+  "ttm_quarter": "2023-06-30",
+  "reported_quarter_eps": 2.010022,
+  "adjusted_quarter_eps": 2.010022,
+  "reported_ttm_eps": 3.864974,
+  "adjusted_ttm_eps": 3.864974,
+  "inputs": {
+   "periodStart": "2023-01-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.22434150772025432,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "half",
+   "quarterFx": {
+    "2022-12-31": 1.013635,
+    "2023-06-30": 1.080657
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 3.69
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-25-000039",
+  "filed_on": "2025-03-21",
+  "source_quarter": "2024-12-31",
+  "ttm_quarter": "2024-12-31",
+  "reported_quarter_eps": 1.46269,
+  "adjusted_quarter_eps": 1.46269,
+  "reported_ttm_eps": 3.333256,
+  "adjusted_ttm_eps": 3.333256,
+  "inputs": {
+   "periodStart": "2024-06-29",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.2895622895622896,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "EUR",
+   "periodType": "fy",
+   "quarterFx": {
+    "2024-06-28": 1.081252,
+    "2024-12-31": 1.083474
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 3.08
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-24-000064",
+  "filed_on": "2024-08-07",
+  "source_quarter": "2024-06-28",
+  "ttm_quarter": "2024-06-28",
+  "reported_quarter_eps": 1.870566,
+  "adjusted_quarter_eps": 1.870566,
+  "reported_ttm_eps": 3.785485,
+  "adjusted_ttm_eps": 3.785485,
+  "inputs": {
+   "periodStart": "2024-01-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.22392344497607655,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "half",
+   "quarterFx": {
+    "2023-12-31": 1.081875,
+    "2024-06-28": 1.081252
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 3.5
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-26-000029",
+  "filed_on": "2026-03-13",
+  "source_quarter": "2025-12-31",
+  "ttm_quarter": "2025-12-31",
+  "reported_quarter_eps": 2.646339,
+  "adjusted_quarter_eps": 2.646339,
+  "reported_ttm_eps": 4.820903,
+  "adjusted_ttm_eps": 4.820903,
+  "inputs": {
+   "periodStart": "2025-06-28",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.20397249809014514,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "EUR",
+   "periodType": "fy",
+   "quarterFx": {
+    "2025-06-27": 1.092746,
+    "2025-12-31": 1.165788
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 4.26
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-25-000113",
+  "filed_on": "2025-08-06",
+  "source_quarter": "2025-06-27",
+  "ttm_quarter": "2025-06-27",
+  "reported_quarter_eps": 2.174565,
+  "adjusted_quarter_eps": 2.174565,
+  "reported_ttm_eps": 3.637254,
+  "adjusted_ttm_eps": 3.637254,
+  "inputs": {
+   "periodStart": "2025-01-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.2563492063492063,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "half",
+   "quarterFx": {
+    "2024-12-31": 1.083474,
+    "2025-06-27": 1.092746
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 3.34
+  }
+ },
+ {
+  "ticker": "CCEP",
+  "source_accession": "0001650107-26-000096",
+  "filed_on": "2026-08-04",
+  "source_quarter": "2026-07-03",
+  "ttm_quarter": "2026-07-03",
+  "reported_quarter_eps": 2.531526,
+  "adjusted_quarter_eps": 2.531526,
+  "reported_ttm_eps": 5.177865,
+  "adjusted_ttm_eps": 5.177865,
+  "inputs": {
+   "periodStart": "2026-01-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.2598954443614638,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "half",
+   "quarterFx": {
+    "2025-12-31": 1.165788,
+    "2026-07-03": 1.166602
+   },
+   "adjustmentSource": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001650107&type=6-K&dateb=&owner=include&count=10&action=getcompany",
+   "ttmEurFiled": 4.44
+  }
+ },
+ {
+  "ticker": "FER",
+  "source_accession": "0001468522-24-000016",
+  "filed_on": "2024-05-17",
+  "source_quarter": "2023-12-31",
+  "ttm_quarter": "2023-12-31",
+  "reported_quarter_eps": null,
+  "adjusted_quarter_eps": null,
+  "reported_ttm_eps": 0.49716,
+  "adjusted_ttm_eps": 0.49716,
+  "inputs": {
+   "periodStart": "2023-01-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "EUR",
+   "periodType": "fy",
+   "quarterFx": {
+    "2023-12-31": 1.080782
+   },
+   "adjustmentSource": "Ferrovial 2023 factbook 6-K (FY EPS stated; no quarterly EPS filed)"
+  }
+ },
+ {
+  "ticker": "FER",
+  "source_accession": "0001468522-25-000034",
+  "filed_on": "2025-02-28",
+  "source_quarter": "2024-12-31",
+  "ttm_quarter": "2024-12-31",
+  "reported_quarter_eps": 4.225549,
+  "adjusted_quarter_eps": 4.225549,
+  "reported_ttm_eps": 4.840946,
+  "adjusted_ttm_eps": 4.840946,
+  "inputs": {
+   "periodStart": "2024-07-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "EUR",
+   "periodType": "fy",
+   "quarterFx": {
+    "2024-03-31": 1.085787,
+    "2024-06-30": 1.076717,
+    "2024-12-31": 1.083474
+   },
+   "quarterDerived": "FY minus H1 (H2 = FY - H1)"
+  }
+ },
+ {
+  "ticker": "FER",
+  "source_accession": "0001468522-24-000051",
+  "filed_on": "2024-07-31",
+  "source_quarter": "2024-06-30",
+  "ttm_quarter": "2024-06-30",
+  "reported_quarter_eps": 0.616314,
+  "adjusted_quarter_eps": 0.616314,
+  "reported_ttm_eps": null,
+  "adjusted_ttm_eps": null,
+  "inputs": {
+   "periodStart": "2024-01-01",
+   "dilutedShares": 726300000,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "half",
+   "quarterFx": {
+    "2024-06-30": 1.081252
+   }
+  }
+ },
+ {
+  "ticker": "FER",
+  "source_accession": "0001468522-24-000014",
+  "filed_on": "2024-05-13",
+  "source_quarter": "2024-03-31",
+  "ttm_quarter": "2024-03-31",
+  "reported_quarter_eps": 0.199785,
+  "adjusted_quarter_eps": 0.199785,
+  "reported_ttm_eps": null,
+  "adjusted_ttm_eps": null,
+  "inputs": {
+   "periodStart": "2024-01-01",
+   "dilutedShares": 726300000,
+   "equityGains": null,
+   "taxRate": 0.2112676056338028,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "quarter",
+   "quarterFx": {
+    "2024-03-31": 1.085787
+   }
+  }
+ },
+ {
+  "ticker": "FER",
+  "source_accession": "0001628280-26-011789",
+  "filed_on": "2026-02-25",
+  "source_quarter": "2025-12-31",
+  "ttm_quarter": "2025-12-31",
+  "reported_quarter_eps": 0.571236,
+  "adjusted_quarter_eps": 0.571236,
+  "reported_ttm_eps": 1.380206,
+  "adjusted_ttm_eps": 1.380206,
+  "inputs": {
+   "periodStart": "2025-07-01",
+   "dilutedShares": null,
+   "equityGains": null,
+   "taxRate": 0.18472906403940886,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "EUR",
+   "periodType": "fy",
+   "quarterFx": {
+    "2025-03-31": 1.052341,
+    "2025-06-30": 1.133803,
+    "2025-12-31": 1.165788
+   },
+   "quarterDerived": "FY minus H1 (H2 = FY - H1)"
+  }
+ },
+ {
+  "ticker": "FER",
+  "source_accession": "0001468522-25-000087",
+  "filed_on": "2025-07-29",
+  "source_quarter": "2025-06-30",
+  "ttm_quarter": "2025-06-30",
+  "reported_quarter_eps": 0.819559,
+  "adjusted_quarter_eps": 0.819559,
+  "reported_ttm_eps": 5.034518,
+  "adjusted_ttm_eps": 5.034518,
+  "inputs": {
+   "periodStart": "2025-01-01",
+   "dilutedShares": 720000000,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "half",
+   "quarterFx": {
+    "2024-12-31": 1.083474,
+    "2025-03-31": 1.052341,
+    "2025-06-30": 1.133803
+   }
+  }
+ },
+ {
+  "ticker": "FER",
+  "source_accession": "0001468522-25-000064",
+  "filed_on": "2025-05-13",
+  "source_quarter": "2025-03-31",
+  "ttm_quarter": "2025-03-31",
+  "reported_quarter_eps": 0.534589,
+  "adjusted_quarter_eps": 0.534589,
+  "reported_ttm_eps": 5.175751,
+  "adjusted_ttm_eps": 5.175751,
+  "inputs": {
+   "periodStart": "2025-01-01",
+   "dilutedShares": 720000000,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "quarter",
+   "quarterFx": {
+    "2024-06-30": 1.076717,
+    "2024-12-31": 1.083474,
+    "2025-03-31": 1.052341
+   }
+  }
+ },
+ {
+  "ticker": "FER",
+  "source_accession": "0001628280-26-050224",
+  "filed_on": "2026-07-28",
+  "source_quarter": "2026-06-30",
+  "ttm_quarter": "2026-06-30",
+  "reported_quarter_eps": 0.419977,
+  "adjusted_quarter_eps": 0.419977,
+  "reported_ttm_eps": 0.990583,
+  "adjusted_ttm_eps": 0.990583,
+  "inputs": {
+   "periodStart": "2026-01-01",
+   "dilutedShares": 716700000,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "half",
+   "quarterFx": {
+    "2025-12-31": 1.165788,
+    "2026-03-31": 1.170262,
+    "2026-06-30": 1.162884
+   }
+  }
+ },
+ {
+  "ticker": "FER",
+  "source_accession": "0001628280-26-032253",
+  "filed_on": "2026-05-07",
+  "source_quarter": "2026-03-31",
+  "ttm_quarter": "2026-03-31",
+  "reported_quarter_eps": 0.112345,
+  "adjusted_quarter_eps": 0.112345,
+  "reported_ttm_eps": 0.957962,
+  "adjusted_ttm_eps": 0.957962,
+  "inputs": {
+   "periodStart": "2026-01-01",
+   "dilutedShares": 716700000,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "EUR",
+   "periodType": "quarter",
+   "quarterFx": {
+    "2025-06-30": 1.133803,
+    "2025-12-31": 1.165788,
+    "2026-03-31": 1.170262
+   }
+  }
+ },
+ {
+  "ticker": "NBIS",
+  "source_accession": "0001558370-25-005991",
+  "filed_on": "2025-04-30",
+  "source_quarter": "2024-12-31",
+  "ttm_quarter": "2024-12-31",
+  "reported_quarter_eps": null,
+  "adjusted_quarter_eps": null,
+  "reported_ttm_eps": -1.25,
+  "adjusted_ttm_eps": -1.25,
+  "inputs": {
+   "periodStart": "2024-01-01",
+   "dilutedShares": 281005226,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "USD",
+   "periodType": "fy",
+   "quarterFx": {
+    "2024-12-31": 1.0
+   },
+   "adjustmentSource": "Nebius 20-F (FY figures) + 6-K quarterly releases (Q4 = FY - 9M)",
+   "restatementNote": "FY2024 EPS -1.25 is the restated figure from the FY2025 20-F comparatives; the FY2024 20-F's own value was -1.40"
+  }
+ },
+ {
+  "ticker": "NBIS",
+  "source_accession": "0001104659-26-052948",
+  "filed_on": "2026-04-30",
+  "source_quarter": "2025-12-31",
+  "ttm_quarter": "2025-12-31",
+  "reported_quarter_eps": -1.07,
+  "adjusted_quarter_eps": -0.374978,
+  "reported_ttm_eps": 0.04,
+  "adjusted_ttm_eps": -1.677159,
+  "inputs": {
+   "periodStart": "2025-10-01",
+   "dilutedShares": 247679946,
+   "equityGains": 598900000.0,
+   "taxRate": 0.2898550724637681,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "USD",
+   "periodType": "fy",
+   "quarterFx": {
+    "2025-12-31": 1.0
+   },
+   "adjustmentSource": "Nebius 20-F (FY figures) + 6-K quarterly releases (Q4 = FY - 9M)",
+   "quarterDerived": "FY minus Q1-Q3"
+  }
+ },
+ {
+  "ticker": "NBIS",
+  "source_accession": "0001104659-25-050975",
+  "filed_on": "2025-05-20",
+  "source_quarter": "2025-03-31",
+  "ttm_quarter": "2025-03-31",
+  "reported_quarter_eps": -0.44,
+  "adjusted_quarter_eps": -0.44,
+  "reported_ttm_eps": null,
+  "adjusted_ttm_eps": null,
+  "inputs": {
+   "periodStart": "2025-01-01",
+   "dilutedShares": 237916047,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "USD",
+   "periodType": "quarter",
+   "quarterFx": {
+    "2025-03-31": 1.0
+   }
+  }
+ },
+ {
+  "ticker": "NBIS",
+  "source_accession": "0001104659-25-075028",
+  "filed_on": "2025-08-07",
+  "source_quarter": "2025-06-30",
+  "ttm_quarter": "2025-06-30",
+  "reported_quarter_eps": 2.05,
+  "adjusted_quarter_eps": -0.362181,
+  "reported_ttm_eps": null,
+  "adjusted_ttm_eps": null,
+  "inputs": {
+   "periodStart": "2025-04-01",
+   "dilutedShares": 247266034,
+   "equityGains": 597400000.0,
+   "taxRate": 0.0015895092390224518,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "USD",
+   "periodType": "quarter",
+   "quarterFx": {
+    "2025-06-30": 1.0
+   },
+   "adjustmentSource": "Nebius 6-K exhibit: 'Gain from revaluation of investments' row (Q2 2025 $597.4M; Q1 2026 $780.6M)"
+  }
+ },
+ {
+  "ticker": "NBIS",
+  "source_accession": "0001104659-25-109806",
+  "filed_on": "2025-11-12",
+  "source_quarter": "2025-09-30",
+  "ttm_quarter": "2025-09-30",
+  "reported_quarter_eps": -0.5,
+  "adjusted_quarter_eps": -0.5,
+  "reported_ttm_eps": null,
+  "adjusted_ttm_eps": null,
+  "inputs": {
+   "periodStart": "2025-07-01",
+   "dilutedShares": 241071190,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "USD",
+   "periodType": "quarter",
+   "quarterFx": {
+    "2025-09-30": 1.0
+   }
+  }
+ },
+ {
+  "ticker": "NBIS",
+  "source_accession": "0001104659-26-064092",
+  "filed_on": "2026-05-20",
+  "source_quarter": "2026-03-31",
+  "ttm_quarter": "2026-03-31",
+  "reported_quarter_eps": 2.11,
+  "adjusted_quarter_eps": 0.114108,
+  "reported_ttm_eps": 2.59,
+  "adjusted_ttm_eps": -1.12305,
+  "inputs": {
+   "periodStart": "2026-01-01",
+   "dilutedShares": 308971701,
+   "equityGains": 780600000.0,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "USD",
+   "periodType": "quarter",
+   "quarterFx": {
+    "2026-03-31": 1.0
+   },
+   "adjustmentSource": "Nebius 6-K exhibit: 'Gain from revaluation of investments' row (Q2 2025 $597.4M; Q1 2026 $780.6M)"
+  }
+ },
+ {
+  "ticker": "NBIS",
+  "source_accession": "0001104659-26-094844",
+  "filed_on": "2026-08-12",
+  "source_quarter": "2026-06-30",
+  "ttm_quarter": "2026-06-30",
+  "reported_quarter_eps": -0.68,
+  "adjusted_quarter_eps": -0.68,
+  "reported_ttm_eps": -0.14,
+  "adjusted_ttm_eps": -1.440869,
+  "inputs": {
+   "periodStart": "2026-04-01",
+   "dilutedShares": 280382000,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "USD",
+   "periodType": "quarter",
+   "quarterFx": {
+    "2026-06-30": 1.0
+   }
+  }
+ },
+ {
+  "ticker": "NBIS",
+  "source_accession": "0001104659-26-126238",
+  "filed_on": "2026-11-12",
+  "source_quarter": "2026-09-30",
+  "ttm_quarter": "2026-09-30",
+  "reported_quarter_eps": -0.13,
+  "adjusted_quarter_eps": -0.13,
+  "reported_ttm_eps": 0.23,
+  "adjusted_ttm_eps": -1.070869,
+  "inputs": {
+   "periodStart": "2026-07-01",
+   "dilutedShares": 298010566,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "USD",
+   "periodType": "quarter",
+   "quarterFx": {
+    "2026-09-30": 1.0
+   }
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-18-054614",
+  "filed_on": "2018-08-31",
+  "source_quarter": "2018-06-30",
+  "ttm_quarter": "2018-06-30",
+  "reported_quarter_eps": -2.099797,
+  "adjusted_quarter_eps": -2.099797,
+  "reported_ttm_eps": null,
+  "adjusted_ttm_eps": null,
+  "inputs": {
+   "periodStart": "2018-04-01",
+   "dilutedShares": 1940536606,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2018-06-30": 6.381568
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-18-069337",
+  "filed_on": "2018-11-20",
+  "source_quarter": "2018-09-30",
+  "ttm_quarter": "2018-09-30",
+  "reported_quarter_eps": -0.176299,
+  "adjusted_quarter_eps": -0.176299,
+  "reported_ttm_eps": null,
+  "adjusted_ttm_eps": null,
+  "inputs": {
+   "periodStart": "2018-07-01",
+   "dilutedShares": 3678050953,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2018-09-30": 6.806637
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-19-030644",
+  "filed_on": "2019-05-21",
+  "source_quarter": "2019-03-31",
+  "ttm_quarter": "2019-03-31",
+  "reported_quarter_eps": -0.24306,
+  "adjusted_quarter_eps": -0.24306,
+  "reported_ttm_eps": -2.681071,
+  "adjusted_ttm_eps": -2.681071,
+  "inputs": {
+   "periodStart": "2019-01-01",
+   "dilutedShares": 4559017000,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2018-06-30": 6.381568,
+    "2018-09-30": 6.806637,
+    "2018-12-31": 6.917181,
+    "2019-03-31": 6.747314
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-19-046897",
+  "filed_on": "2019-08-22",
+  "source_quarter": "2019-06-30",
+  "ttm_quarter": "2019-06-30",
+  "reported_quarter_eps": -0.128889,
+  "adjusted_quarter_eps": -0.128889,
+  "reported_ttm_eps": -0.710163,
+  "adjusted_ttm_eps": -0.710163,
+  "inputs": {
+   "periodStart": "2019-04-01",
+   "dilutedShares": 4649429000,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2018-09-30": 6.806637,
+    "2018-12-31": 6.917181,
+    "2019-03-31": 6.747314,
+    "2019-06-30": 6.82756
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-19-066034",
+  "filed_on": "2019-11-21",
+  "source_quarter": "2019-09-30",
+  "ttm_quarter": "2019-09-30",
+  "reported_quarter_eps": -0.28508,
+  "adjusted_quarter_eps": -0.28508,
+  "reported_ttm_eps": -0.818944,
+  "adjusted_ttm_eps": -0.818944,
+  "inputs": {
+   "periodStart": "2019-07-01",
+   "dilutedShares": 4649429000,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2018-12-31": 6.917181,
+    "2019-03-31": 6.747314,
+    "2019-06-30": 6.82756,
+    "2019-09-30": 7.015584
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-20-065636",
+  "filed_on": "2020-05-26",
+  "source_quarter": "2020-03-31",
+  "ttm_quarter": "2020-03-31",
+  "reported_quarter_eps": -0.507189,
+  "adjusted_quarter_eps": -0.507189,
+  "reported_ttm_eps": -1.136864,
+  "adjusted_ttm_eps": -1.136864,
+  "inputs": {
+   "periodStart": "2020-01-01",
+   "dilutedShares": 4650112000,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2019-06-30": 6.82756,
+    "2019-09-30": 7.015584,
+    "2019-12-31": 7.046633,
+    "2020-03-31": 6.979646
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-20-097734",
+  "filed_on": "2020-08-24",
+  "source_quarter": "2020-06-30",
+  "ttm_quarter": "2020-06-30",
+  "reported_quarter_eps": -0.105797,
+  "adjusted_quarter_eps": -0.128065,
+  "reported_ttm_eps": -1.113771,
+  "adjusted_ttm_eps": -1.136039,
+  "inputs": {
+   "periodStart": "2020-04-01",
+   "dilutedShares": 4781243000,
+   "equityGains": 238848000,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2019-09-30": 7.015584,
+    "2019-12-31": 7.046633,
+    "2020-03-31": 6.979646,
+    "2020-06-30": 7.089072
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-20-124691",
+  "filed_on": "2020-11-13",
+  "source_quarter": "2020-09-30",
+  "ttm_quarter": "2020-09-30",
+  "reported_quarter_eps": -0.095401,
+  "adjusted_quarter_eps": -0.081268,
+  "reported_ttm_eps": -0.924093,
+  "adjusted_ttm_eps": -0.932228,
+  "inputs": {
+   "periodStart": "2020-07-01",
+   "dilutedShares": 4786276000,
+   "equityGains": -148093000,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2019-12-31": 7.046633,
+    "2020-03-31": 6.979646,
+    "2020-06-30": 7.089072,
+    "2020-09-30": 6.918142
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-21-074531",
+  "filed_on": "2021-06-01",
+  "source_quarter": "2021-03-31",
+  "ttm_quarter": "2021-03-31",
+  "reported_quarter_eps": -0.359526,
+  "adjusted_quarter_eps": -0.386563,
+  "reported_ttm_eps": -0.729803,
+  "adjusted_ttm_eps": -0.766252,
+  "inputs": {
+   "periodStart": "2021-01-01",
+   "dilutedShares": 4983530000,
+   "equityGains": 276336000,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2020-06-30": 7.089072,
+    "2020-09-30": 6.918142,
+    "2020-12-31": 6.624092,
+    "2021-03-31": 6.480761
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-21-109167",
+  "filed_on": "2021-08-25",
+  "source_quarter": "2021-06-30",
+  "ttm_quarter": "2021-06-30",
+  "reported_quarter_eps": 0.261786,
+  "adjusted_quarter_eps": 0.286064,
+  "reported_ttm_eps": -0.362221,
+  "adjusted_ttm_eps": -0.352124,
+  "inputs": {
+   "periodStart": "2021-04-01",
+   "dilutedShares": 5719402000,
+   "equityGains": -224100000,
+   "taxRate": 0.0,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2020-09-30": 6.918142,
+    "2020-12-31": 6.624092,
+    "2021-03-31": 6.480761,
+    "2021-06-30": 6.455659
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-21-146102",
+  "filed_on": "2021-12-03",
+  "source_quarter": "2021-09-30",
+  "ttm_quarter": "2021-09-30",
+  "reported_quarter_eps": 0.177762,
+  "adjusted_quarter_eps": 0.184078,
+  "reported_ttm_eps": -0.089058,
+  "adjusted_ttm_eps": -0.086777,
+  "inputs": {
+   "periodStart": "2021-07-01",
+   "dilutedShares": 5703986000,
+   "equityGains": -90300000,
+   "taxRate": 0.3547166366147034,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2020-12-31": 6.624092,
+    "2021-03-31": 6.480761,
+    "2021-06-30": 6.455659,
+    "2021-09-30": 6.469324
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-22-066095",
+  "filed_on": "2022-05-31",
+  "source_quarter": "2022-03-31",
+  "ttm_quarter": "2022-03-31",
+  "reported_quarter_eps": 0.289827,
+  "adjusted_quarter_eps": 0.29581,
+  "reported_ttm_eps": 1.455232,
+  "adjusted_ttm_eps": 1.491582,
+  "inputs": {
+   "periodStart": "2022-01-01",
+   "dilutedShares": 5688094000,
+   "equityGains": -65600000,
+   "taxRate": 0.17662133143791153,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2021-06-30": 6.455659,
+    "2021-09-30": 6.469324,
+    "2021-12-31": 6.392438,
+    "2022-03-31": 6.348622
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-22-095811",
+  "filed_on": "2022-08-30",
+  "source_quarter": "2022-06-30",
+  "ttm_quarter": "2022-06-30",
+  "reported_quarter_eps": 0.940034,
+  "adjusted_quarter_eps": 0.942057,
+  "reported_ttm_eps": 2.133481,
+  "adjusted_ttm_eps": 2.147575,
+  "inputs": {
+   "periodStart": "2022-04-01",
+   "dilutedShares": 5716947000,
+   "equityGains": -22459000,
+   "taxRate": 0.14827544924312155,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2021-09-30": 6.469324,
+    "2021-12-31": 6.392438,
+    "2022-03-31": 6.348622,
+    "2022-06-30": 6.61678
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-22-122478",
+  "filed_on": "2022-11-28",
+  "source_quarter": "2022-09-30",
+  "ttm_quarter": "2022-09-30",
+  "reported_quarter_eps": 1.071118,
+  "adjusted_quarter_eps": 1.069363,
+  "reported_ttm_eps": 3.026836,
+  "adjusted_ttm_eps": 3.03286,
+  "inputs": {
+   "periodStart": "2022-07-01",
+   "dilutedShares": 5776165000,
+   "equityGains": 19886000,
+   "taxRate": 0.1268819306020073,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2021-12-31": 6.392438,
+    "2022-03-31": 6.348622,
+    "2022-06-30": 6.61678,
+    "2022-09-30": 6.852655
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-23-065610",
+  "filed_on": "2023-05-30",
+  "source_quarter": "2023-03-31",
+  "ttm_quarter": "2023-03-31",
+  "reported_quarter_eps": 0.811057,
+  "adjusted_quarter_eps": 0.851051,
+  "reported_ttm_eps": 3.734319,
+  "adjusted_ttm_eps": 3.789414,
+  "inputs": {
+   "periodStart": "2023-01-01",
+   "dilutedShares": 5850378000,
+   "equityGains": -480276000,
+   "taxRate": 0.16656653544837988,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2022-06-30": 6.61678,
+    "2022-09-30": 6.852655,
+    "2022-12-31": 7.115372,
+    "2023-03-31": 6.84292
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-23-096546",
+  "filed_on": "2023-08-29",
+  "source_quarter": "2023-06-30",
+  "ttm_quarter": "2023-06-30",
+  "reported_quarter_eps": 1.281682,
+  "adjusted_quarter_eps": 1.302037,
+  "reported_ttm_eps": 4.075967,
+  "adjusted_ttm_eps": 4.149394,
+  "inputs": {
+   "periodStart": "2023-04-01",
+   "dilutedShares": 5833348000,
+   "equityGains": -258704000,
+   "taxRate": 0.19428499440878302,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2022-09-30": 6.852655,
+    "2022-12-31": 7.115372,
+    "2023-03-31": 6.84292,
+    "2023-06-30": 7.022021
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-23-121457",
+  "filed_on": "2023-11-28",
+  "source_quarter": "2023-09-30",
+  "ttm_quarter": "2023-09-30",
+  "reported_quarter_eps": 1.462946,
+  "adjusted_quarter_eps": 1.463555,
+  "reported_ttm_eps": 4.467795,
+  "adjusted_ttm_eps": 4.543586,
+  "inputs": {
+   "periodStart": "2023-07-01",
+   "dilutedShares": 5865102000,
+   "equityGains": -7935000,
+   "taxRate": 0.1834101196293899,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2022-12-31": 7.115372,
+    "2023-03-31": 6.84292,
+    "2023-06-30": 7.022021,
+    "2023-09-30": 7.245656
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-24-064321",
+  "filed_on": "2024-05-22",
+  "source_quarter": "2024-03-31",
+  "ttm_quarter": "2024-03-31",
+  "reported_quarter_eps": 2.637652,
+  "adjusted_quarter_eps": 2.639681,
+  "reported_ttm_eps": 7.599585,
+  "adjusted_ttm_eps": 7.48476,
+  "inputs": {
+   "periodStart": "2024-01-01",
+   "dilutedShares": 5907021000,
+   "equityGains": -25437000,
+   "taxRate": 0.15302103918810575,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2023-06-30": 7.022021,
+    "2023-09-30": 7.245656,
+    "2023-12-31": 7.229496,
+    "2024-03-31": 7.188212
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-24-092851",
+  "filed_on": "2024-08-26",
+  "source_quarter": "2024-06-30",
+  "ttm_quarter": "2024-06-30",
+  "reported_quarter_eps": 2.984036,
+  "adjusted_quarter_eps": 2.984037,
+  "reported_ttm_eps": 9.301938,
+  "adjusted_ttm_eps": 9.16676,
+  "inputs": {
+   "periodStart": "2024-04-01",
+   "dilutedShares": 5925659000,
+   "equityGains": -17000,
+   "taxRate": 0.15575612088529725,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2023-09-30": 7.245656,
+    "2023-12-31": 7.229496,
+    "2024-03-31": 7.188212,
+    "2024-06-30": 7.24187
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-24-121500",
+  "filed_on": "2024-11-21",
+  "source_quarter": "2024-09-30",
+  "ttm_quarter": "2024-09-30",
+  "reported_quarter_eps": 2.359655,
+  "adjusted_quarter_eps": 2.359655,
+  "reported_ttm_eps": 10.198648,
+  "adjusted_ttm_eps": 10.06286,
+  "inputs": {
+   "periodStart": "2024-07-01",
+   "dilutedShares": 5909793000,
+   "equityGains": -2000,
+   "taxRate": 0.14399070096468444,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2023-12-31": 7.229496,
+    "2024-03-31": 7.188212,
+    "2024-06-30": 7.24187,
+    "2024-09-30": 7.166301
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-25-053013",
+  "filed_on": "2025-05-27",
+  "source_quarter": "2025-03-31",
+  "ttm_quarter": "2025-03-31",
+  "reported_quarter_eps": 1.366352,
+  "adjusted_quarter_eps": 1.366352,
+  "reported_ttm_eps": 9.285352,
+  "adjusted_ttm_eps": 8.74009,
+  "inputs": {
+   "periodStart": "2025-01-01",
+   "dilutedShares": 5932325000,
+   "equityGains": null,
+   "taxRate": 0.23183299323669898,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2024-06-30": 7.24187,
+    "2024-09-30": 7.166301,
+    "2024-12-31": 7.187486,
+    "2025-03-31": 7.274847
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-25-082502",
+  "filed_on": "2025-08-25",
+  "source_quarter": "2025-06-30",
+  "ttm_quarter": "2025-06-30",
+  "reported_quarter_eps": 2.869995,
+  "adjusted_quarter_eps": 2.869995,
+  "reported_ttm_eps": 9.171311,
+  "adjusted_ttm_eps": 8.626048,
+  "inputs": {
+   "periodStart": "2025-04-01",
+   "dilutedShares": 5927800000,
+   "equityGains": null,
+   "taxRate": 0.13560952926701048,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2024-09-30": 7.166301,
+    "2024-12-31": 7.187486,
+    "2025-03-31": 7.274847,
+    "2025-06-30": 7.229979
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-25-113490",
+  "filed_on": "2025-11-18",
+  "source_quarter": "2025-09-30",
+  "ttm_quarter": "2025-09-30",
+  "reported_quarter_eps": 2.752546,
+  "adjusted_quarter_eps": 2.752546,
+  "reported_ttm_eps": 9.564202,
+  "adjusted_ttm_eps": 9.018938,
+  "inputs": {
+   "periodStart": "2025-07-01",
+   "dilutedShares": 5953796000,
+   "equityGains": null,
+   "taxRate": 0.1198009482840145,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2024-12-31": 7.187486,
+    "2025-03-31": 7.274847,
+    "2025-06-30": 7.229979,
+    "2025-09-30": 7.15701
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-26-067186",
+  "filed_on": "2026-05-28",
+  "source_quarter": "2026-03-31",
+  "ttm_quarter": "2026-03-31",
+  "reported_quarter_eps": 1.224692,
+  "adjusted_quarter_eps": 1.224692,
+  "reported_ttm_eps": 9.047127,
+  "adjusted_ttm_eps": 8.237333,
+  "inputs": {
+   "periodStart": "2026-01-01",
+   "dilutedShares": 5920000000,
+   "equityGains": null,
+   "taxRate": 0.2455543620957155,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2025-06-30": 7.229979,
+    "2025-09-30": 7.15701,
+    "2025-12-31": 7.091247,
+    "2026-03-31": 6.924192
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-26-100534",
+  "filed_on": "2026-08-25",
+  "source_quarter": "2026-06-30",
+  "ttm_quarter": "2026-06-30",
+  "reported_quarter_eps": 2.712499,
+  "adjusted_quarter_eps": 2.712499,
+  "reported_ttm_eps": 8.889632,
+  "adjusted_ttm_eps": 8.079837,
+  "inputs": {
+   "periodStart": "2026-04-01",
+   "dilutedShares": 5894000000,
+   "equityGains": null,
+   "taxRate": 0.18287704130643612,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2025-09-30": 7.15701,
+    "2025-12-31": 7.091247,
+    "2026-03-31": 6.924192,
+    "2026-06-30": 6.801845
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-26-130116",
+  "filed_on": "2026-11-19",
+  "source_quarter": "2026-09-30",
+  "ttm_quarter": "2026-09-30",
+  "reported_quarter_eps": 2.972794,
+  "adjusted_quarter_eps": 2.972794,
+  "reported_ttm_eps": 9.109881,
+  "adjusted_ttm_eps": 8.300086,
+  "inputs": {
+   "periodStart": "2026-07-01",
+   "dilutedShares": 5897000000,
+   "equityGains": null,
+   "taxRate": 0.18212058212058213,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": false,
+   "currency": "RMB",
+   "periodType": "quarter",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2025-12-31": 7.091247,
+    "2026-03-31": 6.924192,
+    "2026-06-30": 6.801845,
+    "2026-09-30": 6.741132
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "adjustmentSource": "PDD 6-K earnings release ex99-1 (GAAP diluted EPS per ADS + non-GAAP recon fair-value change)"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-19-023251",
+  "filed_on": "2019-04-24",
+  "source_quarter": "2018-12-31",
+  "ttm_quarter": "2018-12-31",
+  "reported_quarter_eps": -0.161916,
+  "adjusted_quarter_eps": -0.161916,
+  "reported_ttm_eps": -2.143166,
+  "adjusted_ttm_eps": -2.143166,
+  "inputs": {
+   "periodStart": "2018-10-01",
+   "dilutedShares": 2968320000,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "RMB",
+   "periodType": "fy",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2018-03-31": 6.358698,
+    "2018-06-30": 6.381568,
+    "2018-09-30": 6.806637,
+    "2018-12-31": 6.917181
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "ttmFxMethod": "FY stated EPS / annual-average USD/CNY (mean of 4 quarterly averages)",
+   "quarterDerived": "FY minus 9M (Q4 = FY - 9M)",
+   "adjustmentSource": "PDD 20-F (FY figures) + 6-K quarterly releases"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-20-051022",
+  "filed_on": "2020-04-24",
+  "source_quarter": "2019-12-31",
+  "ttm_quarter": "2019-12-31",
+  "reported_quarter_eps": -0.215706,
+  "adjusted_quarter_eps": -0.215706,
+  "reported_ttm_eps": -0.883759,
+  "adjusted_ttm_eps": -0.883759,
+  "inputs": {
+   "periodStart": "2019-10-01",
+   "dilutedShares": 4627278000,
+   "equityGains": null,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "RMB",
+   "periodType": "fy",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2019-03-31": 6.747314,
+    "2019-06-30": 6.82756,
+    "2019-09-30": 7.015584,
+    "2019-12-31": 7.046633
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "ttmFxMethod": "FY stated EPS / annual-average USD/CNY (mean of 4 quarterly averages)",
+   "quarterDerived": "FY minus 9M (Q4 = FY - 9M)",
+   "adjustmentSource": "PDD 20-F (FY figures) + 6-K quarterly releases"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-21-058237",
+  "filed_on": "2021-04-30",
+  "source_quarter": "2020-12-31",
+  "ttm_quarter": "2020-12-31",
+  "reported_quarter_eps": -0.16908,
+  "adjusted_quarter_eps": -0.170356,
+  "reported_ttm_eps": -0.86103,
+  "adjusted_ttm_eps": -0.870894,
+  "inputs": {
+   "periodStart": "2020-10-01",
+   "dilutedShares": 4768343000,
+   "equityGains": 104068000,
+   "taxRate": 0.21,
+   "taxRateMethod": "fallback",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "RMB",
+   "periodType": "fy",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2020-03-31": 6.979646,
+    "2020-06-30": 7.089072,
+    "2020-09-30": 6.918142,
+    "2020-12-31": 6.624092
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "ttmFxMethod": "FY stated EPS / annual-average USD/CNY (mean of 4 quarterly averages)",
+   "quarterDerived": "FY minus 9M (Q4 = FY - 9M)",
+   "adjustmentSource": "PDD 20-F (FY figures) + 6-K quarterly releases"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-22-049283",
+  "filed_on": "2022-04-25",
+  "source_quarter": "2021-12-31",
+  "ttm_quarter": "2021-12-31",
+  "reported_quarter_eps": 0.725858,
+  "adjusted_quarter_eps": 0.72563,
+  "reported_ttm_eps": 0.840592,
+  "adjusted_ttm_eps": 0.8425,
+  "inputs": {
+   "periodStart": "2021-10-01",
+   "dilutedShares": 5713764297,
+   "equityGains": -22170000,
+   "taxRate": 0.20449473090956125,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "RMB",
+   "periodType": "fy",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2021-03-31": 6.480761,
+    "2021-06-30": 6.455659,
+    "2021-09-30": 6.469324,
+    "2021-12-31": 6.392438
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "ttmFxMethod": "FY stated EPS / annual-average USD/CNY (mean of 4 quarterly averages)",
+   "quarterDerived": "FY minus 9M (Q4 = FY - 9M)",
+   "adjustmentSource": "PDD 20-F (FY figures) + 6-K quarterly releases"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-23-049927",
+  "filed_on": "2023-04-26",
+  "source_quarter": "2022-12-31",
+  "ttm_quarter": "2022-12-31",
+  "reported_quarter_eps": 0.91211,
+  "adjusted_quarter_eps": 0.926942,
+  "reported_ttm_eps": 3.350826,
+  "adjusted_ttm_eps": 3.3732,
+  "inputs": {
+   "periodStart": "2022-10-01",
+   "dilutedShares": 5761291439,
+   "equityGains": -242236000,
+   "taxRate": 0.1297582356293336,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "RMB",
+   "periodType": "fy",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2022-03-31": 6.348622,
+    "2022-06-30": 6.61678,
+    "2022-09-30": 6.852655,
+    "2022-12-31": 7.115372
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "ttmFxMethod": "FY stated EPS / annual-average USD/CNY (mean of 4 quarterly averages)",
+   "quarterDerived": "FY minus 9M (Q4 = FY - 9M)",
+   "adjustmentSource": "PDD 20-F (FY figures) + 6-K quarterly releases"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-24-051610",
+  "filed_on": "2024-04-25",
+  "source_quarter": "2023-12-31",
+  "ttm_quarter": "2023-12-31",
+  "reported_quarter_eps": 2.217305,
+  "adjusted_quarter_eps": 2.079486,
+  "reported_ttm_eps": 5.889778,
+  "adjusted_ttm_eps": 5.806817,
+  "inputs": {
+   "periodStart": "2023-10-01",
+   "dilutedShares": 5839630000,
+   "equityGains": 1013475000,
+   "taxRate": 0.1648541123191468,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "RMB",
+   "periodType": "fy",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2023-03-31": 6.84292,
+    "2023-06-30": 7.022021,
+    "2023-09-30": 7.245656,
+    "2023-12-31": 7.229496
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "ttmFxMethod": "FY stated EPS / annual-average USD/CNY (mean of 4 quarterly averages)",
+   "quarterDerived": "FY minus 9M (Q4 = FY - 9M)",
+   "adjustmentSource": "PDD 20-F (FY figures) + 6-K quarterly releases"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001410578-25-000951",
+  "filed_on": "2025-04-28",
+  "source_quarter": "2024-12-31",
+  "ttm_quarter": "2024-12-31",
+  "reported_quarter_eps": 2.575309,
+  "adjusted_quarter_eps": 2.030046,
+  "reported_ttm_eps": 10.561205,
+  "adjusted_ttm_eps": 10.018628,
+  "inputs": {
+   "periodStart": "2024-10-01",
+   "dilutedShares": 5916592000,
+   "equityGains": 6816454000,
+   "taxRate": 0.152744646026379,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "RMB",
+   "periodType": "fy",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2024-03-31": 7.188212,
+    "2024-06-30": 7.24187,
+    "2024-09-30": 7.166301,
+    "2024-12-31": 7.187486
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "ttmFxMethod": "FY stated EPS / annual-average USD/CNY (mean of 4 quarterly averages)",
+   "quarterDerived": "FY minus 9M (Q4 = FY - 9M)",
+   "adjustmentSource": "PDD 20-F (FY figures) + 6-K quarterly releases"
+  }
+ },
+ {
+  "ticker": "PDD",
+  "source_accession": "0001104659-26-050727",
+  "filed_on": "2026-04-29",
+  "source_quarter": "2025-12-31",
+  "ttm_quarter": "2025-12-31",
+  "reported_quarter_eps": 2.199895,
+  "adjusted_quarter_eps": 1.3901,
+  "reported_ttm_eps": 9.123368,
+  "adjusted_ttm_eps": 8.329572,
+  "inputs": {
+   "periodStart": "2025-10-01",
+   "dilutedShares": 5929576000,
+   "equityGains": 10405890000,
+   "taxRate": 0.18194584360887223,
+   "taxRateMethod": "effective",
+   "sharesEstimated": false,
+   "annual": true,
+   "currency": "RMB",
+   "periodType": "fy",
+   "sharesPerAds": 4,
+   "quarterFx": {
+    "2025-03-31": 7.274847,
+    "2025-06-30": 7.229979,
+    "2025-09-30": 7.15701,
+    "2025-12-31": 7.091247
+   },
+   "fxConvention": "USD = RMB / USD-CNY rate (quarterFx stores CNY per USD)",
+   "ttmFxMethod": "FY stated EPS / annual-average USD/CNY (mean of 4 quarterly averages)",
+   "quarterDerived": "FY minus 9M (Q4 = FY - 9M)",
+   "adjustmentSource": "PDD 20-F (FY figures) + 6-K quarterly releases"
+  }
+ }
+]
