@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { AnimatedPrice } from "@/components/AnimatedPrice";
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { AnimatedNumber, AnimatedPrice } from "@/components/AnimatedPrice";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Fundamentals } from "@/components/Fundamentals";
 import { RemoveIcon } from "@/components/Icons";
@@ -19,12 +19,20 @@ import { useQuotes } from "@/lib/useMarketData";
 
 export type Section = "home" | "fundamental" | "learn" | "simulation" | "valuation" | "watchlist";
 
+function AnimatedPercent({ value, decimals, showPlus = value > 0 }: {
+  value: number;
+  decimals: number;
+  showPlus?: boolean;
+}) {
+  const sign = value < 0 ? "-" : showPlus ? "+" : "";
+  return <AnimatedNumber value={value} format={(shown) => sign + fmt(Math.abs(shown), decimals) + "%"} />;
+}
+
 function Chg({ c }: { c: number }) {
   const up = c >= 0;
   return (
     <span className={up ? "chg-up" : "chg-dn"}>
-      {up ? "▲" : "▼"} {up ? "+" : ""}
-      {fmt(c, 2)}%
+      {up ? "▲" : "▼"} <AnimatedPercent value={c} decimals={2} showPlus={up} />
     </span>
   );
 }
@@ -150,11 +158,11 @@ function WatchPanel({
                   </button><small>{key === "value" ? "70% EV/NOPAT · 30% adj. P/E" : "TTM year over year"}</small>
                 </th>)}
             </tr></thead>
-            <tbody>{rows.map(({ tk, snap, overall, value, revenue, eps }) => {
+            <tbody>{rows.map(({ tk, snap, overall, value, revenue, eps }, index) => {
               const quote = quotes[tk]?.source === "marketstack" ? quotes[tk] : null;
               const name = names[tk] ?? snap?.name ?? nameOf(tk);
               const missing = loading && !snap ? "…" : "—";
-              return <tr key={tk}>
+              return <tr key={tk} style={{ "--watch-row-delay": `${48 + Math.min(index, 7) * 22}ms` } as CSSProperties}>
                 <td className="watch-remove-cell" aria-hidden={!editing}>
                   <div className="watch-remove-slot">
                     <button className="watch-row-remove" type="button" disabled={!editing} aria-label={"Remove " + tk + " from watchlist"} onClick={() => {
@@ -175,11 +183,11 @@ function WatchPanel({
                   </span>
                 </td>
                 {[revenue, eps].map((growth, i) => <td key={i} className={growth == null || growth === 0 ? "" : growth > 0 ? "chg-up" : "chg-dn"}>
-                  {growth == null ? missing : (growth > 0 ? "+" : "") + fmt(growth, 1) + "%"}
+                  {growth == null ? missing : <AnimatedPercent value={growth} decimals={1} />}
                 </td>)}
                 <td className="watch-valuation" data-side={overall?.side}>{overall && value != null ? <>
                   <strong>{overall.label}</strong>
-                  <small>{value > 0 ? "+" : ""}{fmt(value, 1)}%</small>
+                  <small><AnimatedPercent value={value} decimals={1} /></small>
                 </> : missing}</td>
               </tr>;
             })}</tbody>

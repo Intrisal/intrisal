@@ -52,13 +52,17 @@ export function useAnimatedNumber(value: number, restartFromZero = false) {
   return shown;
 }
 
-export function AnimatedPrice({ price }: { price: number }) {
-  const shownPrice = useAnimatedNumber(price, true);
+export function AnimatedNumber({ value, format }: { value: number; format: (value: number) => string }) {
+  const shown = useAnimatedNumber(value, true);
 
   return (
     <span className="animated-number">
-      <span className="settled-number">${fmt(price, 2)}</span>
-      <span aria-hidden="true">${fmt(shownPrice, 2)}</span>
+      <span className="settled-number">{format(value)}</span>
+      <span aria-hidden="true">{format(shown)}</span>
     </span>
   );
+}
+
+export function AnimatedPrice({ price }: { price: number }) {
+  return <AnimatedNumber value={price} format={(value) => "$" + fmt(value, 2)} />;
 }

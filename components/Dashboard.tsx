@@ -86,8 +86,7 @@ export function Dashboard() {
   const [resultsOpen, setResultsOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
   const [sim, setSim] = useState<SimState>(SIM_DEFAULT);
-  const [toastMsg, setToastMsg] = useState("");
-  const [toastOn, setToastOn] = useState(false);
+  const [notice, setNotice] = useState<{ message: string; visible: boolean } | null>(null);
   // pending → matches server HTML; layout effect picks pan vs direct before paint.
   const [skyPhase, setSkyPhase] = useState<"pending" | "panning" | "ready" | "direct">("pending");
   const enterFromLanding = skyPhase === "panning" || skyPhase === "ready";
@@ -96,7 +95,6 @@ export function Dashboard() {
   const searchDockStart = useRef<DOMRect | null>(null);
   const watchDockRef = useRef<HTMLDivElement>(null);
   const watchDockStart = useRef<Map<string, DOMRect> | null>(null);
-  const toastTimer = useRef<number | null>(null);
   const simHydrated = useRef(false);
   const { quotes, names: watchlistNames } = useQuotes(watchlist);
   const { user, loading: sessionLoading } = useSessionUser();
@@ -270,17 +268,19 @@ export function Dashboard() {
     return () => {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("click", onClick);
-      if (toastTimer.current) window.clearTimeout(toastTimer.current);
     };
   }, [section]);
 
-  function toast(msg: string) {
-    setToastMsg(msg);
-    setToastOn(true);
-    if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(function () {
-      setToastOn(false);
+  useEffect(() => {
+    if (!notice?.visible) return;
+    const timer = window.setTimeout(() => {
+      setNotice((current) => current === notice ? { ...notice, visible: false } : current);
     }, 2400);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  function toast(message: string) {
+    setNotice({ message, visible: true });
   }
 
   function chooseTheme(choice: ThemeChoice) {
@@ -808,8 +808,8 @@ export function Dashboard() {
             </div>
           </main></div>
       </div>
-      <div className={"toast" + (toastOn ? " show" : "")} id="toast" role="status">
-        {toastMsg}
+      <div className={"toast" + (notice?.visible ? " show" : "")} id="toast" role="status">
+        <span aria-hidden={!notice?.visible}>{notice?.message}</span>
       </div>
     </>
   );
