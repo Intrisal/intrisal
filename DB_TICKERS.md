@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/` (repo copy: `python3 scripts/db_state.py` from the repo root). DB_STATE.md is the summary; this file is the per-ticker detail.
 
-> Generated: **2026-11-28 16:45 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. `unverified` means the cell could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-11-28 17:04 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. `unverified` means the cell could not be read at generation time — it was left blank rather than filled from memory.
 
 **373 Complete · 432 Gaps · 80 Thin** — 885 tickers total.
 
@@ -488,7 +488,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | UPS | United Parcel Service, Inc. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 37/40 | 20.0× | 48/51 | 5.20 | fundamentals gaps ×1; sti missing ×3 | Gaps |
 | URI | United Rentals, Inc. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 66 qtrs · 2010-03-31 → 2026-09-30 | 38/39 | 23.0× | 46/51 | 39.20 | fundamentals gaps ×1; window span ×1 | Gaps |
 | USB | US BANCORP \DE\ | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 40/40 | 7.3× | 48/51 | 5.13 | fundamentals gaps ×1 | Gaps |
-| V | VISA INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 0/40 | — | 5/5 | 12.33 | fundamentals gaps ×1; shares missing ×40; sti missing ×9 | Gaps |
+| V | VISA INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 31/40 | 28.9× | 5/5 | 12.33 | fundamentals gaps ×1; sti missing ×9 | Gaps |
 | VEEV | Veeva Systems Inc. | Stock | 2013-10-16 → 2026-11-25 · 3,298 | 58 qtrs · 2012-04-30 → 2026-07-31 | 0/40 | — | 48/51 | 6.11 | debt missing ×40 | Gaps |
 | VICI | VICI Properties Inc. | Stock | 2018-01-02 → 2026-11-25 · 2,238 | 36 qtrs · 2017-12-31 → 2026-09-30 | 31/36 | 17.6× | 33/37 | 2.18 | sti missing ×2 | Gaps |
 | VLO | VALERO ENERGY CORP/TX | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 38/40 | 8.0× | 48/51 | 44.39 | fundamentals gaps ×1 | Gaps |
