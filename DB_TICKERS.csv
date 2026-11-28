@@ -245,8 +245,8 @@ FIS,"Fidelity National Information Services, Inc.",Stock,"2011-11-28 → 2026-11
 FISV,"FISERV, INC.",Stock,"2011-11-28 → 2026-11-25 · 3,771",73 qtrs · 2008-06-30 → 2026-09-30,31/40,13.8×,48/51,-7.42,fundamentals gaps ×1; cash missing ×8,Gaps
 FITB,Fifth Third Bancorp,Stock,"2011-11-28 → 2026-11-25 · 3,771",74 qtrs · 2008-06-30 → 2026-09-30,24/40,—,48/51,2.90,fundamentals gaps ×1; cash missing ×16,Gaps
 FIX,"COMFORT SYSTEMS USA, INC.",Stock,"2011-11-28 → 2026-11-25 · 3,771",66 qtrs · 2010-06-30 → 2026-09-30,40/40,86.7×,48/51,46.30,fundamentals gaps ×1,Gaps
-FOX,Fox Corp,Stock,"2019-03-13 → 2026-11-25 · 1,939",37 qtrs · 2017-09-30 → 2026-09-30,23/36,12.4×,23/32,6.08,debt missing ×2; shares missing ×8; adj-EPS gaps ×3,Gaps
-FOXA,Fox Corp,Stock,"2019-03-12 → 2026-11-25 · 1,940",37 qtrs · 2017-09-30 → 2026-09-30,23/36,13.7×,23/32,6.08,debt missing ×2; shares missing ×8; adj-EPS gaps ×3,Gaps
+FOX,Fox Corp,Stock,"2019-03-13 → 2026-11-25 · 1,939",37 qtrs · 2017-09-30 → 2026-09-30,23/36,12.4×,26/32,6.08,debt missing ×2; shares missing ×8,Gaps
+FOXA,Fox Corp,Stock,"2019-03-12 → 2026-11-25 · 1,940",37 qtrs · 2017-09-30 → 2026-09-30,23/36,13.7×,26/32,6.08,debt missing ×2; shares missing ×8,Gaps
 FRT,FEDERAL REALTY INVESTMENT TRUST,Stock,"2011-11-28 → 2026-11-25 · 3,771",68 qtrs · 2009-06-30 → 2026-03-31,21/40,28.5×,38/51,5.77,fundamentals gaps ×1; debt missing ×19,Gaps
 FSLR,"First Solar, Inc.",Stock,"2011-11-28 → 2026-11-25 · 3,771",74 qtrs · 2008-06-28 → 2026-09-30,28/40,9.5×,48/51,17.28,fundamentals gaps ×1,Gaps
 FTNT,"FORTINET, INC.",Stock,"2016-11-28 → 2026-11-25 · 2,513",66 qtrs · 2010-06-30 → 2026-09-30,3/40,60.1×,48/51,3.07,fundamentals gaps ×1; debt missing ×16; sti missing ×21,Gaps

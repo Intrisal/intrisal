@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.
 
-> Generated: **2026-11-28 15:46 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-11-28 15:57 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
@@ -48,7 +48,7 @@ Price history spans **2015-11-30 → 2026-11-27** (2170368 rows).
 ## Adjusted EPS (`adjusted_eps_history`)
 
 - `24,296` rows across **515 tickers**.
-- `3,222` rows have null adjusted TTM EPS, of which `6` have a reported TTM but null adjusted (genuine EDGAR gaps, never guessed); `3,216` are early-window rows with both null.
+- `3,216` rows have null adjusted TTM EPS, of which `0` have a reported TTM but null adjusted (genuine EDGAR gaps, never guessed); `3,216` are early-window rows with both null.
 - **Rule:** adjusted EPS = reported EPS where there is no equity investment gain/loss tag (Neil's rule, Nov 27, 2026). Scope: all operating companies with EDGAR fundamentals; ETFs excluded; 6-K tickers (ASML, CCEP, PDD, FER, NBIS) covered via the 6-K path since Nov 28, 2026; BRK.B handled manually on a Class B per-share basis.
 - **171 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; ASML 42, BRK.A 51, SPCX 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
 - **HON Q2 2026 Quantinuum gain stripped Nov 28, 2026:** adjusted quarter 17.83 → 4.52 (Honeywell's own adjusted EPS), adjusted TTMs 21.81 → 8.50 (Q2 2026) and 21.03 → 7.72 (Q3 2026); reported untouched. See `ADJUSTED_QUARTER_EPS_OVERRIDES` below.
@@ -70,7 +70,7 @@ Price history spans **2015-11-30 → 2026-11-27** (2170368 rows).
 ## Overrides in effect
 
 - **`backfill.py` `EPS_OVERRIDES` — 19 entries:** verified filed diluted-EPS values the loader must not overwrite. HON 2025-06-30 → 2.45, HON 2025-09-30 → 2.86, HON 2016–2017 quarters, BF.B 2014–2017 quarters (already split-adjusted — remove the BF.B entries if the split pipeline ever learns the 2018 5:4 split, or they would be divided by 1.25 a second time).
-- **`adjusted_eps_build.py` `ADJUSTED_QUARTER_EPS_OVERRIDES` — 19 entries:** HON 2026-06-30 → 4.52, STE 2022-09-30 → -3.1449187248046893, BKR 2022-06-30 → -0.7374025974025974, BKR 2022-09-30 → 0.02075396825396825, D 2020-03-31 → 0.5063612502982582, SNOW 2024-04-30 → -0.9009897057412826, SNOW 2024-07-31 → -0.9346100978534503, SNOW 2024-10-31 → -0.9594952089003831, SNOW 2025-04-30 → -1.2195035126271205, ICE 2014-12-31 → 0.508, ICE 2016-03-31 → 0.62, ICE 2016-06-30 → 0.6, TTWO 2014-06-30 → -0.45, TTWO 2015-06-30 → -0.81, LYB 2019-06-30 → 2.702313973548016, FOX 2020-09-30 → 1.67895199459094, FOXA 2020-09-30 → 1.67895199459094, FOX 2019-09-30 → 0.7424519230769231, FOXA 2019-09-30 → 0.7424519230769231.
+- **`adjusted_eps_build.py` `ADJUSTED_QUARTER_EPS_OVERRIDES` — 29 entries:** HON 2026-06-30 → 4.52, STE 2022-09-30 → -3.1449187248046893, BKR 2022-06-30 → -0.7374025974025974, BKR 2022-09-30 → 0.02075396825396825, D 2020-03-31 → 0.5063612502982582, SNOW 2024-04-30 → -0.9009897057412826, SNOW 2024-07-31 → -0.9346100978534503, SNOW 2024-10-31 → -0.9594952089003831, SNOW 2025-04-30 → -1.2195035126271205, ICE 2014-12-31 → 0.508, ICE 2016-03-31 → 0.62, ICE 2016-06-30 → 0.6, TTWO 2014-06-30 → -0.45, TTWO 2015-06-30 → -0.81, LYB 2019-06-30 → 2.702313973548016, FOX 2020-09-30 → 1.67895199459094, FOXA 2020-09-30 → 1.67895199459094, FOX 2019-09-30 → 0.7424519230769231, FOXA 2019-09-30 → 0.7424519230769231, ARE 2018-03-31 → 0.6449119600499377, D 2019-06-30 → -0.06161744133546174, D 2019-09-30 → 1.1311316113161132, FOX 2019-12-31 → 0.07749788282392794, FOXA 2019-12-31 → 0.07749788282392794, LYB 2018-09-30 → 2.8669569193395725, LYB 2019-03-31 → 2.174927788319629, SNOW 2023-04-30 → -0.6941168631249672, SNOW 2023-07-31 → -0.7028128981013334, SNOW 2023-10-31 → -0.6457058698490784.
 
 ## Open decisions
 
