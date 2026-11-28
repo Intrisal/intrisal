@@ -2,31 +2,31 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.
 
-> Generated: **2026-11-28 15:03 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-11-28 15:35 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+
+> **Unverified at generation time:** price_history date range.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
 | `tickers` | 885 |
-| `price_history` | 2547381 |
+| `price_history` | 2170368 |
 | `fundamentals_quarterly` | 34346 |
-| `adjusted_eps_history` | 24245 |
+| `adjusted_eps_history` | 24296 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 524 |
 | `user_watchlists` | 2 |
 
-Price history spans **2011-11-28 → 2026-11-27** (2547381 rows).
-
 ## Per-ticker coverage
 
-- **352 Complete · 452 Gaps · 81 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- **357 Complete · 448 Gaps · 80 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
 
 - **S&P 500 load (Yahoo, 15y window, Nov 26, 2026):** 417 tickers in `prices_yahoo_progress.json`. **366 have the full 15 years** (earliest price ≤ 2011-11-28); 51 start later (IPOs/spinoffs).
   - Later starts include: PSX 2012-04-12, AMCR 2012-05-15, NOW 2012-06-29, ABBV 2013-01-02, NCLH 2013-01-18, ZTS 2013-02-01.
-  - Live spot checks: AAPL earliest 2011-11-28 (file says 2011-11-28) OK; ABBV earliest 2013-01-02 (file says 2013-01-02) OK; PSX earliest 2012-04-12 (file says 2012-04-12) OK.
+  - Live spot checks: AAPL earliest 2015-11-30 (file says 2011-11-28) MISMATCH; ABBV earliest 2015-11-30 (file says 2013-01-02) MISMATCH; PSX earliest 2015-11-30 (file says 2012-04-12) MISMATCH.
 - **ETF load (Yahoo, 10y, Nov 27, 2026):** 299 tickers (2016-11-28 → 2026-11-27, 661,098 rows). 11 Canadian ETFs trade on Cboe Canada (`.NE`, not `.TO`).
 - **Top-250 load (Yahoo, 10y, Nov 27, 2026):** 78 tickers, 171,969 rows fetched (150,445 net new in the Nov 27 load). 15 of these are complete histories from listing/spinoff dates (shorter than 10y).
 - **Holdings-style additions (Nov 27, 2026):**
@@ -47,10 +47,10 @@ Price history spans **2011-11-28 → 2026-11-27** (2547381 rows).
 
 ## Adjusted EPS (`adjusted_eps_history`)
 
-- `24,245` rows across **514 tickers**.
-- `3,402` rows have null adjusted TTM EPS, of which `179` have a reported TTM but null adjusted (genuine EDGAR gaps, never guessed); `3,223` are early-window rows with both null.
+- `24,296` rows across **515 tickers**.
+- `3,405` rows have null adjusted TTM EPS, of which `179` have a reported TTM but null adjusted (genuine EDGAR gaps, never guessed); `3,226` are early-window rows with both null.
 - **Rule:** adjusted EPS = reported EPS where there is no equity investment gain/loss tag (Neil's rule, Nov 27, 2026). Scope: all operating companies with EDGAR fundamentals; ETFs excluded; 6-K tickers (ASML, CCEP, PDD, FER, NBIS) covered via the 6-K path since Nov 28, 2026; BRK.B handled manually on a Class B per-share basis.
-- **120 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; ASML 42, SPCX 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
+- **171 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; ASML 42, BRK.A 51, SPCX 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
 - **HON Q2 2026 Quantinuum gain stripped Nov 28, 2026:** adjusted quarter 17.83 → 4.52 (Honeywell's own adjusted EPS), adjusted TTMs 21.81 → 8.50 (Q2 2026) and 21.03 → 7.72 (Q3 2026); reported untouched. See `ADJUSTED_QUARTER_EPS_OVERRIDES` below.
 
 ## Valuation review

@@ -163,7 +163,11 @@ def _expected_quarters(first, last):
 def _ev_nopat_fundamentals(by_q):
     """EV/NOPAT pass/fail from fundamentals alone (no price check).
     Mirrors the audit's skip logic: a quarter with TTM NOPAT <= 0 is ignored
-    entirely (not a pass, not a gap). Returns None when there is no OI series.
+    entirely (not a pass, not a gap). STI is required only when the ticker
+    reports STI inside the 10y window — a ticker whose STI line vanished
+    years ago (e.g. MCD's last STI 2014) is STI=$0 in the window, not a gap
+    in every quarter (full-history gating zeroed 47 tickers that are fully
+    computable; recount Nov 28, 2026). Returns None when there is no OI series.
     by_q: {quarter: fundamentals row} for one ticker."""
     oi = {q: r["operating_income"] for q, r in by_q.items()
           if r.get("operating_income") is not None}
@@ -175,7 +179,7 @@ def _ev_nopat_fundamentals(by_q):
     latest = oi_ends[-1]
     start = f"{int(latest[:4]) - 10}{latest[4:]}"
     window = [q for q in oi_ends if q > start][-40:]
-    has_sti = any(r.get("sti") is not None for r in by_q.values())
+    has_sti = any(by_q[q].get("sti") is not None for q in window if q in by_q)
     gap_counts = Counter()
     ignored = 0
     fund_pass = []
