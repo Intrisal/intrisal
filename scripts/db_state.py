@@ -347,7 +347,6 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
 
     latest_d = date.fromisoformat(global_latest) if global_latest else None
     rows_out = []
-    latest_ev_q = {}
     for t in tickers:
         is_etf = t in etf_set
         typ = "ETF" if is_etf else "Stock"
@@ -444,8 +443,6 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
                 ev_cell = "unverified"
             else:
                 ev_cell = f"{len(expected)}/{len(res['window'])}"
-                if expected:
-                    latest_ev_q[t] = expected[-1]
                 for reason, n in sorted(res["gaps"].items()):
                     missing.append(f"{reason} ×{n}")
                     gap_flags.add("gaps")
@@ -501,22 +498,42 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
             "Missing data": "; ".join(missing), "Status": status,
         })
 
-    # ---- EV/NOPAT latest values (one close lookup per ticker with a pass)
-    if latest_ev_q:
-        with ThreadPoolExecutor(max_workers=12) as ex:
-            closes = dict(ex.map(
-                lambda kv: (kv[0], _close_on_or_before(kv[0], kv[1])),
-                latest_ev_q.items()))
+    # ---- EV/NOPAT latest values: latest quarter-end with a computable value
+    # (walks back from the latest window quarter; STI null counts as $0,
+    # matching the review calculator — so SPGI's latest is 2026-09-30, not
+    # the latest skip-passing quarter)
+    latest_cands = {}
+    for t, res in ev_fund.items():
+        if t in etf_set or not res.get("window"):
+            continue
+        latest_cands[t] = list(reversed(res["window"]))
+    if latest_cands:
         by_ticker_row = {r["Ticker"]: r for r in rows_out}
-        for t, q in latest_ev_q.items():
-            close = closes.get(t)
-            if close is None:
-                continue
-            by_q = {r["quarter"]: r for r in fund_by_t.get(t, [])
-                    if r.get("quarter")}
-            val = _ev_nopat_value(by_q, q, close)
-            if val is not None:
-                by_ticker_row[t]["EV/NOPAT latest"] = f"{val:.1f}×"
+        pending = dict(latest_cands)
+        step = 0
+        while pending and step < 8:
+            targets = {t: cands[step] for t, cands in pending.items()
+                       if step < len(cands)}
+            if not targets:
+                break
+            with ThreadPoolExecutor(max_workers=12) as ex:
+                closes = dict(ex.map(
+                    lambda kv: (kv[0], _close_on_or_before(kv[0], kv[1])),
+                    targets.items()))
+            done = []
+            for t, q in targets.items():
+                close = closes.get(t)
+                if close is None:
+                    continue
+                by_q = {r["quarter"]: r for r in fund_by_t.get(t, [])
+                        if r.get("quarter")}
+                val = _ev_nopat_value(by_q, q, close)
+                if val is not None:
+                    by_ticker_row[t]["EV/NOPAT latest"] = f"{val:.1f}×"
+                    done.append(t)
+            for t in done:
+                del pending[t]
+            step += 1
 
     order = {"Thin": 0, "Gaps": 1, "Complete": 2}
     rows_out.sort(key=lambda r: (order[r["Status"]], r["Ticker"]))
