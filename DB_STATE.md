@@ -2,25 +2,25 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.
 
-> Generated: **2026-11-28 15:57 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-11-28 16:45 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
 | `tickers` | 885 |
-| `price_history` | 2170368 |
+| `price_history` | 2170018 |
 | `fundamentals_quarterly` | 34347 |
 | `adjusted_eps_history` | 24296 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 524 |
 | `user_watchlists` | 2 |
 
-Price history spans **2015-11-30 → 2026-11-27** (2170368 rows).
+Price history spans **2015-11-30 → 2026-11-27** (2170018 rows).
 
 ## Per-ticker coverage
 
-- **372 Complete · 433 Gaps · 80 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- **373 Complete · 432 Gaps · 80 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
 

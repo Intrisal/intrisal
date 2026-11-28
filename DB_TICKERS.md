@@ -2,9 +2,9 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/` (repo copy: `python3 scripts/db_state.py` from the repo root). DB_STATE.md is the summary; this file is the per-ticker detail.
 
-> Generated: **2026-11-28 15:57 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. `unverified` means the cell could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-11-28 16:45 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. `unverified` means the cell could not be read at generation time — it was left blank rather than filled from memory.
 
-**372 Complete · 433 Gaps · 80 Thin** — 885 tickers total.
+**373 Complete · 432 Gaps · 80 Thin** — 885 tickers total.
 
 Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, no prices, or fundamentals starting years after the price history). **Gaps** = data present with identified holes (debt/cash/shares/STI gaps, window-span or price gaps, EPS gaps, revenue ending early, sparse or stale prices). **Complete** = nothing missing beyond what the ticker's own history explains — an IPO from 2023 can't have 40 quarters, and that is not a gap. ETFs are judged on price coverage alone (fundamentals, EV/NOPAT and adj. EPS are N/A by design). EV/NOPAT counts quarters with a computable positive multiple under the site's skip logic; quarters with negative TTM operating income are ignored entirely, never flagged. EV/NOPAT latest is the multiple at the latest computable quarter-end (close on/before quarter-end × shares + debt − cash − STI, over TTM NOPAT); Adj. EPS latest is the latest adjusted TTM diluted EPS, in the reporting currency. Both show — when no computable/latest value exists. GitHub tables don't sort, so this table is pre-sorted Thin → Gaps → Complete, then A–Z; use DB_TICKERS.csv to sort or filter by any column.
 
@@ -80,7 +80,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | SW | Smurfit Westrock plc | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 13 qtrs · 2023-09-30 → 2026-09-30 | 9/13 | 38.0× | 5/11 | 0.89 | fundamentals start 2023; debt missing ×1 | Thin |
 | TAK | Takeda Pharmaceutical Company Limited | Stock | 2016-11-28 → 2026-11-27 · 2,514 | — | N/A | N/A | N/A | N/A | no fundamentals | Thin |
 | TD | TORONTO DOMINION BANK | Stock | 2016-11-28 → 2026-11-27 · 2,514 | 34 qtrs · 2018-01-31 → 2026-07-31 | N/A | N/A | N/A | N/A | no OI tag; no adj. EPS | Thin |
-| TE | T1 Energy Inc. | Stock | 2020-01-06 → 2026-11-27 · 1,767 | 15 qtrs · 2023-03-31 → 2026-09-30 | 0/15 | — | 9/12 | -1.38 | fundamentals start 2023 | Thin |
+| TE | T1 Energy Inc. | Stock | 2020-01-10 → 2026-11-27 · 1,730 | 15 qtrs · 2023-03-31 → 2026-09-30 | 0/15 | — | 9/12 | -1.38 | fundamentals start 2023 | Thin |
 | TEST | Test | Stock | — | 3 qtrs · 2011-03-31 → 2017-03-31 | N/A | N/A | N/A | N/A | no prices; no OI tag; no adj. EPS | Thin |
 | TKO | TKO GROUP HOLDINGS, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 17 qtrs · 2022-09-30 → 2026-09-30 | 12/17 | 16.2× | 9/13 | 3.72 | fundamentals start 2022; debt missing ×1; shares missing ×1 | Thin |
 | TM | Toyota Motor Corporation | Stock | 2016-11-28 → 2026-11-27 · 2,514 | — | N/A | N/A | N/A | N/A | no fundamentals | Thin |
@@ -90,7 +90,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | UL | UNILEVER PLC | Stock | 2016-11-28 → 2026-11-27 · 2,514 | 4 qtrs · 2022-06-30 → 2025-06-30 | N/A | N/A | N/A | N/A | no OI tag; no adj. EPS | Thin |
 | VTRS | VIATRIS INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 33 qtrs · 2019-06-30 → 2026-09-30 | 2/27 | 256.7× | 21/28 | -0.57 | fundamentals start 2020; shares missing ×1; sti missing ×8 | Thin |
 | VYLR | Vylor Inc. | Stock | 2026-10-01 → 2026-11-25 · 40 | 3 qtrs · 2025-09-30 → 2026-09-30 | N/A | N/A | 0/1 | — | no OI tag | Thin |
-| A | AGILENT TECHNOLOGIES, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-07-31 → 2026-07-31 | 40/40 | 28.9× | 48/51 | 5.12 | fundamentals gaps ×1 | Gaps |
+| A | AGILENT TECHNOLOGIES, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-07-31 → 2026-07-31 | 8/40 | 28.9× | 48/51 | 5.12 | fundamentals gaps ×1; sti missing ×32 | Gaps |
 | AAPL | Apple Inc. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-28 → 2026-09-26 | 40/40 | 37.9× | 49/51 | 8.98 | fundamentals gaps ×1 | Gaps |
 | ABBV | AbbVie Inc. | Stock | 2013-01-02 → 2026-11-25 · 3,497 | 59 qtrs · 2012-03-31 → 2026-09-30 | 36/40 | 30.6× | 48/51 | 5.81 | sti missing ×4 | Gaps |
 | ABT | ABBOTT LABORATORIES | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 75 qtrs · 2008-03-31 → 2026-09-30 | 40/40 | 41.6× | 48/51 | 2.68 | fundamentals gaps ×1 | Gaps |
@@ -127,7 +127,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | APTV | APTIV PLC | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 63 qtrs · 2011-03-31 → 2026-09-30 | 3/40 | 12.8× | 44/51 | 3.63 | sti missing ×37 | Gaps |
 | ARES | ARES MANAGEMENT CORPORATION | Stock | 2014-05-02 → 2026-11-25 · 3,162 | 53 qtrs · 2013-06-30 → 2026-09-30 | 0/40 | — | N/A | N/A | fundamentals gaps ×1; cash missing ×5; debt missing ×39; shares missing ×8; no adj. EPS | Gaps |
 | ARM | ARM HOLDINGS PLC /UK | Stock | 2023-09-14 → 2026-11-27 · 805 | 17 qtrs · 2022-09-30 → 2026-09-30 | 0/17 | — | N/A | N/A | debt missing ×14; sti missing ×1; no adj. EPS | Gaps |
-| ATO | ATMOS ENERGY CORP | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 70 qtrs · 2009-06-30 → 2026-09-30 | 8/40 | 24.4× | 35/51 | 8.49 | fundamentals gaps ×1; sti missing ×32 | Gaps |
+| ATO | ATMOS ENERGY CORP | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 70 qtrs · 2009-06-30 → 2026-09-30 | 15/40 | 24.4× | 35/51 | 8.49 | fundamentals gaps ×1; sti missing ×25 | Gaps |
 | AVGO | Broadcom Inc. | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 39 qtrs · 2017-01-29 → 2026-08-02 | 35/39 | 46.8× | 32/34 | 7.84 | debt missing ×1 | Gaps |
 | AVY | AVERY DENNISON CORPORATION | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 70 qtrs · 2009-07-04 → 2026-09-30 | 2/40 | 22.9× | 48/51 | 9.25 | sti missing ×38 | Gaps |
 | AWK | AMERICAN WATER WORKS COMPANY, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 70 qtrs · 2009-06-30 → 2026-09-30 | 40/40 | 26.4× | 48/51 | 5.77 | fundamentals gaps ×1 | Gaps |
@@ -192,17 +192,16 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | CRL | CHARLES RIVER LABORATORIES INTERNATIONAL, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 69 qtrs · 2009-06-27 → 2026-09-26 | 24/40 | 129.5× | 48/51 | 0.96 | fundamentals gaps ×1; sti missing ×16 | Gaps |
 | CRM | Salesforce, Inc. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-07-31 → 2026-07-31 | 35/40 | 26.4× | 49/51 | 10.96 | fundamentals gaps ×1; debt missing ×4 | Gaps |
 | CRWV | CoreWeave, Inc. | Stock | 2025-03-28 → 2026-11-25 · 419 | 11 qtrs · 2024-03-31 → 2026-09-30 | 1/11 | 649.8× | 4/7 | -4.31 | sti missing ×2; price gaps ×1 | Gaps |
-| CSCO | CISCO SYSTEMS, INC. | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 73 qtrs · 2008-10-25 → 2026-10-24 | 38/40 | 29.2× | 47/52 | 3.75 | sti missing ×2 | Gaps |
 | CSGP | CoStar Group, Inc. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 66 qtrs · 2010-06-30 → 2026-09-30 | 31/40 | 70.2× | 48/51 | 0.46 | fundamentals gaps ×1; debt missing ×5 | Gaps |
 | CSX | CSX CORPORATION | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 76 qtrs · 2008-03-28 → 2026-09-30 | 39/40 | 24.4× | 48/51 | 1.93 | sti missing ×1 | Gaps |
-| CTAS | Cintas Corporation | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 69 qtrs · 2009-08-31 → 2026-08-31 | 10/40 | 38.2× | 49/51 | 5.07 | sti missing ×30 | Gaps |
+| CTAS | Cintas Corporation | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 69 qtrs · 2009-08-31 → 2026-08-31 | 12/40 | 38.2× | 49/51 | 5.07 | sti missing ×28 | Gaps |
 | CTSH | COGNIZANT TECHNOLOGY SOLUTIONS CORPORATION | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 40/40 | 10.1× | 48/51 | 5.49 | fundamentals gaps ×1 | Gaps |
 | CVS | CVS HEALTH Corp | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-28 → 2026-09-30 | 40/40 | 11.1× | 48/51 | 8.60 | fundamentals gaps ×1 | Gaps |
 | CVX | Chevron Corp | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 75 qtrs · 2008-03-31 → 2026-09-30 | 29/40 | 13.7× | 48/51 | 13.64 | sti missing ×6 | Gaps |
 | D | DOMINION ENERGY, INC | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 72 qtrs · 2008-06-30 → 2026-03-31 | 40/40 | 26.1× | 40/51 | 2.58 | fundamentals gaps ×1 | Gaps |
 | DAL | DELTA AIR LINES, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 71 qtrs · 2009-03-31 → 2026-09-30 | 24/40 | 15.9× | 48/51 | 5.24 | sti missing ×11 | Gaps |
 | DASH | DOORDASH, INC. | Stock | 2020-12-09 → 2026-11-27 · 1,499 | 28 qtrs · 2019-12-31 → 2026-09-30 | 6/27 | 88.9× | 17/24 | 2.43 | debt missing ×1 | Gaps |
-| DE | DEERE & CO | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 76 qtrs · 2008-07-31 → 2026-08-02 | 35/40 | 23.7× | 48/51 | 17.99 | debt missing ×1; sti missing ×5; window span ×3 | Gaps |
+| DE | DEERE & CO | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 76 qtrs · 2008-07-31 → 2026-08-02 | 37/40 | 23.7× | 48/51 | 17.99 | debt missing ×1; window span ×3 | Gaps |
 | DECK | DECKERS OUTDOOR CORP | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 70 qtrs · 2009-06-30 → 2026-09-30 | 16/40 | — | 47/50 | 7.52 | fundamentals gaps ×1; debt missing ×23 | Gaps |
 | DELL | Dell Technologies Inc. | Stock | 2016-08-17 → 2026-11-25 · 2,584 | 46 qtrs · 2015-05-01 → 2026-07-31 | 0/40 | 24.1× | 15/42 | 17.19 | sti missing ×30 | Gaps |
 | DGX | Quest Diagnostics Inc | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-06-30 → 2026-09-30 | 40/40 | 22.9× | 48/51 | 9.91 | fundamentals gaps ×1 | Gaps |
@@ -267,7 +266,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | GEN | Gen Digital Inc. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-07-04 → 2026-10-02 | 17/40 | 13.2× | 37/51 | 1.98 | fundamentals gaps ×2; sti missing ×15 | Gaps |
 | GEV | GE Vernova Inc. | Stock | 2024-03-27 → 2026-11-27 · 671 | 15 qtrs · 2023-03-31 → 2026-09-30 | 5/15 | 84.0× | 5/11 | 38.00 | debt missing ×5 | Gaps |
 | GILD | GILEAD SCIENCES, INC. | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 74 qtrs · 2008-06-30 → 2026-09-30 | 36/40 | 21.1× | 48/51 | -3.52 | fundamentals gaps ×1; sti missing ×1 | Gaps |
-| GIS | GENERAL MILLS, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-08-24 → 2026-08-30 | 9/40 | 54.1× | 49/51 | -1.64 | sti missing ×30 | Gaps |
+| GIS | GENERAL MILLS, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-08-24 → 2026-08-30 | 10/40 | 54.1× | 49/51 | -1.64 | sti missing ×29 | Gaps |
 | GL | GLOBE LIFE INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-06-30 → 2026-09-30 | 37/40 | 13.8× | 48/51 | 14.94 | fundamentals gaps ×3; cash missing ×3 | Gaps |
 | GLW | CORNING INC /NY | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-06-30 → 2026-09-30 | 2/40 | 56.8× | 48/51 | 2.46 | fundamentals gaps ×1; sti missing ×38 | Gaps |
 | GM | GENERAL MOTORS COMPANY | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 67 qtrs · 2010-03-31 → 2026-09-30 | 0/40 | — | 48/51 | 4.62 | fundamentals gaps ×1; debt missing ×40 | Gaps |
@@ -402,7 +401,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | PEG | PUBLIC SERVICE ENTERPRISE GROUP INC | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-06-30 → 2026-06-30 | 36/40 | 24.9× | 47/51 | 4.02 | fundamentals gaps ×1 | Gaps |
 | PEP | PEPSICO INC | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 73 qtrs · 2008-09-06 → 2026-09-05 | 40/40 | 19.0× | 48/51 | 7.96 | fundamentals gaps ×1 | Gaps |
 | PFE | PFIZER INC | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-29 → 2026-09-27 | 39/40 | 32.3× | 48/51 | 0.72 | fundamentals gaps ×1 | Gaps |
-| PG | PROCTER & GAMBLE Co | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-09-30 → 2026-09-30 | 14/40 | 23.0× | 48/51 | 6.64 | sti missing ×26 | Gaps |
+| PG | PROCTER & GAMBLE Co | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-09-30 → 2026-09-30 | 15/40 | 23.0× | 48/51 | 6.64 | sti missing ×25 | Gaps |
 | PGR | PROGRESSIVE CORP/OH/ | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 21/40 | 10.7× | 48/51 | 19.07 | fundamentals gaps ×1; debt missing ×19 | Gaps |
 | PH | PARKER-HANNIFIN CORPORATION | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-09-30 → 2026-09-30 | 30/40 | 31.7× | 49/51 | 29.11 | fundamentals gaps ×1; sti missing ×10 | Gaps |
 | PKG | PACKAGING CORP OF AMERICA | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 70 qtrs · 2009-06-30 → 2026-09-30 | 29/40 | 28.8× | 44/51 | 8.13 | fundamentals gaps ×1; sti missing ×11 | Gaps |
@@ -430,7 +429,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | ROK | ROCKWELL AUTOMATION, INC | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-06-30 → 2026-09-30 | 34/40 | 31.2× | 49/51 | 12.54 | fundamentals gaps ×1; sti missing ×6 | Gaps |
 | ROL | ROLLINS, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 70 qtrs · 2009-06-30 → 2026-09-30 | 9/40 | 27.1× | 21/51 | 1.09 | fundamentals gaps ×1; debt missing ×31 | Gaps |
 | ROP | ROPER TECHNOLOGIES, INC. | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 74 qtrs · 2008-06-30 → 2026-09-30 | 40/40 | 21.9× | 48/51 | 25.34 | fundamentals gaps ×1 | Gaps |
-| ROST | Ross Stores, Inc. | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 70 qtrs · 2009-05-02 → 2026-08-01 | 10/40 | 27.2× | 49/51 | 8.26 | sti missing ×30 | Gaps |
+| ROST | Ross Stores, Inc. | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 70 qtrs · 2009-05-02 → 2026-08-01 | 10/40 | 30.1× | 49/51 | 8.26 | sti missing ×30 | Gaps |
 | RSG | REPUBLIC SERVICES, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 40/40 | 26.7× | 48/51 | 7.23 | fundamentals gaps ×1 | Gaps |
 | RTX | RTX CORPORATION | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-06-30 → 2026-09-30 | 22/40 | 29.7× | 48/51 | 6.16 | fundamentals gaps ×1; sti missing ×14 | Gaps |
 | RVTY | REVVITY, INC | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 70 qtrs · 2009-07-05 → 2026-10-04 | 9/40 | 57.0× | 48/51 | 2.25 | fundamentals gaps ×1; sti missing ×31 | Gaps |
@@ -489,7 +488,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | UPS | United Parcel Service, Inc. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 37/40 | 20.0× | 48/51 | 5.20 | fundamentals gaps ×1; sti missing ×3 | Gaps |
 | URI | United Rentals, Inc. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 66 qtrs · 2010-03-31 → 2026-09-30 | 38/39 | 23.0× | 46/51 | 39.20 | fundamentals gaps ×1; window span ×1 | Gaps |
 | USB | US BANCORP \DE\ | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 40/40 | 7.3× | 48/51 | 5.13 | fundamentals gaps ×1 | Gaps |
-| V | VISA INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 0/40 | — | 5/5 | 12.33 | fundamentals gaps ×1; shares missing ×40; sti missing ×30 | Gaps |
+| V | VISA INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 0/40 | — | 5/5 | 12.33 | fundamentals gaps ×1; shares missing ×40; sti missing ×9 | Gaps |
 | VEEV | Veeva Systems Inc. | Stock | 2013-10-16 → 2026-11-25 · 3,298 | 58 qtrs · 2012-04-30 → 2026-07-31 | 0/40 | — | 48/51 | 6.11 | debt missing ×40 | Gaps |
 | VICI | VICI Properties Inc. | Stock | 2018-01-02 → 2026-11-25 · 2,238 | 36 qtrs · 2017-12-31 → 2026-09-30 | 31/36 | 17.6× | 33/37 | 2.18 | sti missing ×2 | Gaps |
 | VLO | VALERO ENERGY CORP/TX | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 38/40 | 8.0× | 48/51 | 44.39 | fundamentals gaps ×1 | Gaps |
@@ -567,6 +566,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | CPAY | Corpay, Inc | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 67 qtrs · 2010-03-31 → 2026-09-30 | 40/40 | 20.2× | 48/51 | 18.17 |  | Complete |
 | CRWD | CROWDSTRIKE HOLDINGS, INC. | Stock | 2019-06-12 → 2026-11-27 · 1,877 | 35 qtrs · 2018-04-30 → 2026-10-31 | 2/35 | — | 20/31 | 0.12 |  | Complete |
 | CSAV | CI High Interest Savings ETF | ETF | 2019-06-18 → 2026-11-27 · 1,870 | — | N/A | N/A | N/A | N/A |  | Complete |
+| CSCO | CISCO SYSTEMS, INC. | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 73 qtrs · 2008-10-25 → 2026-10-24 | 40/40 | 29.2× | 47/52 | 3.75 |  | Complete |
 | DCU | Desjardins Canadian Universe Bond Index ETF | ETF | 2017-04-06 → 2026-11-27 · 2,421 | — | N/A | N/A | N/A | N/A |  | Complete |
 | DDOG | Datadog, Inc. | Stock | 2019-09-19 → 2026-11-25 · 1,807 | 33 qtrs · 2018-09-30 → 2026-09-30 | 9/33 | 1069.1× | 20/29 | 0.72 |  | Complete |
 | DFAC | Dimensional U.S. Core Equity 2 ETF | ETF | 2021-06-14 → 2026-11-27 · 1,372 | — | N/A | N/A | N/A | N/A |  | Complete |
