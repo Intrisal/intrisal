@@ -155,7 +155,7 @@ function WatchPanel({
                 <th scope="col" key={key} aria-sort={key !== sort.key ? "none" : sort.descending ? "descending" : "ascending"}>
                   <button type="button" onClick={() => toggleSort(key)}>
                     {watchMetrics[key]} <span aria-hidden="true">{key !== sort.key ? "↕" : sort.descending ? "↓" : "↑"}</span>
-                  </button><small>{key === "value" ? "70% EV/NOPAT · 30% adj. P/E" : "TTM year over year"}</small>
+                  </button><small>{key === "value" ? "EV/NOPAT & adj. P/E" : "TTM year over year"}</small>
                 </th>)}
             </tr></thead>
             <tbody>{rows.map(({ tk, snap, overall, value, revenue, eps }, index) => {
