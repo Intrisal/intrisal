@@ -16,6 +16,12 @@ Remove legal suffixes such as Inc., Corp., and Ltd. and filing qualifiers such a
 
 Display GOOG and GOOGL as **Google**, with **Alphabet** as a search alias. Display CM as **Canadian Imperial Bank Of Commerce**.
 
+## Supabase
+
+- Before changing anything in the Supabase database, read `DB_STATE.md` at the repo root — it is the current snapshot of what's in the database.
+- After any database change (load, backfill, fix, deletion, schema change), update `DB_STATE.md` in the same change: regenerate with `python3 scripts/db_state.py` from the repo root. If you can't run it, edit the file with numbers verified by live queries only — never from memory.
+- A genuinely new dataset needs more than a regeneration: add a section for it in `DB_STATE.md` and extend `scripts/db_state.py` to read its progress/coverage file (drop the file in `scripts/db_state_data/`).
+
 ## Changing this file
 
 Do not add rules to this file unless the project owners explicitly approve the addition, or they write the rule themselves.
