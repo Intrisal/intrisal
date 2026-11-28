@@ -750,10 +750,15 @@ def main():
                  "quarterly tags for them): ASML 42 rows (pre-existing, "
                  "verified), CCEP 26, PDD 34, FER 9, NBIS 8. See "
                  "`eps_6k_2026-11-28.md`.")
-    lines.append("- **SPGI comes back blank on Intrisal:** EDGAR companyfacts "
-                 "carries no SPGI operating income and the code has no SPGI "
-                 "handling — flagged must-fix, no fix decided yet.")
-    lines.append("- **XEL revenue stops in 2019** (open question).")
+    lines.append("- **SPGI (resolved):** operating income is in the DB — 73 quarters "
+                 "in `fundamentals_quarterly` — and the review table holds a full "
+                 "40-point EV/NOPAT history through 2026-09-30. The Nov 25 'comes "
+                 "back blank' finding is superseded. (Ticker table counts 10/40 "
+                 "computable: STI missing ×30.)")
+    lines.append("- **XEL (resolved):** revenue runs through 2026-09-30 in the DB "
+                 "(73 quarters with revenue) and the review table holds a full "
+                 "40-point history through 2026-09-30. The 'stops in 2019' line "
+                 "is superseded.")
     lines.append("")
 
     h("Adjusted EPS (`adjusted_eps_history`)")

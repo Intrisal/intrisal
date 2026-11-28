@@ -1,8 +1,8 @@
 # Intrisal Supabase — database state
 
-> **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root. Credentials: `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_ANON_KEY`) in the environment (see `.env.example`).
+> **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.
 
-> Generated: **2026-11-28 14:52 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-11-28 15:03 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
@@ -42,8 +42,8 @@ Price history spans **2011-11-28 → 2026-11-27** (2547381 rows).
 
 - `34,346` rows across **546 tickers**, quarters 2007-09-30 → 2026-11-01.
 - **6-K tickers now covered** in the adjusted-EPS build (Nov 28, 2026, 6-K path — EDGAR companyfacts has no XBRL quarterly tags for them): ASML 42 rows (pre-existing, verified), CCEP 26, PDD 34, FER 9, NBIS 8. See `eps_6k_2026-11-28.md`.
-- **SPGI comes back blank on Intrisal:** EDGAR companyfacts carries no SPGI operating income and the code has no SPGI handling — flagged must-fix, no fix decided yet.
-- **XEL revenue stops in 2019** (open question).
+- **SPGI (resolved):** operating income is in the DB — 73 quarters in `fundamentals_quarterly` — and the review table holds a full 40-point EV/NOPAT history through 2026-09-30. The Nov 25 'comes back blank' finding is superseded. (Ticker table counts 10/40 computable: STI missing ×30.)
+- **XEL (resolved):** revenue runs through 2026-09-30 in the DB (73 quarters with revenue) and the review table holds a full 40-point history through 2026-09-30. The 'stops in 2019' line is superseded.
 
 ## Adjusted EPS (`adjusted_eps_history`)
 
