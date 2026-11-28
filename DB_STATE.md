@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.
 
-> Generated: **2026-11-28 12:29 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-11-28 14:10 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
@@ -11,7 +11,7 @@
 | `tickers` | 885 |
 | `price_history` | 2547381 |
 | `fundamentals_quarterly` | 34346 |
-| `adjusted_eps_history` | 24168 |
+| `adjusted_eps_history` | 24245 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 524 |
 | `user_watchlists` | 2 |
@@ -37,16 +37,16 @@ Price history spans **2011-11-28 → 2026-11-27** (2547381 rows).
 ## Fundamentals coverage
 
 - `34,346` rows across **546 tickers**, quarters 2007-09-30 → 2026-11-01.
-- **6-K tickers excluded** from the adjusted-EPS build (EDGAR companyfacts has no XBRL quarterly tags for them): ASML, CCEP, PDD, FER, NBIS.
+- **6-K tickers now covered** in the adjusted-EPS build (Nov 28, 2026, 6-K path — EDGAR companyfacts has no XBRL quarterly tags for them): ASML 42 rows (pre-existing, verified), CCEP 26, PDD 34, FER 9, NBIS 8. See `eps_6k_2026-11-28.md`.
 - **SPGI comes back blank on Intrisal:** EDGAR companyfacts carries no SPGI operating income and the code has no SPGI handling — flagged must-fix, no fix decided yet.
 - **XEL revenue stops in 2019** (open question).
 
 ## Adjusted EPS (`adjusted_eps_history`)
 
-- `24,168` rows across **510 tickers**.
-- `3,393` rows have null adjusted TTM EPS, of which `179` have a reported TTM but null adjusted (genuine EDGAR gaps, never guessed); `3,214` are early-window rows with both null.
-- **Rule:** adjusted EPS = reported EPS where there is no equity investment gain/loss tag (Neil's rule, Nov 27, 2026). Scope: all operating companies with EDGAR fundamentals; ETFs and 6-K tickers excluded; BRK.B handled manually on a Class B per-share basis.
-- **43 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** ASML 42, SPCX 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
+- `24,245` rows across **514 tickers**.
+- `3,402` rows have null adjusted TTM EPS, of which `179` have a reported TTM but null adjusted (genuine EDGAR gaps, never guessed); `3,223` are early-window rows with both null.
+- **Rule:** adjusted EPS = reported EPS where there is no equity investment gain/loss tag (Neil's rule, Nov 27, 2026). Scope: all operating companies with EDGAR fundamentals; ETFs excluded; 6-K tickers (ASML, CCEP, PDD, FER, NBIS) covered via the 6-K path since Nov 28, 2026; BRK.B handled manually on a Class B per-share basis.
+- **120 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; ASML 42, SPCX 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
 - **HON Q2 2026 Quantinuum gain stripped Nov 28, 2026:** adjusted quarter 17.83 → 4.52 (Honeywell's own adjusted EPS), adjusted TTMs 21.81 → 8.50 (Q2 2026) and 21.03 → 7.72 (Q3 2026); reported untouched. See `ADJUSTED_QUARTER_EPS_OVERRIDES` below.
 
 ## Valuation review
