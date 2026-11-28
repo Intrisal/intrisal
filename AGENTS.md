@@ -19,8 +19,8 @@ Display GOOG and GOOGL as **Google**, with **Alphabet** as a search alias. Displ
 ## Supabase
 
 - Before changing anything in the Supabase database, read `DB_STATE.md` at the repo root — it is the current snapshot of what's in the database.
-- After any database change (load, backfill, fix, deletion, schema change), update `DB_STATE.md` in the same change: regenerate with `python3 scripts/db_state.py` from the repo root. If you can't run it, edit the file with numbers verified by live queries only — never from memory.
-- A genuinely new dataset needs more than a regeneration: add a section for it in `DB_STATE.md` and extend `scripts/db_state.py` to read its progress/coverage file (drop the file in `scripts/db_state_data/`).
+- After any database change (load, backfill, fix, deletion, schema change), update the state files in the same change: regenerate with `python3 scripts/db_state.py` from the repo root. That one command rewrites `DB_STATE.md`, `DB_TICKERS.md` and `DB_TICKERS.csv` — commit all three. If you can't run it, edit the files with numbers verified by live queries only — never from memory.
+- A genuinely new dataset needs more than a regeneration: add a section for it in `DB_STATE.md`, make sure its tickers appear in `DB_TICKERS.md` / `DB_TICKERS.csv`, and extend `scripts/db_state.py` to read its progress/coverage file (drop the file in `scripts/db_state_data/`).
 
 ## Changing this file
 
