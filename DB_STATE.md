@@ -1,0 +1,83 @@
+# Intrisal Supabase — database state
+
+> **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.
+
+> Generated: **2026-11-28 12:29 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+
+## Tables
+
+| Table | Rows |
+|---|---|
+| `tickers` | 885 |
+| `price_history` | 2547381 |
+| `fundamentals_quarterly` | 34346 |
+| `adjusted_eps_history` | 24168 |
+| `valuation_history` | 176 |
+| `valuation_history_review` | 524 |
+| `user_watchlists` | 2 |
+
+Price history spans **2011-11-28 → 2026-11-27** (2547381 rows).
+
+## Price coverage
+
+- **S&P 500 load (Yahoo, 15y window, Nov 26, 2026):** 417 tickers in `prices_yahoo_progress.json`. **366 have the full 15 years** (earliest price ≤ 2011-11-28); 51 start later (IPOs/spinoffs).
+  - Later starts include: PSX 2012-04-12, AMCR 2012-05-15, NOW 2012-06-29, ABBV 2013-01-02, NCLH 2013-01-18, ZTS 2013-02-01.
+  - Live spot checks: AAPL earliest 2011-11-28 (file says 2011-11-28) OK; ABBV earliest 2013-01-02 (file says 2013-01-02) OK; PSX earliest 2012-04-12 (file says 2012-04-12) OK.
+- **ETF load (Yahoo, 10y, Nov 27, 2026):** 299 tickers (2016-11-28 → 2026-11-27, 661,098 rows). 11 Canadian ETFs trade on Cboe Canada (`.NE`, not `.TO`).
+- **Top-250 load (Yahoo, 10y, Nov 27, 2026):** 78 tickers, 171,969 rows fetched (150,445 net new in the Nov 27 load). 15 of these are complete histories from listing/spinoff dates (shorter than 10y).
+- **Holdings-style additions (Nov 27, 2026):**
+  - **FFH** — 2510 rows, 2016-11-28 → 2026-11-27, latest close 2696.76 CAD (Yahoo `FFH.TO`).
+  - **MKL** — 2514 rows, 2016-11-28 → 2026-11-27, latest close 1986.53 USD (Yahoo `MKL`).
+  - **PS** — 148 rows, 2026-04-29 → 2026-11-27, latest close 33.35 USD (Yahoo `PS`).
+  - **PSH** — 2455 rows, 2017-03-10 → 2026-11-26, latest close 3850.0 GBp (Yahoo `PSH.L`).
+  - PSH prices come from the London listing (`PSH.L`, GBp) — its Amsterdam listing is delisted. PS prices start at its Apr 29, 2026 IPO.
+- **DB ticker convention:** bare, no exchange suffix (`RY`, not `RY.TO`; `PSH`, not `PSH.AS`). The Yahoo symbol mapping lives only in the loader scripts.
+- **Currencies:** closes are stored as-listed (USD, CAD, GBp). Yahoo data is personal-use only and cannot be displayed to Intrisal users.
+
+## Fundamentals coverage
+
+- `34,346` rows across **546 tickers**, quarters 2007-09-30 → 2026-11-01.
+- **6-K tickers excluded** from the adjusted-EPS build (EDGAR companyfacts has no XBRL quarterly tags for them): ASML, CCEP, PDD, FER, NBIS.
+- **SPGI comes back blank on Intrisal:** EDGAR companyfacts carries no SPGI operating income and the code has no SPGI handling — flagged must-fix, no fix decided yet.
+- **XEL revenue stops in 2019** (open question).
+
+## Adjusted EPS (`adjusted_eps_history`)
+
+- `24,168` rows across **510 tickers**.
+- `3,393` rows have null adjusted TTM EPS, of which `179` have a reported TTM but null adjusted (genuine EDGAR gaps, never guessed); `3,214` are early-window rows with both null.
+- **Rule:** adjusted EPS = reported EPS where there is no equity investment gain/loss tag (Neil's rule, Nov 27, 2026). Scope: all operating companies with EDGAR fundamentals; ETFs and 6-K tickers excluded; BRK.B handled manually on a Class B per-share basis.
+- **43 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** ASML 42, SPCX 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
+- **HON Q2 2026 Quantinuum gain stripped Nov 28, 2026:** adjusted quarter 17.83 → 4.52 (Honeywell's own adjusted EPS), adjusted TTMs 21.81 → 8.50 (Q2 2026) and 21.03 → 7.72 (Q3 2026); reported untouched. See `ADJUSTED_QUARTER_EPS_OVERRIDES` below.
+
+## Valuation review
+
+- `valuation_history_review` holds 524 rows.
+- **STALE until Codex re-runs the review.** The live review table still shows pre-fix points for every ticker — split-adjusted EPS, the HON/CFG/BF.B corrections, and the adjusted-EPS data only appear once the review computation is re-run (Codex's step).
+- The old calculator still feeds `valuation_history` — live display does not use it. Codex has suggested retiring the legacy table (~0.09 MB); not yet done.
+
+## Known gaps / flags
+
+- **TEST rows still in the live DB:** 1 `tickers` row (TEST, cik 0) + 3 `fundamentals_quarterly` rows. Deletable only via the SQL Editor (REST DELETE is 403).
+- **PSA skipped:** bare ticker collides with Public Storage (S&P 500, CIK 1393311) — decision pending on suffixed keys.
+- **HON / CFG / BF.B EPS corrections completed Nov 28, 2026:** 84 quarters fixed in `fundamentals_quarterly` (HON 43 ÷2 + 6 set to filed values; CFG 23 ×6; BF.B 7 ×0.8 for the real 2018 5:4 split + 5 set to filed values). Audit mismatches 821 → 737; HON/CFG/BF.B all at 0. Loader overrides below stop a refresh reverting them.
+- **EV/NOPAT computability (post split-adjustment pass 2, Nov 27):** 415 tickers have ≥1 computable point (median 24 of 40 quarters); 88 tickers have no operating income tag at all. EV/Sales is computable for 498/502.
+- **STI rule:** a ticker with no STI line ever → STI = $0; STI present later but null early → skip the early quarters, never zero-fill. Quarters with negative TTM operating income are ignored entirely — not flagged as gaps, not failures.
+
+## Overrides in effect
+
+- **`backfill.py` `EPS_OVERRIDES` — 19 entries:** verified filed diluted-EPS values the loader must not overwrite. HON 2025-06-30 → 2.45, HON 2025-09-30 → 2.86, HON 2016–2017 quarters, BF.B 2014–2017 quarters (already split-adjusted — remove the BF.B entries if the split pipeline ever learns the 2018 5:4 split, or they would be divided by 1.25 a second time).
+- **`adjusted_eps_build.py` `ADJUSTED_QUARTER_EPS_OVERRIDES` — 1 entry:** HON 2026-06-30 → 4.52.
+
+## Open decisions
+
+- **EV/Sales alongside EV/NOPAT, or drop it?** Unanswered since Nov 26, 2026 (EV/NOPAT stays the metric; hidden where TTM operating income is negative).
+- **Price-history cap: 11y vs 15y.** Neil's take Nov 28, 2026: cap at ~11 years (10y display + buffer), since Marketstack Basic only goes back 10y. Still planning, pending the APILayer reply. Nothing the site computes needs more than ~11y.
+- **Estimates source for the site.** Cheapest legitimate display licence still to be decided (FMP self-serve plans are personal-use only; EODHD Fundamentals feed from €59.99/mo is the cheapest listed price that contains consensus estimates — display rights to confirm in writing).
+- **Marketstack Basic display confirmation** still awaiting APILayer's written reply (Ron's email, Nov 21, 2026). Do not pay until it confirms display to paying users is covered.
+- **Include 6-K tickers or not?** Open. **Forward P/E** still not covered by Marketstack/EDGAR.
+
+## Storage
+
+- **Free tier: 500 MB per database.** Exact byte count is not readable via the API — get it in the SQL Editor with `select pg_size_pretty(pg_database_size('postgres'));`.
+- **Latest estimate (Codex audit, Nov 28, 2026): ~257 MB used.** Price history is ~220 MB (~86% of usage). This is an estimate from row counts, not an exact byte count.
+- Growth: daily price refreshes ≈ +20 MB/yr. Bulk loads are the jumps (the ETF load added ~660k rows ≈ 60 MB). A full 10y→15y price extension ≈ +120 MB would approach the cap.
