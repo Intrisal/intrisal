@@ -120,7 +120,8 @@ PRICE_PROGRESS_FILES = ("prices_yahoo_progress.json", "prices_tiingo_progress.js
                         "prices_etf_progress.json", "prices_top250_progress.json",
                         "prices_holdings_progress.json")
 TICKER_COLUMNS = ["Ticker", "Name", "Type", "Price history", "Fundamentals",
-                  "EV/NOPAT", "Adj. EPS", "Missing data", "Status"]
+                  "EV/NOPAT", "EV/NOPAT latest", "Adj. EPS", "Adj. EPS latest",
+                  "Missing data", "Status"]
 
 
 def _tau_at(tax, pre, window):
@@ -227,6 +228,48 @@ def _apply_price_check(fund_pass, pdates):
     return expected, fails
 
 
+def _close_on_or_before(ticker, q):
+    """Close on/before a date (single row). Returns None when missing."""
+    try:
+        rows = sb_get("/price_history",
+                      {"select": "close", "ticker": f"eq.{ticker}",
+                       "date": f"lte.{q}", "order": "date.desc", "limit": "1"})
+        return rows[0]["close"] if rows else None
+    except Exception:
+        return None
+
+
+def _ev_nopat_value(by_q, q, close):
+    """EV/NOPAT multiple at quarter-end q (latest passing quarter).
+    EV = close × shares + debt − cash − STI; NOPAT = TTM OI × (1 − τ).
+    A null STI on the quarter-end row counts as $0 — that matches the review
+    calculator (verified: SPGI 2026-09-30 computes 21.6× with STI $0, the
+    review table's value). Returns None if shares/debt/cash missing or
+    NOPAT <= 0. Mirrors the unified formula; quarter-end point only."""
+    oi = {x: r["operating_income"] for x, r in by_q.items()
+          if r.get("operating_income") is not None}
+    tax = {x: r["tax"] for x, r in by_q.items() if r.get("tax") is not None}
+    pre = {x: r["pretax"] for x, r in by_q.items() if r.get("pretax") is not None}
+    ends = sorted(oi)
+    if q not in ends:
+        return None
+    idx = ends.index(q)
+    if idx < 3:
+        return None
+    w = ends[idx - 3:idx + 1]
+    nopat = sum(oi[x] for x in w) * (1 - _tau_at(tax, pre, w))
+    if nopat <= 0:
+        return None
+    b = by_q[q]
+    if b.get("shares") is None or b.get("debt") is None or b.get("cash") is None:
+        return None
+    sti = b.get("sti") or 0
+    ev = close * b["shares"] + b["debt"] - b["cash"] - sti
+    if ev <= 0:
+        return None
+    return ev / nopat
+
+
 def _clean_cell(v):
     """One line, no pipes, for a markdown table cell."""
     return str(v).replace("|", "/").replace("\n", " ").strip()
@@ -304,6 +347,7 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
 
     latest_d = date.fromisoformat(global_latest) if global_latest else None
     rows_out = []
+    latest_ev_q = {}
     for t in tickers:
         is_etf = t in etf_set
         typ = "ETF" if is_etf else "Stock"
@@ -378,9 +422,12 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
         # ---- EV/NOPAT cell
         if is_etf:
             ev_cell = "N/A"
+            ev_latest_cell = "N/A"
         elif t not in ev_fund:
             ev_cell = "N/A"
+            ev_latest_cell = "N/A"
         else:
+            ev_latest_cell = "—"
             res = ev_fund[t]
             if res["fund_pass"] and not (pc or {}).get("rows"):
                 expected, fails = [], len(res["fund_pass"])
@@ -397,6 +444,8 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
                 ev_cell = "unverified"
             else:
                 ev_cell = f"{len(expected)}/{len(res['window'])}"
+                if expected:
+                    latest_ev_q[t] = expected[-1]
                 for reason, n in sorted(res["gaps"].items()):
                     missing.append(f"{reason} ×{n}")
                     gap_flags.add("gaps")
@@ -407,6 +456,7 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
         # ---- adjusted EPS cell
         if is_etf:
             eps_cell = "N/A"
+            eps_latest_cell = "N/A"
         else:
             erows = eps_by_t.get(t, [])
             ttms = {r["ttm_quarter"] for r in erows if r.get("ttm_quarter")}
@@ -417,11 +467,17 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
                        and r.get("reported_ttm_eps") is not None}
             if not ttms:
                 eps_cell = "N/A"
+                eps_latest_cell = "N/A"
                 if frows:
                     missing.append("no adj. EPS")
                     gap_flags.add("gaps")
             else:
                 eps_cell = f"{len(adj_ok)}/{len(ttms)}"
+                adj_vals = [(r["ttm_quarter"], r["adjusted_ttm_eps"]) for r in erows
+                            if r.get("ttm_quarter")
+                            and r.get("adjusted_ttm_eps") is not None]
+                eps_latest_cell = (f"{max(adj_vals)[1]:.2f}"
+                                   if adj_vals else "—")
                 if adj_gap:
                     missing.append(f"adj-EPS gaps ×{len(adj_gap)}")
                     gap_flags.add("gaps")
@@ -440,9 +496,27 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
         rows_out.append({
             "Ticker": t, "Name": name, "Type": typ,
             "Price history": price_cell, "Fundamentals": fund_cell,
-            "EV/NOPAT": ev_cell, "Adj. EPS": eps_cell,
+            "EV/NOPAT": ev_cell, "EV/NOPAT latest": ev_latest_cell,
+            "Adj. EPS": eps_cell, "Adj. EPS latest": eps_latest_cell,
             "Missing data": "; ".join(missing), "Status": status,
         })
+
+    # ---- EV/NOPAT latest values (one close lookup per ticker with a pass)
+    if latest_ev_q:
+        with ThreadPoolExecutor(max_workers=12) as ex:
+            closes = dict(ex.map(
+                lambda kv: (kv[0], _close_on_or_before(kv[0], kv[1])),
+                latest_ev_q.items()))
+        by_ticker_row = {r["Ticker"]: r for r in rows_out}
+        for t, q in latest_ev_q.items():
+            close = closes.get(t)
+            if close is None:
+                continue
+            by_q = {r["quarter"]: r for r in fund_by_t.get(t, [])
+                    if r.get("quarter")}
+            val = _ev_nopat_value(by_q, q, close)
+            if val is not None:
+                by_ticker_row[t]["EV/NOPAT latest"] = f"{val:.1f}×"
 
     order = {"Thin": 0, "Gaps": 1, "Complete": 2}
     rows_out.sort(key=lambda r: (order[r["Status"]], r["Ticker"]))
@@ -476,7 +550,12 @@ def write_ticker_files(rows, stamp):
                  "and adj. EPS are N/A by design). EV/NOPAT counts quarters with a "
                  "computable positive multiple under the site's skip logic; quarters "
                  "with negative TTM operating income are ignored entirely, never "
-                 "flagged. GitHub tables don't sort, so this table is pre-sorted "
+                 "flagged. EV/NOPAT latest is the multiple at the latest computable "
+                 "quarter-end (close on/before quarter-end × shares + debt − cash − "
+                 "STI, over TTM NOPAT); Adj. EPS latest is the latest adjusted TTM "
+                 "diluted EPS, in the reporting currency. Both show — when no "
+                 "computable/latest value exists. GitHub tables don't sort, so this "
+                 "table is pre-sorted "
                  "Thin → Gaps → Complete, then A–Z; use DB_TICKERS.csv to sort or "
                  "filter by any column.\n")
     lines.append("| " + " | ".join(TICKER_COLUMNS) + " |")
