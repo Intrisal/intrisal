@@ -1,0 +1,2095 @@
+{
+ "ACWI": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "ACWX": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "AGG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "ARKK": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "AVDE": {
+  "first": "2019-09-26",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1803,
+  "status": "done"
+ },
+ "AVDV": {
+  "first": "2019-09-26",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1803,
+  "status": "done"
+ },
+ "AVEM": {
+  "first": "2019-09-19",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1808,
+  "status": "done"
+ },
+ "AVLV": {
+  "first": "2021-09-23",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1301,
+  "status": "done"
+ },
+ "AVUS": {
+  "first": "2019-09-26",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1803,
+  "status": "done"
+ },
+ "AVUV": {
+  "first": "2019-09-26",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1803,
+  "status": "done"
+ },
+ "BBJP": {
+  "first": "2018-06-18",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2124,
+  "status": "done"
+ },
+ "BIL": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "BINC": {
+  "first": "2023-05-23",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 883,
+  "status": "done"
+ },
+ "BIV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "BND": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "BNDX": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "BOXX": {
+  "first": "2022-12-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 983,
+  "status": "done"
+ },
+ "BSV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "CACB": {
+  "first": "2019-03-04",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1944,
+  "status": "done"
+ },
+ "CASH": {
+  "first": "2021-11-03",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1273,
+  "status": "done"
+ },
+ "CBIL": {
+  "first": "2023-04-14",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 911,
+  "status": "done"
+ },
+ "CBIL.U": {
+  "first": "2025-02-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 440,
+  "status": "done"
+ },
+ "CGDV": {
+  "first": "2022-02-24",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1195,
+  "status": "done"
+ },
+ "CGGR": {
+  "first": "2022-02-24",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1195,
+  "status": "done"
+ },
+ "CIBR": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "CMR": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "CORO": {
+  "first": "2024-12-06",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 495,
+  "status": "done"
+ },
+ "COWZ": {
+  "first": "2016-12-22",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2496,
+  "status": "done"
+ },
+ "CSAV": {
+  "first": "2019-06-18",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1870,
+  "status": "done"
+ },
+ "DCU": {
+  "first": "2017-04-06",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2421,
+  "status": "done"
+ },
+ "DFAC": {
+  "first": "2021-06-14",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1372,
+  "status": "done"
+ },
+ "DFAI": {
+  "first": "2020-11-19",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1512,
+  "status": "done"
+ },
+ "DFAS": {
+  "first": "2021-06-14",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1372,
+  "status": "done"
+ },
+ "DFAT": {
+  "first": "2021-06-14",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1372,
+  "status": "done"
+ },
+ "DFIC": {
+  "first": "2022-03-24",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1175,
+  "status": "done"
+ },
+ "DFIV": {
+  "first": "2021-09-13",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1309,
+  "status": "done"
+ },
+ "DFUS": {
+  "first": "2021-06-14",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1372,
+  "status": "done"
+ },
+ "DFUV": {
+  "first": "2022-05-09",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1144,
+  "status": "done"
+ },
+ "DGRO": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "DGRW": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "DIA": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "DMEC": {
+  "first": "2024-04-18",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 657,
+  "status": "done"
+ },
+ "DMEI": {
+  "first": "2024-04-19",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 656,
+  "status": "done"
+ },
+ "DMEU": {
+  "first": "2024-04-18",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 657,
+  "status": "done"
+ },
+ "DRAM": {
+  "first": "2026-04-02",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 166,
+  "status": "done"
+ },
+ "DUHP": {
+  "first": "2022-02-24",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1195,
+  "status": "done"
+ },
+ "DVY": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "DYNF": {
+  "first": "2019-03-21",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1934,
+  "status": "done"
+ },
+ "EEM": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "EFA": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "EFG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "EFV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "EMB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "EMXC": {
+  "first": "2017-07-26",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2349,
+  "status": "done"
+ },
+ "ESGU": {
+  "first": "2016-12-06",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2508,
+  "status": "done"
+ },
+ "EWJ": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "EWY": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "FBAL": {
+  "first": "2021-01-21",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1470,
+  "status": "done"
+ },
+ "FBND": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "FCCB": {
+  "first": "2019-09-20",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1805,
+  "status": "done"
+ },
+ "FCIV": {
+  "first": "2020-06-10",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1624,
+  "status": "done"
+ },
+ "FCNS": {
+  "first": "2022-01-20",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1170,
+  "status": "done"
+ },
+ "FCUQ": {
+  "first": "2019-01-24",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1970,
+  "status": "done"
+ },
+ "FCUV": {
+  "first": "2020-06-10",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1624,
+  "status": "done"
+ },
+ "FEQT": {
+  "first": "2022-01-20",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1170,
+  "status": "done"
+ },
+ "FGRO": {
+  "first": "2021-01-21",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1470,
+  "status": "done"
+ },
+ "FINN": {
+  "first": "2023-05-19",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 886,
+  "status": "done"
+ },
+ "FINN.U": {
+  "first": "2023-05-19",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 885,
+  "status": "done"
+ },
+ "FNDF": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "FNDX": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "FTEC": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "GDX": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "GLD": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "GLDM": {
+  "first": "2018-06-26",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2118,
+  "status": "done"
+ },
+ "GOVT": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "GSLC": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "HBB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "HDV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "HMAX": {
+  "first": "2023-01-23",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 968,
+  "status": "done"
+ },
+ "HXCN": {
+  "first": "2020-02-10",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1708,
+  "status": "done"
+ },
+ "HXS": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "HXS.U": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "HXT": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "HXT.U": {
+  "first": "2016-11-28",
+  "last": "2026-11-26",
+  "market": "CA",
+  "rows": 2509,
+  "status": "done"
+ },
+ "HYG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IAGG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IAU": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IBIT": {
+  "first": "2024-01-11",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 723,
+  "status": "done"
+ },
+ "IDEV": {
+  "first": "2017-03-27",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2433,
+  "status": "done"
+ },
+ "IEF": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IEFA": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IEI": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IEMG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IGIB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IGSB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IJH": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IJR": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IQLT": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IQMM": {
+  "first": "2026-02-19",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 196,
+  "status": "done"
+ },
+ "ITOT": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IUSB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IUSG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IUSV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IVE": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IVV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IVW": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IWB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IWD": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IWF": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IWM": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IWN": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IWO": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IWP": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IWR": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IWS": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IWV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IWY": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IXUS": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "IYW": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "JAAA": {
+  "first": "2020-10-19",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1535,
+  "status": "done"
+ },
+ "JCPB": {
+  "first": "2019-03-12",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1941,
+  "status": "done"
+ },
+ "JEPI": {
+  "first": "2020-05-21",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1639,
+  "status": "done"
+ },
+ "JEPQ": {
+  "first": "2022-05-04",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1147,
+  "status": "done"
+ },
+ "JPST": {
+  "first": "2017-05-19",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2395,
+  "status": "done"
+ },
+ "LQD": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "MBB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "MDY": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "MGK": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "MGV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "MINT": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "MTUM": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "MUB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "NSCB": {
+  "first": "2023-12-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 734,
+  "status": "done"
+ },
+ "NSCE": {
+  "first": "2020-03-06",
+  "last": "2026-11-26",
+  "market": "CA",
+  "rows": 1689,
+  "status": "done"
+ },
+ "NUBF": {
+  "first": "2019-10-23",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1783,
+  "status": "done"
+ },
+ "OEF": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "PAAA": {
+  "first": "2023-07-26",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 840,
+  "status": "done"
+ },
+ "PMIF": {
+  "first": "2018-02-02",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2214,
+  "status": "done"
+ },
+ "PULS": {
+  "first": "2018-04-10",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2172,
+  "status": "done"
+ },
+ "PVAL": {
+  "first": "2021-05-26",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1384,
+  "status": "done"
+ },
+ "PYLD": {
+  "first": "2023-06-22",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 863,
+  "status": "done"
+ },
+ "QCN": {
+  "first": "2018-02-02",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2214,
+  "status": "done"
+ },
+ "QQQ": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "QQQI": {
+  "first": "2024-01-30",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 711,
+  "status": "done"
+ },
+ "QQQM": {
+  "first": "2020-10-13",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1539,
+  "status": "done"
+ },
+ "QQQX": {
+  "first": "2024-05-17",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 636,
+  "status": "done"
+ },
+ "QUAL": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "QUU": {
+  "first": "2018-01-25",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2220,
+  "status": "done"
+ },
+ "RDVY": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SCHA": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SCHB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SCHD": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SCHF": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SCHG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SCHM": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SCHO": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SCHP": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SCHR": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SCHV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SCHX": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SDY": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SGOV": {
+  "first": "2020-06-01",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 1633,
+  "status": "done"
+ },
+ "SHV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SHY": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SITB": {
+  "first": "2020-10-30",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1524,
+  "status": "done"
+ },
+ "SITU": {
+  "first": "2020-10-30",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1524,
+  "status": "done"
+ },
+ "SLV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SMH": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SOXX": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SPDW": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SPEM": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SPHQ": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SPMD": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SPMO": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SPSM": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SPTM": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SPY": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SPYG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SPYM": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SPYV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "STIP": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "SUB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "TDB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "TEC": {
+  "first": "2019-05-09",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1897,
+  "status": "done"
+ },
+ "TIP": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "TLH": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "TLT": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "TPE": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "TPU": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "TQCD": {
+  "first": "2019-11-27",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1758,
+  "status": "done"
+ },
+ "TQQQ": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "TTP": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2509,
+  "status": "done"
+ },
+ "USFR": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "USHY": {
+  "first": "2017-10-26",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2284,
+  "status": "done"
+ },
+ "USIG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "USMV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VAB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "VB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VBAL": {
+  "first": "2018-02-01",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2215,
+  "status": "done"
+ },
+ "VBIL": {
+  "first": "2025-02-12",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 451,
+  "status": "done"
+ },
+ "VBK": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VBR": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VCE": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "VCIT": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VCN": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "VCSH": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VDY": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "VEA": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VEE": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "VEQT": {
+  "first": "2019-02-05",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1962,
+  "status": "done"
+ },
+ "VEU": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VFH": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VFV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "VGG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "VGIT": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VGK": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VGRO": {
+  "first": "2018-02-01",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2215,
+  "status": "done"
+ },
+ "VGSH": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VGT": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VHT": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VIG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VIU": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "VMBS": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VNQ": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VO": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VOE": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VONG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VONV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VOO": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VOOG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VOT": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VSP": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "VT": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VTEB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VTI": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VTIP": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VTV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VTWO": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VUG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VUN": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "VV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VWO": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VXC": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "VXF": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VXUS": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VYM": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "VYMI": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "XAW": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XBAL": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XBB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XCB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XDIV": {
+  "first": "2017-06-15",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2373,
+  "status": "done"
+ },
+ "XDV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XEC": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XEF": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XEI": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XEQT": {
+  "first": "2019-08-14",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1831,
+  "status": "done"
+ },
+ "XFH": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XGD": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XGRO": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XIC": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XIU": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XLC": {
+  "first": "2018-06-19",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2123,
+  "status": "done"
+ },
+ "XLE": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "XLF": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "XLI": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "XLK": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "XLP": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "XLU": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "XLV": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "XLY": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "US",
+  "rows": 2514,
+  "status": "done"
+ },
+ "XQQ": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XSB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XSEM": {
+  "first": "2019-03-22",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1930,
+  "status": "done"
+ },
+ "XSH": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XSP": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XSTH": {
+  "first": "2021-07-14",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1350,
+  "status": "done"
+ },
+ "XTOT": {
+  "first": "2025-06-02",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 376,
+  "status": "done"
+ },
+ "XUS": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "XUU": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZAG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZCN": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZCPB": {
+  "first": "2018-05-24",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2137,
+  "status": "done"
+ },
+ "ZCS": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZEA": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZEB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZEM": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZGEQ": {
+  "first": "2023-06-27",
+  "last": "2026-11-26",
+  "market": "CA",
+  "rows": 858,
+  "status": "done"
+ },
+ "ZIC": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZLB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZLU": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZMMK": {
+  "first": "2021-12-02",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 1252,
+  "status": "done"
+ },
+ "ZMU": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZQQ": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZSP": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZSP.U": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZST": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZUE": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ },
+ "ZWB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "market": "CA",
+  "rows": 2510,
+  "status": "done"
+ }
+}

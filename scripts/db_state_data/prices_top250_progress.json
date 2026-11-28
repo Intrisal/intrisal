@@ -1,0 +1,548 @@
+{
+ "ABNB": {
+  "first": "2020-12-10",
+  "last": "2026-11-27",
+  "rows": 1498,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "AEM": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "AMX": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "ANT": {
+  "first": "2026-11-19",
+  "last": "2026-11-27",
+  "rows": 6,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "APP": {
+  "first": "2021-04-15",
+  "last": "2026-11-27",
+  "rows": 1413,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "ARM": {
+  "first": "2023-09-14",
+  "last": "2026-11-27",
+  "rows": 805,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "AZN": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "BABA": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "BAM": {
+  "first": "2022-12-01",
+  "last": "2026-11-27",
+  "rows": 1001,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "BBVA": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "BCS": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "BHP": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "BMO": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "BN": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "BNS": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "BP": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "BRK.A": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "BTI": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "BUD": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "CEG": {
+  "first": "2022-01-19",
+  "last": "2026-11-27",
+  "rows": 1220,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "CM": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "CNI": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "CNQ": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "CP": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "CRWD": {
+  "first": "2019-06-12",
+  "last": "2026-11-27",
+  "rows": 1877,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "CVNA": {
+  "first": "2017-04-28",
+  "last": "2026-11-27",
+  "rows": 2410,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "DASH": {
+  "first": "2020-12-09",
+  "last": "2026-11-27",
+  "rows": 1499,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "E": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "ENB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "EPD": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "EQNR": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "GEV": {
+  "first": "2024-03-27",
+  "last": "2026-11-27",
+  "rows": 671,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "GSK": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "HDB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "HSBC": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "IBN": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "ING": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "ITUB": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "LIN": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "LYG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "MFC": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "MFG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "MRNA": {
+  "first": "2018-12-07",
+  "last": "2026-11-27",
+  "rows": 2004,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "MUFG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "NET": {
+  "first": "2019-09-13",
+  "last": "2026-11-27",
+  "rows": 1812,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "NGG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "NTES": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "NVO": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "NVS": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "PBR": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "PBR.A": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "PDD": {
+  "first": "2018-07-26",
+  "last": "2026-11-27",
+  "rows": 2097,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "PLTR": {
+  "first": "2020-09-30",
+  "last": "2026-11-27",
+  "rows": 1548,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "RACE": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "RELX": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "RIO": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "RY": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "SAN": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "SAP": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "SCCO": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "SHEL": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "SKHY": {
+  "first": "2026-07-10",
+  "last": "2026-11-27",
+  "rows": 99,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "SMFG": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "SNDK": {
+  "first": "2025-02-13",
+  "last": "2026-11-27",
+  "rows": 446,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "SNOW": {
+  "first": "2020-09-16",
+  "last": "2026-11-27",
+  "rows": 1558,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "SNY": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "SONY": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "SPCX": {
+  "first": "2026-06-12",
+  "last": "2026-11-27",
+  "rows": 117,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "SPOT": {
+  "first": "2018-04-03",
+  "last": "2026-11-27",
+  "rows": 2177,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "SU": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "TAK": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "TD": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "TM": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "TSM": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "TTE": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "UBER": {
+  "first": "2019-05-10",
+  "last": "2026-11-27",
+  "rows": 1899,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "UBS": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ },
+ "UL": {
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done"
+ }
+}

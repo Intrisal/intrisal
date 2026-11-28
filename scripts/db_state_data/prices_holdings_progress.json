@@ -1,0 +1,42 @@
+{
+ "FFH": {
+  "currency": "CAD",
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "last_close": 2696.76,
+  "rows": 2510,
+  "skipped_zero": 0,
+  "status": "done",
+  "yahoo_symbol": "FFH.TO"
+ },
+ "MKL": {
+  "currency": "USD",
+  "first": "2016-11-28",
+  "last": "2026-11-27",
+  "last_close": 1986.53,
+  "rows": 2514,
+  "skipped_zero": 0,
+  "status": "done",
+  "yahoo_symbol": "MKL"
+ },
+ "PS": {
+  "currency": "USD",
+  "first": "2026-04-29",
+  "last": "2026-11-27",
+  "last_close": 33.35,
+  "rows": 148,
+  "skipped_zero": 0,
+  "status": "done",
+  "yahoo_symbol": "PS"
+ },
+ "PSH": {
+  "currency": "GBp",
+  "first": "2017-03-10",
+  "last": "2026-11-26",
+  "last_close": 3850.0,
+  "rows": 2455,
+  "skipped_zero": 0,
+  "status": "done",
+  "yahoo_symbol": "PSH.L"
+ }
+}
