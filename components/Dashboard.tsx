@@ -14,8 +14,8 @@ import {
   WatchlistIcon,
 } from "@/components/Icons";
 import { Panels, StockAnalysis, type Section } from "@/components/Panels";
+import { PlatformBackdrop } from "@/components/PlatformBackdrop";
 import { StockDetail } from "@/components/StockDetail";
-import { Stars } from "@/components/Stars";
 import { displayCompanyName, exchangeOf, fmt, isCanadianFund, isKnownFund, nameOf, normalizeTicker, searchCatalog, searchMatchScore } from "@/lib/market";
 import { SIM_DEFAULT, readStoredSimState, writeStoredSimState, type SimState } from "@/lib/portfolioSim";
 import { useCompanySnapshot } from "@/lib/useCompanyData";
@@ -501,11 +501,7 @@ export function Dashboard() {
         }
         aria-hidden="true"
       >
-        {/* One sky tree always — swapping Stars remounts and chops the arrival pan. */}
-        <div className="landing-cosmos">
-          <Stars />
-          <div className="aurora" />
-        </div>
+        <PlatformBackdrop />
       </div>
       <div
         className={

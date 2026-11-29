@@ -139,6 +139,55 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         to { transform: translate3d(5%, -4%, 0) rotate(-17deg) scale(1); opacity: 0.72; }
       }
 
+      /* ---------- Platform Backdrop (Live WebGL Liquid Sapphire Aura) ----------
+         Replaces the starfield inside the app while leaving the landing page untouched. */
+      body:has(.platform-sky)::before {
+        opacity: 0 !important;
+      }
+      .platform-backdrop {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100vh;
+        height: 100lvh;
+        overflow: hidden;
+        pointer-events: none;
+        background: var(--bg);
+      }
+      .platform-backdrop-canvas,
+      .platform-backdrop-grain {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .platform-backdrop-canvas {
+        display: block;
+        opacity: 0;
+        transition: opacity 0.5s ease;
+      }
+
+      [data-theme="dark"] .platform-backdrop {
+        background:
+          radial-gradient(ellipse 56% 36% at 50% -6%, rgba(128, 178, 255, 0.16) 0%, transparent 74%),
+          linear-gradient(168deg, #060b16 0%, #050811 46%, #03050a 100%);
+      }
+      [data-theme="dark"] .platform-backdrop-canvas {
+        opacity: 1;
+      }
+      [data-theme="dark"] .platform-backdrop-grain {
+        background:
+          radial-gradient(ellipse 116% 96% at 50% 42%, transparent 50%, rgba(2, 4, 10, 0.22) 78%, rgba(1, 3, 7, 0.56) 100%);
+      }
+      @media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+        [data-theme="dark"] .platform-backdrop-grain {
+          background:
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='1' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.86 0 0 0 0 0.92 0 0 0 0 1 0.08 0 0 0 -0.04'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 160px 160px,
+            radial-gradient(ellipse 116% 96% at 50% 42%, transparent 50%, rgba(2, 4, 10, 0.22) 78%, rgba(1, 3, 7, 0.56) 100%);
+        }
+      }
+
       .shell { position: relative; z-index: 1; padding: 0 var(--chrome-gutter, clamp(16px, 3vw, 28px)) 40px; }
       /* Hide until Dashboard marks enter-ready — stops Open platform from flashing chrome first. */
       .shell:not(.is-enter-ready),
@@ -2031,6 +2080,145 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
           var(--glass-fill);
         border: 0;
         box-shadow: var(--glass-shadow);
+      }
+
+      /* Platform chrome: dark smoked-obsidian surfaces with brushed-silver metallic outlines */
+      [data-theme="dark"] body:has(.platform-sky) .shell .search-bar,
+      [data-theme="dark"] body:has(.platform-sky) .shell .sidenav-dock {
+        background:
+          linear-gradient(
+            160deg,
+            rgba(22, 24, 30, 0.92) 0%,
+            rgba(11, 12, 16, 0.96) 52%,
+            rgba(5, 6, 9, 0.99) 100%
+          ) padding-box,
+          linear-gradient(
+            145deg,
+            rgba(242, 247, 255, 0.52) 0%,
+            rgba(182, 192, 208, 0.24) 44%,
+            rgba(228, 236, 248, 0.42) 100%
+          ) border-box;
+        border: 1px solid transparent;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.2),
+          inset 0 -1px 0 rgba(200, 212, 228, 0.08),
+          0 0 12px rgba(210, 224, 245, 0.06),
+          0 16px 38px rgba(0, 0, 0, 0.68);
+      }
+      [data-theme="dark"] body:has(.platform-sky) .shell .search-bar:focus-within {
+        background:
+          linear-gradient(
+            160deg,
+            rgba(26, 28, 35, 0.94) 0%,
+            rgba(12, 13, 18, 0.97) 52%,
+            rgba(6, 7, 10, 0.99) 100%
+          ) padding-box,
+          linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.72) 0%,
+            rgba(202, 214, 232, 0.38) 46%,
+            rgba(242, 247, 255, 0.62) 100%
+          ) border-box;
+        border-color: transparent;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.26),
+          0 16px 38px rgba(0, 0, 0, 0.7),
+          0 0 0 3px rgba(216, 228, 245, 0.14);
+      }
+      [data-theme="dark"] body:has(.platform-sky) .shell .search-bar svg,
+      [data-theme="dark"] body:has(.platform-sky) .shell .search-bar input::placeholder {
+        color: rgba(196, 203, 216, 0.58);
+      }
+      [data-theme="dark"] body:has(.platform-sky) .shell .search-bar kbd {
+        background: rgba(14, 15, 20, 0.86);
+        border-color: rgba(226, 234, 246, 0.26);
+        color: rgba(214, 222, 234, 0.78);
+      }
+      [data-theme="dark"] body:has(.platform-sky) .shell .sidenav ul::before {
+        background:
+          linear-gradient(150deg, #2b2e37 0%, #16181e 54%, #0b0c10 100%) padding-box,
+          linear-gradient(
+            145deg,
+            rgba(248, 251, 255, 0.58) 0%,
+            rgba(186, 196, 212, 0.24) 48%,
+            rgba(232, 240, 250, 0.44) 100%
+          ) border-box;
+        border: 1px solid transparent;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.24),
+          0 0 12px rgba(218, 228, 244, 0.08),
+          0 6px 18px rgba(0, 0, 0, 0.65);
+      }
+      [data-theme="dark"] body:has(.platform-sky) .shell .sidenav button {
+        color: rgba(194, 200, 212, 0.58);
+      }
+      [data-theme="dark"] body:has(.platform-sky) .shell .sidenav button::before {
+        background: rgba(255, 255, 255, 0.07);
+      }
+      [data-theme="dark"] body:has(.platform-sky) .shell .sidenav button:hover {
+        color: #f0f4fa;
+      }
+      [data-theme="dark"] body:has(.platform-sky) .shell .sidenav button[aria-current="page"] {
+        color: #f8fbff;
+      }
+      [data-theme="dark"] body:has(.platform-sky) .shell .topbar .icon-btn {
+        background:
+          linear-gradient(
+            158deg,
+            rgba(25, 27, 33, 0.92) 0%,
+            rgba(12, 13, 17, 0.96) 52%,
+            rgba(5, 6, 9, 0.99) 100%
+          ) padding-box,
+          linear-gradient(
+            145deg,
+            rgba(244, 248, 255, 0.56) 0%,
+            rgba(182, 192, 208, 0.25) 45%,
+            rgba(230, 238, 250, 0.44) 100%
+          ) border-box;
+        border: 1px solid transparent;
+        color: #e6ecf5;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.22),
+          inset 0 -1px 0 rgba(200, 212, 228, 0.08),
+          0 0 12px rgba(214, 226, 245, 0.07),
+          0 12px 30px rgba(0, 0, 0, 0.64);
+      }
+      [data-theme="dark"] body:has(.platform-sky) .shell .topbar .icon-btn:hover {
+        background:
+          linear-gradient(150deg, #30343f 0%, #181a21 56%, #0c0d11 100%) padding-box,
+          linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.78) 0%,
+            rgba(204, 214, 230, 0.42) 48%,
+            rgba(242, 247, 255, 0.64) 100%
+          ) border-box;
+        border-color: transparent;
+        color: #ffffff;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.28),
+          0 0 16px rgba(222, 234, 250, 0.14),
+          0 10px 24px rgba(0, 0, 0, 0.68);
+      }
+      [data-theme="dark"] body:has(.platform-sky) .shell .menu,
+      [data-theme="dark"] body:has(.platform-sky) .shell .results,
+      [data-theme="dark"] body:has(.platform-sky) .shell .nav-label {
+        background:
+          linear-gradient(
+            162deg,
+            rgba(20, 22, 27, 0.97) 0%,
+            rgba(10, 11, 15, 0.98) 58%,
+            rgba(5, 6, 9, 0.99) 100%
+          ) padding-box,
+          linear-gradient(
+            145deg,
+            rgba(238, 244, 252, 0.42) 0%,
+            rgba(176, 186, 202, 0.2) 48%,
+            rgba(224, 232, 245, 0.34) 100%
+          ) border-box;
+        border-color: transparent;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.14),
+          0 18px 42px rgba(0, 0, 0, 0.74);
       }
       [data-theme="dark"] .chg-up { color: #9cdec9; }
       [data-theme="dark"] .chg-dn { color: #efaea4; }
