@@ -140,16 +140,21 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
 
       /* ---------- Platform Backdrop (Live WebGL Liquid Sapphire Aura) ----------
-         Replaces the starfield inside the app while leaving the landing page untouched. */
+         Replaces the starfield inside the app while leaving the landing page untouched.
+         Drop the empty scrollbar gutter on platform pages — body overflow-x:hidden
+         clips fixed layers, so a reserved gutter shows as a hard black strip. */
       body:has(.platform-sky)::before {
         opacity: 0 !important;
+      }
+      html[data-theme="dark"]:has(.platform-sky),
+      html[data-theme="dark"]:has(.platform-sky) body {
+        background: #03050a;
       }
       .platform-backdrop {
         position: fixed;
         inset: 0;
-        width: 100%;
-        height: 100vh;
-        height: 100lvh;
+        width: auto;
+        height: auto;
         overflow: hidden;
         pointer-events: none;
         background: var(--bg);
@@ -2359,7 +2364,10 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
           transform: translate(-50%, 0);
         }
       }
-      html:has(.sidenav) { scrollbar-gutter: stable; }
+      /* Reserve scrollbar space only off the platform — on /home the empty gutter
+         shows as a hard black strip because body overflow-x:hidden clips fixed layers. */
+      html:has(.sidenav):not(:has(.platform-sky)) { scrollbar-gutter: stable; }
+      html:has(.platform-sky) { scrollbar-gutter: auto; }
       .stock-overview {
         display: grid; grid-template-columns: minmax(176px, 1fr) minmax(0, max-content) minmax(176px, 1fr);
         align-items: center; gap: 8px 12px; margin-top: 22px;

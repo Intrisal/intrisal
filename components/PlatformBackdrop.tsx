@@ -217,10 +217,13 @@ export function PlatformBackdrop() {
     let width = 0;
     let height = 0;
     const resize = () => {
-      // Smooth fluid shader looks crisp at ~0.55x resolution while keeping GPU usage tiny
+      // Smooth fluid shader looks crisp at ~0.5x resolution while keeping GPU usage tiny.
+      // Size against the full visual viewport so the aura reaches the right edge.
       const scale = Math.min(window.devicePixelRatio || 1, 1.5) * 0.5;
-      const nextW = Math.max(1, Math.floor(window.innerWidth * scale));
-      const nextH = Math.max(1, Math.floor(window.innerHeight * scale));
+      const viewW = Math.max(window.innerWidth, document.documentElement.clientWidth);
+      const viewH = Math.max(window.innerHeight, document.documentElement.clientHeight);
+      const nextW = Math.max(1, Math.floor(viewW * scale));
+      const nextH = Math.max(1, Math.floor(viewH * scale));
       if (nextW !== width || nextH !== height) {
         width = nextW;
         height = nextH;
