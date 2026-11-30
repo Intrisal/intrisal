@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/` (repo copy: `python3 scripts/db_state.py` from the repo root). DB_STATE.md is the summary; this file is the per-ticker detail.
 
-> Generated: **2026-11-29 21:14 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. `unverified` means the cell could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-11-30 15:31 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. `unverified` means the cell could not be read at generation time — it was left blank rather than filled from memory.
 
 **371 Complete · 434 Gaps · 82 Thin** — 887 tickers total.
 
@@ -119,7 +119,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | AMGN | Amgen Inc. | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 74 qtrs · 2008-06-30 → 2026-09-30 | 29/40 | 25.1× | 48/51 | 17.24 | fundamentals gaps ×1; sti missing ×11 | Gaps |
 | AMP | AMERIPRISE FINANCIAL, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 2/39 | — | 48/51 | 44.37 | fundamentals gaps ×26; cash missing ×3; debt missing ×37; window span ×3 | Gaps |
 | AMT | AMERICAN TOWER CORP /MA/ | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 10/40 | 26.0× | 48/51 | 6.67 | fundamentals gaps ×1; sti missing ×30 | Gaps |
-| AMZN | AMAZON.COM, INC. | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 74 qtrs · 2008-06-30 → 2026-09-30 | 40/40 | 34.1× | 48/51 | 7.73 | fundamentals gaps ×1 | Gaps |
+| AMZN | AMAZON.COM, INC. | Stock | 2016-11-28 → 2026-11-27 · 2,514 | 74 qtrs · 2008-06-30 → 2026-09-30 | 40/40 | 34.1× | 48/51 | 7.73 | fundamentals gaps ×1 | Gaps |
 | ANET | Arista Networks, Inc. | Stock | 2014-06-06 → 2026-11-25 · 3,138 | 54 qtrs · 2013-06-30 → 2026-09-30 | 0/40 | — | 45/50 | 3.71 | fundamentals gaps ×1; debt missing ×40 | Gaps |
 | ANT | Anthropic, PBC | Stock | 2026-11-19 → 2026-11-27 · 6 | 7 qtrs · 2025-03-31 → 2026-09-30 | 0/7 | — | N/A | N/A | no adj. EPS | Gaps |
 | AON | Aon plc | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 40/40 | 19.6× | 48/51 | 18.26 | fundamentals gaps ×1 | Gaps |
@@ -275,7 +275,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | GLW | CORNING INC /NY | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-06-30 → 2026-09-30 | 2/40 | 56.8× | 48/51 | 2.46 | fundamentals gaps ×1; sti missing ×38 | Gaps |
 | GM | GENERAL MOTORS COMPANY | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 67 qtrs · 2010-03-31 → 2026-09-30 | 0/40 | — | 48/51 | 4.62 | fundamentals gaps ×1; debt missing ×40 | Gaps |
 | GNRC | GENERAC HOLDINGS INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 66 qtrs · 2010-06-30 → 2026-09-30 | 40/40 | 36.5× | 48/51 | 5.06 | fundamentals gaps ×1 | Gaps |
-| GOOG | Alphabet Inc. | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 49 qtrs · 2014-09-30 → 2026-09-30 | 40/40 | 31.5× | 32/45 | 10.59 | fundamentals gaps ×1 | Gaps |
+| GOOG | Alphabet Inc. | Stock | 2016-11-28 → 2026-11-27 · 2,514 | 49 qtrs · 2014-09-30 → 2026-09-30 | 40/40 | 31.5× | 32/45 | 10.59 | fundamentals gaps ×1 | Gaps |
 | GOOGL | Alphabet Inc. | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 49 qtrs · 2014-09-30 → 2026-09-30 | 40/40 | 31.8× | 32/45 | 10.59 | fundamentals gaps ×1 | Gaps |
 | GPC | GENUINE PARTS CO | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 39/40 | 17280.4× | 45/51 | 0.26 | fundamentals gaps ×1 | Gaps |
 | GPN | GLOBAL PAYMENTS INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2009-08-31 → 2026-09-30 | 36/40 | 62.5× | 46/51 | -4.57 | window span ×3 | Gaps |
@@ -353,7 +353,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | MDLZ | Mondelez International, Inc. | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 74 qtrs · 2008-06-30 → 2026-09-30 | 5/40 | 22.1× | 48/51 | 3.18 | fundamentals gaps ×1; cash missing ×6; sti missing ×35 | Gaps |
 | MELI | MercadoLibre, Inc. | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 71 qtrs · 2009-03-31 → 2026-09-30 | 25/40 | 44.4× | 48/51 | 37.28 | fundamentals gaps ×1; debt missing ×5 | Gaps |
 | MET | MetLife, Inc. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 73 qtrs · 2008-06-30 → 2026-09-30 | 40/40 | 6.1× | 48/51 | 7.71 | fundamentals gaps ×6 | Gaps |
-| META | Meta Platforms, Inc. | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 62 qtrs · 2011-06-30 → 2026-09-30 | 31/40 | 24.4× | 48/51 | 29.32 | fundamentals gaps ×1; debt missing ×9 | Gaps |
+| META | Meta Platforms, Inc. | Stock | 2016-11-28 → 2026-11-27 · 2,514 | 62 qtrs · 2011-06-30 → 2026-09-30 | 31/40 | 24.4× | 48/51 | 29.32 | fundamentals gaps ×1; debt missing ×9 | Gaps |
 | MGM | MGM Resorts International | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 70 qtrs · 2009-06-30 → 2026-09-30 | 37/40 | 8.9× | 48/51 | 2.73 | fundamentals gaps ×1 | Gaps |
 | MKC | McCORMICK & COMPANY, INCORPORATED | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 69 qtrs · 2009-08-31 → 2026-08-31 | 40/40 | 25.7× | 48/51 | 5.53 | fundamentals gaps ×1 | Gaps |
 | MKL | MARKEL GROUP INC. | Stock | 2016-11-28 → 2026-11-27 · 2,514 | 71 qtrs · 2009-03-31 → 2026-09-30 | 38/40 | 11.2× | N/A | N/A | fundamentals gaps ×1; no adj. EPS | Gaps |
@@ -700,7 +700,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | MGV | Vanguard Mega Cap Value ETF | ETF | 2016-11-28 → 2026-11-27 · 2,514 | — | N/A | N/A | N/A | N/A |  | Complete |
 | MINT | PIMCO Enhanced Short Maturity Active ETF | ETF | 2016-11-28 → 2026-11-27 · 2,514 | — | N/A | N/A | N/A | N/A |  | Complete |
 | MOS | MOSAIC CO | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 71 qtrs · 2009-08-31 → 2026-09-30 | 34/40 | 169.0× | 48/51 | -3.53 |  | Complete |
-| MSFT | MICROSOFT CORP | Stock | 2016-11-28 → 2026-11-25 · 2,513 | 77 qtrs · 2007-09-30 → 2026-09-30 | 40/40 | 28.8× | 49/51 | 19.15 |  | Complete |
+| MSFT | MICROSOFT CORP | Stock | 2016-11-28 → 2026-11-27 · 2,514 | 77 qtrs · 2007-09-30 → 2026-09-30 | 40/40 | 28.8× | 49/51 | 19.15 |  | Complete |
 | MTB | M&T BANK CORPORATION | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 74 qtrs · 2008-06-30 → 2026-09-30 | 40/40 | 16.4× | 48/51 | 19.11 |  | Complete |
 | MTUM | iShares MSCI USA Momentum Factor ETF | ETF | 2016-11-28 → 2026-11-27 · 2,514 | — | N/A | N/A | N/A | N/A |  | Complete |
 | MUB | iShares National Muni Bond ETF | ETF | 2016-11-28 → 2026-11-27 · 2,514 | — | N/A | N/A | N/A | N/A |  | Complete |

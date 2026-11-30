@@ -13,7 +13,6 @@ import {
   readLatestPriceDate,
   readTicker,
   saveBatchPrices,
-  trackedPriceTickers,
 } from "@/lib/stockStore";
 import { canReviewValuation } from "@/lib/valuationReview";
 
@@ -21,6 +20,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const TIME_BUDGET_MS = 48_000;
+const MARKETSTACK_PRICE_TICKERS = new Set(["META", "GOOG", "AMZN", "MSFT"]);
 const easternClock = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/New_York",
   year: "numeric",
@@ -58,10 +58,11 @@ export async function GET(request: Request) {
   const expectedClose = latestExpectedClose(now);
 
   const envList = process.env.MARKETSTACK_REFRESH_TICKERS?.trim();
-  const tracked = envList
+  const requestedTickers = envList
     ? [...new Set(envList.split(",").map(normalizeTicker).filter((t) => /^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/.test(t)))]
-        .map((ticker) => ({ ticker, prices_fetched_at: null as string | null }))
-    : await trackedPriceTickers();
+    : [...MARKETSTACK_PRICE_TICKERS];
+  const allowedTickers = requestedTickers.filter((ticker) => MARKETSTACK_PRICE_TICKERS.has(ticker));
+  const tracked = allowedTickers.map((ticker) => ({ ticker, prices_fetched_at: null as string | null }));
 
   if (!tracked.length) {
     return NextResponse.json({ expectedClose, total: 0, updated: 0, valuationsRefreshed: 0 });

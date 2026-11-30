@@ -2,21 +2,21 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root. Credentials: `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_ANON_KEY`) in the environment (see `.env.example`).
 
-> Generated: **2026-11-29 21:14 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-11-30 15:31 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
 | `tickers` | 887 |
-| `price_history` | 2170018 |
+| `price_history` | 2170022 |
 | `fundamentals_quarterly` | 34422 |
 | `adjusted_eps_history` | 24296 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 542 |
 | `user_watchlists` | 2 |
 
-Price history spans **2015-11-30 → 2026-11-27** (2170018 rows).
+Price history spans **2015-11-30 → 2026-11-27** (2170022 rows).
 
 ## Per-ticker coverage
 

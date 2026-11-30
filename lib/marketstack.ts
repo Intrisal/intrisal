@@ -40,9 +40,9 @@ function apiKey() {
   return process.env.MARKETSTACK_API_KEY?.trim() ?? "";
 }
 
-/** Marketstack stays paused unless deliberately enabled for a requested refresh. */
+/** Marketstack refreshes run unless explicitly paused in the deployment environment. */
 export function marketstackRequestsPaused() {
-  return process.env.MARKETSTACK_REQUESTS_PAUSED !== "false";
+  return process.env.MARKETSTACK_REQUESTS_PAUSED === "true";
 }
 
 export function marketstackSymbol(ticker: string) {
