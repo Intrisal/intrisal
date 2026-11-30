@@ -7,11 +7,6 @@ export type ChartRange = Range | "MAX";
 export const RANGE_OPTIONS = Object.keys(RANGE_MONTHS) as Range[];
 export const STOCK_RANGE_OPTIONS = ["3M", "6M", "YTD", "1Y", "5Y", "10Y"] as const;
 
-export function rangeStartDate(date: Date, range: ChartRange) {
-  if (range === "YTD") return new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
-  return monthsBefore(date, RANGE_MONTHS[range]);
-}
-
 export function monthsBefore(date: Date, months: number) {
   const target = new Date(date);
   target.setUTCDate(1);

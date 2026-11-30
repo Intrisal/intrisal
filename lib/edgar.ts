@@ -1202,7 +1202,10 @@ export async function fetchEdgarFundamentals(
     lastFourDiv.length >= 1
       ? lastFourDiv.reduce((sum, p) => sum + p.val, 0) *
         (lastFourDiv.length >= 4 ? 1 : 4 / Math.max(1, lastFourDiv.length))
-      : null;
+      // Company Facts uses these standard dividend-per-share tags for U.S.
+      // issuers. No reported values means no reported dividend. Keep 6-K
+      // issuers unknown because their filings may use other disclosures.
+      : 0;
 
   const lastReportEnd =
     revenue.ends[revenue.ends.length - 1] ||

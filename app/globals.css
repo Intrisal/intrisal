@@ -3246,3 +3246,36 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
 .stock-detail .stock-snapshot dl > div:nth-child(4) dd { font-size: 1.18rem; }
 .stock-detail .stock-snapshot dl > div:nth-child(5) dt { font-size: .82rem; }
 .stock-detail .stock-snapshot dl > div:nth-child(5) dd { font-size: 1.18rem; }
+.stock-detail .stock-snapshot dl > div:not(:first-child) { box-sizing: border-box; height: 76px; min-height: 76px; padding: 0 .25rem; }
+.stock-detail .stock-snapshot dl > div:nth-child(6) { height: auto; min-height: 76px; padding-block: .75rem 0; }
+.stock-detail .stock-snapshot dl > div:not(:first-child) dt { margin: 0 0 .4rem; }
+.stock-detail .stock-snapshot dl > div:not(:first-child) dd { margin: 0; }
+.stock-detail .stock-snapshot dl > div:not(:first-child):not(:nth-child(6)) { display: grid; align-content: center; justify-content: start; gap: .4rem; }
+.stock-detail .stock-snapshot dl > div:not(:first-child):not(:nth-child(6)) dt,
+.stock-detail .stock-snapshot dl > div:not(:first-child):not(:nth-child(6)) dd { margin: 0; }
+.stock-detail .stock-snapshot dl > div:nth-child(2),
+.stock-detail .stock-snapshot dl > div:nth-child(3),
+.stock-detail .stock-snapshot dl > div:nth-child(4),
+.stock-detail .stock-snapshot dl > div:nth-child(5) { display: flex; flex-direction: column; height: 76px; min-height: 76px; box-sizing: border-box; justify-content: center; padding: 0 .25rem; gap: .4rem; }
+.stock-detail .stock-snapshot dl > div:nth-child(2) dt,
+.stock-detail .stock-snapshot dl > div:nth-child(2) dd,
+.stock-detail .stock-snapshot dl > div:nth-child(3) dt,
+.stock-detail .stock-snapshot dl > div:nth-child(3) dd,
+.stock-detail .stock-snapshot dl > div:nth-child(4) dt,
+.stock-detail .stock-snapshot dl > div:nth-child(4) dd,
+.stock-detail .stock-snapshot dl > div:nth-child(5) dt,
+.stock-detail .stock-snapshot dl > div:nth-child(5) dd { margin: 0; }
+.stock-detail .stock-snapshot dl { row-gap: 0; }
+.stock-detail .stock-snapshot dl > div:nth-child(2),
+.stock-detail .stock-snapshot dl > div:nth-child(3),
+.stock-detail .stock-snapshot dl > div:nth-child(4),
+.stock-detail .stock-snapshot dl > div:nth-child(5) { display: grid; grid-template-rows: min-content min-content; align-content: center; justify-content: start; row-gap: .4rem; height: 88px; min-height: 88px; box-sizing: border-box; padding: 0 .25rem; }
+.stock-detail .stock-snapshot dl > div:nth-child(2) dt,
+.stock-detail .stock-snapshot dl > div:nth-child(2) dd,
+.stock-detail .stock-snapshot dl > div:nth-child(3) dt,
+.stock-detail .stock-snapshot dl > div:nth-child(3) dd,
+.stock-detail .stock-snapshot dl > div:nth-child(4) dt,
+.stock-detail .stock-snapshot dl > div:nth-child(4) dd,
+.stock-detail .stock-snapshot dl > div:nth-child(5) dt,
+.stock-detail .stock-snapshot dl > div:nth-child(5) dd { margin: 0; }
+.stock-detail .stock-snapshot dl > div:nth-child(2) { margin-top: .75rem; }
