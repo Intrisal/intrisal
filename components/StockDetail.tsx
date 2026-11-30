@@ -350,6 +350,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
   const dividendYieldPercent = hasFilings ? snapshot.dividendYieldPercent : null;
   const revenueGrowth = hasFilings && !snapshot.isFund
     ? trailingGrowth(snapshot.revenueHistory, snapshot.filingDates?.revenue) : null;
+  const latestEarningsPeriod = hasFilings ? snapshot.filingDates?.revenue.at(-1) : null;
   const signal = stockSignal(revenueGrowth, history, valuationSide);
   const valuationSettled = !valuationSnapshot || valuationResult?.ticker === ticker;
   const showSignalWarning = signal !== null && !snapshotLoading && valuationSettled &&
@@ -485,6 +486,12 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
           <div>
             <dt>Dividend Yield</dt>
             <dd>{dividendYieldPercent == null ? graphDataLoading ? loadingPlaceholder : "Data unavailable" : fmt(dividendYieldPercent, 2) + "%"}</dd>
+          </div>
+          <div>
+            <dt>Latest earnings</dt>
+            <dd>{latestEarningsPeriod
+              ? CLOSE_DATE_FORMAT.format(new Date(latestEarningsPeriod + "T00:00:00Z"))
+              : graphDataLoading ? loadingPlaceholder : "Data unavailable"}</dd>
           </div>
           <div>
             <dt>52-Week Range</dt>

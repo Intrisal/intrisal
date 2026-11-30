@@ -3238,3 +3238,11 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
   .stock-detail-loading > span:nth-child(3) { animation-delay: 280ms; }
   @keyframes stock-detail-loading-wave { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
 }
+.stock-detail .stock-snapshot dl > div:nth-child(2) dt,
+.stock-detail .stock-snapshot dl > div:nth-child(3) dt,
+.stock-detail .stock-snapshot dl > div:nth-child(4) dt { font-size: .82rem; }
+.stock-detail .stock-snapshot dl > div:nth-child(2) dd,
+.stock-detail .stock-snapshot dl > div:nth-child(3) dd,
+.stock-detail .stock-snapshot dl > div:nth-child(4) dd { font-size: 1.18rem; }
+.stock-detail .stock-snapshot dl > div:nth-child(5) dt { font-size: .82rem; }
+.stock-detail .stock-snapshot dl > div:nth-child(5) dd { font-size: 1.18rem; }
