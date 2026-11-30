@@ -99,6 +99,7 @@ function emptyWatchSnapshot(
     change,
     priceAsOf,
     peTtm: null,
+    adjustedTtmPe: null,
     evNopat: null,
     evNopatAvg: null,
     latestDailyValuation: null,
@@ -240,6 +241,7 @@ export async function loadWatchlistSnapshots(symbols: string[]): Promise<Record<
         ? loadLatestDailyValuation(ticker).catch(() => null)
         : Promise.resolve(null),
     ]);
+    const latestAdjustedPe = peDays.at(-1)?.pe ?? null;
     const evCurrent = latestDaily?.multiple
       ?? (valuation.latestDailyValuation && canUseOverallValuation
         ? valuation.latestDailyValuation.multiple
@@ -270,6 +272,7 @@ export async function loadWatchlistSnapshots(symbols: string[]): Promise<Record<
       },
       signal,
       overallValuation: overall,
+      adjustedTtmPe: latestAdjustedPe,
       ...valuation,
     };
     return [ticker, snapshot] as const;

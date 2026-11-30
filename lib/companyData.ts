@@ -52,6 +52,8 @@ export type CompanySnapshot = {
   isFund?: boolean;
   /** Trailing P/E when from filings; may stand in for UI "Fwd P/E" with a footnote */
   peTtm: number | null;
+  /** Latest adjusted TTM P/E calculated from adjusted EPS and the latest eligible close. */
+  adjustedTtmPe?: number | null;
   evNopat: number | null;
   latestDailyValuation?: { date: string; multiple: number } | null;
   signal?: StockSignal | null;

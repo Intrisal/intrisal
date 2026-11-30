@@ -121,7 +121,7 @@ PRICE_PROGRESS_FILES = ("prices_yahoo_progress.json", "prices_tiingo_progress.js
                         "prices_holdings_progress.json")
 TICKER_COLUMNS = ["Ticker", "Name", "Type", "Price history", "Fundamentals",
                   "EV/NOPAT", "EV/NOPAT latest", "Adj. EPS", "Adj. EPS latest",
-                  "Missing data", "Status"]
+                  "Missing data", "Status", "Company KPI"]
 
 
 def _tau_at(tax, pre, window):
@@ -542,6 +542,18 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
 
 def write_ticker_files(rows, stamp):
     """Write DB_TICKERS.md + DB_TICKERS.csv. Returns (complete, gaps, thin)."""
+    kpi_coverage_path = DATA / "company_kpi_coverage.json"
+    try:
+        kpi_coverage = json.loads(kpi_coverage_path.read_text())
+    except Exception:
+        kpi_coverage = {}
+    ticker_kpis = {}
+    for ticker, item in kpi_coverage.items():
+        ticker_kpis[ticker] = item["metric"]
+        for alias in item.get("ticker_aliases", []):
+            ticker_kpis[alias] = item["metric"]
+    for row in rows:
+        row["Company KPI"] = ticker_kpis.get(row["Ticker"], "")
     counts = Counter(r["Status"] for r in rows)
     lines = []
     lines.append("# Intrisal Supabase — per-ticker coverage\n")
@@ -574,7 +586,8 @@ def write_ticker_files(rows, stamp):
                  "computable/latest value exists. GitHub tables don't sort, so this "
                  "table is pre-sorted "
                  "Thin → Gaps → Complete, then A–Z; use DB_TICKERS.csv to sort or "
-                 "filter by any column.\n")
+                 "filter by any column. Company KPI is populated only where a "
+                 "company-specific metric has sourced history in the database.\n")
     lines.append("| " + " | ".join(TICKER_COLUMNS) + " |")
     lines.append("|" + "---|" * len(TICKER_COLUMNS))
     for r in rows:
@@ -601,7 +614,8 @@ def main():
     # ------------------------------------------------------------------ counts
     tables = ["tickers", "price_history", "fundamentals_quarterly",
               "adjusted_eps_history", "valuation_history",
-              "valuation_history_review", "user_watchlists"]
+              "valuation_history_review", "user_watchlists",
+              "company_kpi_history"]
     counts = {}
     for t in tables:
         counts[t] = sb_count(t)
@@ -695,6 +709,56 @@ def main():
         eps_rows, eps_tickers = [], []
         adj_null = rep_notnull_adj_null = both_null = None
         unverified.append(f"adjusted EPS coverage ({e})")
+
+    # Company-specific KPIs are kept separately from normalized SEC facts.
+    # Validate the static registry against live records, including period
+    # range, count, unit and source completeness.
+    kpi_coverage_path = DATA / "company_kpi_coverage.json"
+    try:
+        kpi_coverage = json.loads(kpi_coverage_path.read_text())
+    except Exception:
+        kpi_coverage = None
+        unverified.append("company KPI coverage file (company_kpi_coverage.json)")
+    try:
+        kpi_rows = page_all("/company_kpi_history",
+                            "ticker,period_end,metric_name,unit,source_url",
+                            "ticker.asc")
+        kpi_actual = {}
+        for row in kpi_rows:
+            entry = kpi_actual.setdefault(row["ticker"], {
+                "metric": row["metric_name"], "unit": row["unit"],
+                "periods": 0, "first": row["period_end"],
+                "latest": row["period_end"], "missing_source": 0,
+            })
+            entry["periods"] += 1
+            entry["first"] = min(entry["first"], row["period_end"])
+            entry["latest"] = max(entry["latest"], row["period_end"])
+            if not row.get("source_url"):
+                entry["missing_source"] += 1
+        if kpi_coverage is not None:
+            expected_by_ticker = {}
+            for ticker, expected in kpi_coverage.items():
+                expected_by_ticker[ticker] = expected
+                for alias in expected.get("ticker_aliases", []):
+                    expected_by_ticker[alias] = expected
+            for ticker, expected in expected_by_ticker.items():
+                actual = kpi_actual.get(ticker)
+                if not actual:
+                    unverified.append(f"KPI coverage mismatch for {ticker}")
+                    continue
+                for field, actual_field in (("metric", "metric"), ("unit", "unit"),
+                                            ("periods", "periods"),
+                                            ("first_period", "first"),
+                                            ("latest_period", "latest")):
+                    if expected.get(field) is not None and actual[actual_field] != expected[field]:
+                        unverified.append(f"KPI {field} mismatch for {ticker}")
+                if actual["missing_source"]:
+                    unverified.append(f"KPI source URL missing for {ticker}")
+            for ticker in set(kpi_actual) - set(expected_by_ticker):
+                unverified.append(f"KPI ticker {ticker} missing from coverage file")
+    except Exception as e:
+        kpi_rows, kpi_actual = [], {}
+        unverified.append(f"company KPI coverage ({e})")
 
     # Rows beyond the Nov 27 build file. The full build file (~11 MB) does not
     # live in the repo; only its compact (ticker, accession) keys do. If neither
@@ -859,6 +923,27 @@ def main():
                  "(73 quarters with revenue) and the review table holds a full "
                  "40-point history through 2026-09-30. The 'stops in 2019' line "
                  "is superseded.")
+    lines.append("")
+
+    h("Company-specific KPIs")
+    if kpi_actual:
+        lines.append(f"- `{counts['company_kpi_history']:,}` sourced period records "
+                     f"for **{len(kpi_actual)} companies** in `company_kpi_history`; "
+                     "the table stores metric, period end, unit, currency and a source URL/locator. "
+                     "Google Cloud is mirrored under GOOG and GOOGL.")
+        for ticker in sorted(kpi_actual):
+            item = kpi_actual[ticker]
+            aliases = (kpi_coverage or {}).get(ticker, {}).get("ticker_aliases", [])
+            alias_note = f" (also {', '.join(aliases)})" if aliases else ""
+            lines.append(f"  - **{ticker}{alias_note}** — {item['metric']}: "
+                         f"{item['periods']} periods, {item['first']} → {item['latest']}; "
+                         f"unit `{item['unit']}`.")
+        lines.append("- KPI values are based on reported company releases/SEC filings; "
+                     "periods without a traceable reported figure are left blank. "
+                     "The current set is a researched initial cohort, not evidence that "
+                     "all platform tickers publish a comparable standalone KPI.")
+    else:
+        lines.append("- KPI coverage could not be verified from the live table.")
     lines.append("")
 
     h("Adjusted EPS (`adjusted_eps_history`)")

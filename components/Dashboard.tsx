@@ -782,7 +782,8 @@ export function Dashboard() {
                   </div>
                   {canUseCompanyAnalysis && <>
                     <div className="stock-analysis-pane" hidden={stockAnalysis !== "fundamental"}>
-                      <StockAnalysis mode="fundamental" selected={selected} snapshot={selectedSnapshot} loading={selectedSnapshotLoading} showUsd={fundamentalsInUsd} />
+                      <StockAnalysis mode="fundamental" selected={selected} snapshot={selectedSnapshot}
+                        loading={selectedSnapshotLoading} showUsd={fundamentalsInUsd} active={stockAnalysis === "fundamental"} />
                     </div>
                     <div className="stock-analysis-pane" hidden={stockAnalysis !== "valuation"}>
                       <StockAnalysis mode="valuation" selected={selected} snapshot={selectedSnapshot}

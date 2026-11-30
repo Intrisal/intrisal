@@ -83,7 +83,7 @@ export function LineChart({ data, w, h, pad, label }: { data: number[]; w: numbe
   );
 }
 
-const watchMetrics = { revenue: "Revenue growth", eps: "EPS growth", value: "Valuation" } as const;
+const watchMetrics = { value: "Valuation", pe: "Adjusted TTM P/E", revenue: "Revenue growth" } as const;
 type WatchSortKey = "signal" | keyof typeof watchMetrics;
 
 function WatchLoadingDots() {
@@ -120,7 +120,7 @@ function WatchPanel({
       tk, snap, overall, value,
       signal: stockSignalRank(snap?.signal),
       revenue: snap && !snap.isFund ? trailingGrowth(snap.revenueHistory, snap.filingDates?.revenue) : null,
-      eps: snap && !snap.isFund ? trailingGrowth(snap.epsHistory, snap.filingDates?.eps) : null,
+      pe: snap?.adjustedTtmPe ?? null,
     };
   }).sort((left, right) => {
     const a = left[sort.key], b = right[sort.key];
@@ -133,8 +133,8 @@ function WatchPanel({
   function toggleSort(key: WatchSortKey) {
     setSort((prev) => ({
       key,
-      // Signal defaults to Strong Buy → Sell; growth to high→low; valuation to under→over.
-      descending: prev.key === key ? !prev.descending : key === "revenue" || key === "eps",
+      // Signal defaults to Strong Buy → Sell; revenue growth high→low; multiples low→high.
+      descending: prev.key === key ? !prev.descending : key === "revenue",
     }));
   }
 
@@ -166,10 +166,10 @@ function WatchPanel({
                 <th scope="col" key={key} aria-sort={key !== sort.key ? "none" : sort.descending ? "descending" : "ascending"}>
                   <button type="button" onClick={() => toggleSort(key)}>
                     {watchMetrics[key]} <span aria-hidden="true">{key !== sort.key ? "↕" : sort.descending ? "↓" : "↑"}</span>
-                  </button><small>{key === "value" ? "EV/NOPAT & adj. P/E" : "TTM year over year"}</small>
+                  </button><small>{key === "value" ? "EV/NOPAT & adj. P/E" : key === "revenue" ? "TTM year over year" : "latest multiple"}</small>
                 </th>)}
             </tr></thead>
-            <tbody>{rows.map(({ tk, snap, overall, value, revenue, eps }, index) => {
+            <tbody>{rows.map(({ tk, snap, overall, value, revenue, pe }, index) => {
               const quote = quotes[tk]?.source === "marketstack" ? quotes[tk] : null;
               const name = names[tk] ?? snap?.name ?? nameOf(tk);
               const missing = loading && !snap ? <WatchLoadingDots /> : "—";
@@ -199,13 +199,14 @@ function WatchPanel({
                     {snap?.signal && (revenue === null || overall === null) && <SignalDataWarning />}
                   </span>
                 </td>
-                {[revenue, eps].map((growth, i) => <td key={i} className={growth == null || growth === 0 ? "" : growth > 0 ? "chg-up" : "chg-dn"}>
-                  {growth == null ? missing : <AnimatedPercent value={growth} decimals={1} />}
-                </td>)}
                 <td className="watch-valuation" data-side={overall?.side}>{overall && value != null ? <>
                   <strong>{overall.label}</strong>
                   <small><AnimatedPercent value={value} decimals={1} /></small>
                 </> : missing}</td>
+                <td className="watch-adjusted-pe">{pe == null ? missing : `${pe.toFixed(1)}x`}</td>
+                <td className={revenue == null || revenue === 0 ? "" : revenue > 0 ? "chg-up" : "chg-dn"}>
+                  {revenue == null ? missing : <AnimatedPercent value={revenue} decimals={1} />}
+                </td>
               </tr>;
             })}</tbody>
           </table>
@@ -423,7 +424,7 @@ export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, acti
 
   if (mode === "fundamental") return (
     <section className="panels stock-analysis-panels" data-analysis={mode} aria-label="Stock fundamentals">
-      <Fundamentals ticker={selected} snapshot={snapshot} loading={loading} showUsd={showUsd} />
+      <Fundamentals ticker={selected} snapshot={snapshot} loading={loading} showUsd={showUsd} active={active} />
     </section>
   );
   return (

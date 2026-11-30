@@ -1,16 +1,26 @@
 "use client";
 
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { availableChartRanges } from "@/components/ChartRangeControl";
 import type { CompanySnapshot } from "@/lib/companyData";
-import type { ReportingCurrency } from "@/lib/edgar";
+import type { loadFundamentalRatios, ReportingCurrency } from "@/lib/edgar";
 import { DAY_MS } from "@/lib/fiscalQuarter";
 import { fmt } from "@/lib/market";
 import { useCompanySnapshot } from "@/lib/useCompanyData";
 
 const PERIODS = [1, 2, 5, 10, 15] as const;
 type Period = (typeof PERIODS)[number] | "MAX";
-type Unit = "billions" | "perShare" | "percent";
+type Unit = "billions" | "perShare" | "percent" | "peopleBillions" | "units" | "countBillions";
+type CompanyKpi = {
+  label: string;
+  unit: "billions" | "peopleBillions" | "units" | "countBillions";
+  currency: ReportingCurrency | null;
+  dates: string[];
+  values: number[];
+  sourceNote: string;
+};
+type RatioMetrics = Awaited<ReturnType<typeof loadFundamentalRatios>>;
+type Ratios = RatioMetrics & { kpi: CompanyKpi | null };
 const CURRENCY_PREFIX: Partial<Record<ReportingCurrency, string>> = {
   USD: "$", EUR: "€", TWD: "NT$", CAD: "C$", GBP: "£", JPY: "¥", CNY: "CN¥",
 };
@@ -25,6 +35,9 @@ function quarterLabelFromEnd(iso: string) {
 
 function formatValue(value: number, unit: Unit, decimals = 2, currency: ReportingCurrency = "USD", compactScale = false) {
   if (unit === "percent") return fmt(value, decimals) + "%";
+  if (unit === "peopleBillions") return fmt(value, decimals) + "B";
+  if (unit === "countBillions") return fmt(value, decimals) + "B";
+  if (unit === "units") return fmt(value, 0);
   if (compactScale && unit === "billions" && Math.abs(value) >= 1_000) {
     return (value < 0 ? "-" : "") + (CURRENCY_PREFIX[currency] ?? `${currency} `) + fmt(Math.abs(value) / 1_000, 2) + "T";
   }
@@ -159,9 +172,9 @@ function MetricChart({ label, values, dates, unit, currency, activeIndex, previe
   );
 }
 
-function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBasis, estimatedEnds, missingUsd }: {
+function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBasis, estimatedEnds, missingUsd, unavailableMessage }: {
   label: string; values: number[]; dates: string[]; unit: Unit; currency: ReportingCurrency; sourceNote: string;
-  shareBasis?: string; estimatedEnds?: string[]; missingUsd?: boolean;
+  shareBasis?: string; estimatedEnds?: string[]; missingUsd?: boolean; unavailableMessage?: string;
 }) {
   const dialogId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -181,6 +194,8 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
   const activeIndex = Math.min(preview ?? (selectedIndex < 0 ? last : selectedIndex), last);
   const quarter = displayedDates[activeIndex] ? quarterLabelFromEnd(displayedDates[activeIndex]) : null;
   const title = label.replace(/^TTM\s+/, "");
+  const isTtm = label !== title;
+  const rangeLabel = unit === "percent" ? "Change in percentage points" : "Compound annual growth";
   const estimated = estimatedEnds?.includes(displayedDates[activeIndex]);
 
   function selectPeriod(next: Period) {
@@ -196,7 +211,9 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
         <header className="fundamental-card-header">
           <div><h3>{label.replace(/^TTM\s+/, "")}</h3><p>{sourceNote}</p></div>
         </header>
-        <p className="fundamental-range-label">{missingUsd ? "USD history unavailable for this metric." : "Not enough filing history yet."}</p>
+        <p className="fundamental-range-label" role={unavailableMessage ? "status" : undefined}>
+          {unavailableMessage ?? (missingUsd ? "USD history unavailable for this metric." : "Not enough filing history yet.")}
+        </p>
       </article>
     );
   }
@@ -226,7 +243,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
   return (
     <article className="panel fundamental-card">
       <header className="fundamental-card-header">
-        <div><h3>{title}</h3><p>{quarter ?? sourceNote} · TTM{shareBasis && ` · ${shareBasis}`}</p></div>
+        <div><h3>{title}</h3><p>{quarter ?? sourceNote} · {isTtm ? "TTM" : "Quarterly"}{shareBasis && ` · ${shareBasis}`}</p></div>
         <button type="button" className="fundamental-chart-action" aria-haspopup="dialog"
           aria-controls={dialogId} aria-label={"Expand " + title + " chart"}
           onClick={() => {
@@ -242,7 +259,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
       </header>
       <strong className="fundamental-value" title={estimated ? "Estimated using historical exchange rates" : undefined}>{headline}</strong>
       {chart(false)}
-      <p className="fundamental-range-label">{unit === "percent" ? "Margin change" : "Compound annual growth"}</p>
+      <p className="fundamental-range-label">{rangeLabel}</p>
       {periodControls}
 
       <dialog id={dialogId} ref={dialogRef} className="fundamental-dialog" aria-labelledby={dialogId + "-title"}
@@ -252,7 +269,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
           <header className="fundamental-card-header">
             <div>
               <h2 id={dialogId + "-title"}>Quarterly {label}</h2>
-              <p>Trailing 12 months · {sourceNote}{shareBasis && ` · ${shareBasis}`}</p>
+              <p>{isTtm ? "Trailing 12 months" : "Reported by quarter"} · {sourceNote}{shareBasis && ` · ${shareBasis}`}</p>
             </div>
             <button type="button" className="fundamental-chart-action" aria-label={"Close " + title + " chart"}
               onClick={() => dialogRef.current?.close()}>
@@ -266,7 +283,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
               <strong className="fundamental-value" title={estimated ? "Estimated using historical exchange rates" : undefined}>{headline}</strong>
             </div>
             {chart(true)}
-            <p className="fundamental-range-label">{unit === "percent" ? "Margin change" : "Compound annual growth"}</p>
+            <p className="fundamental-range-label">{rangeLabel}</p>
             {periodControls}
           </>}
         </div>
@@ -296,26 +313,54 @@ export function FundamentalSummary({ ticker }: { ticker: string }) {
   );
 }
 
-export function Fundamentals({ ticker, snapshot, loading, showUsd = false }: {
+export function Fundamentals({ ticker, snapshot, loading, showUsd = false, active = true }: {
   ticker: string;
   snapshot: CompanySnapshot | null;
   loading: boolean;
   showUsd?: boolean;
+  active?: boolean;
 }) {
+  const localCurrency = snapshot?.reportingCurrency ?? "USD";
+  const ratiosUrl = snapshot?.ticker === ticker && snapshot.sources.fundamentals === "edgar"
+    ? `/api/stock/${encodeURIComponent(ticker)}/fundamental-ratios?currency=${localCurrency}`
+    : null;
+  const [ratioResult, setRatioResult] = useState<{ url: string; data: Ratios | null } | null>(null);
+  const ratiosLoaded = ratioResult?.url === ratiosUrl;
+  useEffect(() => {
+    if (!active || !ratiosUrl || ratiosLoaded) return;
+    const controller = new AbortController();
+    async function load(url: string) {
+      try {
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) throw new Error("Filing data unavailable");
+        const data = await response.json() as Ratios;
+        if (!controller.signal.aborted) setRatioResult({ url, data });
+      } catch {
+        if (!controller.signal.aborted) setRatioResult({ url, data: null });
+      }
+    }
+    void load(ratiosUrl);
+    return () => controller.abort();
+  }, [active, ratiosUrl, ratiosLoaded]);
+
   if (loading && !snapshot) return <p className="panel" role="status">Loading quarterly filings…</p>;
   if (snapshot?.sources.fundamentals !== "edgar") return <p className="panel">Data unavailable. No quarterly filings for {ticker}.</p>;
-  const localCurrency = snapshot.reportingCurrency ?? "USD";
   const isUsdView = showUsd && localCurrency !== "USD";
   const usd = isUsdView ? snapshot.usdFundamentals : undefined;
   const currency = isUsdView ? "USD" : localCurrency;
   const dates = snapshot.filingDates;
-  const revenueByDate = new Map((dates?.revenue ?? []).map((date, index) => [date, snapshot.revenueHistory[index]]));
-  function margin(values: number[], quarters: string[]) {
-    const points = quarters.flatMap((date, index) => {
-      const sales = revenueByDate.get(date);
-      return sales ? [{ date, value: values[index] / sales * 100 }] : [];
-    });
-    return { dates: points.map(({ date }) => date), values: points.map(({ value }) => value) };
+  const ratios = ratiosLoaded ? ratioResult?.data : null;
+  const kpi = ratios?.kpi ?? null;
+  function ratioMetric(label: string, key: keyof RatioMetrics, formula: string) {
+    return {
+      label,
+      dates: ratios?.[key].ends ?? [],
+      values: ratios?.[key].values ?? [],
+      unit: "percent" as const,
+      currency: localCurrency,
+      sourceNote: formula,
+      unavailableMessage: !ratiosLoaded ? "Loading filing data…" : ratios ? undefined : "Filing data unavailable.",
+    };
   }
 
   function monetaryMetric(label: string, key: "revenue" | "operatingIncome" | "eps" | "fcf", local: number[], unit: Unit) {
@@ -338,20 +383,12 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false }: {
       // A basic-series fallback can have a different coverage window than diluted EPS.
       dates: isUsdView ? usd?.eps.ends ?? [] : snapshot.fundamentalEpsDates ?? dates?.eps ?? [],
     },
-    monetaryMetric("TTM Operating Income", "operatingIncome", snapshot.operatingIncomeHistory, "billions"),
+    kpi
+      ? { ...kpi, currency: kpi.currency ?? currency, sourceNote: kpi.sourceNote }
+      : ratioMetric("TTM Capex Intensity", "capexIntensity", "Capital expenditures ÷ revenue"),
+    ratioMetric("TTM Profit Margin", "profitMargin", "Net income ÷ revenue"),
     monetaryMetric("TTM Free Cash Flow", "fcf", snapshot.fcfHistory, "billions"),
-    {
-      label: "TTM Operating Margin",
-      ...margin(snapshot.operatingIncomeHistory, dates?.operatingIncome ?? []),
-      unit: "percent" as const,
-      currency: localCurrency, sourceNote: "SEC filings",
-    },
-    {
-      label: "TTM Free Cash Flow Margin",
-      ...margin(snapshot.fcfHistory, dates?.fcf ?? []),
-      unit: "percent" as const,
-      currency: localCurrency, sourceNote: "SEC filings",
-    },
+    monetaryMetric("TTM Operating Income", "operatingIncome", snapshot.operatingIncomeHistory, "billions"),
   ];
 
   return (

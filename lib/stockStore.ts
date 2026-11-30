@@ -26,6 +26,14 @@ export type AdjustedEpsRecord = {
     adjustmentSource?: string; annual: boolean; currency?: ReportingCurrency; quarterFx?: Record<string, number>;
   } | null;
 };
+export type CompanyKpiHistory = {
+  label: string;
+  unit: "billions" | "peopleBillions" | "units" | "countBillions";
+  currency: ReportingCurrency | null;
+  dates: string[];
+  values: number[];
+  sourceNote: string;
+};
 type TickerIdentity = {
   ticker: string;
   name?: string | null;
@@ -139,6 +147,31 @@ export async function readStoredStockKind(ticker: string): Promise<"company" | "
   });
   if (row?.cik != null) return "company";
   return isStoredFund(row) ? "fund" : null;
+}
+
+export async function readCompanyKpiHistory(ticker: string): Promise<CompanyKpiHistory | null> {
+  const rows = await rest<{
+    period_end: string;
+    metric_name: string;
+    value: number;
+    unit: CompanyKpiHistory["unit"];
+    currency: ReportingCurrency | null;
+    source_name: string;
+  }[]>("company_kpi_history", {
+    select: "period_end,metric_name,value,unit,currency,source_name",
+    ticker: "eq." + ticker,
+    order: "period_end.asc",
+  });
+  if (!rows.length) return null;
+  const latest = rows.at(-1)!;
+  return {
+    label: latest.metric_name,
+    unit: latest.unit,
+    currency: latest.currency,
+    dates: rows.map((row) => row.period_end),
+    values: rows.map((row) => row.value),
+    sourceNote: latest.source_name,
+  };
 }
 
 export async function readStoredTickerDirectory(): Promise<[string, string][]> {

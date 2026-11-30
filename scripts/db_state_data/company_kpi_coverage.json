@@ -1,0 +1,118 @@
+{
+  "GOOG": {
+    "company": "Alphabet",
+    "metric": "Google Cloud Revenue",
+    "unit": "billions",
+    "ticker_aliases": [
+      "GOOGL"
+    ],
+    "first_period": "2024-12-31",
+    "latest_period": "2026-09-30",
+    "periods": 8
+  },
+  "AMZN": {
+    "company": "Amazon",
+    "metric": "AWS Revenue",
+    "unit": "billions",
+    "frequency": "quarterly",
+    "first_period": "2016-03-31",
+    "latest_period": "2026-09-30",
+    "periods": 43
+  },
+  "META": {
+    "company": "Meta Platforms",
+    "metric": "Family Daily Active People",
+    "unit": "peopleBillions",
+    "first_period": "2024-09-30",
+    "latest_period": "2026-09-30",
+    "periods": 9
+  },
+  "NVDA": {
+    "company": "NVIDIA",
+    "metric": "Data Center Revenue",
+    "unit": "billions",
+    "first_period": "2026-04-26",
+    "latest_period": "2026-10-25",
+    "periods": 3
+  },
+  "ORCL": {
+    "company": "Oracle",
+    "metric": "Cloud Revenue",
+    "unit": "billions",
+    "first_period": "2025-08-31",
+    "latest_period": "2026-08-31",
+    "periods": 5
+  },
+  "TSLA": {
+    "company": "Tesla",
+    "metric": "Vehicle Deliveries",
+    "unit": "units",
+    "first_period": "2025-09-30",
+    "latest_period": "2026-09-30",
+    "periods": 5
+  },
+  "UBER": {
+    "company": "Uber",
+    "metric": "Gross Bookings",
+    "unit": "billions",
+    "first_period": "2026-03-31",
+    "latest_period": "2026-09-30",
+    "periods": 3
+  },
+  "CRM": {
+    "company": "Salesforce",
+    "metric": "Current Remaining Performance Obligation",
+    "unit": "billions",
+    "first_period": "2026-01-31",
+    "latest_period": "2026-07-31",
+    "periods": 3
+  },
+  "V": {
+    "company": "Visa",
+    "metric": "Processed Transactions",
+    "unit": "countBillions",
+    "first_period": "2025-09-30",
+    "latest_period": "2026-09-30",
+    "periods": 5
+  },
+  "MA": {
+    "company": "Mastercard",
+    "metric": "Switched Transactions",
+    "unit": "countBillions",
+    "first_period": "2025-09-30",
+    "latest_period": "2026-09-30",
+    "periods": 2
+  },
+  "COST": {
+    "company": "Costco",
+    "metric": "Membership Fee Revenue",
+    "unit": "billions",
+    "first_period": "2025-08-31",
+    "latest_period": "2026-08-30",
+    "periods": 2
+  },
+  "AAPL": {
+    "company": "Apple",
+    "metric": "Services Revenue",
+    "unit": "billions",
+    "first_period": "2025-12-27",
+    "latest_period": "2026-09-26",
+    "periods": 4
+  },
+  "AMD": {
+    "company": "AMD",
+    "metric": "Data Center Revenue",
+    "unit": "billions",
+    "first_period": "2025-12-27",
+    "latest_period": "2026-09-26",
+    "periods": 4
+  },
+  "MSFT": {
+    "company": "Microsoft",
+    "metric": "Microsoft Cloud Revenue",
+    "unit": "billions",
+    "first_period": "2025-09-30",
+    "latest_period": "2026-06-30",
+    "periods": 4
+  }
+}

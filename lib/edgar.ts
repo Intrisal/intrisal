@@ -20,7 +20,7 @@ const FACTS_DIR = path.join(CACHE_DIR, "sec-facts");
 const TICKERS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const FACTS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const EPS_SPLIT_BASIS_VERSION = 3;
-const REPORTING_CURRENCIES = ["USD", "EUR", "TWD", "CAD", "JPY", "CNY", "DKK", "CHF", "INR", "GBP", "BRL", "MXN", "KRW", "AUD", "SEK", "NOK"] as const;
+export const REPORTING_CURRENCIES = ["USD", "EUR", "TWD", "CAD", "JPY", "CNY", "DKK", "CHF", "INR", "GBP", "BRL", "MXN", "KRW", "AUD", "SEK", "NOK"] as const;
 export type ReportingCurrency = (typeof REPORTING_CURRENCIES)[number];
 
 /** Minimum gap between SEC requests (ms). */
@@ -752,6 +752,14 @@ function revenueSeries(facts: CompanyFacts, currency: ReportingCurrency, ticker:
   return seriesFromQuarterMap(quarters);
 }
 
+const CAPEX_CONCEPTS = [
+  "PaymentsToAcquirePropertyPlantAndEquipment",
+  "PaymentsToAcquireProductiveAssets",
+  "PaymentsToAcquirePropertyAndEquipment",
+  "PaymentsToAcquireAndDevelopRealEstate",
+  "PaymentsToAcquireOilAndGasPropertyAndEquipment",
+];
+
 function cashFlowQuarters(points: FactPoint[]) {
   const quarters = new Map(points.filter(isQuarterDuration).sort(
     (a, b) => (a.filed ?? "").localeCompare(b.filed ?? ""),
@@ -780,6 +788,46 @@ function cashFlowQuarters(points: FactPoint[]) {
     }
   }
   return [...quarters.values()].sort((a, b) => a.end.localeCompare(b.end));
+}
+
+export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean) {
+  const empty = { ends: [], values: [] } satisfies QuarterlySeries;
+  const cik = await resolveCik(ticker);
+  if (cik == null) return { profitMargin: empty, capexIntensity: empty };
+  const facts = await loadCompanyFacts(cik);
+  const revenue = revenueSeries(facts, currency, ticker);
+  const income = consolidatedQuarters(facts, [
+    "NetIncomeLoss", "ProfitLossAttributableToOwnersOfParent", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic",
+  ], currency);
+  const capex = new Map<string, number>();
+  if (includeCapex) {
+    for (const concept of [...CAPEX_CONCEPTS, "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"]) {
+      for (const { end, val } of cashFlowQuarters(pickUnit(facts, [concept], [currency]))) {
+        if (Number.isFinite(val) && !capex.has(end)) capex.set(end, Math.abs(val));
+      }
+    }
+  }
+
+  function trailingRatio(numerator: Map<string, number>): QuarterlySeries {
+    const ends: string[] = [];
+    const values: number[] = [];
+    for (let i = 3; i < revenue.ends.length; i++) {
+      const quarters = revenue.ends.slice(i - 3, i + 1);
+      if (!quarters.slice(1).every((end, index) => {
+        const gap = daysBetween(quarters[index], end);
+        return gap != null && isFiscalQuarterGap(gap);
+      })) continue;
+      const amounts = quarters.map((end) => numerator.get(end));
+      if (!amounts.every((amount): amount is number => amount != null && Number.isFinite(amount))) continue;
+      const sales = revenue.values.slice(i - 3, i + 1).reduce((sum, value) => sum + value, 0) * 1e9;
+      if (!(sales > 0)) continue;
+      ends.push(revenue.ends[i]);
+      values.push(amounts.reduce((sum, value) => sum + value, 0) / sales * 100);
+    }
+    return { ends: ends.slice(-68), values: values.slice(-68) };
+  }
+
+  return { profitMargin: trailingRatio(income), capexIntensity: trailingRatio(capex) };
 }
 
 export function splitAdjustedEps(facts: CompanyFacts, eps: FactPoint[]) {
@@ -923,13 +971,6 @@ export async function fetchEdgarFundamentals(
     basicEpsKeys.add(key);
   }
   const cfoPts = pickBestUnit(facts, ["NetCashProvidedByUsedInOperatingActivities", "CashFlowsFromUsedInOperatingActivities"], money);
-  const capexConcepts = [
-    "PaymentsToAcquirePropertyPlantAndEquipment",
-    "PaymentsToAcquireProductiveAssets",
-    "PaymentsToAcquirePropertyAndEquipment",
-    "PaymentsToAcquireAndDevelopRealEstate",
-    "PaymentsToAcquireOilAndGasPropertyAndEquipment",
-  ];
   const cashPts = pickUnit(facts, ["CashAndCashEquivalentsAtCarryingValue", "CashAndCashEquivalents"], money);
   const cashCombinedPts = pickUnit(facts, ["CashCashEquivalentsAndShortTermInvestments"], money);
   const cashFallbackPts = pickUnit(facts, [
@@ -1047,9 +1088,9 @@ export async function fetchEdgarFundamentals(
   // FCF ≈ CFO − |CapEx|. Match exact quarter ends first, then nearest capex within ~45 days.
   // Utilities like NEE often omit PPE payment tags; fall back to investing outflows.
   const cfoQ = cashFlowQuarters(cfoPts);
-  const capexByEnd = new Map(cashFlowQuarters(pickBestUnit(facts, capexConcepts, money))
+  const capexByEnd = new Map(cashFlowQuarters(pickBestUnit(facts, CAPEX_CONCEPTS, money))
     .map((p) => [p.end, Math.abs(p.val)]));
-  for (const concept of capexConcepts) {
+  for (const concept of CAPEX_CONCEPTS) {
     for (const point of cashFlowQuarters(pickUnit(facts, [concept], money))) {
       if (!capexByEnd.has(point.end)) capexByEnd.set(point.end, Math.abs(point.val));
     }
