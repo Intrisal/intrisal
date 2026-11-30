@@ -3184,3 +3184,57 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
           border-color: var(--glass-stroke);
         }
       }
+
+/* Graph Analysis */
+.stock-detail .analysis-quote { margin-bottom: 1rem; }
+.stock-detail .analysis-eyebrow, .stock-detail .stock-snapshot dt {
+  margin: 0 0 .5rem; color: var(--ink-2); font-size: .69rem; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase;
+}
+.stock-detail .stock-chart-header { border-block: 1px solid var(--line); padding: .65rem 0; }
+.stock-detail .stock-chart g > line { stroke-dasharray: 3 5; }
+.stock-detail .stock-snapshot { background: linear-gradient(155deg, color-mix(in srgb, var(--ink-2) 6%, transparent), transparent 65%); }
+.stock-detail .stock-snapshot dl { margin: 0; display: grid; gap: .75rem; }
+.stock-detail .stock-snapshot dl > div { padding: .85rem .25rem; }
+.stock-detail .stock-snapshot dl > div:first-child {
+  --signal-accent: var(--stock-neutral);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--signal-accent) 17%, transparent), transparent);
+  border: 1px solid color-mix(in srgb, var(--signal-accent) 38%, var(--line));
+  border-inline-start: 3px solid var(--signal-accent); border-radius: 12px; padding: 1.25rem .95rem;
+}
+.stock-detail .stock-snapshot dl > div:first-child:has(.stock-positive) { --signal-accent: var(--stock-green); }
+.stock-detail .stock-snapshot dl > div:first-child:has(.stock-negative) { --signal-accent: var(--stock-red); }
+.stock-detail .stock-snapshot .stock-signal-row { font-size: clamp(1.4rem, 2.2vw, 2rem); line-height: 1.15; flex-wrap: wrap; }
+@media (min-width: 901px) { .panel.stock-detail { grid-template-columns: minmax(0, 1fr) minmax(220px, 24%); } }
+@media (max-width: 700px) {
+  .stock-detail .stock-snapshot dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .stock-detail .stock-snapshot dl > div:first-child { grid-column: 1 / -1; }
+}
+.stock-detail .analysis-quote { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 104px; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.stock-detail .analysis-quote > .stock-ranges { flex: 0 0 auto; }
+.stock-detail .stock-chart-header { border: 0; padding: .7rem 0; }
+.stock-detail .stock-snapshot dt { font-size: .75rem; }
+.stock-detail .stock-snapshot dd { font-size: 1.05rem; }
+.stock-detail .stock-snapshot dl > div:first-child dd { font-size: 1.8rem; }
+@media (max-width: 520px) { .stock-detail .analysis-quote { min-height: 0; align-items: flex-start; flex-direction: column; } }
+.stock-detail .analysis-quote { align-items: flex-start; }
+.stock-detail .stock-chart-menu { display: grid; justify-items: end; gap: .4rem; }
+.stock-detail .stock-chart-menu .stock-chart-return { min-height: 0; margin-inline-start: 0; }
+.stock-detail .stock-chart-menu .stock-chart-return-label { font-size: .72rem; }
+.stock-detail .stock-chart-header { display: none; }
+@media (max-width: 520px) { .stock-detail .stock-chart-menu { justify-items: start; } }
+.stock-detail .stock-chart-menu .stock-ranges { --range-width: 34px; --range-gap: 2px; padding: 3px; border-radius: 10px; }
+.stock-detail .stock-chart-menu .stock-ranges button { min-height: 32px; font-size: 12px; }
+.stock-detail .stock-chart-menu .stock-ranges::before { inset-block: 3px; inset-inline-start: 3px; border-radius: 7px; }
+.stock-detail .stock-chart-menu .stock-chart-return { transform: translateY(4px); }
+.stock-detail .stock-snapshot dl > div:not(:first-child) { display: flex; flex-direction: column; justify-content: center; min-height: 74px; padding-block: .65rem; }
+.stock-detail .stock-snapshot dl > div:not(:first-child) dt { margin-bottom: .35rem; }
+.stock-detail .stock-snapshot dl > div:not(:first-child) dd { margin-top: 0; }
+.stock-detail-loading { display: inline-flex; align-items: center; gap: 5px; min-height: 1em; color: var(--ink-2); }
+.stock-detail-loading > span { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .35; }
+@media (prefers-reduced-motion: no-preference) {
+  .stock-detail-loading > span { animation: stock-detail-loading-wave 1.1s ease-in-out infinite; }
+  .stock-detail-loading > span:nth-child(2) { animation-delay: 140ms; }
+  .stock-detail-loading > span:nth-child(3) { animation-delay: 280ms; }
+  @keyframes stock-detail-loading-wave { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+}

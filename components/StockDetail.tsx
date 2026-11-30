@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useId, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { AnimatedPrice, useAnimatedNumber } from "@/components/AnimatedPrice";
 import { ChartReveal } from "@/components/ChartReveal";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
-import { availableChartRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
+import { availableChartRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, STOCK_RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
 import { fmt } from "@/lib/market";
 import { fittedChartAxis } from "@/lib/chartAxis";
 import type { CompanySnapshot } from "@/lib/companyData";
@@ -18,7 +18,7 @@ import {
 import type { DailyValuation } from "@/lib/valuationReview";
 import type { AdjustedPeDay } from "@/lib/adjustedPe";
 
-const TICK_MONTHS = { "6M": 1, "1Y": 2, "5Y": 12, "10Y": 24 };
+const TICK_MONTHS = { "6M": 1, "1Y": 2, "5Y": 12, "10Y": 24, YTD: 2 };
 const CLOSE_DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
   month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
 });
@@ -51,6 +51,13 @@ function chartDateTicks(range: ChartRange, first: Date, last: Date) {
     return ticks.reverse();
   }
 
+  if (range === "YTD") {
+    for (let month = 0; month <= last.getUTCMonth(); month += TICK_MONTHS.YTD) {
+      const tick = new Date(Date.UTC(last.getUTCFullYear(), month, 1));
+      if (tick >= first) ticks.push(tick);
+    }
+    return ticks;
+  }
   for (let offset = 0; offset <= RANGE_MONTHS[range]; offset += TICK_MONTHS[range]) {
     const tick = monthsBefore(last, offset);
     if (tick < first) break;
@@ -112,11 +119,14 @@ function PriceChart({
   const high = values.length ? Math.max(...values) : 1;
   const { min, max, step } = fittedChartAxis(low, high);
   const priceDecimals = Number.isInteger(step) ? 0 : 1;
+  const gradientId = useId();
   const left = Math.max(34, fmt(max, priceDecimals).length * 11 + 19);
   const timestamps = dates.map((date) => Date.parse(date + "T00:00:00Z"));
   const last = timestamps[timestamps.length - 1];
   // Keep the calendar ticks for a full 10Y range, even when the cutoff falls on a closed day.
-  const first = range === "10Y"
+  const first = range === "YTD"
+    ? Date.UTC(new Date(last).getUTCFullYear(), 0, 1)
+    : range === "10Y"
     ? monthsBefore(new Date(last), RANGE_MONTHS[range]).getTime()
     : timestamps[0];
   const span = Math.max(1, last - first);
@@ -189,6 +199,12 @@ function PriceChart({
         onPointerLeave={onPointerLeave}
         onPointerDown={onPointerMove}
       >
+        <defs>
+          <linearGradient id={gradientId} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="var(--stock-gold)" stopOpacity=".23" />
+            <stop offset="100%" stopColor="var(--stock-gold)" stopOpacity=".01" />
+          </linearGradient>
+        </defs>
         {Array.from({ length: (max - min) / step + 1 }, (_, tick) => {
           const value = max - step * tick;
           const y = yAt(value);
@@ -202,6 +218,11 @@ function PriceChart({
           );
         })}
         <ChartReveal key={range} left={left} right={right} top={top} bottom={bottom} quick={quickReveal}>
+          <polygon fill={`url(#${gradientId})`} points={[
+            `${xAt(timestamps[0]!)},${bottom}`,
+            ...closes.map((value, i) => `${xAt(timestamps[i]!).toFixed(2)},${yAt(value).toFixed(2)}`),
+            `${xAt(timestamps[timestamps.length - 1]!)},${bottom}`,
+          ].join(" ")} />
           {lines.map((line, index) => (
             <polyline
               key={index}
@@ -333,6 +354,8 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
   const valuationSettled = !valuationSnapshot || valuationResult?.ticker === ticker;
   const showSignalWarning = signal !== null && !snapshotLoading && valuationSettled &&
     (revenueGrowth === null || valuationSide === null);
+  const graphDataLoading = loading || snapshotLoading;
+  const loadingPlaceholder = <span className="stock-detail-loading" role="status" aria-label="Loading data"><span /><span /><span /></span>;
 
   const year = chart.closes.slice(-252).filter((value) => value > 0 && Number.isFinite(value));
   const lowCandidate = history?.low52 && history.low52 > 0 ? history.low52 : null;
@@ -351,7 +374,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
     }
   }
 
-  const ranges = availableChartRanges(chart.dates, RANGE_OPTIONS, (preset) => RANGE_MONTHS[preset]);
+  const ranges = availableChartRanges(chart.dates, STOCK_RANGE_OPTIONS, (preset) => preset === "YTD" ? 0 : RANGE_MONTHS[preset]);
   const preferredRange = selection?.ticker === ticker ? selection.range : "1Y";
   const visibleRange = ranges.find(({ range }) => range === preferredRange) ?? ranges.at(-1);
   const range = visibleRange?.range;
@@ -375,29 +398,42 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
   return (
     <section className="panel stock-detail" aria-label={ticker + " stock details"}>
       <article className="stock-chart-panel">
-        <div className="stock-chart-header">
-          {range && <ChartRangeControl range={range} options={ranges.map(({ range }) => range)} onChange={(item) => {
-            setScrubIndex(null);
-            setSelection({ range: item, ticker });
-          }} />}
-          <div className={"stock-chart-return" + (scrubActive ? " is-scrubbing" : "")}>
-            {scrubActive && scrubPrice !== null && scrubDate ? (
-              <>
-                <span className="stock-chart-return-label">
-                  {CLOSE_DATE_FORMAT.format(new Date(scrubDate + "T00:00:00Z"))}
-                  <span className={"stock-chart-scrub-return " + (scrubReturn >= 0 ? "stock-positive" : "stock-negative")}>
-                    {" · "}{formatReturn(scrubReturn)}
-                  </span>
-                </span>
-                <strong className="stock-chart-scrub-price">${fmt(scrubPrice, 2)}</strong>
-              </>
-            ) : (
-              <>
-                {range && <span className="stock-chart-return-label">{range} return</span>}
-                {rangeCloses.length > 1 ? <AnimatedReturn value={rangeReturn} /> : <span className="stock-chart-return-label">Data unavailable</span>}
-              </>
-            )}
+        <header className="analysis-quote">
+          <div>
+            <h2 className="analysis-eyebrow">{ticker} / Closing price</h2>
+            <div className={price === null ? "stock-snapshot-unavailable" : "stock-snapshot-price"}>
+              {price === null ? graphDataLoading ? loadingPlaceholder : "Data unavailable" : <AnimatedPrice price={price} />}
+            </div>
+            {priceDate && <time className="stock-snapshot-date" dateTime={priceDate}>
+              Close as of {CLOSE_DATE_FORMAT.format(new Date(priceDate + "T00:00:00Z"))}
+            </time>}
           </div>
+          <div className="stock-chart-menu">
+            {range && <ChartRangeControl range={range} options={ranges.map(({ range }) => range)} onChange={(item) => {
+              setScrubIndex(null);
+              setSelection({ range: item, ticker });
+            }} />}
+            <div className={"stock-chart-return" + (scrubActive ? " is-scrubbing" : "")}>
+              {scrubActive && scrubPrice !== null && scrubDate ? (
+                <>
+                  <span className="stock-chart-return-label">
+                    {CLOSE_DATE_FORMAT.format(new Date(scrubDate + "T00:00:00Z"))}
+                    <span className={"stock-chart-scrub-return " + (scrubReturn >= 0 ? "stock-positive" : "stock-negative")}>
+                      {" · "}{formatReturn(scrubReturn)}
+                    </span>
+                  </span>
+                  <strong className="stock-chart-scrub-price">${fmt(scrubPrice, 2)}</strong>
+                </>
+              ) : (
+                <>
+                  {range && <span className="stock-chart-return-label">Return</span>}
+                  {rangeCloses.length > 1 ? <AnimatedReturn value={rangeReturn} /> : graphDataLoading ? loadingPlaceholder : <span className="stock-chart-return-label">Data unavailable</span>}
+                </>
+              )}
+            </div>
+          </div>
+        </header>
+        <div className="stock-chart-header">
         </div>
         {loading && !history ? (
           <div className="stock-chart-loading" role="status" aria-label="Loading closing prices">
@@ -421,32 +457,25 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
           <li className="stock-sma-long">200-day SMA</li>
         </ul>
       </article>
-      <aside className="stock-snapshot" aria-label="Stock Price">
-        <h2>Stock Price</h2>
-        <div className={price === null ? "stock-snapshot-unavailable" : "stock-snapshot-price"}>
-          {price === null ? "Data unavailable" : <AnimatedPrice price={price} />}
-        </div>
-        {priceDate && <time className="stock-snapshot-date" dateTime={priceDate}>
-          Close as of {CLOSE_DATE_FORMAT.format(new Date(priceDate + "T00:00:00Z"))}
-        </time>}
+      <aside className="stock-snapshot" aria-label="Signal and market statistics">
         <dl>
           <div>
-            <dt>Signal</dt>
+            <dt>Current signal</dt>
             <dd className={["stock-signal-row", stockSignalClass(signal)].filter(Boolean).join(" ")}>
-              {signal === "Buy" || signal === "Strong Buy" ? <SnapshotGlow label={signal} /> : signal ?? "Data unavailable"}
+              {graphDataLoading && !signal ? loadingPlaceholder : signal === "Buy" || signal === "Strong Buy" ? <SnapshotGlow label={signal} /> : signal ?? "Data unavailable"}
               {showSignalWarning && <SignalDataWarning />}
             </dd>
           </div>
           <div>
             <dt>Market trend</dt>
             <dd className={cross ? (cross.up ? "stock-positive" : "stock-negative") : undefined}>
-              {cross?.up ? <SnapshotGlow label={cross.name} /> : (cross?.name ?? (chart.closes.length ? "No crossover yet" : "Data unavailable"))}
+              {graphDataLoading && !cross ? loadingPlaceholder : cross?.up ? <SnapshotGlow label={cross.name} /> : (cross?.name ?? (chart.closes.length ? "No crossover yet" : "Data unavailable"))}
             </dd>
           </div>
           <div>
             <dt>Market cap</dt>
             <dd>
-              {marketCapBillions == null
+              {marketCapBillions == null && graphDataLoading ? loadingPlaceholder : marketCapBillions == null
                 ? "Data unavailable"
                 : marketCapBillions >= 1000
                   ? "$" + fmt(marketCapBillions / 1000, 2) + "T"
@@ -455,7 +484,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
           </div>
           <div>
             <dt>Dividend Yield</dt>
-            <dd>{dividendYieldPercent == null ? "Data unavailable" : fmt(dividendYieldPercent, 2) + "%"}</dd>
+            <dd>{dividendYieldPercent == null ? graphDataLoading ? loadingPlaceholder : "Data unavailable" : fmt(dividendYieldPercent, 2) + "%"}</dd>
           </div>
           <div>
             <dt>52-Week Range</dt>
@@ -467,7 +496,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
                 <span>${fmt(low, 2)}</span>
                 <span>${fmt(high, 2)}</span>
               </div>
-            </dd> : <dd>Data unavailable</dd>}
+            </dd> : <dd>{graphDataLoading ? loadingPlaceholder : "Data unavailable"}</dd>}
           </div>
         </dl>
       </aside>
