@@ -5,6 +5,7 @@ import { normalizeTicker } from "@/lib/market";
 import {
   fetchBatchLatestEod,
   hasMarketstackKey,
+  marketstackRequestsPaused,
   MarketstackQuotaError,
 } from "@/lib/marketstack";
 import {
@@ -44,6 +45,9 @@ function daysAgoIso(now: Date, days: number) {
 
 export async function GET(request: Request) {
   if (!authorizedCron(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (marketstackRequestsPaused()) {
+    return NextResponse.json({ paused: true, updated: 0, valuationsRefreshed: 0 });
+  }
   if (!hasStockStore() || !hasMarketstackKey()) {
     return NextResponse.json({ error: "Price refresh is not configured" }, { status: 503 });
   }

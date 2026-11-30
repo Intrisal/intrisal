@@ -3,7 +3,9 @@ import type { StockHistory } from "@/lib/marketstack";
 import type { ValuationPoint } from "@/lib/stockStore";
 import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 
-const REVIEW_EXCLUDED = new Set(["ASML", "CCEP", "FER", "NBIS", "PDD", "TEST"]);
+// Keep the synthetic test ticker out of production valuation refreshes. Filing
+// format is not an eligibility rule: 6-K filers use the same data checks below.
+const REVIEW_EXCLUDED = new Set(["TEST"]);
 const SPLIT_RATIOS = [1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12, 15, 16, 20, 25, 30, 40, 50, 100];
 // Meta first issued senior notes in August 2022. Reported pre-issue balances
 // still take precedence over the zero assumption.
@@ -65,7 +67,7 @@ function sharesOnPriceBasis(edgar: EdgarFundamentals, history: StockHistory) {
 }
 
 export function canReviewValuation(ticker: string, edgar: EdgarFundamentals | null) {
-  return Boolean(edgar && edgar.source !== "edgar-6k" && !REVIEW_EXCLUDED.has(ticker));
+  return Boolean(edgar && !REVIEW_EXCLUDED.has(ticker));
 }
 
 function valuesByDate(series: QuarterlySeries) {
@@ -183,9 +185,12 @@ export function prepareValuationReview(ticker: string, edgar: EdgarFundamentals,
         const previous = firstFiled.get(date);
         if (!previous || filed < previous) firstFiled.set(date, filed);
       }
-      const disclosures = [...firstFiled].map(([quarter, filed]) => ({
-        quarter, filed, index: ends.indexOf(quarter),
-      })).sort((a, b) => a.filed.localeCompare(b.filed) || a.quarter.localeCompare(b.quarter));
+      const disclosures = [...firstFiled].flatMap(([quarter, filed]) => {
+        const index = ends.indexOf(quarter);
+        // Ignore filings that do not map to a reported operating-income quarter.
+        // This keeps unrelated 6-K announcements from invalidating daily values.
+        return index >= 3 ? [{ quarter, filed, index }] : [];
+      }).sort((a, b) => a.filed.localeCompare(b.filed) || a.quarter.localeCompare(b.quarter));
       let next = 0;
       let period: typeof disclosures[number] | undefined;
       const quarterInputs = ends.map((_, index) => fundamentalsAt(index));

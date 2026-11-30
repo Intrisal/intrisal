@@ -320,7 +320,7 @@ export async function listAsmlEarningsFilings(since: string): Promise<FinancialF
 }
 
 export async function listFinancialFilings(cik: number, since: string, includeAmendments = false, options: {
-  includeForeignAnnual?: boolean; recentOnly?: boolean;
+  includeForeignAnnual?: boolean; recentOnly?: boolean; includeSixK?: boolean;
 } = {}): Promise<FinancialFiling[]> {
   const root = "https://data.sec.gov/submissions/";
   const response = await secFetch(root + "CIK" + String(cik).padStart(10, "0") + ".json");
@@ -336,7 +336,8 @@ export async function listFinancialFilings(cik: number, since: string, includeAm
   return pages.flatMap((page) => page.form.flatMap((form, index) => {
     const date = page.reportDate[index];
     const amendment = form.endsWith("/A");
-    const periodic = PERIODIC_FORMS.test(form) && (options.includeForeignAnnual || form.startsWith("10-")) &&
+    const periodic = (PERIODIC_FORMS.test(form) && (options.includeForeignAnnual || form.startsWith("10-")) ||
+      options.includeSixK && form === "6-K") &&
       (!amendment || (includeAmendments && page.isXBRL?.[index] !== 0 && page.isXBRL?.[index] !== false));
     return periodic && date >= since && page.primaryDocument[index]
       ? [{ accession: page.accessionNumber[index], date, document: page.primaryDocument[index],

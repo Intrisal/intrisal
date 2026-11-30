@@ -17,7 +17,13 @@ export async function loadDailyValuation(ticker: string) {
   const history = await readPrices(ticker);
   if (!history) return [];
   const start = `${Number(history.asOf.slice(0, 4)) - 11}-01-01`;
-  const filings = await cachedFilings(edgar.cik, start);
+  // Foreign issuers can disclose quarterly financials on 6-Ks rather than 10-Qs.
+  // prepareValuationReview maps only filings whose report date matches a usable
+  // operating-income quarter, so unrelated 6-K announcements are ignored.
+  const filings = await cachedFilings(edgar.cik, start, false, {
+    includeForeignAnnual: true,
+    includeSixK: true,
+  });
   const daily = prepareValuationReview(ticker, edgar, history).dailyHistory(filings);
   const coveredDates = daily.flatMap(({ date, point }) => point ? [{ quarter: date }] : []);
   // Allow a partial first quarter within the minimum five-year window.

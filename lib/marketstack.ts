@@ -40,6 +40,11 @@ function apiKey() {
   return process.env.MARKETSTACK_API_KEY?.trim() ?? "";
 }
 
+/** Marketstack stays paused unless deliberately enabled for a requested refresh. */
+export function marketstackRequestsPaused() {
+  return process.env.MARKETSTACK_REQUESTS_PAUSED !== "false";
+}
+
 export function marketstackSymbol(ticker: string) {
   const id = normalizeTicker(ticker);
   const symbol = id.replace(/\./g, "-");
@@ -53,6 +58,9 @@ export function hasMarketstackKey() {
 export class MarketstackQuotaError extends Error {}
 
 async function marketstackGet<T>(pathName: string, params: Record<string, string>): Promise<T> {
+  if (marketstackRequestsPaused()) {
+    throw new Error("Marketstack requests are temporarily paused");
+  }
   const key = apiKey();
   if (!key) throw new Error("MARKETSTACK_API_KEY is not set");
 

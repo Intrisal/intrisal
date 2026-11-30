@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
+const FLOW_SPEED = 0.8;
+
 const VERT_SRC = `
 attribute vec2 a_pos;
 varying vec2 v_uv;
@@ -249,7 +251,7 @@ export function PlatformBackdrop() {
       const dt = Math.min((now - lastNow) / 1000, 0.05);
       lastNow = now;
       if (!reduceMotion) {
-        elapsed += dt;
+        elapsed += dt * FLOW_SPEED;
       }
 
       const lerp = 1 - Math.exp(-dt * 4.5);
