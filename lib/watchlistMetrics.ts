@@ -227,20 +227,24 @@ export async function loadWatchlistSnapshots(symbols: string[]): Promise<Record<
 
     const review = reviews[ticker] ?? { points: [] as ValuationPoint[], current: null as CurrentValuation | null };
     const valuation = valuationFields(ticker, edgar, review.points, review.current, price);
+    // Match the Valuation tab: if EV/NOPAT cannot be calculated for the current
+    // financials (including negative trailing operating income), do not let a
+    // previously stored daily point produce a stale blended watchlist signal.
+    const canUseOverallValuation = !valuation.valuationHidden && !valuation.valuationHasNegativeOperatingIncome;
     const revenueGrowth = trailingGrowth(revenue.values, revenue.ends);
     const [history, peDays, latestDaily] = await Promise.all([
       readRecentPriceHistory(ticker, 252).catch(() => null),
       loadAdjustedPe(ticker).catch(() => [] as Awaited<ReturnType<typeof loadAdjustedPe>>),
       // Same current EV/NOPAT the Valuation tab badge uses (daily series), not stored current_point.
-      !valuation.valuationHidden
+      canUseOverallValuation
         ? loadLatestDailyValuation(ticker).catch(() => null)
         : Promise.resolve(null),
     ]);
     const evCurrent = latestDaily?.multiple
-      ?? (valuation.latestDailyValuation && !valuation.valuationHidden
+      ?? (valuation.latestDailyValuation && canUseOverallValuation
         ? valuation.latestDailyValuation.multiple
         : null);
-    const overall = !valuation.valuationHidden
+    const overall = canUseOverallValuation
       ? overallValuationFromSeries({
         evCurrent,
         evQuarters: review.points.map((point: ValuationPoint) => ({ date: point.quarter, value: point.ev_nopat })),
