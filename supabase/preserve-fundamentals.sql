@@ -2,7 +2,35 @@ begin;
 
 alter table public.fundamentals_quarterly
   add column if not exists reporting_currency text not null default 'USD',
-  add column if not exists sti double precision;
+  add column if not exists sti double precision,
+  add column if not exists debt_status text not null default 'unknown',
+  add column if not exists debt_source text;
+
+update public.fundamentals_quarterly
+set debt_status = case
+      when debt is null then 'unknown'
+      when ticker = 'FTNT' and quarter between date '2016-12-31' and date '2020-12-31' and debt = 0 then 'confirmed_zero'
+      else 'reported'
+    end,
+    debt_source = case
+      when debt is null then null
+      when ticker = 'FTNT' and quarter between date '2016-12-31' and date '2020-12-31' and debt = 0
+        then 'https://www.sec.gov/Archives/edgar/data/1262039/000126203922000008/ftnt-20211231.htm'
+      else 'SEC Company Facts (legacy; filing accession not retained)'
+    end;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'fundamentals_debt_status_check') then
+    alter table public.fundamentals_quarterly add constraint fundamentals_debt_status_check
+      check (
+        debt_status in ('reported', 'confirmed_zero', 'unknown')
+        and ((debt_status = 'unknown' and debt is null)
+          or (debt_status in ('reported', 'confirmed_zero') and debt is not null))
+        and (debt_status <> 'confirmed_zero' or debt = 0)
+      );
+  end if;
+end $$;
 
 create schema if not exists intrisal_private;
 revoke all on schema intrisal_private from public;
@@ -82,9 +110,19 @@ begin
 
   select coalesce(jsonb_object_agg(
     quarter,
-    '{"shares":null,"debt":null,"cash":null}'::jsonb
-      || coalesce(previous -> 'balances' -> quarter, '{}'::jsonb)
-      || jsonb_strip_nulls(coalesce(incoming -> 'balances' -> quarter, '{}'::jsonb))
+    case
+      when incoming -> 'balances' -> quarter ->> 'debt' is null
+        and previous -> 'balances' -> quarter ->> 'debt' is not null
+      then
+        ('{"shares":null,"debt":null,"cash":null,"debtStatus":"unknown"}'::jsonb
+          || coalesce(previous -> 'balances' -> quarter, '{}'::jsonb)
+          || jsonb_strip_nulls(coalesce(incoming -> 'balances' -> quarter, '{}'::jsonb)))
+          || jsonb_build_object('debtStatus', coalesce(previous -> 'balances' -> quarter ->> 'debtStatus', 'reported'))
+      else
+        '{"shares":null,"debt":null,"cash":null,"debtStatus":"unknown"}'::jsonb
+          || coalesce(previous -> 'balances' -> quarter, '{}'::jsonb)
+          || jsonb_strip_nulls(coalesce(incoming -> 'balances' -> quarter, '{}'::jsonb))
+    end
   ), '{}'::jsonb)
   into merged_balances
   from (
@@ -110,7 +148,7 @@ begin
   if tg_op = 'UPDATE' then previous := old.edgar_snapshot; end if;
 
   insert into public.fundamentals_quarterly as stored
-    (ticker, quarter, reporting_currency, revenue, operating_income, diluted_eps, free_cash_flow, tax, pretax, debt, cash, shares, sti)
+    (ticker, quarter, reporting_currency, revenue, operating_income, diluted_eps, free_cash_flow, tax, pretax, debt, debt_status, debt_source, cash, shares, sti)
   with metrics as (
     select point.period_end, key, point.amount
     from unnest(array['revenue','operatingIncome','dilutedEps','freeCashFlow','tax','pretax']) as metric(key)
@@ -132,6 +170,9 @@ begin
     max(amount) filter (where key = 'tax'),
     max(amount) filter (where key = 'pretax'),
     (snapshot -> 'balances' -> (dates.period_end::text) ->> 'debt')::double precision,
+    coalesce(snapshot -> 'balances' -> (dates.period_end::text) ->> 'debtStatus',
+      case when snapshot -> 'balances' -> (dates.period_end::text) ->> 'debt' is null then 'unknown' else 'reported' end),
+    snapshot -> 'balances' -> (dates.period_end::text) ->> 'debtSource',
     (snapshot -> 'balances' -> (dates.period_end::text) ->> 'cash')::double precision,
     (snapshot -> 'balances' -> (dates.period_end::text) ->> 'shares')::double precision,
     (snapshot -> 'balances' -> (dates.period_end::text) ->> 'sti')::double precision
@@ -146,6 +187,8 @@ begin
     tax = excluded.tax,
     pretax = excluded.pretax,
     debt = excluded.debt,
+    debt_status = excluded.debt_status,
+    debt_source = excluded.debt_source,
     cash = excluded.cash,
     shares = excluded.shares,
     sti = coalesce(excluded.sti, case when stored.reporting_currency = excluded.reporting_currency then stored.sti end);
@@ -157,11 +200,47 @@ $$;
 revoke execute on all functions in schema intrisal_private from public;
 grant execute on all functions in schema intrisal_private to service_role;
 
+drop trigger if exists preserve_edgar_history on public.tickers;
+drop trigger if exists sync_edgar_quarters on public.tickers;
+
 create trigger preserve_edgar_history before insert or update of edgar_snapshot
 on public.tickers for each row execute function intrisal_private.preserve_edgar_history();
 
 create trigger sync_edgar_quarters after insert or update of edgar_snapshot
 on public.tickers for each row execute function intrisal_private.sync_edgar_quarters();
+
+-- Normalize legacy snapshots so a missing debt fact stays explicitly unknown,
+-- while verified numeric and filing-confirmed zero balances retain provenance.
+update public.tickers as t
+set edgar_snapshot = jsonb_set(
+  t.edgar_snapshot,
+  '{balances}',
+  (
+    select coalesce(jsonb_object_agg(b.key,
+      b.value
+        || jsonb_build_object('debtStatus', coalesce(b.value ->> 'debtStatus',
+          case
+            when t.ticker = 'FTNT' and b.key between '2016-12-31' and '2020-12-31' and (b.value ->> 'debt')::double precision = 0 then 'confirmed_zero'
+            when b.value ->> 'debt' is null then 'unknown'
+            else 'reported'
+          end))
+        || jsonb_build_object('debtSource', coalesce(b.value ->> 'debtSource',
+          case
+            when t.ticker = 'FTNT' and b.key between '2016-12-31' and '2020-12-31' and (b.value ->> 'debt')::double precision = 0
+              then 'https://www.sec.gov/Archives/edgar/data/1262039/000126203922000008/ftnt-20211231.htm'
+            when b.value ->> 'debt' is null then null
+            else 'SEC Company Facts (legacy; filing accession not retained)'
+          end))
+    ), '{}'::jsonb)
+    from jsonb_each(t.edgar_snapshot -> 'balances') as b(key, value)
+  ),
+  true
+)
+where t.edgar_snapshot ? 'balances'
+  and exists (
+    select 1 from jsonb_each(t.edgar_snapshot -> 'balances') as b(key, value)
+    where not (b.value ? 'debtStatus') or not (b.value ? 'debtSource')
+  );
 
 notify pgrst, 'reload schema';
 commit;

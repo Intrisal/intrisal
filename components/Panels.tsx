@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatedNumber, AnimatedPrice } from "@/components/AnimatedPrice";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Fundamentals } from "@/components/Fundamentals";
@@ -86,6 +86,17 @@ export function LineChart({ data, w, h, pad, label }: { data: number[]; w: numbe
 const watchMetrics = { revenue: "Revenue growth", eps: "EPS growth", value: "Valuation" } as const;
 type WatchSortKey = "signal" | keyof typeof watchMetrics;
 
+function WatchLoadingDots() {
+  return (
+    <>
+      <span className="sr-only">Loading</span>
+      <span className="watch-loading-dots" aria-hidden="true">
+        <span /><span /><span />
+      </span>
+    </>
+  );
+}
+
 function WatchPanel({
   watchlist,
   selected,
@@ -97,7 +108,7 @@ function WatchPanel({
   onSelect: (tk: string) => void;
   onRemove: (tk: string) => void;
 }) {
-  const { quotes, names } = useQuotes(watchlist);
+  const { quotes, names, loading: quotesLoading } = useQuotes(watchlist);
   const { snapshots, loading } = useCompanySnapshots(watchlist, true);
   const [editing, setEditing] = useState(false);
   const [sort, setSort] = useState<{ key: WatchSortKey; descending: boolean }>({ key: "value", descending: false });
@@ -161,8 +172,11 @@ function WatchPanel({
             <tbody>{rows.map(({ tk, snap, overall, value, revenue, eps }, index) => {
               const quote = quotes[tk]?.source === "marketstack" ? quotes[tk] : null;
               const name = names[tk] ?? snap?.name ?? nameOf(tk);
-              const missing = loading && !snap ? "…" : "—";
-              return <tr key={tk} style={{ "--watch-row-delay": `${48 + Math.min(index, 7) * 22}ms` } as CSSProperties}>
+              const missing = loading && !snap ? <WatchLoadingDots /> : "—";
+              return <tr key={tk} style={{
+                "--watch-row-delay": `${48 + Math.min(index, 7) * 22}ms`,
+                "--watch-loading-row": index % 12,
+              } as CSSProperties}>
                 <td className="watch-remove-cell" aria-hidden={!editing}>
                   <div className="watch-remove-slot">
                     <button className="watch-row-remove" type="button" disabled={!editing} aria-label={"Remove " + tk + " from watchlist"} onClick={() => {
@@ -175,7 +189,10 @@ function WatchPanel({
                   <span className="watch-card-logo" aria-hidden="true"><BrandLogo tk={tk} /></span>
                   <span><strong>{tk}</strong><small>{name}</small></span>
                 </button></th>
-                <td title={quote ? "Close as of " + quote.date : undefined}>{quote ? <><AnimatedPrice price={quote.price} /><small><Chg c={quote.change} /></small></> : "—"}</td>
+                <td title={quote ? "Close as of " + quote.date : undefined}>
+                  {quote ? <><AnimatedPrice price={quote.price} /><small><Chg c={quote.change} /></small></>
+                    : quotesLoading ? <WatchLoadingDots /> : "—"}
+                </td>
                 <td className={stockSignalClass(snap?.signal)}>
                   <span className="stock-signal-row watch-signal">
                     {snap?.signal ?? missing}
@@ -385,15 +402,24 @@ export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, acti
   showUsd?: boolean;
   active?: boolean;
 }) {
-  const [evGap, setEvGap] = useState<number | null>(null);
-  const [peGap, setPeGap] = useState<number | null>(null);
-  const onEvGap = useCallback((gap: number | null) => setEvGap(gap), []);
-  const onPeGap = useCallback((gap: number | null) => setPeGap(gap), []);
-
-  useEffect(() => {
-    setEvGap(null);
-    setPeGap(null);
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const [valuationGaps, setValuationGaps] = useState<{
+    ticker: string;
+    evGap: number | null;
+    peGap: number | null;
+  }>({ ticker: selected, evGap: null, peGap: null });
+  const reportGap = useCallback((metric: "evGap" | "peGap", gap: number | null) => {
+    // Ignore cleanup reports from charts belonging to the previously selected ticker.
+    if (selectedRef.current !== selected) return;
+    setValuationGaps((current) => current.ticker === selected
+      ? { ...current, [metric]: gap }
+      : { ticker: selected, evGap: metric === "evGap" ? gap : null, peGap: metric === "peGap" ? gap : null });
   }, [selected]);
+  const onEvGap = useCallback((gap: number | null) => reportGap("evGap", gap), [reportGap]);
+  const onPeGap = useCallback((gap: number | null) => reportGap("peGap", gap), [reportGap]);
+  const evGap = valuationGaps.ticker === selected ? valuationGaps.evGap : null;
+  const peGap = valuationGaps.ticker === selected ? valuationGaps.peGap : null;
 
   if (mode === "fundamental") return (
     <section className="panels stock-analysis-panels" data-analysis={mode} aria-label="Stock fundamentals">

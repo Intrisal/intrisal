@@ -45,6 +45,8 @@ export type QuarterlySeries = {
   values: number[]; // same length; units noted by caller
 };
 
+export type DebtStatus = "reported" | "confirmed_zero" | "unknown";
+
 export type EdgarFundamentals = {
   ticker: string;
   cik: number;
@@ -60,12 +62,15 @@ export type EdgarFundamentals = {
   operatingIncome: QuarterlySeries;
   /** Diluted EPS per share. The legacy ASML 6-K series is already trailing 12 months. */
   dilutedEps: QuarterlySeries;
+  /** Basic EPS per share, used only when there is no usable diluted-EPS history. */
+  basicEps?: QuarterlySeries;
   /** Quarterly free cash flow approx (CFO - capex), USD billions */
   freeCashFlow: QuarterlySeries;
   tax: QuarterlySeries;
   pretax: QuarterlySeries;
   balances: Record<string, {
     debt: number | null; cash: number | null; shares: number | null; sti?: number | null;
+    debtStatus?: DebtStatus; debtSource?: string | null;
     sharesEstimated?: boolean; reportedShares?: number;
   }>;
   /** Instant shares outstanding (billions) */
@@ -489,6 +494,27 @@ function pickBestUnit(facts: CompanyFacts, tags: string[], unitKeys: string[]): 
   return best;
 }
 
+/**
+ * Choose the debt fact with the freshest instant coverage. Issuers often leave
+ * old XBRL debt concepts in Company Facts after switching to a newer tag; a
+ * first-hit lookup can then miss all of the current balance-sheet quarters.
+ */
+function pickBestInstantUnit(facts: CompanyFacts, tags: string[], unitKeys: string[]): FactPoint[] {
+  let best: FactPoint[] = [];
+  let bestScore = -1;
+  for (const tag of tags) {
+    const points = pickUnit(facts, [tag], unitKeys).filter((point) => !point.start);
+    if (!points.length) continue;
+    const latestMs = Date.parse(points.reduce((latest, point) => point.end > latest ? point.end : latest, "") + "T00:00:00Z") || 0;
+    const score = latestMs + points.length;
+    if (score > bestScore) {
+      best = points;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 function isQuarterDuration(p: FactPoint) {
   const d = daysBetween(p.start, p.end);
   return d !== null && isFiscalQuarterGap(d + 1);
@@ -886,6 +912,16 @@ export async function fetchEdgarFundamentals(
       epsKeys.add(key);
     }
   }
+  const basicEpsPts = pickBestUnit(facts, [
+    "EarningsPerShareBasic", "BasicEarningsLossPerShare", "IncomeLossFromContinuingOperationsPerBasicShare",
+  ], perShare);
+  const basicEpsKeys = new Set(basicEpsPts.map((point) => `${point.accn}:${point.start}:${point.end}`));
+  for (const point of pickUnit(facts, ["EarningsPerShareBasicAndDiluted"], perShare)) {
+    const key = `${point.accn}:${point.start}:${point.end}`;
+    if (basicEpsKeys.has(key)) continue;
+    basicEpsPts.push(point);
+    basicEpsKeys.add(key);
+  }
   const cfoPts = pickBestUnit(facts, ["NetCashProvidedByUsedInOperatingActivities", "CashFlowsFromUsedInOperatingActivities"], money);
   const capexConcepts = [
     "PaymentsToAcquirePropertyPlantAndEquipment",
@@ -901,12 +937,20 @@ export async function fetchEdgarFundamentals(
     "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
     "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsIncludingDisposalGroupAndDiscontinuedOperations",
   ], money);
-  const debtTotal = pickUnit(facts, [
+  const debtTotal = pickBestInstantUnit(facts, [
     "LongTermDebt",
     "DebtLongtermAndShorttermCombinedAmount",
+    "DebtCurrentAndNoncurrent",
+    "DebtInstrumentCarryingAmount",
+    "ConvertibleDebt",
+    "Borrowings",
+    "LoansAndBorrowings",
+    "LongTermBorrowings",
   ], money);
-  const debtLong = pickUnit(facts, [
+  const debtLong = pickBestInstantUnit(facts, [
     "LongTermDebtNoncurrent",
+    "LongTermDebtAndFinanceLeaseObligationsNoncurrent",
+    "LongTermDebtAndCapitalLeaseObligationsNoncurrent",
     "SeniorLongTermNotes",
     "SeniorNotes",
     "UnsecuredLongTermDebt",
@@ -914,9 +958,32 @@ export async function fetchEdgarFundamentals(
     "ConvertibleLongTermNotesPayable",
     "ConvertibleDebtNoncurrent",
     "OtherLongTermDebtNoncurrent",
+    "OtherLongTermDebt",
+    "LongTermNotesPayable",
+    "LoansPayable",
+    "OtherBorrowings",
+    "BorrowingsNoncurrent",
+    "LoansAndBorrowingsNoncurrent",
+    "NoncurrentBorrowings",
   ], money);
-  const debtCurrent = pickUnit(facts, ["LongTermDebtCurrent"], money);
-  const shortBorrowings = pickUnit(facts, ["ShortTermBorrowings", "ShortTermDebt", "NotesPayableCurrent"], money);
+  const debtCurrent = pickBestInstantUnit(facts, [
+    "LongTermDebtCurrent",
+    "LongTermDebtAndFinanceLeaseObligationsCurrent",
+    "LongTermDebtAndCapitalLeaseObligationsCurrent",
+    "CurrentPortionOfLongTermDebt",
+    "OtherLongTermDebtCurrent",
+    "ConvertibleDebtCurrent",
+    "OtherShortTermBorrowings",
+    "BorrowingsCurrent",
+    "LoansAndBorrowingsCurrent",
+  ], money);
+  const shortBorrowings = pickBestInstantUnit(facts, [
+    "ShortTermBorrowings", "ShortTermDebt", "ShortTermDebtCurrent", "NotesPayableCurrent",
+    "ShortTermBankLoansAndNotesPayable", "ShortTermNotesPayable", "BankLoansPayableCurrent",
+    "LongTermDebtAndCapitalLeaseObligationsCurrent", "LongTermDebtAndFinanceLeaseObligationsCurrent",
+    "OtherLongTermDebtCurrent", "ConvertibleDebtCurrent", "OtherShortTermBorrowings",
+    "NotesPayable", "OtherNotesPayable", "LoansPayable", "CommercialPaper", "CurrentPortionOfLongTermBorrowings",
+  ], money);
   const sharePts = [
     ...pickUnit(facts, ["CommonStockSharesOutstanding", "EntityCommonStockSharesOutstanding"], ["shares"]),
     ...(facts.facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares ?? []),
@@ -974,6 +1041,8 @@ export async function fetchEdgarFundamentals(
   const operatingIncome = seriesFromQuarterMap(operatingMap);
   const { points: adjustedEps, basis: epsSplitBasis } = splitAdjustedEps(facts, epsPts);
   const dilutedEps = seriesFromPoints(adjustedEps, (n) => n);
+  const { points: adjustedBasicEps } = splitAdjustedEps(facts, basicEpsPts);
+  const basicEps = seriesFromPoints(adjustedBasicEps, (n) => n);
 
   // FCF ≈ CFO − |CapEx|. Match exact quarter ends first, then nearest capex within ~45 days.
   // Utilities like NEE often omit PPE payment tags; fall back to investing outflows.
@@ -1026,14 +1095,22 @@ export async function fetchEdgarFundamentals(
   };
   const [total, long, current, short, cashByDate, cashCombinedByDate, cashFallbackByDate, sharesByDate] =
     [debtTotal, debtLong, debtCurrent, shortBorrowings, cashPts, cashCombinedPts, cashFallbackPts, sharePts].map(byDate);
-  const alternativeLong = byDate(pickUnit(facts, [
+  const alternativeLong = byDate(pickBestInstantUnit(facts, [
     "LongTermDebtAndCapitalLeaseObligations",
     "LongTermDebtAndFinanceLeaseObligations",
+    "LongTermBorrowings",
+    "BorrowingsNoncurrent",
+    "LoansAndBorrowingsNoncurrent",
   ], money));
-  const alternativeCurrent = byDate(pickUnit(facts, ["DebtCurrent"], money));
-  const commercialPaper = byDate(pickUnit(facts, ["CommercialPaper"], money));
+  const alternativeCurrent = byDate(pickBestInstantUnit(facts, [
+    "DebtCurrent", "BorrowingsCurrent", "LoansAndBorrowingsCurrent", "CurrentPortionOfLongTermDebt",
+  ], money));
+  const commercialPaper = byDate(pickBestInstantUnit(facts, ["CommercialPaper"], money));
   // Total debt including finance/capital leases (used as primary for MU and fallback for others).
-  const totalWithLeases = byDate(pickUnit(facts, ["DebtAndCapitalLeaseObligations"], money));
+  const totalWithLeases = byDate(pickBestInstantUnit(facts, [
+    "DebtAndCapitalLeaseObligations", "LongTermDebtAndFinanceLeaseObligations",
+    "LongTermDebtAndCapitalLeaseObligations", "LoansAndBorrowings",
+  ], money));
   const investments = [
     "ShortTermInvestments", "MarketableSecuritiesCurrent", "MarketableSecurities",
     "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent",
@@ -1060,9 +1137,32 @@ export async function fetchEdgarFundamentals(
     const longTerm = total.get(date) ??
       (noncurrent != null || currentDebt != null ? (noncurrent ?? 0) + (currentDebt ?? 0) : null);
     const combinedDebt = longTerm !== null || shortDebt != null ? (longTerm ?? 0) + (shortDebt ?? 0) : null;
-    const debt = id === "MU"
+    const rawDebt = id === "MU"
       ? (totalWithLeases.get(date) ?? combinedDebt)
       : (combinedDebt ?? totalWithLeases.get(date) ?? null);
+    let debt = rawDebt;
+    let debtStatus: DebtStatus = rawDebt == null ? "unknown" : "reported";
+    let debtSource = rawDebt == null
+      ? null
+      : `SEC Company Facts (CIK ${String(cik).padStart(10, "0")})`;
+    // Fortinet's filings show no debt outstanding through Dec. 31, 2020;
+    // its first $1B senior-note issuance closed in March 2021. Companyfacts
+    // omits zero balances, so restore the disclosed debt-free history in the
+    // period covered by FTNT's available price history.
+    if (id === "FTNT" && date >= "2016-12-31" && date <= "2020-12-31" && rawDebt == null) {
+      debt = 0;
+      debtStatus = "confirmed_zero";
+      debtSource = "https://www.sec.gov/Archives/edgar/data/1262039/000126203922000008/ftnt-20211231.htm";
+    }
+    // Intuitive Surgical's audited balance sheets from 2016 through 2025
+    // itemize liabilities without borrowings; the 2025 filing separately
+    // says it has no finance leases. Operating lease liabilities are excluded
+    // from this debt measure. SEC Company Facts omits zero debt balances.
+    if (id === "ISRG" && date >= "2016-12-31" && rawDebt == null) {
+      debt = 0;
+      debtStatus = "confirmed_zero";
+      debtSource = "SEC 10-K: https://www.sec.gov/Archives/edgar/data/1035267/000103526717000021/isrg-20161231x10k.htm; https://www.sec.gov/Archives/edgar/data/1035267/000103526726000010/isrg-20251231.htm";
+    }
     const rawCash = cashByDate.get(date);
     const combinedCash = rawCash == null ? cashCombinedByDate.get(date) : undefined;
     const cashVal = rawCash ?? combinedCash ?? cashFallbackByDate.get(date) ?? null;
@@ -1074,6 +1174,8 @@ export async function fetchEdgarFundamentals(
     const shareVal = coverShareVal ?? averageSharesByDate.get(date) ?? null;
     balances[date] = {
       debt,
+      debtStatus,
+      debtSource,
       cash: cashVal,
       shares: shareVal,
       ...(shareVal != null ? { sharesEstimated: coverShareVal == null } : {}),
@@ -1120,6 +1222,7 @@ export async function fetchEdgarFundamentals(
     revenue,
     operatingIncome,
     dilutedEps,
+    basicEps,
     freeCashFlow,
     tax: seriesFromPoints(pickBestUnit(facts, ["IncomeTaxExpenseBenefit", "IncomeTaxExpenseContinuingOperations"], money), toBillions, true),
     pretax: seriesFromQuarterMap(pretaxMap),

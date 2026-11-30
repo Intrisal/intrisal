@@ -899,10 +899,15 @@ def main():
     h("Valuation review")
     lines.append(f"- `valuation_history_review` holds "
                  f"{counts.get('valuation_history_review') or 'unverified'} rows.")
-    lines.append("- **STALE until Codex re-runs the review.** The live review table "
-                 "still shows pre-fix points for every ticker — split-adjusted EPS, "
-                 "the HON/CFG/BF.B corrections, and the adjusted-EPS data only appear "
-                 "once the review computation is re-run (Codex's step).")
+    lines.append("- **6-K issuers use the same valuation checks as other companies**; "
+                 "currency, input completeness, and history thresholds still apply. "
+                 "Review caches refreshed Nov 29, 2026: ASML 40 points (2016-12-31 to "
+                 "2026-09-27; 10.1x current EV/NOPAT), PDD 19 (2022-03-31 to "
+                 "2026-09-30), FER 7 (2024-09-30 to 2026-06-30), CCEP 3 (2017-12-31 "
+                 "to 2018-12-31), and NBIS 0 because trailing operating income is "
+                 "negative. PDD, FER, and CCEP remain below the five-year display "
+                 "threshold; CCEP's stored results also have semiannual gaps. No "
+                 "missing valuation inputs were estimated or filled.")
     lines.append("- The old calculator still feeds `valuation_history` — live display "
                  "does not use it. Codex has suggested retiring the legacy table "
                  "(~0.09 MB); not yet done.")
@@ -968,8 +973,7 @@ def main():
     lines.append("- **Marketstack Basic display confirmation** still awaiting APILayer's "
                  "written reply (Ron's email, Nov 21, 2026). Do not pay until it "
                  "confirms display to paying users is covered.")
-    lines.append("- **Include 6-K tickers or not?** Open. **Forward P/E** still not "
-                 "covered by Marketstack/EDGAR.")
+    lines.append("- **Forward P/E** still not covered by Marketstack/EDGAR.")
     lines.append("")
 
     h("Storage")

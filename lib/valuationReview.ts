@@ -80,7 +80,9 @@ export function prepareValuationReview(ticker: string, edgar: EdgarFundamentals,
   const pretax = valuesByDate(edgar.pretax);
   const basis = history ? sharesOnPriceBasis(edgar, history) : null;
   const reportedDebt = Object.keys(edgar.balances).sort().flatMap((date) => {
-    const debt = edgar.balances[date]?.debt;
+    const balance = edgar.balances[date];
+    const status = balance?.debtStatus ?? (balance?.debt == null ? "unknown" : "reported");
+    const debt = status === "confirmed_zero" ? 0 : status === "reported" ? balance?.debt : null;
     return debt != null && Number.isFinite(debt) && debt >= 0 ? [{ date, debt }] : [];
   });
 
@@ -115,11 +117,12 @@ export function prepareValuationReview(ticker: string, edgar: EdgarFundamentals,
 
     const balance = edgar.balances[quarter];
     if (balance?.cash == null) return { reason: "missing cash" } as const;
-    const reported = balance.debt != null && Number.isFinite(balance.debt) && balance.debt >= 0
-      ? balance.debt : null;
+    const debtStatus = balance.debtStatus ?? (balance.debt == null ? "unknown" : "reported");
+    const reported = debtStatus === "confirmed_zero" ? 0
+      : debtStatus === "reported" && balance.debt != null && Number.isFinite(balance.debt) && balance.debt >= 0
+        ? balance.debt : null;
     const assumeZero =
-      (ticker === "META" && quarter < META_FIRST_BOND_MONTH) ||
-      reportedDebt.length === 0;
+      ticker === "META" && quarter < META_FIRST_BOND_MONTH;
     const priorDebt = reported == null && !assumeZero ? reportedDebt.findLast(({ date }) => date < quarter) : undefined;
     const debt = reported ?? (assumeZero ? 0 : priorDebt?.debt);
     if (debt == null) return { reason: "missing debt" } as const;

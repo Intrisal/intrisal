@@ -10,27 +10,30 @@ export function ValuationOverallSignal({
   evGap: number | null;
   peGap: number | null;
 }) {
-  if (evGap == null || peGap == null || !Number.isFinite(evGap) || !Number.isFinite(peGap)) return null;
+  const available = evGap != null && peGap != null && Number.isFinite(evGap) && Number.isFinite(peGap);
 
-  const { gap, side, label } = overallValuationGap(evGap, peGap);
-  const glow = side !== "fair";
+  const result = available ? overallValuationGap(evGap, peGap) : null;
+  const side = result?.side ?? "unavailable";
+  const glow = result != null && side !== "fair";
 
   return (
     <div className="valuation-overall" data-side={side} role="status" aria-live="polite">
       <p className="valuation-overall-kicker">Overall valuation</p>
       <div className="valuation-overall-row">
-        {glow ? (
+        {!result ? (
+          <span className="valuation-overall-label">Unavailable</span>
+        ) : glow ? (
           <span className="valuation-overall-label stock-status-glow">
-            {label}
-            <span className="stock-status-shimmer" aria-hidden="true">{label}</span>
+            {result.label}
+            <span className="stock-status-shimmer" aria-hidden="true">{result.label}</span>
           </span>
         ) : (
-          <span className="valuation-overall-label">{label}</span>
+          <span className="valuation-overall-label">{result.label}</span>
         )}
-        <span className="valuation-badge valuation-overall-badge">
-          {gap > 0 ? "+" : ""}
-          {fmt(gap, 1)}%
-        </span>
+        {result && <span className="valuation-badge valuation-overall-badge">
+          {result.gap > 0 ? "+" : ""}
+          {fmt(result.gap, 1)}%
+        </span>}
       </div>
     </div>
   );

@@ -1,26 +1,26 @@
 # Intrisal Supabase — database state
 
-> **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.
+> **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root. Credentials: `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_ANON_KEY`) in the environment (see `.env.example`).
 
-> Generated: **2026-11-28 17:04 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-11-29 21:14 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
-| `tickers` | 885 |
+| `tickers` | 887 |
 | `price_history` | 2170018 |
-| `fundamentals_quarterly` | 34347 |
+| `fundamentals_quarterly` | 34422 |
 | `adjusted_eps_history` | 24296 |
 | `valuation_history` | 176 |
-| `valuation_history_review` | 524 |
+| `valuation_history_review` | 542 |
 | `user_watchlists` | 2 |
 
 Price history spans **2015-11-30 → 2026-11-27** (2170018 rows).
 
 ## Per-ticker coverage
 
-- **373 Complete · 432 Gaps · 80 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- **371 Complete · 434 Gaps · 82 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
 
@@ -40,7 +40,7 @@ Price history spans **2015-11-30 → 2026-11-27** (2170018 rows).
 
 ## Fundamentals coverage
 
-- `34,347` rows across **546 tickers**, quarters 2007-09-30 → 2026-11-01.
+- `34,422` rows across **548 tickers**, quarters 2007-09-30 → 2026-11-01.
 - **6-K tickers now covered** in the adjusted-EPS build (Nov 28, 2026, 6-K path — EDGAR companyfacts has no XBRL quarterly tags for them): ASML 42 rows (pre-existing, verified), CCEP 26, PDD 34, FER 9, NBIS 8. See `eps_6k_2026-11-28.md`.
 - **SPGI (resolved):** operating income is in the DB — 73 quarters in `fundamentals_quarterly` — and the review table holds a full 40-point EV/NOPAT history through 2026-09-30. The Nov 25 'comes back blank' finding is superseded. (Ticker table counts 10/40 computable: STI missing ×30.)
 - **XEL (resolved):** revenue runs through 2026-09-30 in the DB (73 quarters with revenue) and the review table holds a full 40-point history through 2026-09-30. The 'stops in 2019' line is superseded.
@@ -55,8 +55,8 @@ Price history spans **2015-11-30 → 2026-11-27** (2170018 rows).
 
 ## Valuation review
 
-- `valuation_history_review` holds 524 rows.
-- **STALE until Codex re-runs the review.** The live review table still shows pre-fix points for every ticker — split-adjusted EPS, the HON/CFG/BF.B corrections, and the adjusted-EPS data only appear once the review computation is re-run (Codex's step).
+- `valuation_history_review` holds 542 rows.
+- **6-K issuers use the same valuation checks as other companies**; currency, input completeness, and history thresholds still apply. Review caches refreshed Nov 29, 2026: ASML 40 points (2016-12-31 to 2026-09-27; 10.1x current EV/NOPAT), PDD 19 (2022-03-31 to 2026-09-30), FER 7 (2024-09-30 to 2026-06-30), CCEP 3 (2017-12-31 to 2018-12-31), and NBIS 0 because trailing operating income is negative. PDD, FER, and CCEP remain below the five-year display threshold; CCEP's stored results also have semiannual gaps. No missing valuation inputs were estimated or filled.
 - The old calculator still feeds `valuation_history` — live display does not use it. Codex has suggested retiring the legacy table (~0.09 MB); not yet done.
 
 ## Known gaps / flags
@@ -70,7 +70,7 @@ Price history spans **2015-11-30 → 2026-11-27** (2170018 rows).
 ## Overrides in effect
 
 - **`backfill.py` `EPS_OVERRIDES` — 19 entries:** verified filed diluted-EPS values the loader must not overwrite. HON 2025-06-30 → 2.45, HON 2025-09-30 → 2.86, HON 2016–2017 quarters, BF.B 2014–2017 quarters (already split-adjusted — remove the BF.B entries if the split pipeline ever learns the 2018 5:4 split, or they would be divided by 1.25 a second time).
-- **`adjusted_eps_build.py` `ADJUSTED_QUARTER_EPS_OVERRIDES` — 29 entries:** HON 2026-06-30 → 4.52, STE 2022-09-30 → -3.1449187248046893, BKR 2022-06-30 → -0.7374025974025974, BKR 2022-09-30 → 0.02075396825396825, D 2020-03-31 → 0.5063612502982582, SNOW 2024-04-30 → -0.9009897057412826, SNOW 2024-07-31 → -0.9346100978534503, SNOW 2024-10-31 → -0.9594952089003831, SNOW 2025-04-30 → -1.2195035126271205, ICE 2014-12-31 → 0.508, ICE 2016-03-31 → 0.62, ICE 2016-06-30 → 0.6, TTWO 2014-06-30 → -0.45, TTWO 2015-06-30 → -0.81, LYB 2019-06-30 → 2.702313973548016, FOX 2020-09-30 → 1.67895199459094, FOXA 2020-09-30 → 1.67895199459094, FOX 2019-09-30 → 0.7424519230769231, FOXA 2019-09-30 → 0.7424519230769231, ARE 2018-03-31 → 0.6449119600499377, D 2019-06-30 → -0.06161744133546174, D 2019-09-30 → 1.1311316113161132, FOX 2019-12-31 → 0.07749788282392794, FOXA 2019-12-31 → 0.07749788282392794, LYB 2018-09-30 → 2.8669569193395725, LYB 2019-03-31 → 2.174927788319629, SNOW 2023-04-30 → -0.6941168631249672, SNOW 2023-07-31 → -0.7028128981013334, SNOW 2023-10-31 → -0.6457058698490784.
+- **`adjusted_eps_build.py` `ADJUSTED_QUARTER_EPS_OVERRIDES` — 1 entry:** HON 2026-06-30 → 4.52.
 
 ## Open decisions
 
@@ -78,7 +78,7 @@ Price history spans **2015-11-30 → 2026-11-27** (2170018 rows).
 - **Price-history cap: 11y vs 15y.** Neil's take Nov 28, 2026: cap at ~11 years (10y display + buffer), since Marketstack Basic only goes back 10y. Still planning, pending the APILayer reply. Nothing the site computes needs more than ~11y.
 - **Estimates source for the site.** Cheapest legitimate display licence still to be decided (FMP self-serve plans are personal-use only; EODHD Fundamentals feed from €59.99/mo is the cheapest listed price that contains consensus estimates — display rights to confirm in writing).
 - **Marketstack Basic display confirmation** still awaiting APILayer's written reply (Ron's email, Nov 21, 2026). Do not pay until it confirms display to paying users is covered.
-- **Include 6-K tickers or not?** Open. **Forward P/E** still not covered by Marketstack/EDGAR.
+- **Forward P/E** still not covered by Marketstack/EDGAR.
 
 ## Storage
 

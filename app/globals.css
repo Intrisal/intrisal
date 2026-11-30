@@ -911,6 +911,37 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .watch-table thead button span { color: #edb460; }
       .watch-table small { display: block; margin-top: 4px; font-size: 11px; font-weight: 500; color: var(--ink-2); }
       .watch-table td { white-space: nowrap; font-weight: 650; }
+      .watch-loading-dots {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        vertical-align: middle;
+        color: var(--ink-2);
+      }
+      .watch-loading-dots > span {
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.65;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .watch-table td:nth-child(4) { --watch-loading-column: 1; }
+        .watch-table td:nth-child(5) { --watch-loading-column: 2; }
+        .watch-table td:nth-child(6) { --watch-loading-column: 3; }
+        .watch-table td:nth-child(7) { --watch-loading-column: 4; }
+        .watch-loading-dots > span {
+          animation: watch-loading-wave 1.25s ease-in-out infinite;
+          animation-delay: calc(-1s + var(--watch-loading-row, 0) * 45ms
+            + var(--watch-loading-column, 0) * 65ms + var(--watch-loading-dot, 0) * 115ms);
+        }
+        .watch-loading-dots > span:nth-child(2) { --watch-loading-dot: 1; }
+        .watch-loading-dots > span:nth-child(3) { --watch-loading-dot: 2; }
+        @keyframes watch-loading-wave {
+          0%, 54%, 100% { opacity: 0.35; transform: translateY(0); }
+          27% { opacity: 1; transform: translateY(-3px); }
+        }
+      }
       .watch-valuation {
         --valuation-below: #1f9d63;
         --valuation-above: #d4523e;
@@ -2571,6 +2602,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .valuation-overall[data-side="below"] { --valuation-side: var(--valuation-below); }
       .valuation-overall[data-side="above"] { --valuation-side: var(--valuation-above); }
       .valuation-overall[data-side="fair"] { --valuation-side: var(--ink); }
+      .valuation-overall[data-side="unavailable"] { --valuation-side: var(--ink-2); }
       .valuation-overall-kicker {
         margin: 0;
         color: var(--ink-2);

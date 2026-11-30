@@ -145,10 +145,13 @@ function valuationFields(
   const hasNegativeOperatingIncome = financialQuarters.some(({ negativeOperatingIncome }) => negativeOperatingIncome);
   const isFinancial = Boolean(edgar.isFinancial) || inferIsFinancial(edgar);
   const latestBalance = edgar.balances[edgar.operatingIncome.ends.at(-1) ?? ""] ?? null;
+  const latestDebtStatus = latestBalance?.debtStatus ?? (latestBalance?.debt == null ? "unknown" : "reported");
+  const latestDebt = latestDebtStatus === "confirmed_zero" ? 0
+    : latestDebtStatus === "reported" ? latestBalance?.debt ?? null : null;
   const latestEnterpriseValue =
-    price != null && latestBalance?.shares != null && latestBalance.cash != null
+    price != null && latestBalance?.shares != null && latestBalance.cash != null && latestDebt != null
       ? price * latestBalance.shares
-        + (latestBalance.debt ?? 0)
+        + latestDebt
         - latestBalance.cash
         - (latestBalance.sti ?? 0)
       : null;

@@ -280,7 +280,7 @@ export function FundamentalSummary({ ticker }: { ticker: string }) {
   const s = snapshot?.sources.fundamentals === "edgar" ? snapshot : null;
   const items = [
     { label: "TTM Revenue", value: s?.revBillions, unit: "billions" as const },
-    { label: "TTM Diluted EPS", value: s?.epsTtm, unit: "perShare" as const },
+    { label: s?.fundamentalEpsBasis === "basic" ? "TTM Basic EPS" : "TTM Diluted EPS", value: s?.fundamentalEpsTtm ?? s?.epsTtm, unit: "perShare" as const },
     { label: "TTM Operating Income", value: s?.opincBillions, unit: "billions" as const },
   ];
 
@@ -331,10 +331,12 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false }: {
   const metrics = [
     monetaryMetric("TTM Revenue", "revenue", snapshot.revenueHistory, "billions"),
     {
-      ...monetaryMetric("TTM Diluted EPS", "eps", snapshot.epsHistory, "perShare"),
+      ...monetaryMetric(snapshot.fundamentalEpsBasis === "basic" ? "TTM Basic EPS" : "TTM Diluted EPS", "eps", snapshot.fundamentalEpsHistory ?? snapshot.epsHistory, "perShare"),
       shareBasis: usd?.epsPerAdr ? "per ADR" : ticker === "TSM" ? "per ordinary share" : undefined,
       estimatedEnds: usd?.estimatedEpsEnds,
-      sourceNote: usd?.epsPerAdr ? "SEC filings · reported ADR EPS where available" : isUsdView ? "SEC filings · historical FX" : "SEC filings",
+      sourceNote: snapshot.fundamentalEpsBasis === "basic" ? "SEC filings · basic EPS fallback" : usd?.epsPerAdr ? "SEC filings · reported ADR EPS where available" : isUsdView ? "SEC filings · historical FX" : "SEC filings",
+      // A basic-series fallback can have a different coverage window than diluted EPS.
+      dates: isUsdView ? usd?.eps.ends ?? [] : snapshot.fundamentalEpsDates ?? dates?.eps ?? [],
     },
     monetaryMetric("TTM Operating Income", "operatingIncome", snapshot.operatingIncomeHistory, "billions"),
     monetaryMetric("TTM Free Cash Flow", "fcf", snapshot.fcfHistory, "billions"),

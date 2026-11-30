@@ -16,8 +16,10 @@ registerHooks({
 
 const { readPrices, saveValuationReview, valuationReviewTickers } = await import("../lib/stockStore.ts");
 const { canReviewValuation } = await import("../lib/valuationReview.ts");
+const requestedTickers = new Set(process.argv.slice(2).map((ticker) => ticker.toUpperCase()));
 const snapshots = (await valuationReviewTickers())
-  .filter(({ ticker, edgar_snapshot }) => canReviewValuation(ticker, edgar_snapshot));
+  .filter(({ ticker, edgar_snapshot }) =>
+    (!requestedTickers.size || requestedTickers.has(ticker)) && canReviewValuation(ticker, edgar_snapshot));
 let pointsWritten = 0;
 let withPoints = 0;
 const failed = [];

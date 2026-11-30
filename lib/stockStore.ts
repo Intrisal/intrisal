@@ -1,4 +1,4 @@
-import type { EdgarFundamentals, QuarterlySeries, ReportingCurrency } from "@/lib/edgar";
+import type { DebtStatus, EdgarFundamentals, QuarterlySeries, ReportingCurrency } from "@/lib/edgar";
 import { displayCompanyName, isCanadianFund, isKnownFund } from "@/lib/market";
 import { marketstackSymbol, type StockHistory, type StockQuote } from "@/lib/marketstack";
 import { canReviewValuation, prepareValuationReview } from "@/lib/valuationReview";
@@ -74,9 +74,9 @@ async function upsert(table: string, key: string, rows: object[]) {
 }
 
 export function readAdjustedEps(ticker: string) {
-  return rest<Pick<AdjustedEpsRecord, "source_accession" | "filed_on" | "ttm_quarter" | "reported_ttm_eps" | "adjusted_ttm_eps">[]>(
+  return rest<Pick<AdjustedEpsRecord, "source_accession" | "filed_on" | "source_quarter" | "reported_quarter_eps" | "ttm_quarter" | "reported_ttm_eps" | "adjusted_ttm_eps">[]>(
     "adjusted_eps_history", {
-      select: "source_accession,filed_on,ttm_quarter,reported_ttm_eps,adjusted_ttm_eps",
+      select: "source_accession,filed_on,source_quarter,reported_quarter_eps,ttm_quarter,reported_ttm_eps,adjusted_ttm_eps",
       ticker: "eq." + ticker, order: "filed_on.asc,source_quarter.asc,source_accession.asc",
     },
   );
@@ -163,8 +163,9 @@ export async function readQuarterlyFundamentals(ticker: StoredTicker, currency: 
     revenue: number | null; operating_income: number | null; diluted_eps: number | null;
     free_cash_flow: number | null; tax: number | null; pretax: number | null;
     cash: number | null; debt: number | null; shares: number | null; sti: number | null;
+    debt_status: DebtStatus | null; debt_source: string | null;
   }[]>("fundamentals_quarterly", {
-    select: "quarter,reporting_currency,revenue,operating_income,diluted_eps,free_cash_flow,tax,pretax,cash,debt,shares,sti",
+    select: "quarter,reporting_currency,revenue,operating_income,diluted_eps,free_cash_flow,tax,pretax,cash,debt,debt_status,debt_source,shares,sti",
     ticker: "eq." + ticker.ticker, reporting_currency: "eq." + currency, order: "quarter.asc",
   });
   const last = rows.at(-1);
@@ -186,7 +187,9 @@ export async function readQuarterlyFundamentals(ticker: StoredTicker, currency: 
     epsSplitBasisVersion: 5,
     revenue: series("revenue"), operatingIncome: series("operating_income"), dilutedEps: series("diluted_eps"),
     freeCashFlow: series("free_cash_flow"), tax: series("tax"), pretax: series("pretax"),
-    balances: Object.fromEntries(rows.map(({ quarter, cash, debt, shares, sti }) => [quarter, { cash, debt, shares, sti }])),
+    balances: Object.fromEntries(rows.map(({ quarter, cash, debt, debt_status, debt_source, shares, sti }) => [quarter, {
+      cash, debt, debtStatus: debt_status ?? (debt == null ? "unknown" : "reported"), debtSource: debt_source, shares, sti,
+    }])),
     sharesOutstandingBillions: null, cashBillions: last.cash, debtBillions: last.debt,
     equityBillions: null, dividendPerShare: null, lastReportEnd: last.quarter, source: "edgar-6k",
   };
@@ -377,10 +380,12 @@ export function calculateValuations(edgar: EdgarFundamentals, history: StockHist
     const index = history.dates.findLastIndex((date) => date <= quarter);
     if (index < 0 || Date.parse(quarter) - Date.parse(history.dates[index]) > 7 * 86_400_000) continue;
     const balance = edgar.balances[quarter];
-    if (!balance || balance.cash === null || balance.debt === null || balance.shares === null) continue;
+    const debtStatus = balance?.debtStatus ?? (balance?.debt == null ? "unknown" : "reported");
+    const debt = debtStatus === "confirmed_zero" ? 0 : debtStatus === "reported" ? balance?.debt : null;
+    if (!balance || balance.cash === null || debt === null || balance.shares === null) continue;
     const close = history.rawCloses?.[index];
     if (close == null) continue;
-    const ev = close * balance.shares + balance.debt - balance.cash;
+    const ev = close * balance.shares + debt - balance.cash;
     const sum = (metric: Map<string, number>) => window.every((date) => metric.has(date))
       ? window.reduce((total, date) => total + (metric.get(date) ?? 0), 0) : null;
     const taxSum = sum(tax);
@@ -420,9 +425,9 @@ export function readQuarterlyValuationInputs(ticker: string) {
   return rest<{
     quarter: string; reporting_currency: string; operating_income: number | null; revenue: number | null;
     tax: number | null; pretax: number | null; cash: number | null; debt: number | null;
-    shares: number | null; sti: number | string | null;
+    debt_status: DebtStatus | null; debt_source: string | null; shares: number | null; sti: number | string | null;
   }[]>("fundamentals_quarterly", {
-    ticker: "eq." + ticker, select: "quarter,reporting_currency,revenue,operating_income,tax,pretax,cash,debt,shares,sti",
+    ticker: "eq." + ticker, select: "quarter,reporting_currency,revenue,operating_income,tax,pretax,cash,debt,debt_status,debt_source,shares,sti",
     order: "quarter",
   });
 }
