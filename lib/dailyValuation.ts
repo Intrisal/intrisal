@@ -8,7 +8,8 @@ const cachedFilings = unstable_cache(listFinancialFilings, ["daily-valuation-sec
 export async function loadDailyValuation(ticker: string) {
   const stored = await readTicker(ticker);
   const edgar = stored?.edgar_snapshot;
-  if (isStoredFund(stored) || !edgar?.cik || (edgar.reportingCurrency ?? "USD") !== "USD" || !canReviewValuation(ticker, edgar)) {
+  const cik = edgar?.cik ?? stored?.cik;
+  if (isStoredFund(stored) || !cik || !edgar || (edgar.reportingCurrency ?? "USD") !== "USD" || !canReviewValuation(ticker, edgar)) {
     return [];
   }
   const calculator = prepareValuationReview(ticker, edgar, null);
@@ -20,7 +21,7 @@ export async function loadDailyValuation(ticker: string) {
   // Foreign issuers can disclose quarterly financials on 6-Ks rather than 10-Qs.
   // prepareValuationReview maps only filings whose report date matches a usable
   // operating-income quarter, so unrelated 6-K announcements are ignored.
-  const filings = await cachedFilings(edgar.cik, start, false, {
+  const filings = await cachedFilings(cik, start, false, {
     includeForeignAnnual: true,
     includeSixK: true,
   });
