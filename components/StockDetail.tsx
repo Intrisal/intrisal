@@ -794,10 +794,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
         </div>
         {loading && !history ? (
           <div className="stock-chart-loading" role="status" aria-label="Loading closing prices">
-            <div className="stock-chart-skeleton" aria-hidden="true">
-              <span className="stock-chart-skeleton-line" />
-              <span className="stock-chart-spinner" />
-            </div>
+            <span className="stock-chart-spinner" aria-hidden="true" />
           </div>
         ) : range && rangeCloses.length > 1 ? (
           <PriceChart

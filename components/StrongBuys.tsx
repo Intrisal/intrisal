@@ -160,7 +160,7 @@ export function StrongBuysPanel({
   const [total, setTotal] = useState(() => strongBuysCache.tickers?.length ?? 0);
   const [bootstrapping, setBootstrapping] = useState(() => !strongBuysCache.bootstrapped);
   const [error, setError] = useState<string | null>(() => strongBuysCache.error);
-  const [sort, setSort] = useState<StrongBuySort>("undervalued");
+  const [sort, setSort] = useState<StrongBuySort>("marketCap");
   const rowsRef = useRef(rowsByTicker);
   rowsRef.current = rowsByTicker;
   const hadCacheOnMount = useRef(strongBuysCache.bootstrapped);
@@ -413,19 +413,19 @@ export function StrongBuysPanel({
         <div className="strong-buys-sort" role="group" aria-label="Sort Strong Buys">
           <button
             type="button"
-            className={sort === "undervalued" ? "is-active" : undefined}
-            aria-pressed={sort === "undervalued"}
-            onClick={() => setSort("undervalued")}
-          >
-            Undervalued
-          </button>
-          <button
-            type="button"
             className={sort === "marketCap" ? "is-active" : undefined}
             aria-pressed={sort === "marketCap"}
             onClick={() => setSort("marketCap")}
           >
             Market cap
+          </button>
+          <button
+            type="button"
+            className={sort === "undervalued" ? "is-active" : undefined}
+            aria-pressed={sort === "undervalued"}
+            onClick={() => setSort("undervalued")}
+          >
+            Undervalued
           </button>
         </div>
       </header>
