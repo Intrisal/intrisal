@@ -136,6 +136,7 @@ function valuationFields(
       valuationHidden: true,
       valuationHasNegativeOperatingIncome: false,
       valuationAverageYears: undefined as 5 | 10 | undefined,
+      valuationPoints: [] as ValuationPoint[],
       evNopatAvg: null as number | null,
       latestDailyValuation: null as { date: string; multiple: number } | null,
       evNopat: null as number | null,
@@ -174,6 +175,7 @@ function valuationFields(
     valuationHidden: hideValuation,
     valuationHasNegativeOperatingIncome: hasNegativeOperatingIncome,
     valuationAverageYears: display.averageYears ?? undefined,
+    valuationPoints: displayPoints,
     evNopatAvg: displayPoints.length > 0
       ? displayPoints.reduce((total, { ev_nopat }) => total + ev_nopat, 0) / displayPoints.length
       : null,
@@ -246,10 +248,16 @@ export async function loadWatchlistSnapshots(symbols: string[]): Promise<Record<
       ?? (valuation.latestDailyValuation && canUseOverallValuation
         ? valuation.latestDailyValuation.multiple
         : null);
+    // Same display-filtered EV quarters Graph Analysis uses (valuationPoints),
+    // not raw review.points — raw quarters can leave Google Undervalued/Buy
+    // after Graph has already flipped to Fair/Hold.
     const overall = canUseOverallValuation
       ? overallValuationFromSeries({
         evCurrent,
-        evQuarters: review.points.map((point: ValuationPoint) => ({ date: point.quarter, value: point.ev_nopat })),
+        evQuarters: valuation.valuationPoints.map((point) => ({
+          date: point.quarter,
+          value: point.ev_nopat,
+        })),
         peDays,
       })
       : null;

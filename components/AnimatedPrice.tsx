@@ -52,8 +52,16 @@ export function useAnimatedNumber(value: number, restartFromZero = false) {
   return shown;
 }
 
-export function AnimatedNumber({ value, format }: { value: number; format: (value: number) => string }) {
-  const shown = useAnimatedNumber(value, true);
+export function AnimatedNumber({
+  value,
+  format,
+  restartFromZero = false,
+}: {
+  value: number;
+  format: (value: number) => string;
+  restartFromZero?: boolean;
+}) {
+  const shown = useAnimatedNumber(value, restartFromZero);
 
   return (
     <span className="animated-number">
@@ -64,5 +72,6 @@ export function AnimatedNumber({ value, format }: { value: number; format: (valu
 }
 
 export function AnimatedPrice({ price }: { price: number }) {
-  return <AnimatedNumber value={price} format={(value) => "$" + fmt(value, 2)} />;
+  // Cross-fade from the previous price when switching stocks — counting from $0 feels laggy.
+  return <AnimatedNumber value={price} format={(value) => "$" + fmt(value, 2)} restartFromZero={false} />;
 }

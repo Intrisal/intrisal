@@ -593,7 +593,7 @@ def write_ticker_files(rows, stamp):
     for r in rows:
         lines.append("| " + " | ".join(_clean_cell(r[c]) for c in TICKER_COLUMNS) + " |")
     lines.append("")
-    OUT_TICKERS_MD.write_text("\n".join(lines))
+    OUT_TICKERS_MD.write_text("\n".join(lines), encoding="utf-8")
     with open(OUT_TICKERS_CSV, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(TICKER_COLUMNS)
@@ -614,7 +614,7 @@ def main():
     # ------------------------------------------------------------------ counts
     tables = ["tickers", "price_history", "fundamentals_quarterly",
               "adjusted_eps_history", "valuation_history",
-              "valuation_history_review", "user_watchlists",
+              "valuation_history_review", "signal_history", "user_watchlists",
               "company_kpi_history"]
     counts = {}
     for t in tables:
@@ -998,6 +998,14 @@ def main():
                  "(~0.09 MB); not yet done.")
     lines.append("")
 
+    h("Signal history")
+    lines.append(f"- `signal_history` holds "
+                 f"{counts.get('signal_history') or 'unverified'} rows "
+                 "(up to 5 newest Graph Analysis signal changes per ticker).")
+    lines.append("- Rebuild with `node scripts/rebuild-signal-history.mjs` "
+                 "after applying `supabase/signal-history.sql`.")
+    lines.append("")
+
     h("Known gaps / flags")
     lines.append("- **TEST rows still in the live DB:** 1 `tickers` row (TEST, cik 0) "
                  "+ 3 `fundamentals_quarterly` rows. Deletable only via the SQL "
@@ -1073,7 +1081,7 @@ def main():
                  "price extension ≈ +120 MB would approach the cap.")
     lines.append("")
 
-    OUT.write_text("\n".join(lines))
+    OUT.write_text("\n".join(lines), encoding="utf-8")
     print(f"Wrote {OUT} ({OUT.stat().st_size} bytes)")
     if unverified:
         print("UNVERIFIED:", "; ".join(unverified))

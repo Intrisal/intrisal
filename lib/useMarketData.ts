@@ -39,27 +39,48 @@ type QuotesState = {
   error: string | null;
 };
 
+/** Session cache so reopening / switching tickers can paint the chart immediately. */
+const stockHistoryCache = new Map<string, StockHistory>();
+
 /** Live daily history for one ticker (charts, SMAs, 52-week range). */
 export function useStockHistory(ticker: string): HistoryState {
-  const [history, setHistory] = useState<StockHistory | null>(null);
-  const [loading, setLoading] = useState(true);
+  const id = ticker.trim().toUpperCase();
+  const cached = id ? stockHistoryCache.get(id) ?? null : null;
+  const [history, setHistory] = useState<StockHistory | null>(cached);
+  const [loading, setLoading] = useState(Boolean(id) && !cached);
   const [error, setError] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState(id);
+
+  // Swap to the warm cache during render so ticker changes do not paint one empty frame.
+  if (id !== activeId) {
+    setActiveId(id);
+    setHistory(cached);
+    setLoading(Boolean(id) && !cached);
+    setError(null);
+  }
 
   useEffect(() => {
     let cancelled = false;
-    const id = ticker.trim().toUpperCase();
-    if (!id) {
+    const nextId = ticker.trim().toUpperCase();
+    if (!nextId) {
       setHistory(null);
       setLoading(false);
       setError(null);
       return;
     }
 
-    setLoading(true);
+    const warm = stockHistoryCache.get(nextId) ?? null;
+    if (warm) {
+      setHistory(warm);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError(null);
 
-    // cache: 'no-store' avoids serving a poisoned browser cache after upstream glitches.
-    fetch("/api/market/history?symbol=" + encodeURIComponent(id), { cache: "no-store" })
+    // cache: 'no-store' avoids serving a poisoned browser HTTP cache after upstream glitches.
+    // We still keep an in-memory session cache above for instant paints.
+    fetch("/api/market/history?symbol=" + encodeURIComponent(nextId), { cache: "no-store" })
       .then(async (res) => {
         const body = await res.json();
         if (!res.ok) throw new Error(body.error || res.statusText);
@@ -67,12 +88,13 @@ export function useStockHistory(ticker: string): HistoryState {
       })
       .then((data) => {
         if (cancelled) return;
+        stockHistoryCache.set(nextId, data);
         setHistory(data);
         setLoading(false);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setHistory(null);
+        if (!warm) setHistory(null);
         setLoading(false);
         setError(err instanceof Error ? err.message : "Failed to load market data");
       });

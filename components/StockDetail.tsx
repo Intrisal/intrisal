@@ -9,7 +9,8 @@ import { fmt } from "@/lib/market";
 import { fittedChartAxis } from "@/lib/chartAxis";
 import type { CompanySnapshot } from "@/lib/companyData";
 import { DAY_MS, trailingGrowth } from "@/lib/fiscalQuarter";
-import { movingAverage, stockSignal, stockSignalClass } from "@/lib/stockSignal";
+import { movingAverage, stockSignal, stockSignalClass, type StockSignal } from "@/lib/stockSignal";
+import { recentSignalChanges, type SignalChange } from "@/lib/signalHistory";
 import { useStockHistory } from "@/lib/useMarketData";
 import {
   overallValuationFromSeries,
@@ -77,6 +78,80 @@ function SnapshotGlow({ label }: { label: string }) {
       {label}
       <span className="stock-status-shimmer" aria-hidden="true">{label}</span>
     </span>
+  );
+}
+
+function SignalHistoryChevron({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" className={open ? "is-open" : undefined}>
+      <path
+        d="M4.4 6.3 8 9.9l3.6-3.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function SignalHistoryMenu({
+  changes,
+  open,
+  loading,
+  onToggle,
+}: {
+  changes: SignalChange[];
+  open: boolean;
+  loading: boolean;
+  onToggle: () => void;
+}) {
+  const menuId = useId();
+
+  return (
+    <div className="signal-history">
+      <button
+        type="button"
+        className="signal-history-toggle"
+        aria-label={open ? "Hide signal history" : "Show signal history"}
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={(event) => {
+          event.stopPropagation();
+          onToggle();
+        }}
+      >
+        <SignalHistoryChevron open={open} />
+      </button>
+      {open ? (
+        <div className="signal-history-menu" id={menuId} role="region" aria-label="Signal history">
+          <p className="signal-history-heading">Signal history</p>
+          {loading ? (
+            <p className="signal-history-empty" role="status" aria-label="Loading signal history">
+              <span className="stock-detail-loading"><span /><span /><span /></span>
+            </p>
+          ) : changes.length ? (
+            <ul>
+              {changes.map((change) => (
+                <li key={`${change.date}-${change.from}-${change.to}`}>
+                  <span className="signal-history-transition">
+                    <span className={stockSignalClass(change.from)}>{change.from}</span>
+                    <span className="signal-history-arrow" aria-hidden="true">→</span>
+                    <span className={stockSignalClass(change.to)}>{change.to}</span>
+                  </span>
+                  <time dateTime={change.date}>
+                    {CLOSE_DATE_FORMAT.format(new Date(change.date + "T00:00:00Z"))}
+                  </time>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="signal-history-empty">No signal changes yet</p>
+          )}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -217,7 +292,7 @@ function PriceChart({
             </g>
           );
         })}
-        <ChartReveal key={range} left={left} right={right} top={top} bottom={bottom} quick={quickReveal}>
+        <ChartReveal key={range} left={left} right={right} top={top} bottom={bottom} quick={quickReveal || undefined}>
           <polygon fill={`url(#${gradientId})`} points={[
             `${xAt(timestamps[0]!)},${bottom}`,
             ...closes.map((value, i) => `${xAt(timestamps[i]!).toFixed(2)},${yAt(value).toFixed(2)}`),
@@ -280,20 +355,73 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
 }) {
   const [selection, setSelection] = useState<{ range: ChartRange; ticker: string } | null>(null);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
-  const [valuationResult, setValuationResult] = useState<{
-    ticker: string; side: ValuationOverallSide | null;
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [signalHistoryByTicker, setSignalHistoryByTicker] = useState<Record<string, SignalChange[]>>({});
+  const [signalHistoryLoading, setSignalHistoryLoading] = useState(false);
+  const [valuationSeries, setValuationSeries] = useState<{
+    ticker: string;
+    side: ValuationOverallSide | null;
+    peDays: AdjustedPeDay[];
+    dailyEv: DailyValuation[];
+    /** Snapshot had finished loading when this result was built. */
+    snapshotReady: boolean;
+    /** Valuation inputs were available and used for the blended side. */
+    valuationApplied: boolean;
   } | null>(null);
+  const signalHistoryRef = useRef<HTMLDivElement | null>(null);
+  const settledSignalRef = useRef<{ ticker: string; signal: StockSignal | null }>({ ticker: "", signal: null });
   const { history, loading, error } = useStockHistory(ticker);
   const valuationSnapshot = snapshot && !snapshot.isFund && !snapshot.valuationHidden &&
     !snapshot.valuationHasNegativeOperatingIncome ? snapshot : null;
-  const valuationSide = valuationSnapshot && valuationResult?.ticker === ticker ? valuationResult.side : null;
+  const valuationSide = valuationSnapshot && valuationSeries?.ticker === ticker ? valuationSeries.side : null;
 
   useEffect(() => {
-    const snapshot = valuationSnapshot;
-    if (!snapshot) return;
-    const canLoadEv = snapshot.valuationReview === true && snapshot.valuationAverageYears != null && snapshot.evNopatAvg != null;
+    setHistoryOpen(false);
+    setSignalHistoryLoading(false);
+    // Drop any prior ticker result immediately so we never paint a stale / partial signal.
+    setValuationSeries(null);
+  }, [ticker]);
+
+  useEffect(() => {
+    if (!historyOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      if (!signalHistoryRef.current?.contains(event.target as Node)) setHistoryOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setHistoryOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [historyOpen]);
+
+  useEffect(() => {
+    // Wait for the company snapshot so we know whether valuation belongs in the signal.
+    if (snapshotLoading) return;
+
+    if (!snapshot || snapshot.isFund) {
+      setValuationSeries({
+        ticker,
+        side: null,
+        peDays: [],
+        dailyEv: [],
+        snapshotReady: true,
+        valuationApplied: false,
+      });
+      return;
+    }
+
+    const active = valuationSnapshot;
+    const canLoadEv = Boolean(
+      active?.valuationReview === true
+      && active.valuationAverageYears != null
+      && active.evNopatAvg != null,
+    );
     const controller = new AbortController();
-    async function loadValuationSide(snapshot: CompanySnapshot) {
+    async function loadValuationSide() {
       try {
         const [dailyRes, peRes] = await Promise.all([
           canLoadEv
@@ -304,30 +432,52 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
         if (controller.signal.aborted) return;
         if ((dailyRes && !dailyRes.ok) || !peRes.ok) throw new Error("Valuation inputs could not be refreshed");
 
-        let evCurrent = snapshot.evNopat;
+        let dailyEv: DailyValuation[] = [];
+        let evCurrent = active?.evNopat ?? null;
         if (dailyRes?.ok) {
           const { daily } = await dailyRes.json() as { daily: DailyValuation[] };
+          dailyEv = daily;
           evCurrent = [...daily].reverse().find(({ point }) => point)?.point?.ev_nopat ?? evCurrent;
         }
         const peDays = peRes.ok
           ? (await peRes.json() as { daily: AdjustedPeDay[] }).daily
           : [];
-        const overall = overallValuationFromSeries({
-          evCurrent,
-          evQuarters: (snapshot.valuationPoints ?? []).map(({ quarter, ev_nopat }) => ({
-            date: quarter, value: ev_nopat,
-          })),
-          peDays,
-        });
-        if (!controller.signal.aborted) setValuationResult({ ticker, side: overall?.side ?? null });
+        const overall = active
+          ? overallValuationFromSeries({
+            evCurrent,
+            evQuarters: (active.valuationPoints ?? []).map(({ quarter, ev_nopat }) => ({
+              date: quarter, value: ev_nopat,
+            })),
+            peDays,
+          })
+          : null;
+        if (!controller.signal.aborted) {
+          setValuationSeries({
+            ticker,
+            side: overall?.side ?? null,
+            peDays,
+            dailyEv,
+            snapshotReady: true,
+            valuationApplied: Boolean(active),
+          });
+        }
       } catch {
-        if (!controller.signal.aborted) setValuationResult((previous) =>
-          previous?.ticker === ticker ? previous : { ticker, side: null });
+        if (!controller.signal.aborted) {
+          // Final empty result for this ticker — show caution rather than keep spinning forever.
+          setValuationSeries({
+            ticker,
+            side: null,
+            peDays: [],
+            dailyEv: [],
+            snapshotReady: true,
+            valuationApplied: Boolean(active),
+          });
+        }
       }
     }
-    void loadValuationSide(snapshot);
+    void loadValuationSide();
     return () => controller.abort();
-  }, [ticker, valuationSnapshot]);
+  }, [ticker, snapshot, snapshotLoading, valuationSnapshot]);
 
   const chart = useMemo(() => {
     const closes = history?.closes ?? [];
@@ -352,9 +502,110 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
     ? trailingGrowth(snapshot.revenueHistory, snapshot.filingDates?.revenue) : null;
   const latestEarningsPeriod = hasFilings ? snapshot.filingDates?.revenue.at(-1) : null;
   const signal = stockSignal(revenueGrowth, history, valuationSide);
-  const valuationSettled = !valuationSnapshot || valuationResult?.ticker === ticker;
-  const showSignalWarning = signal !== null && !snapshotLoading && valuationSettled &&
+  const seriesReady = valuationSeries?.ticker === ticker && valuationSeries.snapshotReady;
+  // Keep loading until price history, snapshot, and (when applicable) valuation are final —
+  // never paint an SMA-only Hold/caution placeholder that later flips to Buy.
+  const signalLoading =
+    loading
+    || snapshotLoading
+    || !snapshot
+    || !seriesReady
+    || (Boolean(valuationSnapshot) && !valuationSeries.valuationApplied);
+  // Caution whenever revenue growth and/or valuation side could not be factored in —
+  // including stocks with no valuation review (valuationSide stays null).
+  const showSignalWarning = !signalLoading && signal !== null &&
     (revenueGrowth === null || valuationSide === null);
+  // First open for a ticker: prefer the stored backfill, else compute once and keep it.
+  useEffect(() => {
+    if (!historyOpen) return;
+    if (signalHistoryByTicker[ticker]) {
+      setSignalHistoryLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setSignalHistoryLoading(true);
+
+    async function loadHistory() {
+      try {
+        const response = await fetch(
+          `/api/stock/${encodeURIComponent(ticker)}/signal-history`,
+          { cache: "no-cache" },
+        );
+        if (cancelled) return;
+        if (response.ok) {
+          const { changes } = await response.json() as { changes?: SignalChange[] };
+          if (Array.isArray(changes) && changes.length) {
+            setSignalHistoryByTicker((map) => (
+              map[ticker] ? map : { ...map, [ticker]: changes.slice(0, 5) }
+            ));
+            setSignalHistoryLoading(false);
+            return;
+          }
+        }
+      } catch {
+        // Fall through to a local walk when the cache is empty or unavailable.
+      }
+      if (cancelled) return;
+      if (!history || history.closes.length < 2 || valuationSeries?.ticker !== ticker) {
+        setSignalHistoryLoading(true);
+        return;
+      }
+      const revenueEnds = snapshot && !snapshot.isFund ? (snapshot.filingDates?.revenue ?? []) : [];
+      const revenueValues = snapshot && !snapshot.isFund ? snapshot.revenueHistory : [];
+      const changes = recentSignalChanges({
+        dates: history.dates,
+        closes: history.closes,
+        revenueValues,
+        revenueEnds,
+        peDays: valuationSeries.peDays,
+        dailyEv: valuationSeries.dailyEv.map(({ date, point }) => ({
+          date,
+          point: point && point.ev_nopat > 0
+            ? { quarter: point.quarter, ev_nopat: point.ev_nopat }
+            : null,
+        })),
+        evQuarters: (snapshot?.valuationPoints ?? []).map(({ quarter, ev_nopat }) => ({
+          date: quarter,
+          value: ev_nopat,
+        })),
+      }, 5);
+      if (cancelled) return;
+      setSignalHistoryByTicker((map) => (
+        map[ticker] ? map : { ...map, [ticker]: changes }
+      ));
+      setSignalHistoryLoading(false);
+    }
+
+    void loadHistory();
+    return () => {
+      cancelled = true;
+    };
+  }, [historyOpen, history, snapshot, ticker, valuationSeries, signalHistoryByTicker]);
+
+  // After history exists for this ticker, prepend live Current signal flips and keep 5.
+  useEffect(() => {
+    if (signalLoading) return;
+    const previous = settledSignalRef.current;
+    if (
+      previous.ticker === ticker
+      && previous.signal
+      && signal
+      && previous.signal !== signal
+    ) {
+      const date = (priceDate || history?.asOf || history?.dates.at(-1) || "").slice(0, 10);
+      if (date) {
+        const entry: SignalChange = { date, from: previous.signal, to: signal };
+        setSignalHistoryByTicker((map) => {
+          const existing = map[ticker];
+          if (!existing) return map;
+          const top = existing[0];
+          if (top && top.date === entry.date && top.from === entry.from && top.to === entry.to) return map;
+          return { ...map, [ticker]: [entry, ...existing].slice(0, 5) };
+        });
+      }
+    }
+    settledSignalRef.current = { ticker, signal: signal ?? null };
+  }, [ticker, signal, signalLoading, priceDate, history]);
   const graphDataLoading = loading || snapshotLoading;
   const loadingPlaceholder = <span className="stock-detail-loading" role="status" aria-label="Loading data"><span /><span /><span /></span>;
 
@@ -438,13 +689,17 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
         </div>
         {loading && !history ? (
           <div className="stock-chart-loading" role="status" aria-label="Loading closing prices">
-            <span className="stock-chart-spinner" aria-hidden="true" />
+            <div className="stock-chart-skeleton" aria-hidden="true">
+              <span className="stock-chart-skeleton-line" />
+              <span className="stock-chart-spinner" />
+            </div>
           </div>
         ) : range && rangeCloses.length > 1 ? (
           <PriceChart
+            key={ticker}
             ticker={ticker}
             range={range}
-            quickReveal={selection?.ticker === ticker}
+            quickReveal
             dates={rangeDates}
             lines={[rangeCloses, rangeShort, rangeLong]}
             onScrub={setScrubIndex}
@@ -460,11 +715,23 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
       </article>
       <aside className="stock-snapshot" aria-label="Signal and market statistics">
         <dl>
-          <div>
+          <div ref={signalHistoryRef}>
             <dt>Current signal</dt>
-            <dd className={["stock-signal-row", stockSignalClass(signal)].filter(Boolean).join(" ")}>
-              {graphDataLoading && !signal ? loadingPlaceholder : signal === "Buy" || signal === "Strong Buy" ? <SnapshotGlow label={signal} /> : signal ?? "Data unavailable"}
-              {showSignalWarning && <SignalDataWarning />}
+            <dd className={["stock-signal-row", !signalLoading ? stockSignalClass(signal) : undefined].filter(Boolean).join(" ")}>
+              {signalLoading
+                ? loadingPlaceholder
+                : signal === "Buy" || signal === "Strong Buy"
+                  ? <SnapshotGlow label={signal} />
+                  : signal ?? "Data unavailable"}
+              {!signalLoading && showSignalWarning && <SignalDataWarning />}
+              {!signalLoading && history && history.closes.length > 1 && (
+                <SignalHistoryMenu
+                  changes={signalHistoryByTicker[ticker] ?? []}
+                  open={historyOpen}
+                  loading={historyOpen && !signalHistoryByTicker[ticker] && signalHistoryLoading}
+                  onToggle={() => setHistoryOpen((open) => !open)}
+                />
+              )}
             </dd>
           </div>
           <div>

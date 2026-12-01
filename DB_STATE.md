@@ -2,26 +2,27 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root. Credentials: `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_ANON_KEY`) in the environment (see `.env.example`).
 
-> Snapshot generated **2026-11-30 15:31 EST** (America/Toronto); selected table counts and company-KPI coverage refreshed from live Supabase at **2026-11-30 16:42 EST**. Per-ticker coverage remains an earlier 887-row snapshot; two newer live tickers are not reflected there.
+> Generated: **2026-11-30 19:38 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
 | `tickers` | 889 |
-| `price_history` | 2170022 |
+| `price_history` | 2170026 |
 | `fundamentals_quarterly` | 34518 |
 | `adjusted_eps_history` | 24296 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 542 |
+| `signal_history` | 888 |
 | `user_watchlists` | 2 |
 | `company_kpi_history` | 108 |
 
-Price history spans **2015-11-30 → 2026-11-27** (2170022 rows).
+Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
 
 ## Per-ticker coverage
 
-- **371 Complete · 434 Gaps · 82 Thin (887-row snapshot; 889 tickers live)** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- **371 Complete · 434 Gaps · 84 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
 
@@ -41,10 +42,30 @@ Price history spans **2015-11-30 → 2026-11-27** (2170022 rows).
 
 ## Fundamentals coverage
 
-- `34,518` rows across **548 tickers**, quarters 2007-09-30 → 2026-11-01 (live count refreshed 16:42 EST; coverage window from 15:31 snapshot).
+- `34,518` rows across **550 tickers**, quarters 2007-09-30 → 2026-11-01.
 - **6-K tickers now covered** in the adjusted-EPS build (Nov 28, 2026, 6-K path — EDGAR companyfacts has no XBRL quarterly tags for them): ASML 42 rows (pre-existing, verified), CCEP 26, PDD 34, FER 9, NBIS 8. See `eps_6k_2026-11-28.md`.
 - **SPGI (resolved):** operating income is in the DB — 73 quarters in `fundamentals_quarterly` — and the review table holds a full 40-point EV/NOPAT history through 2026-09-30. The Nov 25 'comes back blank' finding is superseded. (Ticker table counts 10/40 computable: STI missing ×30.)
 - **XEL (resolved):** revenue runs through 2026-09-30 in the DB (73 quarters with revenue) and the review table holds a full 40-point history through 2026-09-30. The 'stops in 2019' line is superseded.
+
+## Company-specific KPIs
+
+- `108` sourced period records for **15 companies** in `company_kpi_history`; the table stores metric, period end, unit, currency and a source URL/locator. Google Cloud is mirrored under GOOG and GOOGL.
+  - **AAPL** — Services Revenue: 4 periods, 2025-12-27 → 2026-09-26; unit `billions`.
+  - **AMD** — Data Center Revenue: 4 periods, 2025-12-27 → 2026-09-26; unit `billions`.
+  - **AMZN** — AWS Revenue: 43 periods, 2016-03-31 → 2026-09-30; unit `billions`.
+  - **COST** — Membership Fee Revenue: 2 periods, 2025-08-31 → 2026-08-30; unit `billions`.
+  - **CRM** — Current Remaining Performance Obligation: 3 periods, 2026-01-31 → 2026-07-31; unit `billions`.
+  - **GOOG (also GOOGL)** — Google Cloud Revenue: 8 periods, 2024-12-31 → 2026-09-30; unit `billions`.
+  - **GOOGL** — Google Cloud Revenue: 8 periods, 2024-12-31 → 2026-09-30; unit `billions`.
+  - **MA** — Switched Transactions: 2 periods, 2025-09-30 → 2026-09-30; unit `countBillions`.
+  - **META** — Family Daily Active People: 9 periods, 2024-09-30 → 2026-09-30; unit `peopleBillions`.
+  - **MSFT** — Microsoft Cloud Revenue: 4 periods, 2025-09-30 → 2026-06-30; unit `billions`.
+  - **NVDA** — Data Center Revenue: 3 periods, 2026-04-26 → 2026-10-25; unit `billions`.
+  - **ORCL** — Cloud Revenue: 5 periods, 2025-08-31 → 2026-08-31; unit `billions`.
+  - **TSLA** — Vehicle Deliveries: 5 periods, 2025-09-30 → 2026-09-30; unit `units`.
+  - **UBER** — Gross Bookings: 3 periods, 2026-03-31 → 2026-09-30; unit `billions`.
+  - **V** — Processed Transactions: 5 periods, 2025-09-30 → 2026-09-30; unit `countBillions`.
+- KPI values are based on reported company releases/SEC filings; periods without a traceable reported figure are left blank. The current set is a researched initial cohort, not evidence that all platform tickers publish a comparable standalone KPI.
 
 ## Adjusted EPS (`adjusted_eps_history`)
 
@@ -54,18 +75,16 @@ Price history spans **2015-11-30 → 2026-11-27** (2170022 rows).
 - **171 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; ASML 42, BRK.A 51, SPCX 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
 - **HON Q2 2026 Quantinuum gain stripped Nov 28, 2026:** adjusted quarter 17.83 → 4.52 (Honeywell's own adjusted EPS), adjusted TTMs 21.81 → 8.50 (Q2 2026) and 21.03 → 7.72 (Q3 2026); reported untouched. See `ADJUSTED_QUARTER_EPS_OVERRIDES` below.
 
-## Company-specific KPIs
-
-- `108` sourced period records for **14 companies** (15 ticker rows because Alphabet is mirrored under GOOG and GOOGL) in `company_kpi_history`.
-- **AMZN — AWS Revenue:** 43 quarterly observations, **2016-03-31 → 2026-09-30**. Values and source links were backfilled from Amazon earnings releases; no quarters were inferred from annual totals.
-- Other initial KPI series: AAPL Services Revenue (4), AMD Data Center Revenue (4), COST Membership Fee Revenue (2), CRM Current Remaining Performance Obligation (3), GOOG/GOOGL Google Cloud Revenue (8 each), MA Switched Transactions (2), META Family Daily Active People (9), MSFT Microsoft Cloud Revenue (4), NVDA Data Center Revenue (3), ORCL Cloud Revenue (5), TSLA Vehicle Deliveries (5), UBER Gross Bookings (3), and V Processed Transactions (5).
-- KPI history is available in `company_kpi_history`; only values reported by the company with a traceable source are stored. A 10-year history is currently complete for AMZN AWS revenue. The newer and less consistently disclosed KPIs have shorter histories rather than estimated backfills.
-
 ## Valuation review
 
 - `valuation_history_review` holds 542 rows.
 - **6-K issuers use the same valuation checks as other companies**; currency, input completeness, and history thresholds still apply. Review caches refreshed Nov 29, 2026: ASML 40 points (2016-12-31 to 2026-09-27; 10.1x current EV/NOPAT), PDD 19 (2022-03-31 to 2026-09-30), FER 7 (2024-09-30 to 2026-06-30), CCEP 3 (2017-12-31 to 2018-12-31), and NBIS 0 because trailing operating income is negative. PDD, FER, and CCEP remain below the five-year display threshold; CCEP's stored results also have semiannual gaps. No missing valuation inputs were estimated or filled.
 - The old calculator still feeds `valuation_history` — live display does not use it. Codex has suggested retiring the legacy table (~0.09 MB); not yet done.
+
+## Signal history
+
+- `signal_history` holds 888 rows (up to 5 newest Graph Analysis signal changes per ticker).
+- Rebuild with `node scripts/rebuild-signal-history.mjs` after applying `supabase/signal-history.sql`.
 
 ## Known gaps / flags
 

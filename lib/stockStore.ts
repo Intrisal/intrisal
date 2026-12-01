@@ -479,3 +479,51 @@ export async function readValuationReview(ticker: string): Promise<StoredValuati
   );
   return { points: row?.points ?? [], current: row?.current_point ?? null };
 }
+
+export type StoredSignalHistory = {
+  ticker: string;
+  changes: import("@/lib/signalHistory").SignalChange[];
+  computed_at?: string;
+};
+
+/** Newest-first Graph Analysis signal changes cached per ticker. */
+export async function readSignalHistory(ticker: string) {
+  const [row] = await rest<StoredSignalHistory[]>(
+    "signal_history",
+    { select: "ticker,changes,computed_at", ticker: "eq." + ticker, limit: "1" },
+  );
+  return row?.changes ?? [];
+}
+
+export async function readSignalHistories(tickers: string[]) {
+  if (!tickers.length) return {} as Record<string, StoredSignalHistory["changes"]>;
+  const rows = await rest<StoredSignalHistory[]>(
+    "signal_history",
+    { select: "ticker,changes", ticker: tickerInFilter(tickers) },
+  );
+  return Object.fromEntries(rows.map((row) => [row.ticker, row.changes ?? []]));
+}
+
+export function saveSignalHistory(ticker: string, changes: StoredSignalHistory["changes"]) {
+  return upsert("signal_history", "ticker", [{
+    ticker,
+    changes: changes.slice(0, 5),
+    computed_at: new Date().toISOString(),
+  }]);
+}
+
+/** All listed tickers for signal-history backfill (skips TEST). */
+export async function listSignalHistoryTickers() {
+  const rows: { ticker: string }[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const page = await rest<{ ticker: string }[]>("tickers", {
+      select: "ticker",
+      order: "ticker.asc",
+      offset: String(offset),
+      limit: "500",
+    });
+    rows.push(...page);
+    if (page.length < 500) break;
+  }
+  return rows.map(({ ticker }) => ticker).filter((ticker) => ticker !== "TEST");
+}

@@ -774,7 +774,8 @@ export function Dashboard() {
                 </div>
               </div>
             ) : null}
-            <div key={section === "stock" ? "stock:" + selected : section} className="section-stage">
+            {/* Key by section only — keep StockDetail mounted across ticker changes so the chart does not remount cold. */}
+            <div key={section} className="section-stage">
               {section === "stock" && selected ? (
                 <>
                   <div className="stock-analysis-pane" hidden={stockAnalysis !== "graph"}>
