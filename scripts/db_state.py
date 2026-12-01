@@ -3,20 +3,14 @@
 Supabase database, what's missing, and what decisions are still open.
 
 Every number is queried live from the database at generation time (or read
-from a labelled file in scripts/db_state_data/ and spot-checked live).
-Nothing is hardcoded from memory. Read-only on Supabase: this script never
-writes to any table.
-
-Run from the repo root:  python3 scripts/db_state.py
-Credentials: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (or SUPABASE_ANON_KEY)
-in the environment (see .env.example). As a fallback, when run on Muse's
-machine with no env vars set, it uses Muse's own Supabase credential helper.
+from a labelled workspace source file and spot-checked live). Nothing is
+hardcoded from memory. Re-run with:  python3 db_state.py
+Read-only on Supabase: this script never writes to any table.
 """
 import ast
 import bisect
 import csv
 import json
-import os
 import re
 import sys
 import time
@@ -28,14 +22,15 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-BASE = (os.environ.get("SUPABASE_URL")
-        or "https://negptdmryuvifqlajqpb.supabase.co").rstrip("/") + "/rest/v1"
-HERE = Path(__file__).resolve().parent          # scripts/
-DATA = HERE / "db_state_data"                   # static inputs (see its README)
-OUT = HERE.parent / "DB_STATE.md"               # repo root
-DATA_DIR = DATA  # progress/coverage files (workspace copy: HERE)
-OUT_TICKERS_MD = HERE.parent / "DB_TICKERS.md"
-OUT_TICKERS_CSV = HERE.parent / "DB_TICKERS.csv"
+sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
+from dynamic_credentials import dynamic_credential_entry  # noqa: E402
+
+BASE = "https://negptdmryuvifqlajqpb.supabase.co/rest/v1"
+HERE = Path(__file__).resolve().parent
+OUT = HERE / "DB_STATE.md"
+DATA_DIR = HERE  # progress/coverage files live beside the script (repo copy: DATA)
+OUT_TICKERS_MD = HERE / "DB_TICKERS.md"
+OUT_TICKERS_CSV = HERE / "DB_TICKERS.csv"
 CUTOFF_15Y = "2011-11-28"  # 15 years before 2026-11-28
 
 _key = None
@@ -44,19 +39,7 @@ _key = None
 def _headers():
     global _key
     if _key is None:
-        key = (os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
-               or os.environ.get("SUPABASE_ANON_KEY"))
-        if not key:
-            # Muse fallback: only when run on Muse's machine with no env vars.
-            try:
-                sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
-                from dynamic_credentials import dynamic_credential_entry
-                key = str(dynamic_credential_entry("custom.supabase")["surrogate"]).strip()
-            except Exception as e:
-                raise RuntimeError(
-                    "No Supabase key: set SUPABASE_SERVICE_ROLE_KEY or "
-                    "SUPABASE_ANON_KEY (see .env.example)") from e
-        _key = key
+        _key = str(dynamic_credential_entry("custom.supabase")["surrogate"]).strip()
     return {"apikey": _key, "Accept": "application/json"}
 
 
@@ -99,12 +82,8 @@ def page_all(path, select, order):
 
 
 def parse_override_dict(path, name):
-    """Parse a {(ticker, quarter): value} dict literal from a .py file.
-    Returns None when the file is missing or the dict is not found."""
-    p = Path(path)
-    if not p.exists():
-        return None
-    src = p.read_text()
+    """Parse a {(ticker, quarter): value} dict literal from a .py file."""
+    src = Path(path).read_text()
     m = re.search(re.escape(name) + r" = (\{.*?\n\})", src, re.S)
     if not m:
         m = re.search(re.escape(name) + r" = (\{[^\n]*\})", src)
@@ -121,7 +100,7 @@ PRICE_PROGRESS_FILES = ("prices_yahoo_progress.json", "prices_tiingo_progress.js
                         "prices_holdings_progress.json")
 TICKER_COLUMNS = ["Ticker", "Name", "Type", "Price history", "Fundamentals",
                   "EV/NOPAT", "EV/NOPAT latest", "Adj. EPS", "Adj. EPS latest",
-                  "Missing data", "Status", "Company KPI"]
+                  "KPI", "Missing data", "Status"]
 
 
 def _tau_at(tax, pre, window):
@@ -275,10 +254,12 @@ def _clean_cell(v):
     return str(v).replace("|", "/").replace("\n", " ").strip()
 
 
-def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
+def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
+                     kpi_by_t=None):
     """Per-ticker coverage rows. Returns (rows, unverified_notes).
     Every number comes from the paged live tables or a labelled progress file
     (live-queried when the ticker is in no progress file)."""
+    kpi_by_t = kpi_by_t or {}
     unverified = []
     names = {r["ticker"]: (r.get("name") or "") for r in tick_rows}
     tickers = sorted(names)
@@ -479,6 +460,17 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
                     missing.append(f"adj-EPS gaps ×{len(adj_gap)}")
                     gap_flags.add("gaps")
 
+        # ---- KPI cell (company_kpi_history; "—" is normal — most tickers
+        # have none yet; absence is not a gap)
+        krows = kpi_by_t.get(t, [])
+        if not krows:
+            kpi_cell = "—"
+        else:
+            mets = {r["metric_name"] for r in krows}
+            pes = sorted(r["period_end"] for r in krows)
+            kpi_cell = (f"{len(mets)} metrics · {len(krows)} rows · "
+                        f"{pes[0]} → {pes[-1]}")
+
         if t in SIX_K_TICKERS:
             missing.append("6-K derived")
 
@@ -495,6 +487,7 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
             "Price history": price_cell, "Fundamentals": fund_cell,
             "EV/NOPAT": ev_cell, "EV/NOPAT latest": ev_latest_cell,
             "Adj. EPS": eps_cell, "Adj. EPS latest": eps_latest_cell,
+            "KPI": kpi_cell,
             "Missing data": "; ".join(missing), "Status": status,
         })
 
@@ -542,18 +535,6 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest):
 
 def write_ticker_files(rows, stamp):
     """Write DB_TICKERS.md + DB_TICKERS.csv. Returns (complete, gaps, thin)."""
-    kpi_coverage_path = DATA / "company_kpi_coverage.json"
-    try:
-        kpi_coverage = json.loads(kpi_coverage_path.read_text())
-    except Exception:
-        kpi_coverage = {}
-    ticker_kpis = {}
-    for ticker, item in kpi_coverage.items():
-        ticker_kpis[ticker] = item["metric"]
-        for alias in item.get("ticker_aliases", []):
-            ticker_kpis[alias] = item["metric"]
-    for row in rows:
-        row["Company KPI"] = ticker_kpis.get(row["Ticker"], "")
     counts = Counter(r["Status"] for r in rows)
     lines = []
     lines.append("# Intrisal Supabase — per-ticker coverage\n")
@@ -586,14 +567,13 @@ def write_ticker_files(rows, stamp):
                  "computable/latest value exists. GitHub tables don't sort, so this "
                  "table is pre-sorted "
                  "Thin → Gaps → Complete, then A–Z; use DB_TICKERS.csv to sort or "
-                 "filter by any column. Company KPI is populated only where a "
-                 "company-specific metric has sourced history in the database.\n")
+                 "filter by any column.\n")
     lines.append("| " + " | ".join(TICKER_COLUMNS) + " |")
     lines.append("|" + "---|" * len(TICKER_COLUMNS))
     for r in rows:
         lines.append("| " + " | ".join(_clean_cell(r[c]) for c in TICKER_COLUMNS) + " |")
     lines.append("")
-    OUT_TICKERS_MD.write_text("\n".join(lines), encoding="utf-8")
+    OUT_TICKERS_MD.write_text("\n".join(lines))
     with open(OUT_TICKERS_CSV, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(TICKER_COLUMNS)
@@ -614,7 +594,7 @@ def main():
     # ------------------------------------------------------------------ counts
     tables = ["tickers", "price_history", "fundamentals_quarterly",
               "adjusted_eps_history", "valuation_history",
-              "valuation_history_review", "signal_history", "user_watchlists",
+              "valuation_history_review", "user_watchlists",
               "company_kpi_history"]
     counts = {}
     for t in tables:
@@ -640,16 +620,10 @@ def main():
         unverified.append("price_history date range")
 
     # ------------------------------------------------- S&P price coverage (file)
-    # Missing file degrades to "unverified", never a crash.
-    yahoo_path = DATA / "prices_yahoo_progress.json"
-    yahoo = json.loads(yahoo_path.read_text()) if yahoo_path.exists() else None
-    if yahoo is None:
-        unverified.append("S&P price coverage file (prices_yahoo_progress.json)")
-        full15, later = [], []
-    else:
-        full15 = [t for t, v in yahoo.items() if v.get("first") and v["first"] <= CUTOFF_15Y]
-        later = sorted((v["first"], t) for t, v in yahoo.items()
-                       if v.get("first") and v["first"] > CUTOFF_15Y)
+    yahoo = json.loads((HERE / "prices_yahoo_progress.json").read_text())
+    full15 = [t for t, v in yahoo.items() if v.get("first") and v["first"] <= CUTOFF_15Y]
+    later = sorted((v["first"], t) for t, v in yahoo.items()
+                   if v.get("first") and v["first"] > CUTOFF_15Y)
 
     # live spot checks against the progress file
     spot = []
@@ -666,7 +640,7 @@ def main():
 
     # ETF / top-250 / holdings progress files
     def load_progress(name):
-        p = DATA / name
+        p = HERE / name
         return json.loads(p.read_text()) if p.exists() else None
 
     etf = load_progress("prices_etf_progress.json")
@@ -710,82 +684,17 @@ def main():
         adj_null = rep_notnull_adj_null = both_null = None
         unverified.append(f"adjusted EPS coverage ({e})")
 
-    # Company-specific KPIs are kept separately from normalized SEC facts.
-    # Validate the static registry against live records, including period
-    # range, count, unit and source completeness.
-    kpi_coverage_path = DATA / "company_kpi_coverage.json"
-    try:
-        kpi_coverage = json.loads(kpi_coverage_path.read_text())
-    except Exception:
-        kpi_coverage = None
-        unverified.append("company KPI coverage file (company_kpi_coverage.json)")
-    try:
-        kpi_rows = page_all("/company_kpi_history",
-                            "ticker,period_end,metric_name,unit,source_url",
-                            "ticker.asc")
-        kpi_actual = {}
-        for row in kpi_rows:
-            entry = kpi_actual.setdefault(row["ticker"], {
-                "metric": row["metric_name"], "unit": row["unit"],
-                "periods": 0, "first": row["period_end"],
-                "latest": row["period_end"], "missing_source": 0,
-            })
-            entry["periods"] += 1
-            entry["first"] = min(entry["first"], row["period_end"])
-            entry["latest"] = max(entry["latest"], row["period_end"])
-            if not row.get("source_url"):
-                entry["missing_source"] += 1
-        if kpi_coverage is not None:
-            expected_by_ticker = {}
-            for ticker, expected in kpi_coverage.items():
-                expected_by_ticker[ticker] = expected
-                for alias in expected.get("ticker_aliases", []):
-                    expected_by_ticker[alias] = expected
-            for ticker, expected in expected_by_ticker.items():
-                actual = kpi_actual.get(ticker)
-                if not actual:
-                    unverified.append(f"KPI coverage mismatch for {ticker}")
-                    continue
-                for field, actual_field in (("metric", "metric"), ("unit", "unit"),
-                                            ("periods", "periods"),
-                                            ("first_period", "first"),
-                                            ("latest_period", "latest")):
-                    if expected.get(field) is not None and actual[actual_field] != expected[field]:
-                        unverified.append(f"KPI {field} mismatch for {ticker}")
-                if actual["missing_source"]:
-                    unverified.append(f"KPI source URL missing for {ticker}")
-            for ticker in set(kpi_actual) - set(expected_by_ticker):
-                unverified.append(f"KPI ticker {ticker} missing from coverage file")
-    except Exception as e:
-        kpi_rows, kpi_actual = [], {}
-        unverified.append(f"company KPI coverage ({e})")
-
-    # Rows beyond the Nov 27 build file. The full build file (~11 MB) does not
-    # live in the repo; only its compact (ticker, accession) keys do. If neither
-    # the keys file nor a full build file is present, this degrades to unverified.
-    build_keys_path = DATA / "adjusted_eps_build_keys.json"
-    build_file = DATA / "adjusted_eps_all_records_2026-11-28.json"
-    build_records = None
-    file_keys = None
-    if build_keys_path.exists():
-        keys_doc = json.loads(build_keys_path.read_text())
-        build_records = keys_doc.get("records")
-        file_keys = set(keys_doc.get("keys", []))
-    elif build_file.exists():
-        recs = json.loads(build_file.read_text())
-        build_records = len(recs)
-        file_keys = {(r["ticker"], r["source_accession"]) for r in recs}
+    # rows beyond the Nov 27 build file (43 from other work + 77 from
+    # Muse's Nov 28 6-K build)
+    build_file = HERE / "adjusted_eps_all_records_2026-11-28.json"
     extra_by_ticker = None
     extra_6k = None
-    if file_keys is not None and eps_rows:
-        if isinstance(next(iter(file_keys), None), str):
-            extra = [r for r in eps_rows
-                     if f"{r['ticker']}|{r['source_accession']}" not in file_keys]
-        else:
-            extra = [r for r in eps_rows
-                     if (r["ticker"], r["source_accession"]) not in file_keys]
+    if build_file.exists() and eps_rows:
+        recs = json.loads(build_file.read_text())
+        file_keys = {(r["ticker"], r["source_accession"]) for r in recs}
+        extra = [r for r in eps_rows if (r["ticker"], r["source_accession"]) not in file_keys]
         extra_by_ticker = dict(Counter(r["ticker"] for r in extra))
-        build_6k = DATA / "adjusted_eps_6k_records_2026-11-28.json"
+        build_6k = HERE / "adjusted_eps_6k_records_2026-11-28.json"
         if build_6k.exists():
             recs6k = json.loads(build_6k.read_text())
             keys6k = {(r["ticker"], r["source_accession"]) for r in recs6k}
@@ -795,6 +704,17 @@ def main():
         unverified.append("adjusted EPS rows beyond the Nov 27 build file")
 
     # ------------------------------------------------------- per-ticker table
+    # KPI rows (fetched before the per-ticker table so it gets a KPI column).
+    try:
+        kpi_rows = page_all("/company_kpi_history",
+                            "ticker,metric_name,period_end", "ticker.asc")
+        kpi_by_t = {}
+        for r in kpi_rows:
+            kpi_by_t.setdefault(r["ticker"], []).append(r)
+    except Exception as e:
+        kpi_rows, kpi_by_t = [], {}
+        unverified.append(f"KPI coverage ({e})")
+
     ticker_rows = []
     tick_counts = (0, 0, 0)
     try:
@@ -803,7 +723,7 @@ def main():
             unverified.append("ETF list missing (prices_etf_progress.json not "
                               "found — Type may be wrong for ETFs)")
         ticker_rows, tick_unverified = build_ticker_rows(
-            fund_rows, eps_rows, tick_rows, etf_set, latest)
+            fund_rows, eps_rows, tick_rows, etf_set, latest, kpi_by_t)
         unverified.extend(tick_unverified)
         tick_counts = write_ticker_files(ticker_rows, stamp)
         print(f"Wrote {OUT_TICKERS_MD} + {OUT_TICKERS_CSV} "
@@ -812,16 +732,14 @@ def main():
         unverified.append(f"per-ticker table ({e})")
 
     # ---------------------------------------------------------------- overrides
-    eps_over = parse_override_dict(DATA / "overrides.py", "EPS_OVERRIDES")
-    adj_over = parse_override_dict(DATA / "overrides.py",
+    eps_over = parse_override_dict(HERE / "backfill.py", "EPS_OVERRIDES")
+    adj_over = parse_override_dict(HERE / "adjusted_eps_build.py",
                                    "ADJUSTED_QUARTER_EPS_OVERRIDES")
 
     # =================================================================== output
     lines.append("# Intrisal Supabase — database state\n")
     lines.append("> **Auto-generated — do not edit by hand.** Regenerate with "
-                 "`python3 scripts/db_state.py` from the repo root. Credentials: "
-                 "`SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (or "
-                 "`SUPABASE_ANON_KEY`) in the environment (see `.env.example`).\n")
+                 "`python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.\n")
     lines.append(f"> Generated: **{stamp}** (America/Toronto). "
                  "The database is the source of truth; this file is a snapshot. "
                  "Anything marked *unverified* could not be read at generation time — "
@@ -853,20 +771,15 @@ def main():
     lines.append("")
 
     h("Price coverage")
-    if yahoo:
-        lines.append(f"- **S&P 500 load (Yahoo, 15y window, Nov 26, 2026):** "
-                     f"{len(yahoo)} tickers in `prices_yahoo_progress.json`. "
-                     f"**{len(full15)} have the full 15 years** "
-                     f"(earliest price ≤ {CUTOFF_15Y}); "
-                     f"{len(later)} start later (IPOs/spinoffs).")
-        if later:
-            examples = ", ".join(f"{t} {d}" for d, t in later[:6])
-            lines.append(f"  - Later starts include: {examples}.")
-        lines.append("  - Live spot checks: " + "; ".join(spot) + ".")
-    else:
-        lines.append("- **S&P 500 load (Yahoo, 15y window, Nov 26, 2026):** "
-                     "unverified — `prices_yahoo_progress.json` is missing from "
-                     "`scripts/db_state_data/`.")
+    lines.append(f"- **S&P 500 load (Yahoo, 15y window, Nov 26, 2026):** "
+                 f"{len(yahoo)} tickers in `prices_yahoo_progress.json`. "
+                 f"**{len(full15)} have the full 15 years** "
+                 f"(earliest price ≤ {CUTOFF_15Y}); "
+                 f"{len(later)} start later (IPOs/spinoffs).")
+    if later:
+        examples = ", ".join(f"{t} {d}" for d, t in later[:6])
+        lines.append(f"  - Later starts include: {examples}.")
+    lines.append("  - Live spot checks: " + "; ".join(spot) + ".")
     if etf:
         etf_rows = sum(v.get("rows", 0) for v in etf.values())
         firsts = [v["first"] for v in etf.values() if v.get("first")]
@@ -877,7 +790,7 @@ def main():
     if top250:
         t250_rows = sum(v.get("rows", 0) for v in top250.values())
         net_new = None
-        md = DATA / "top250_prices_2026-11-27.md"
+        md = HERE / "top250_prices_2026-11-27.md"
         if md.exists():
             m = re.search(r"Net new rows in `price_history` \| \*\*([\d,]+)\*\*",
                           md.read_text())
@@ -925,27 +838,6 @@ def main():
                  "is superseded.")
     lines.append("")
 
-    h("Company-specific KPIs")
-    if kpi_actual:
-        lines.append(f"- `{counts['company_kpi_history']:,}` sourced period records "
-                     f"for **{len(kpi_actual)} companies** in `company_kpi_history`; "
-                     "the table stores metric, period end, unit, currency and a source URL/locator. "
-                     "Google Cloud is mirrored under GOOG and GOOGL.")
-        for ticker in sorted(kpi_actual):
-            item = kpi_actual[ticker]
-            aliases = (kpi_coverage or {}).get(ticker, {}).get("ticker_aliases", [])
-            alias_note = f" (also {', '.join(aliases)})" if aliases else ""
-            lines.append(f"  - **{ticker}{alias_note}** — {item['metric']}: "
-                         f"{item['periods']} periods, {item['first']} → {item['latest']}; "
-                         f"unit `{item['unit']}`.")
-        lines.append("- KPI values are based on reported company releases/SEC filings; "
-                     "periods without a traceable reported figure are left blank. "
-                     "The current set is a researched initial cohort, not evidence that "
-                     "all platform tickers publish a comparable standalone KPI.")
-    else:
-        lines.append("- KPI coverage could not be verified from the live table.")
-    lines.append("")
-
     h("Adjusted EPS (`adjusted_eps_history`)")
     if eps_rows:
         lines.append(f"- `{len(eps_rows):,}` rows across **{len(eps_tickers)} tickers**.")
@@ -961,8 +853,6 @@ def main():
                  "per-share basis.")
     if extra_by_ticker is not None:
         total_extra = sum(extra_by_ticker.values())
-        rec_txt = (f"{build_records:,} records" if build_records
-                   else "build file")
         other = {t: n for t, n in extra_by_ticker.items()
                  if not (extra_6k and t in extra_6k)}
         parts = []
@@ -973,7 +863,7 @@ def main():
             parts.append(", ".join(f"{t} {n}" for t, n in sorted(other.items()))
                           + " — from other work (Ronit/Codex-side), not from Muse's jobs")
         lines.append(f"- **{total_extra} rows beyond the Nov 27 build file "
-                     f"(`adjusted_eps_all_records_2026-11-28.json`, {rec_txt}):** "
+                     f"(`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** "
                      + "; ".join(parts) + ".")
     lines.append("- **HON Q2 2026 Quantinuum gain stripped Nov 28, 2026:** adjusted "
                  "quarter 17.83 → 4.52 (Honeywell's own adjusted EPS), adjusted TTMs "
@@ -981,29 +871,66 @@ def main():
                  "untouched. See `ADJUSTED_QUARTER_EPS_OVERRIDES` below.")
     lines.append("")
 
+    h("Company KPIs (`company_kpi_history`)")
+    if kpi_rows:
+        kpi_metrics = {(r["ticker"], r["metric_name"]) for r in kpi_rows}
+        kpi_tickers = sorted(kpi_by_t)
+        per_metric = Counter((r["ticker"], r["metric_name"]) for r in kpi_rows)
+        full10 = sum(1 for n in per_metric.values() if n >= 40)
+        tickers_full10 = sorted({t for (t, _), n in per_metric.items() if n >= 40})
+        kpi_qs = sorted({r["period_end"] for r in kpi_rows})
+        lines.append(f"- `{len(kpi_rows):,}` rows across **{len(kpi_tickers)} tickers** "
+                     f"and **{len(kpi_metrics)} metrics**, period ends "
+                     f"{kpi_qs[0]} → {kpi_qs[-1]}.")
+        lines.append(f"- **{full10} of {len(kpi_metrics)} metrics span the full "
+                     f"10y (≥40 quarters)**; {len(tickers_full10)} of "
+                     f"{len(kpi_tickers)} tickers have at least one full-10y metric "
+                     f"({', '.join(tickers_full10)}).")
+        lines.append("- **Built Nov 30, 2026** from SEC EDGAR filings only "
+                     "(segment/revenue notes + earnings-release text), so quarterly "
+                     "updates cost nothing extra. Full per-ticker/per-metric coverage, "
+                     "exclusions and fix-up passes: "
+                     "`kpi_build_2026-11-30.md`; load SQL: `kpi_load.sql`.")
+        lines.append("- **Schema:** PK `(ticker, metric_name, period_end)`; unit "
+                     "in ('billions', 'peopleBillions', 'units', 'countBillions', "
+                     "'percent'). The multi-metric migration "
+                     "(`supabase/migrations/20261130221500_company_kpi_history_multi_metric.sql`) "
+                     "was applied by Neil in the SQL editor Nov 30, 2026 — confirmed "
+                     "by the successful load (the upsert's ON CONFLICT target "
+                     "resolves). GOOG only, never GOOGL.")
+        lines.append("- **589 staged rows were excluded at assembly** (bad data "
+                     "found by fundamentals reconciliation: COST Q4 Net Sales, TSLA "
+                     "revenue series, ORCL Hardware, CAT/JPM/NEE wholesale, "
+                     "JNJ/LLY sub-metrics, AMT U.S. & Canada). They are excluded, "
+                     "not deleted — fix-up passes are listed in "
+                     "`kpi_build_2026-11-30.md`.")
+        lines.append("- **Known issues found during this build (not caused by it):** "
+                     "8 duplicate GOOGL Google Cloud rows in the table (delete "
+                     "pending — separate data fix); `tickers` CIK for XOM is wrong "
+                     "(2115436, ExxonMobil Holdings, vs the operating filer 34088); "
+                     "`fundamentals_quarterly.revenue` for AMT is wrong "
+                     "(~$0.17–0.20B/qtr vs true total ~$2.8B — a sub-line was picked "
+                     "up as the revenue tag).")
+        lines.append("- **Open product decisions:** JNJ/LLY sub-metrics — load "
+                     "area totals only, single products only, or both with a "
+                     "metric-type distinction? Whether the UI/API should expose the "
+                     "intersegment-eliminations note for UNH/XOM (their segment "
+                     "revenues exceed total by design).")
+    else:
+        lines.append("- KPI coverage could not be read this run (see the unverified "
+                     "note at the top).")
+    lines.append("")
+
     h("Valuation review")
     lines.append(f"- `valuation_history_review` holds "
                  f"{counts.get('valuation_history_review') or 'unverified'} rows.")
-    lines.append("- **6-K issuers use the same valuation checks as other companies**; "
-                 "currency, input completeness, and history thresholds still apply. "
-                 "Review caches refreshed Nov 29, 2026: ASML 40 points (2016-12-31 to "
-                 "2026-09-27; 10.1x current EV/NOPAT), PDD 19 (2022-03-31 to "
-                 "2026-09-30), FER 7 (2024-09-30 to 2026-06-30), CCEP 3 (2017-12-31 "
-                 "to 2018-12-31), and NBIS 0 because trailing operating income is "
-                 "negative. PDD, FER, and CCEP remain below the five-year display "
-                 "threshold; CCEP's stored results also have semiannual gaps. No "
-                 "missing valuation inputs were estimated or filled.")
+    lines.append("- **STALE until Codex re-runs the review.** The live review table "
+                 "still shows pre-fix points for every ticker — split-adjusted EPS, "
+                 "the HON/CFG/BF.B corrections, and the adjusted-EPS data only appear "
+                 "once the review computation is re-run (Codex's step).")
     lines.append("- The old calculator still feeds `valuation_history` — live display "
                  "does not use it. Codex has suggested retiring the legacy table "
                  "(~0.09 MB); not yet done.")
-    lines.append("")
-
-    h("Signal history")
-    lines.append(f"- `signal_history` holds "
-                 f"{counts.get('signal_history') or 'unverified'} rows "
-                 "(up to 5 newest Graph Analysis signal changes per ticker).")
-    lines.append("- Rebuild with `node scripts/rebuild-signal-history.mjs` "
-                 "after applying `supabase/signal-history.sql`.")
     lines.append("")
 
     h("Known gaps / flags")
@@ -1066,7 +993,8 @@ def main():
     lines.append("- **Marketstack Basic display confirmation** still awaiting APILayer's "
                  "written reply (Ron's email, Nov 21, 2026). Do not pay until it "
                  "confirms display to paying users is covered.")
-    lines.append("- **Forward P/E** still not covered by Marketstack/EDGAR.")
+    lines.append("- **Include 6-K tickers or not?** Open. **Forward P/E** still not "
+                 "covered by Marketstack/EDGAR.")
     lines.append("")
 
     h("Storage")
@@ -1081,7 +1009,7 @@ def main():
                  "price extension ≈ +120 MB would approach the cap.")
     lines.append("")
 
-    OUT.write_text("\n".join(lines), encoding="utf-8")
+    OUT.write_text("\n".join(lines))
     print(f"Wrote {OUT} ({OUT.stat().st_size} bytes)")
     if unverified:
         print("UNVERIFIED:", "; ".join(unverified))

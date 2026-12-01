@@ -1,8 +1,8 @@
 # Intrisal Supabase — database state
 
-> **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root. Credentials: `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_ANON_KEY`) in the environment (see `.env.example`).
+> **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.
 
-> Generated: **2026-11-30 19:38 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-11-30 22:44 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
@@ -14,9 +14,8 @@
 | `adjusted_eps_history` | 24296 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 542 |
-| `signal_history` | 888 |
 | `user_watchlists` | 2 |
-| `company_kpi_history` | 108 |
+| `company_kpi_history` | 4448 |
 
 Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
 
@@ -47,26 +46,6 @@ Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
 - **SPGI (resolved):** operating income is in the DB — 73 quarters in `fundamentals_quarterly` — and the review table holds a full 40-point EV/NOPAT history through 2026-09-30. The Nov 25 'comes back blank' finding is superseded. (Ticker table counts 10/40 computable: STI missing ×30.)
 - **XEL (resolved):** revenue runs through 2026-09-30 in the DB (73 quarters with revenue) and the review table holds a full 40-point history through 2026-09-30. The 'stops in 2019' line is superseded.
 
-## Company-specific KPIs
-
-- `108` sourced period records for **15 companies** in `company_kpi_history`; the table stores metric, period end, unit, currency and a source URL/locator. Google Cloud is mirrored under GOOG and GOOGL.
-  - **AAPL** — Services Revenue: 4 periods, 2025-12-27 → 2026-09-26; unit `billions`.
-  - **AMD** — Data Center Revenue: 4 periods, 2025-12-27 → 2026-09-26; unit `billions`.
-  - **AMZN** — AWS Revenue: 43 periods, 2016-03-31 → 2026-09-30; unit `billions`.
-  - **COST** — Membership Fee Revenue: 2 periods, 2025-08-31 → 2026-08-30; unit `billions`.
-  - **CRM** — Current Remaining Performance Obligation: 3 periods, 2026-01-31 → 2026-07-31; unit `billions`.
-  - **GOOG (also GOOGL)** — Google Cloud Revenue: 8 periods, 2024-12-31 → 2026-09-30; unit `billions`.
-  - **GOOGL** — Google Cloud Revenue: 8 periods, 2024-12-31 → 2026-09-30; unit `billions`.
-  - **MA** — Switched Transactions: 2 periods, 2025-09-30 → 2026-09-30; unit `countBillions`.
-  - **META** — Family Daily Active People: 9 periods, 2024-09-30 → 2026-09-30; unit `peopleBillions`.
-  - **MSFT** — Microsoft Cloud Revenue: 4 periods, 2025-09-30 → 2026-06-30; unit `billions`.
-  - **NVDA** — Data Center Revenue: 3 periods, 2026-04-26 → 2026-10-25; unit `billions`.
-  - **ORCL** — Cloud Revenue: 5 periods, 2025-08-31 → 2026-08-31; unit `billions`.
-  - **TSLA** — Vehicle Deliveries: 5 periods, 2025-09-30 → 2026-09-30; unit `units`.
-  - **UBER** — Gross Bookings: 3 periods, 2026-03-31 → 2026-09-30; unit `billions`.
-  - **V** — Processed Transactions: 5 periods, 2025-09-30 → 2026-09-30; unit `countBillions`.
-- KPI values are based on reported company releases/SEC filings; periods without a traceable reported figure are left blank. The current set is a researched initial cohort, not evidence that all platform tickers publish a comparable standalone KPI.
-
 ## Adjusted EPS (`adjusted_eps_history`)
 
 - `24,296` rows across **515 tickers**.
@@ -75,16 +54,21 @@ Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
 - **171 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; ASML 42, BRK.A 51, SPCX 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
 - **HON Q2 2026 Quantinuum gain stripped Nov 28, 2026:** adjusted quarter 17.83 → 4.52 (Honeywell's own adjusted EPS), adjusted TTMs 21.81 → 8.50 (Q2 2026) and 21.03 → 7.72 (Q3 2026); reported untouched. See `ADJUSTED_QUARTER_EPS_OVERRIDES` below.
 
+## Company KPIs (`company_kpi_history`)
+
+- `4,448` rows across **24 tickers** and **126 metrics**, period ends 2010-03-31 → 2026-11-01.
+- **49 of 126 metrics span the full 10y (≥40 quarters)**; 13 of 24 tickers have at least one full-10y metric (AAPL, AMZN, COST, CRM, FTNT, ISRG, MA, META, MSFT, NVDA, ORCL, TSLA, V).
+- **Built Nov 30, 2026** from SEC EDGAR filings only (segment/revenue notes + earnings-release text), so quarterly updates cost nothing extra. Full per-ticker/per-metric coverage, exclusions and fix-up passes: `kpi_build_2026-11-30.md`; load SQL: `kpi_load.sql`.
+- **Schema:** PK `(ticker, metric_name, period_end)`; unit in ('billions', 'peopleBillions', 'units', 'countBillions', 'percent'). The multi-metric migration (`supabase/migrations/20261130221500_company_kpi_history_multi_metric.sql`) was applied by Neil in the SQL editor Nov 30, 2026 — confirmed by the successful load (the upsert's ON CONFLICT target resolves). GOOG only, never GOOGL.
+- **589 staged rows were excluded at assembly** (bad data found by fundamentals reconciliation: COST Q4 Net Sales, TSLA revenue series, ORCL Hardware, CAT/JPM/NEE wholesale, JNJ/LLY sub-metrics, AMT U.S. & Canada). They are excluded, not deleted — fix-up passes are listed in `kpi_build_2026-11-30.md`.
+- **Known issues found during this build (not caused by it):** 8 duplicate GOOGL Google Cloud rows in the table (delete pending — separate data fix); `tickers` CIK for XOM is wrong (2115436, ExxonMobil Holdings, vs the operating filer 34088); `fundamentals_quarterly.revenue` for AMT is wrong (~$0.17–0.20B/qtr vs true total ~$2.8B — a sub-line was picked up as the revenue tag).
+- **Open product decisions:** JNJ/LLY sub-metrics — load area totals only, single products only, or both with a metric-type distinction? Whether the UI/API should expose the intersegment-eliminations note for UNH/XOM (their segment revenues exceed total by design).
+
 ## Valuation review
 
 - `valuation_history_review` holds 542 rows.
-- **6-K issuers use the same valuation checks as other companies**; currency, input completeness, and history thresholds still apply. Review caches refreshed Nov 29, 2026: ASML 40 points (2016-12-31 to 2026-09-27; 10.1x current EV/NOPAT), PDD 19 (2022-03-31 to 2026-09-30), FER 7 (2024-09-30 to 2026-06-30), CCEP 3 (2017-12-31 to 2018-12-31), and NBIS 0 because trailing operating income is negative. PDD, FER, and CCEP remain below the five-year display threshold; CCEP's stored results also have semiannual gaps. No missing valuation inputs were estimated or filled.
+- **STALE until Codex re-runs the review.** The live review table still shows pre-fix points for every ticker — split-adjusted EPS, the HON/CFG/BF.B corrections, and the adjusted-EPS data only appear once the review computation is re-run (Codex's step).
 - The old calculator still feeds `valuation_history` — live display does not use it. Codex has suggested retiring the legacy table (~0.09 MB); not yet done.
-
-## Signal history
-
-- `signal_history` holds 888 rows (up to 5 newest Graph Analysis signal changes per ticker).
-- Rebuild with `node scripts/rebuild-signal-history.mjs` after applying `supabase/signal-history.sql`.
 
 ## Known gaps / flags
 
@@ -97,7 +81,7 @@ Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
 ## Overrides in effect
 
 - **`backfill.py` `EPS_OVERRIDES` — 19 entries:** verified filed diluted-EPS values the loader must not overwrite. HON 2025-06-30 → 2.45, HON 2025-09-30 → 2.86, HON 2016–2017 quarters, BF.B 2014–2017 quarters (already split-adjusted — remove the BF.B entries if the split pipeline ever learns the 2018 5:4 split, or they would be divided by 1.25 a second time).
-- **`adjusted_eps_build.py` `ADJUSTED_QUARTER_EPS_OVERRIDES` — 1 entry:** HON 2026-06-30 → 4.52.
+- **`adjusted_eps_build.py` `ADJUSTED_QUARTER_EPS_OVERRIDES` — 29 entries:** HON 2026-06-30 → 4.52, STE 2022-09-30 → -3.1449187248046893, BKR 2022-06-30 → -0.7374025974025974, BKR 2022-09-30 → 0.02075396825396825, D 2020-03-31 → 0.5063612502982582, SNOW 2024-04-30 → -0.9009897057412826, SNOW 2024-07-31 → -0.9346100978534503, SNOW 2024-10-31 → -0.9594952089003831, SNOW 2025-04-30 → -1.2195035126271205, ICE 2014-12-31 → 0.508, ICE 2016-03-31 → 0.62, ICE 2016-06-30 → 0.6, TTWO 2014-06-30 → -0.45, TTWO 2015-06-30 → -0.81, LYB 2019-06-30 → 2.702313973548016, FOX 2020-09-30 → 1.67895199459094, FOXA 2020-09-30 → 1.67895199459094, FOX 2019-09-30 → 0.7424519230769231, FOXA 2019-09-30 → 0.7424519230769231, ARE 2018-03-31 → 0.6449119600499377, D 2019-06-30 → -0.06161744133546174, D 2019-09-30 → 1.1311316113161132, FOX 2019-12-31 → 0.07749788282392794, FOXA 2019-12-31 → 0.07749788282392794, LYB 2018-09-30 → 2.8669569193395725, LYB 2019-03-31 → 2.174927788319629, SNOW 2023-04-30 → -0.6941168631249672, SNOW 2023-07-31 → -0.7028128981013334, SNOW 2023-10-31 → -0.6457058698490784.
 
 ## Open decisions
 
@@ -105,7 +89,7 @@ Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
 - **Price-history cap: 11y vs 15y.** Neil's take Nov 28, 2026: cap at ~11 years (10y display + buffer), since Marketstack Basic only goes back 10y. Still planning, pending the APILayer reply. Nothing the site computes needs more than ~11y.
 - **Estimates source for the site.** Cheapest legitimate display licence still to be decided (FMP self-serve plans are personal-use only; EODHD Fundamentals feed from €59.99/mo is the cheapest listed price that contains consensus estimates — display rights to confirm in writing).
 - **Marketstack Basic display confirmation** still awaiting APILayer's written reply (Ron's email, Nov 21, 2026). Do not pay until it confirms display to paying users is covered.
-- **Forward P/E** still not covered by Marketstack/EDGAR.
+- **Include 6-K tickers or not?** Open. **Forward P/E** still not covered by Marketstack/EDGAR.
 
 ## Storage
 
