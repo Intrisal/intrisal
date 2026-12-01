@@ -24,6 +24,9 @@ export async function proxy(request: NextRequest) {
 
   const needsAuth =
     pathname.startsWith("/home") ||
+    pathname.startsWith("/learn") ||
+    pathname.startsWith("/simulation") ||
+    pathname.startsWith("/watchlist") ||
     pathname.startsWith("/api/stock") ||
     pathname.startsWith("/api/market") ||
     pathname.startsWith("/api/fundamentals") ||
@@ -50,6 +53,12 @@ export const config = {
     "/reset-password",
     "/home",
     "/home/:path*",
+    "/learn",
+    "/learn/:path*",
+    "/simulation",
+    "/simulation/:path*",
+    "/watchlist",
+    "/watchlist/:path*",
     "/api/stock/:path*",
     "/api/market/:path*",
     "/api/fundamentals",

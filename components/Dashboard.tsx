@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { AnimatedPrice } from "@/components/AnimatedPrice";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import {
   HelpIcon,
@@ -16,7 +17,7 @@ import {
 import { Panels, StockAnalysis, type Section } from "@/components/Panels";
 import { PlatformBackdrop } from "@/components/PlatformBackdrop";
 import { StockDetail } from "@/components/StockDetail";
-import { displayCompanyName, exchangeOf, fmt, isCanadianFund, isKnownFund, nameOf, normalizeTicker, searchCatalog, searchMatchScore } from "@/lib/market";
+import { displayCompanyName, exchangeOf, isCanadianFund, isKnownFund, nameOf, normalizeTicker, searchCatalog, searchMatchScore } from "@/lib/market";
 import { SIM_DEFAULT, readStoredSimState, writeStoredSimState, type SimState } from "@/lib/portfolioSim";
 import { useCompanySnapshot } from "@/lib/useCompanyData";
 import { useQuotes } from "@/lib/useMarketData";
@@ -35,17 +36,25 @@ import "@/components/landing/landing.css";
 
 type ThemeChoice = "auto" | "light" | "dark";
 type MenuId = "profile" | "help";
+type PlatformSection = "home" | "learn" | "simulation" | "watchlist";
 
-type NavItem = { id: Section; label: string; icon: ReactNode };
+type NavItem = { id: PlatformSection; href: string; label: string; icon: ReactNode };
 
 const GRAPH_ONLY_COMPANIES = new Set(["BRK.A", "BRK.B", "BN", "PS"]);
 
 const NAV_ITEMS: NavItem[] = [
-  { id: "home", label: "Home", icon: <HomeIcon /> },
-  { id: "learn", label: "Learn", icon: <LearnIcon /> },
-  { id: "simulation", label: "Simulation", icon: <SimulationIcon /> },
-  { id: "watchlist", label: "Watchlist", icon: <WatchlistIcon /> },
+  { id: "home", href: "/home", label: "Home", icon: <HomeIcon /> },
+  { id: "learn", href: "/learn", label: "Learn", icon: <LearnIcon /> },
+  { id: "simulation", href: "/simulation", label: "Simulation", icon: <SimulationIcon /> },
+  { id: "watchlist", href: "/watchlist", label: "Watchlist", icon: <WatchlistIcon /> },
 ];
+
+function sectionFromPath(pathname: string | null): PlatformSection {
+  if (pathname === "/learn" || pathname?.startsWith("/learn/")) return "learn";
+  if (pathname === "/simulation" || pathname?.startsWith("/simulation/")) return "simulation";
+  if (pathname === "/watchlist" || pathname?.startsWith("/watchlist/")) return "watchlist";
+  return "home";
+}
 
 function readThemeChoice(): ThemeChoice {
   try {
@@ -68,18 +77,19 @@ function watchMotionItems(dock: HTMLDivElement) {
 }
 
 export function Dashboard() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const routeSection = sectionFromPath(pathname);
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>("dark");
   const [themeReady, setThemeReady] = useState(false);
   const [watchlist, setWatchlist] = useState<string[]>([]);
   const [watchlistReady, setWatchlistReady] = useState(false);
   const [watchlistRemovalPreview, setWatchlistRemovalPreview] = useState<string | null>(null);
   const [selected, setSelected] = useState("");
-  const [navIndex, setNavIndex] = useState(0);
-  const [section, setSection] = useState<Section | "stock">("home");
+  const [stockOpen, setStockOpen] = useState(false);
   const [revealHomeWordmark, setRevealHomeWordmark] = useState(false);
   const [analysis, setAnalysis] = useState<"graph" | "fundamental" | "valuation">("graph");
   const [fundamentalsInUsd, setFundamentalsInUsd] = useState(false);
-  const [listOpen, setListOpen] = useState(false);
   const [menu, setMenu] = useState<MenuId | null>(null);
   const [query, setQuery] = useState("");
   const [directoryResults, setDirectoryResults] = useState<{ query: string; rows: [string, string][] } | null>(null);
@@ -87,7 +97,7 @@ export function Dashboard() {
   const [activeIdx, setActiveIdx] = useState(-1);
   const [sim, setSim] = useState<SimState>(SIM_DEFAULT);
   const [notice, setNotice] = useState<{ message: string; visible: boolean } | null>(null);
-  // pending → matches server HTML; layout effect picks pan vs direct before paint.
+  // Same initial value on server + client; useLayoutEffect picks pan vs direct before paint.
   const [skyPhase, setSkyPhase] = useState<"pending" | "panning" | "ready" | "direct">("pending");
   const enterFromLanding = skyPhase === "panning" || skyPhase === "ready";
   const inputRef = useRef<HTMLInputElement>(null);
@@ -96,8 +106,13 @@ export function Dashboard() {
   const watchDockRef = useRef<HTMLDivElement>(null);
   const watchDockStart = useRef<Map<string, DOMRect> | null>(null);
   const simHydrated = useRef(false);
-  const { quotes, names: watchlistNames } = useQuotes(watchlist);
+  const prevRouteSection = useRef(routeSection);
+  const { names: watchlistNames } = useQuotes(watchlist);
   const { user, loading: sessionLoading } = useSessionUser();
+
+  const section: Section | "stock" = routeSection === "home" && stockOpen ? "stock" : routeSection;
+  const navIndex = Math.max(0, NAV_ITEMS.findIndex((item) => item.id === routeSection));
+  const isStock = section === "stock";
 
   const watchlistOwner = useRef<string | null>(null);
   const watchlistSaveTimer = useRef<number | null>(null);
@@ -179,8 +194,11 @@ export function Dashboard() {
       const before = start.get(item.dataset.watchMotion!);
       if (!before) return [];
       const after = item.getBoundingClientRect();
+      const dx = before.left - after.left;
+      const dy = before.top - after.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return [];
       return [item.animate(
-        [{ transform: `translate(${before.left - after.left}px, ${before.top - after.top}px)` }, { transform: "none" }],
+        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
         { duration: 460, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
       )];
     });
@@ -194,13 +212,16 @@ export function Dashboard() {
     if (!search || !start || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const end = search.getBoundingClientRect();
-    if (!end.width || !end.height) return;
+    if (!end.width || !end.height || !start.width || !start.height) return;
 
     // Animate the search wrapper so the outer dock keeps its centering transform.
     const offsetX = start.left - end.left;
     const offsetY = start.top - end.top;
     const scaleX = start.width / end.width;
     const scaleY = start.height / end.height;
+    if (Math.abs(offsetX) < 1 && Math.abs(offsetY) < 1 && Math.abs(scaleX - 1) < 0.01 && Math.abs(scaleY - 1) < 0.01) {
+      return;
+    }
     const animation = search.animate(
       [
         { transformOrigin: "top left", transform: `translate(${offsetX}px, ${offsetY}px) scale(${scaleX}, ${scaleY})` },
@@ -303,22 +324,33 @@ export function Dashboard() {
     setMenu((open) => (open === id ? null : id));
   }
 
-  function moveToSection(name: Section | "stock") {
-    const nextNavIndex = NAV_ITEMS.findIndex((item) => item.id === name);
-    if (nextNavIndex >= 0) setNavIndex(nextNavIndex);
-    if ((section === "home") !== (name === "home") && watchDockRef.current) {
+  function captureSectionMotion(next: Section | "stock") {
+    const leavingHome = section === "home" || isStock;
+    const enteringHome = next === "home" || next === "stock";
+    if (leavingHome !== enteringHome && watchDockRef.current) {
       const items = watchMotionItems(watchDockRef.current);
       watchDockStart.current = new Map(items.map((item) => [item.dataset.watchMotion!, item.getBoundingClientRect()]));
     }
-    if (name !== section) {
-      if (name === "home" || name === "stock" || name === "watchlist") {
-        searchDockStart.current = searchRef.current?.getBoundingClientRect() ?? null;
-      }
-      setListOpen(false);
-      setRevealHomeWordmark(name === "home");
+    if (next !== section && (next === "home" || next === "stock" || next === "watchlist")) {
+      searchDockStart.current = searchRef.current?.getBoundingClientRect() ?? null;
     }
-    setSection(name);
   }
+
+  useEffect(() => {
+    if (routeSection !== "home") setStockOpen(false);
+    if (routeSection === "simulation") {
+      setResultsOpen(false);
+      setActiveIdx(-1);
+      setQuery("");
+    }
+    // Only replay the home wordmark when actually arriving on Home from another section.
+    if (routeSection === "home" && prevRouteSection.current !== "home") {
+      setRevealHomeWordmark(true);
+    } else if (routeSection !== "home") {
+      setRevealHomeWordmark(false);
+    }
+    prevRouteSection.current = routeSection;
+  }, [routeSection]);
 
   useEffect(() => {
     setSim(readStoredSimState());
@@ -332,22 +364,15 @@ export function Dashboard() {
     writeStoredSimState(sim);
   }, [sim]);
 
-  function changeSection(name: Section) {
-    moveToSection(name);
-    if (name === "simulation") {
-      setResultsOpen(false);
-      setActiveIdx(-1);
-      setQuery("");
-    }
-  }
-
   function goHome() {
-    moveToSection("home");
+    captureSectionMotion("home");
+    setStockOpen(false);
     setResultsOpen(false);
     setActiveIdx(-1);
     setQuery("");
-    setListOpen(false);
     setMenu(null);
+    setRevealHomeWordmark(true);
+    if (pathname !== "/home") router.push("/home");
   }
 
   function bumpWatchlist(tk: string, list = watchlist) {
@@ -363,30 +388,51 @@ export function Dashboard() {
   function removeFromWatchlist(tk: string) {
     setWatchlist((list) => {
       const next = list.filter((x) => x !== tk);
-      if (section !== "stock") {
+      if (!isStock) {
         setSelected((current) => (current === tk ? (next[0] || "") : current));
       }
       return next;
     });
-    setListOpen(false);
     toast(tk + " removed from your watchlist");
   }
 
   function createWatchlist() {
-    changeSection("watchlist");
+    captureSectionMotion("watchlist");
+    setStockOpen(false);
+    if (pathname !== "/watchlist") router.push("/watchlist");
     window.requestAnimationFrame(() => inputRef.current?.focus());
   }
 
   function showStock(tk: string) {
     setAnalysis("graph");
     setSelected(tk);
-    moveToSection("stock");
+    captureSectionMotion("stock");
+    setStockOpen(true);
+    setRevealHomeWordmark(false);
+    if (pathname !== "/home") router.push("/home");
   }
 
   function openStock(tk: string) {
     setWatchlist((list) => (list.includes(tk) ? bumpWatchlist(tk, list) : list));
-    setListOpen(false);
     showStock(tk);
+  }
+
+  function goToSection(item: NavItem) {
+    captureSectionMotion(item.id);
+    if (item.id === "home") {
+      setStockOpen(false);
+      setResultsOpen(false);
+      setActiveIdx(-1);
+      setQuery("");
+      setMenu(null);
+      setRevealHomeWordmark(true);
+    }
+    if (item.id === "simulation") {
+      setResultsOpen(false);
+      setActiveIdx(-1);
+      setQuery("");
+    }
+    if (pathname !== item.href) router.push(item.href);
   }
 
   function runSearch(value: string) {
@@ -447,7 +493,6 @@ export function Dashboard() {
     closeResults();
   }
 
-  const isStock = section === "stock";
   const hideSearch = section === "simulation";
   const selectedIsWatched = watchlist.includes(selected);
   const previewWatchlistRemoval = selectedIsWatched && watchlistRemovalPreview === selected;
@@ -581,7 +626,7 @@ export function Dashboard() {
                 <strong>Watchlist</strong> — saved to your account across devices. Home shows up to eight of your most recently viewed watchlist stocks. Manage the full list (and remove stocks) in the Watchlist section.
               </p>
               <p style={{ marginBottom: 0 }}>
-                <strong>Sections</strong> — use the dock to open Home, Learn, Simulation, or Watchlist. Open a stock to see its Graph Analysis, Fundamental, and Valuation views.
+                <strong>Sections</strong> — use the dock to open Home, Learn, Simulation, or Watchlist pages. Open a stock from Home or Watchlist to see its Graph Analysis, Fundamental, and Valuation views.
               </p>
             </div>
           </div></header>
@@ -590,21 +635,25 @@ export function Dashboard() {
             <div className="sidenav-dock" id="navDock">
               <ul
                 id="navList"
-                data-active={NAV_ITEMS[navIndex]?.id === section}
+                data-active={!isStock}
                 style={{ "--nav-index": navIndex } as CSSProperties}
               >
                 {NAV_ITEMS.map((item) => (
                   <li key={item.id}>
-                    <button
-                      type="button"
+                    <Link
+                      href={item.href}
+                      prefetch={false}
                       data-section={item.id}
-                      aria-current={section === item.id ? "page" : undefined}
+                      aria-current={routeSection === item.id && !isStock ? "page" : undefined}
                       aria-label={item.label}
-                      onClick={item.id === "home" ? goHome : () => changeSection(item.id)}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        goToSection(item);
+                      }}
                     >
                       <span className="nav-icon" aria-hidden="true">{item.icon}</span>
                       <span className="nav-label" aria-hidden="true">{item.label}</span>
-                    </button>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -657,7 +706,7 @@ export function Dashboard() {
               </div>
             </div>}</div>
             <div className="watch-dock" ref={watchDockRef}>
-              {watchlistReady && watchlist.length === 0 && section === "home" ? (
+              {watchlistReady && watchlist.length === 0 && routeSection === "home" && !isStock ? (
                 <button type="button" className="watch-create" onClick={createWatchlist}>
                   <WatchlistIcon />
                   <span>Create watchlist</span>
@@ -677,25 +726,16 @@ export function Dashboard() {
                         </div>
                       ))}
                     </div>
-                    <button type="button" className="list-tile" aria-label="Watchlist" aria-expanded={listOpen} aria-controls="watchList" onClick={() => setListOpen((open) => !open)}><ListIcon /><span>Watchlist</span></button>
-                  </div>
-                  <div className={"watch-list" + (listOpen ? " open" : "")} id="watchList" aria-label="Full watchlist">
-                    {listOpen && watchlist.map((tk) => {
-                      const live = quotes[tk];
-                      const quote = live?.source === "marketstack" ? live : null;
-                      const up = (quote?.change ?? 0) >= 0;
-                      return (
-                        <button type="button" key={tk} onClick={() => openStock(tk)}>
-                          <span className="tk">{tk}</span><span className="nm">{watchlistNames[tk] ?? nameOf(tk)}</span>
-                          <span className="mono" title={quote ? "Close as of " + quote.date : undefined}>
-                            {quote ? <AnimatedPrice price={quote.price} /> : "—"}
-                          </span>
-                          <span className="mono">{quote ? <span className={up ? "chg-up" : "chg-dn"}>
-                            {up ? "▲ +" : "▼ "}{fmt(quote.change, 2)}%
-                          </span> : "—"}</span>
-                        </button>
-                      );
-                    })}
+                    <Link
+                      href="/watchlist"
+                      prefetch={false}
+                      className="list-tile"
+                      aria-label="Watchlist"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        goToSection(NAV_ITEMS.find((item) => item.id === "watchlist")!);
+                      }}
+                    ><ListIcon /><span>Watchlist</span></Link>
                   </div>
                 </>
               ) : null}
@@ -774,9 +814,9 @@ export function Dashboard() {
                 </div>
               </div>
             ) : null}
-            {/* Key by section only — keep StockDetail mounted across ticker changes so the chart does not remount cold. */}
-            <div key={section} className="section-stage">
-              {section === "stock" && selected ? (
+            {/* Key stock vs panels only — do not remount on every learn/sim/watchlist hop. */}
+            <div key={isStock ? "stock" : "panels"} className="section-stage">
+              {isStock && selected ? (
                 <>
                   <div className="stock-analysis-pane" hidden={stockAnalysis !== "graph"}>
                     <StockDetail ticker={selected} snapshot={selectedSnapshot} snapshotLoading={selectedSnapshotLoading} />
@@ -792,9 +832,9 @@ export function Dashboard() {
                     </div>
                   </>}
                 </>
-              ) : section !== "stock" ? (
+              ) : (
                 <Panels
-                  section={section}
+                  section={routeSection}
                   selected={selected}
                   watchlist={watchlist}
                   onSelect={openStock}
@@ -802,7 +842,7 @@ export function Dashboard() {
                   sim={sim}
                   onSim={setSim}
                 />
-              ) : null}
+              )}
             </div>
           </main></div>
       </div>
