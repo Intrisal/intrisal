@@ -39,6 +39,8 @@ create index if not exists edgar_filings_ticker_form_report_idx
   on public.edgar_filings (ticker, form, report_date);
 
 alter table public.edgar_filings enable row level security;
+revoke all on public.edgar_filings from anon, authenticated;
+grant select, insert, update, delete on public.edgar_filings to service_role;
 -- No permissive policies: service_role only, same as company_kpi_history.
 -- A site read (filing timeline / source links) is a separate decision and
 -- adds its own policy then.
