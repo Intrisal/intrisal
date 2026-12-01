@@ -11,13 +11,14 @@ import { ValuationOverallSignal } from "@/components/ValuationOverallSignal";
 import type { CompanySnapshot } from "@/lib/companyData";
 import { trailingGrowth } from "@/lib/fiscalQuarter";
 import { SimulationPanels } from "@/components/Simulation";
+import { StrongBuysPanel } from "@/components/StrongBuys";
 import { fmt, nameOf } from "@/lib/market";
 import type { SimState } from "@/lib/portfolioSim";
 import { stockSignalClass, stockSignalRank } from "@/lib/stockSignal";
 import { useCompanySnapshot, useCompanySnapshots } from "@/lib/useCompanyData";
 import { useQuotes } from "@/lib/useMarketData";
 
-export type Section = "home" | "fundamental" | "learn" | "simulation" | "valuation" | "watchlist";
+export type Section = "home" | "fundamental" | "learn" | "simulation" | "valuation" | "watchlist" | "strong-buys";
 
 function AnimatedPercent({ value, decimals, showPlus = value > 0 }: {
   value: number;
@@ -442,6 +443,7 @@ export function Panels({
   watchlist,
   onSelect,
   onRemove,
+  onBack,
   sim,
   onSim,
 }: {
@@ -450,6 +452,7 @@ export function Panels({
   watchlist: string[];
   onSelect: (tk: string) => void;
   onRemove: (tk: string) => void;
+  onBack?: () => void;
   sim: SimState;
   onSim: (next: SimState) => void;
 }) {
@@ -462,6 +465,14 @@ export function Panels({
         selected={selected}
         onSelect={onSelect}
         onRemove={onRemove}
+      />
+    );
+  } else if (section === "strong-buys") {
+    body = (
+      <StrongBuysPanel
+        key="strong-buys"
+        onSelect={onSelect}
+        onBack={onBack ?? (() => undefined)}
       />
     );
   } else if (section === "valuation") {

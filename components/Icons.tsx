@@ -112,3 +112,24 @@ export function RemoveIcon() {
     </svg>
   );
 }
+
+export function ExploreChevronIcon({ open = false }: { open?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      width="14"
+      height="14"
+      aria-hidden="true"
+      className={open ? "is-open" : undefined}
+    >
+      <path
+        d="M4.4 6.3 8 9.9l3.6-3.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

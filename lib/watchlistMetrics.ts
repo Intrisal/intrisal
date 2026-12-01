@@ -184,10 +184,23 @@ function valuationFields(
   };
 }
 
+/** Keep each request inside serverless / Supabase timeouts. */
+const WATCHLIST_SNAPSHOT_BATCH = 20;
+
 /** Load only the fields the Watchlist table needs, from stored tickers / reviews / prices. */
 export async function loadWatchlistSnapshots(symbols: string[]): Promise<Record<string, CompanySnapshot>> {
   const tickers = [...new Set(symbols.map(normalizeTicker).filter(Boolean))];
   if (!tickers.length || !hasStockStore()) return {};
+
+  // Large Strong Buys batches: finish sub-batches sequentially so one cold
+  // 80-ticker Promise.all does not blow the route timeout.
+  if (tickers.length > WATCHLIST_SNAPSHOT_BATCH) {
+    const out: Record<string, CompanySnapshot> = {};
+    for (let i = 0; i < tickers.length; i += WATCHLIST_SNAPSHOT_BATCH) {
+      Object.assign(out, await loadWatchlistSnapshots(tickers.slice(i, i + WATCHLIST_SNAPSHOT_BATCH)));
+    }
+    return out;
+  }
 
   type WatchlistReviews = Awaited<ReturnType<typeof readValuationReviews>>;
   type WatchlistQuotes = Awaited<ReturnType<typeof readStoredQuotes>>;
@@ -266,6 +279,10 @@ export async function loadWatchlistSnapshots(symbols: string[]): Promise<Record<
       history ? sanitizeHistory(history) : null,
       overall?.side ?? null,
     );
+    const marketCapBillions =
+      price != null && edgar.sharesOutstandingBillions != null
+        ? price * edgar.sharesOutstandingBillions
+        : null;
 
     const snapshot: CompanySnapshot = {
       ...emptyWatchSnapshot(ticker, name, false, price, change, priceAsOf),
@@ -281,6 +298,7 @@ export async function loadWatchlistSnapshots(symbols: string[]): Promise<Record<
       signal,
       overallValuation: overall,
       adjustedTtmPe: latestAdjustedPe,
+      marketCapBillions,
       ...valuation,
     };
     return [ticker, snapshot] as const;
