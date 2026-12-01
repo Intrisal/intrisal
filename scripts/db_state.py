@@ -100,7 +100,7 @@ PRICE_PROGRESS_FILES = ("prices_yahoo_progress.json", "prices_tiingo_progress.js
                         "prices_holdings_progress.json")
 TICKER_COLUMNS = ["Ticker", "Name", "Type", "Price history", "Fundamentals",
                   "EV/NOPAT", "EV/NOPAT latest", "Adj. EPS", "Adj. EPS latest",
-                  "KPI", "Missing data", "Status"]
+                  "KPI", "Filings", "Missing data", "Status"]
 
 
 def _tau_at(tax, pre, window):
@@ -255,11 +255,12 @@ def _clean_cell(v):
 
 
 def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
-                     kpi_by_t=None):
+                     kpi_by_t=None, filings_by_t=None):
     """Per-ticker coverage rows. Returns (rows, unverified_notes).
     Every number comes from the paged live tables or a labelled progress file
     (live-queried when the ticker is in no progress file)."""
     kpi_by_t = kpi_by_t or {}
+    filings_by_t = filings_by_t or {}
     unverified = []
     names = {r["ticker"]: (r.get("name") or "") for r in tick_rows}
     tickers = sorted(names)
@@ -471,6 +472,16 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
             kpi_cell = (f"{len(mets)} metrics · {len(krows)} rows · "
                         f"{pes[0]} → {pes[-1]}")
 
+        # ---- Filings cell (edgar_filings; "—" is normal — ETFs and
+        # tickers without a 10y filing history have none; absence is not a gap)
+        frows = filings_by_t.get(t, [])
+        if not frows:
+            filings_cell = "—"
+        else:
+            fds = sorted(r["filing_date"] for r in frows)
+            filings_cell = (f"{len(frows)} filings · "
+                            f"{fds[0]} → {fds[-1]}")
+
         if t in SIX_K_TICKERS:
             missing.append("6-K derived")
 
@@ -487,7 +498,7 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
             "Price history": price_cell, "Fundamentals": fund_cell,
             "EV/NOPAT": ev_cell, "EV/NOPAT latest": ev_latest_cell,
             "Adj. EPS": eps_cell, "Adj. EPS latest": eps_latest_cell,
-            "KPI": kpi_cell,
+            "KPI": kpi_cell, "Filings": filings_cell,
             "Missing data": "; ".join(missing), "Status": status,
         })
 
@@ -595,7 +606,7 @@ def main():
     tables = ["tickers", "price_history", "fundamentals_quarterly",
               "adjusted_eps_history", "valuation_history",
               "valuation_history_review", "user_watchlists",
-              "company_kpi_history"]
+              "company_kpi_history", "edgar_filings"]
     counts = {}
     for t in tables:
         counts[t] = sb_count(t)
@@ -715,6 +726,18 @@ def main():
         kpi_rows, kpi_by_t = [], {}
         unverified.append(f"KPI coverage ({e})")
 
+    # Filings rows (fetched before the per-ticker table so it gets a
+    # Filings column).
+    try:
+        filings_rows = page_all("/edgar_filings",
+                                "ticker,form,filing_date", "ticker.asc")
+        filings_by_t = {}
+        for r in filings_rows:
+            filings_by_t.setdefault(r["ticker"], []).append(r)
+    except Exception as e:
+        filings_rows, filings_by_t = [], {}
+        unverified.append(f"Filings coverage ({e})")
+
     ticker_rows = []
     tick_counts = (0, 0, 0)
     try:
@@ -723,7 +746,8 @@ def main():
             unverified.append("ETF list missing (prices_etf_progress.json not "
                               "found — Type may be wrong for ETFs)")
         ticker_rows, tick_unverified = build_ticker_rows(
-            fund_rows, eps_rows, tick_rows, etf_set, latest, kpi_by_t)
+            fund_rows, eps_rows, tick_rows, etf_set, latest, kpi_by_t,
+            filings_by_t)
         unverified.extend(tick_unverified)
         tick_counts = write_ticker_files(ticker_rows, stamp)
         print(f"Wrote {OUT_TICKERS_MD} + {OUT_TICKERS_CSV} "
@@ -918,6 +942,43 @@ def main():
                      "revenues exceed total by design).")
     else:
         lines.append("- KPI coverage could not be read this run (see the unverified "
+                     "note at the top).")
+    lines.append("")
+
+    h("EDGAR filings (`edgar_filings`)")
+    if filings_rows:
+        f_forms = Counter(r["form"] for r in filings_rows)
+        f_tickers = sorted(filings_by_t)
+        f_dates = sorted({r["filing_date"] for r in filings_rows})
+        lines.append(f"- `{len(filings_rows):,}` rows across **{len(f_tickers)} tickers**, "
+                     f"filing dates {f_dates[0]} → {f_dates[-1]} "
+                     f"(10-year window, filing_date >= 2016-12-01).")
+        lines.append("- Per form: " + " · ".join(
+            f"{f} {f_forms.get(f, 0):,}" for f in ("10-Q", "10-K", "20-F", "6-K")) + ".")
+        lines.append("- **Built Dec 1, 2026** (option A, approved by Neil the same day): "
+                     "10-Q, 10-K, 20-F, 6-K only; one row per filing, PK "
+                     "`accession_number`, plus a derived sec.gov link. No filing "
+                     "documents stored. Full build doc: "
+                     "`edgar_filings_build_2026-12-01.md`; load SQL: "
+                     "`edgar_filings_load.sql`; loader: `edgar_filings_loader.py`.")
+        lines.append("- **6-K volume dominates:** 11,333 of the rows are 6-Ks from 27 "
+                     "foreign issuers (PBR alone 2,590); the quarterly/annual forms "
+                     "(19,765 rows) match the ~22,000-row estimate. The 7 Canadian "
+                     "tickers (BMO, BN, CM, CNI, RY, TD, TRI) file only 6-Ks.")
+        lines.append("- **Build decisions:** XOM rows use the operating-filer CIK 34088 "
+                     "(the `tickers` table still wrongly has 2115436); 5 CIKs with two "
+                     "fundamentals tickers (GOOG/GOOGL, BRK.A/BRK.B, FOX/FOXA, "
+                     "NWS/NWSA, PBR/PBR.A) have their rows under the alphabetically-first "
+                     "ticker; TEST skipped; ANT has 0 rows (never filed a 10-Q/K, 20-F "
+                     "or 6-K).")
+        lines.append("- **Freshness note:** cached submissions files run only to "
+                     "2026-11-25, so filings from Nov 26–Dec 1 are missing for those "
+                     "CIKs until the daily upsert lands (not built yet).")
+        lines.append("- **Still open:** daily upsert job; backfilling `accession_number` "
+                     "onto `fundamentals_quarterly` rows; a site read needs its own RLS "
+                     "policy (service_role only today).")
+    else:
+        lines.append("- Filings coverage could not be read this run (see the unverified "
                      "note at the top).")
     lines.append("")
 

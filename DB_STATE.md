@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.
 
-> Generated: **2026-11-30 22:44 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-01 10:38 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
@@ -10,12 +10,13 @@
 |---|---|
 | `tickers` | 889 |
 | `price_history` | 2170026 |
-| `fundamentals_quarterly` | 34518 |
-| `adjusted_eps_history` | 24296 |
+| `fundamentals_quarterly` | 34520 |
+| `adjusted_eps_history` | 24297 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 542 |
 | `user_watchlists` | 2 |
 | `company_kpi_history` | 4448 |
+| `edgar_filings` | 31098 |
 
 Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
 
@@ -41,17 +42,17 @@ Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
 
 ## Fundamentals coverage
 
-- `34,518` rows across **550 tickers**, quarters 2007-09-30 → 2026-11-01.
+- `34,520` rows across **550 tickers**, quarters 2007-09-30 → 2026-11-01.
 - **6-K tickers now covered** in the adjusted-EPS build (Nov 28, 2026, 6-K path — EDGAR companyfacts has no XBRL quarterly tags for them): ASML 42 rows (pre-existing, verified), CCEP 26, PDD 34, FER 9, NBIS 8. See `eps_6k_2026-11-28.md`.
 - **SPGI (resolved):** operating income is in the DB — 73 quarters in `fundamentals_quarterly` — and the review table holds a full 40-point EV/NOPAT history through 2026-09-30. The Nov 25 'comes back blank' finding is superseded. (Ticker table counts 10/40 computable: STI missing ×30.)
 - **XEL (resolved):** revenue runs through 2026-09-30 in the DB (73 quarters with revenue) and the review table holds a full 40-point history through 2026-09-30. The 'stops in 2019' line is superseded.
 
 ## Adjusted EPS (`adjusted_eps_history`)
 
-- `24,296` rows across **515 tickers**.
+- `24,297` rows across **515 tickers**.
 - `3,216` rows have null adjusted TTM EPS, of which `0` have a reported TTM but null adjusted (genuine EDGAR gaps, never guessed); `3,216` are early-window rows with both null.
 - **Rule:** adjusted EPS = reported EPS where there is no equity investment gain/loss tag (Neil's rule, Nov 27, 2026). Scope: all operating companies with EDGAR fundamentals; ETFs excluded; 6-K tickers (ASML, CCEP, PDD, FER, NBIS) covered via the 6-K path since Nov 28, 2026; BRK.B handled manually on a Class B per-share basis.
-- **171 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; ASML 42, BRK.A 51, SPCX 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
+- **172 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; ASML 42, BRK.A 51, SPCX 1, WMT 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
 - **HON Q2 2026 Quantinuum gain stripped Nov 28, 2026:** adjusted quarter 17.83 → 4.52 (Honeywell's own adjusted EPS), adjusted TTMs 21.81 → 8.50 (Q2 2026) and 21.03 → 7.72 (Q3 2026); reported untouched. See `ADJUSTED_QUARTER_EPS_OVERRIDES` below.
 
 ## Company KPIs (`company_kpi_history`)
@@ -63,6 +64,16 @@ Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
 - **589 staged rows were excluded at assembly** (bad data found by fundamentals reconciliation: COST Q4 Net Sales, TSLA revenue series, ORCL Hardware, CAT/JPM/NEE wholesale, JNJ/LLY sub-metrics, AMT U.S. & Canada). They are excluded, not deleted — fix-up passes are listed in `kpi_build_2026-11-30.md`.
 - **Known issues found during this build (not caused by it):** 8 duplicate GOOGL Google Cloud rows in the table (delete pending — separate data fix); `tickers` CIK for XOM is wrong (2115436, ExxonMobil Holdings, vs the operating filer 34088); `fundamentals_quarterly.revenue` for AMT is wrong (~$0.17–0.20B/qtr vs true total ~$2.8B — a sub-line was picked up as the revenue tag).
 - **Open product decisions:** JNJ/LLY sub-metrics — load area totals only, single products only, or both with a metric-type distinction? Whether the UI/API should expose the intersegment-eliminations note for UNH/XOM (their segment revenues exceed total by design).
+
+## EDGAR filings (`edgar_filings`)
+
+- `31,098` rows across **543 tickers**, filing dates 2016-12-01 → 2026-12-01 (10-year window, filing_date >= 2016-12-01).
+- Per form: 10-Q 14,743 · 10-K 4,887 · 20-F 135 · 6-K 11,333.
+- **Built Dec 1, 2026** (option A, approved by Neil the same day): 10-Q, 10-K, 20-F, 6-K only; one row per filing, PK `accession_number`, plus a derived sec.gov link. No filing documents stored. Full build doc: `edgar_filings_build_2026-12-01.md`; load SQL: `edgar_filings_load.sql`; loader: `edgar_filings_loader.py`.
+- **6-K volume dominates:** 11,333 of the rows are 6-Ks from 27 foreign issuers (PBR alone 2,590); the quarterly/annual forms (19,765 rows) match the ~22,000-row estimate. The 7 Canadian tickers (BMO, BN, CM, CNI, RY, TD, TRI) file only 6-Ks.
+- **Build decisions:** XOM rows use the operating-filer CIK 34088 (the `tickers` table still wrongly has 2115436); 5 CIKs with two fundamentals tickers (GOOG/GOOGL, BRK.A/BRK.B, FOX/FOXA, NWS/NWSA, PBR/PBR.A) have their rows under the alphabetically-first ticker; TEST skipped; ANT has 0 rows (never filed a 10-Q/K, 20-F or 6-K).
+- **Freshness note:** cached submissions files run only to 2026-11-25, so filings from Nov 26–Dec 1 are missing for those CIKs until the daily upsert lands (not built yet).
+- **Still open:** daily upsert job; backfilling `accession_number` onto `fundamentals_quarterly` rows; a site read needs its own RLS policy (service_role only today).
 
 ## Valuation review
 
