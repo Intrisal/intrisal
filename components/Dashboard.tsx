@@ -4,6 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
+import { AdvancedKpis } from "@/components/AdvancedKpis";
+import { supportsAdvancedKpis } from "@/lib/advancedKpis";
+import type { CompanyKpiHistory } from "@/lib/stockStore";
 import {
   ExploreChevronIcon,
   HelpIcon,
@@ -103,7 +106,8 @@ export function Dashboard() {
   const [selected, setSelected] = useState("");
   const [stockOpen, setStockOpen] = useState(false);
   const [revealHomeWordmark, setRevealHomeWordmark] = useState(false);
-  const [analysis, setAnalysis] = useState<"graph" | "fundamental" | "valuation">("graph");
+  const [analysis, setAnalysis] = useState<"graph" | "fundamental" | "valuation" | "advanced">("graph");
+  const [kpisByTicker, setKpisByTicker] = useState<Record<string, CompanyKpiHistory[]>>({});
   const [fundamentalsInUsd, setFundamentalsInUsd] = useState(false);
   const [menu, setMenu] = useState<MenuId | null>(null);
   const [query, setQuery] = useState("");
@@ -557,7 +561,27 @@ export function Dashboard() {
   const canUseCompanyAnalysis = !analysisUnavailableReason && (
     exchangeOf(selected) !== undefined || selectedSnapshot?.isFund === false
   );
-  const stockAnalysis = canUseCompanyAnalysis ? analysis : "graph";
+  const kpiTicker = isStock && canUseCompanyAnalysis && supportsAdvancedKpis(selected) ? selected : null;
+  const kpis = kpiTicker ? kpisByTicker[kpiTicker] : undefined;
+  useEffect(() => {
+    if (!kpiTicker || kpis) return;
+    const controller = new AbortController();
+    const ticker = kpiTicker;
+    async function loadKpis() {
+      try {
+        const response = await fetch(`/api/stock/${encodeURIComponent(ticker)}/kpis`, { signal: controller.signal });
+        if (!response.ok) return;
+        const { metrics } = await response.json() as { metrics: CompanyKpiHistory[] };
+        if (!controller.signal.aborted) setKpisByTicker((existing) => ({ ...existing, [ticker]: metrics }));
+      } catch {
+        // The tab is only shown after KPI history is available.
+      }
+    }
+    void loadKpis();
+    return () => controller.abort();
+  }, [kpiTicker, kpis]);
+  const showAdvanced = Boolean(kpis?.length);
+  const stockAnalysis = canUseCompanyAnalysis && (analysis !== "advanced" || showAdvanced) ? analysis : "graph";
   const fundamentalsCurrency = selectedSnapshot?.reportingCurrency;
   const showCurrencySwitch = stockAnalysis === "fundamental" && fundamentalsCurrency && fundamentalsCurrency !== "USD";
   const wordmark = (
@@ -881,7 +905,8 @@ export function Dashboard() {
                   <button type="button" aria-pressed={fundamentalsInUsd} onClick={() => chooseFundamentalsCurrency(true)}>USD</button>
                 </div>}
                 <div className="stock-analysis-switch" role="group" aria-label="Stock analysis"
-                  data-analysis={stockAnalysis} data-graph-only={!canUseCompanyAnalysis && !analysisUnavailableReason}>
+                  data-analysis={stockAnalysis} data-advanced={showAdvanced}
+                  data-graph-only={!canUseCompanyAnalysis && !analysisUnavailableReason}>
                   <button type="button" aria-pressed={stockAnalysis === "graph"} onClick={() => setAnalysis("graph")}>Graph Analysis</button>
                   {(canUseCompanyAnalysis || analysisUnavailableReason) && <>
                     <button type="button" aria-pressed={stockAnalysis === "fundamental"}
@@ -893,6 +918,8 @@ export function Dashboard() {
                       aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
                       onClick={canUseCompanyAnalysis ? () => setAnalysis("valuation") : undefined}>Valuation</button>
                   </>}
+                  {showAdvanced && <button type="button" aria-pressed={stockAnalysis === "advanced"}
+                    onClick={() => setAnalysis("advanced")}>Advanced</button>}
                   {analysisUnavailableReason && <span className="stock-analysis-tooltip" id="stock-analysis-unavailable" role="tooltip">
                     {analysisUnavailableReason}
                   </span>}
@@ -916,6 +943,11 @@ export function Dashboard() {
                         loading={selectedSnapshotLoading} active={stockAnalysis === "valuation"} />
                     </div>
                   </>}
+                  {stockAnalysis === "advanced" && kpis && (
+                    <div className="stock-analysis-pane">
+                      <AdvancedKpis key={selected} ticker={selected} metrics={kpis} />
+                    </div>
+                  )}
                 </>
               ) : (
                 <Panels

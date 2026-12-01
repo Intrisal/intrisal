@@ -787,6 +787,36 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .watch-chip .brand-logo {
         pointer-events: none;
       }
+      @media (prefers-reduced-motion: no-preference) {
+        .layout.home .watch-row .watch-chip {
+          animation: watch-chip-arrive 760ms cubic-bezier(0.2, 0.78, 0.22, 1) both;
+        }
+        .layout.home .watch-row .watch-chip:nth-child(2) { animation-delay: 45ms; }
+        .layout.home .watch-row .watch-chip:nth-child(3) { animation-delay: 90ms; }
+        .layout.home .watch-row .watch-chip:nth-child(4) { animation-delay: 135ms; }
+        .layout.home .watch-row .watch-chip:nth-child(5) { animation-delay: 180ms; }
+        .layout.home .watch-row .watch-chip:nth-child(6) { animation-delay: 225ms; }
+        .layout.home .watch-row .watch-chip:nth-child(7) { animation-delay: 270ms; }
+        .layout.home .watch-row .watch-chip:nth-child(8) { animation-delay: 315ms; }
+        .layout.home .watch-row .watch-chip .coin::before {
+          content: ""; position: absolute; inset: -35%; z-index: 3; pointer-events: none;
+          background: linear-gradient(112deg, transparent 40%, rgba(255, 255, 255, 0.34) 50%, transparent 60%);
+          transform: translateX(-125%) rotate(12deg);
+          animation: watch-chip-sheen 680ms ease-out 260ms both;
+        }
+        .layout.home .watch-row .watch-chip.selected .coin::before { animation-delay: 120ms; }
+      }
+      @keyframes watch-chip-arrive {
+        0% { opacity: 0; filter: blur(5px); transform: translate3d(-20px, 9px, 0) scale(0.82); }
+        58% { opacity: 1; filter: blur(0); transform: translate3d(2px, -2px, 0) scale(1.045); }
+        78% { transform: translate3d(-1px, 1px, 0) scale(0.99); }
+        100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
+      }
+      @keyframes watch-chip-sheen {
+        0% { opacity: 0; transform: translateX(-125%) rotate(12deg); }
+        24% { opacity: 1; }
+        100% { opacity: 0; transform: translateX(125%) rotate(12deg); }
+      }
       :is(.watch-chip, .stock-identity-logo) .brand-logo.brand-cdn {
         position: absolute;
         inset: 0;
@@ -2745,6 +2775,11 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .stock-analysis-switch[data-analysis="fundamental"]::before { transform: translateX(100%); }
       .stock-analysis-switch[data-analysis="valuation"]::before { transform: translateX(200%); }
+      .stock-analysis-switch[data-analysis="advanced"]::before { transform: translateX(300%); }
+      .stock-analysis-switch[data-advanced="true"] {
+        grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 560px);
+      }
+      .stock-analysis-switch[data-advanced="true"]::before { width: calc((100% - 8px) / 4); }
       .stock-analysis-switch[data-graph-only="true"] {
         grid-template-columns: minmax(0, 1fr); width: min(100%, 146px);
       }
@@ -2894,6 +2929,46 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         to { opacity: 1; transform: none; }
       }
       .stock-analysis-panels[data-analysis="fundamental"] { display: block; }
+      .advanced-kpis { padding: clamp(16px, 3vw, 30px); min-width: 0; }
+      .advanced-kpi-summary {
+        display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      }
+      .advanced-kpi-header {
+        position: relative; display: flex; align-items: center; gap: 10px;
+        padding-bottom: 14px; border-bottom: 1px solid var(--line);
+      }
+      .advanced-kpi-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .advanced-kpi-header h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: clamp(1.05rem, 2.5vw, 1.45rem); }
+      .advanced-kpi-header .search-explore-toggle { flex: none; }
+      .search-explore-menu.advanced-kpi-picker {
+        top: calc(100% - 6px); width: min(100%, 320px); max-height: min(300px, 45dvh); overflow-y: auto;
+        background: var(--panel);
+      }
+      [data-theme="dark"] .search-explore-menu.advanced-kpi-picker {
+        background: #11151d;
+        backdrop-filter: none;
+      }
+      .advanced-kpi-source, .advanced-kpi-summary p { font-size: .8rem; color: var(--ink-2); }
+      .advanced-kpi-summary { padding-top: 16px; }
+      .advanced-kpi-summary p { margin: 0; }
+      .advanced-kpi-value strong { display: block; margin: 2px 0; font-size: clamp(1.6rem, 4vw, 2.5rem); }
+      .advanced-kpi-header > .stock-ranges { flex: none; margin-inline-start: auto; }
+      .fundamental-plot.advanced-kpi-chart { margin: 9px 0 14px; }
+      .fundamental-plot.advanced-kpi-chart text { font-size: 9.5px; }
+      .advanced-kpi-chart line { vector-effect: non-scaling-stroke; }
+      .advanced-kpi-history { max-height: 250px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+      .advanced-kpi-history table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .85rem; }
+      .advanced-kpi-history :is(th, td) { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; }
+      .advanced-kpi-history thead th { position: sticky; top: 0; background: var(--bg); }
+      .advanced-kpi-history :is(th, td):last-child { text-align: right; }
+      .advanced-kpi-history tbody th { font-weight: 500; color: var(--ink-2); }
+      .advanced-kpi-history tbody td { font-variant-numeric: tabular-nums; }
+      .advanced-kpi-source { margin: 12px 0 0; }
+      @media (max-width: 600px) {
+        .advanced-kpi-header { flex-wrap: wrap; }
+        .stock-analysis-switch[data-advanced="true"] button { font-size: 12px; padding-inline: 3px; }
+        .fundamental-plot.advanced-kpi-chart text { font-size: 12px; }
+      }
       .stock-analysis-panels[data-analysis="valuation"] { grid-template-columns: minmax(0, 1fr); }
       .valuation-history {
         --valuation-below: #08754f;
@@ -3163,11 +3238,11 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .fundamental-summary .fundamental-cagr-label { display: inline; font-size: 11px; }
       .fundamental-summary .fundamental-cagr { display: inline; margin-inline-start: 5px; font-size: 12px; white-space: nowrap; }
       .fundamental-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+      :is(.fundamental-card, .advanced-kpis) { --fundamental-bar: #a3670b; }
+      [data-theme="dark"] :is(.fundamental-card, .advanced-kpis) { --fundamental-bar: #f6b644; }
       .fundamental-card {
-        --fundamental-bar: #a3670b;
         min-height: 0; padding: clamp(13px, 1.5vw, 22px);
       }
-      [data-theme="dark"] .fundamental-card { --fundamental-bar: #f6b644; }
       .fundamental-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
       .fundamental-card-header h3 { margin: 0; font-size: 16px; line-height: 1.25; }
       .fundamental-card-header p,
@@ -3205,13 +3280,13 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         .fundamental-card:nth-child(4) { --chart-entry-delay: 195ms; }
         .fundamental-card:nth-child(5) { --chart-entry-delay: 260ms; }
         .fundamental-card:nth-child(6) { --chart-entry-delay: 325ms; }
-        .stock-analysis-pane:not([hidden]) .fundamental-card > .fundamental-plot .fundamental-bar {
+        .stock-analysis-pane:not([hidden]) :is(.fundamental-card, .advanced-kpis) > .fundamental-plot .fundamental-bar {
           transform-box: fill-box;
           transform-origin: center bottom;
           animation: fundamental-bar-enter 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
           animation-delay: calc(var(--chart-entry-delay, 0ms) + var(--bar-entry-delay));
         }
-        .stock-analysis-pane:not([hidden]) .fundamental-card > .fundamental-plot .fundamental-bar[data-negative] {
+        .stock-analysis-pane:not([hidden]) :is(.fundamental-card, .advanced-kpis) > .fundamental-plot .fundamental-bar[data-negative] {
           transform-origin: center top;
         }
         @keyframes fundamental-bar-enter {
@@ -3276,13 +3351,13 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         }
         .layout.stock { grid-template-columns: 64px minmax(0, 1fr) 64px; gap: clamp(14px, 2vw, 32px); }
       }
-      .panel.stock-detail, .watch-panel, .strong-buys-panel {
+      .panel.stock-detail, .watch-panel, .strong-buys-panel, .advanced-kpis {
         --stock-gold: #9b6000;
         --stock-green: #08754f;
         --stock-red: #b33529;
         --stock-neutral: #626b78;
       }
-      [data-theme="dark"] :is(.stock-detail, .watch-panel, .strong-buys-panel) {
+      [data-theme="dark"] :is(.stock-detail, .watch-panel, .strong-buys-panel, .advanced-kpis) {
         --stock-gold: #f6b644;
         --stock-green: #65d29f;
         --stock-red: #ff8c7c;
@@ -3780,14 +3855,31 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
 .stock-detail .stock-snapshot dl > div { padding: .85rem .25rem; }
 .stock-detail .stock-snapshot dl > div:first-child {
   --signal-accent: var(--stock-neutral);
-  background: linear-gradient(115deg, color-mix(in srgb, var(--signal-accent) 17%, transparent), transparent);
+  position: relative; isolation: isolate; overflow: hidden;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--ink-2) 7%, transparent), transparent);
   border: 1px solid color-mix(in srgb, var(--signal-accent) 38%, var(--line));
   border-inline-start: 3px solid var(--signal-accent); border-radius: 12px; padding: 1.25rem .95rem;
+  transition: border-color 620ms ease;
+}
+.stock-detail .stock-snapshot dl > div:first-child::after {
+  content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--signal-accent) 19%, transparent), transparent 78%);
+  opacity: 0;
 }
 /* Only the current signal row — not Buy/Sell labels inside signal history. */
 .stock-detail .stock-snapshot dl > div:first-child:has(> .stock-signal-row.stock-positive) { --signal-accent: var(--stock-green); }
 .stock-detail .stock-snapshot dl > div:first-child:has(> .stock-signal-row.stock-negative) { --signal-accent: var(--stock-red); }
 .stock-detail .stock-snapshot .stock-signal-row { font-size: clamp(1.4rem, 2.2vw, 2rem); line-height: 1.15; flex-wrap: wrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .stock-detail .stock-snapshot dl > div:first-child:has(> .stock-signal-row.is-ready)::after {
+    animation: signal-card-color-fade 640ms cubic-bezier(.2, .75, .25, 1) both;
+  }
+  @keyframes signal-card-color-fade { from { opacity: 0; } to { opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stock-detail .stock-snapshot dl > div:first-child:has(> .stock-signal-row.is-ready)::after { opacity: 1; }
+}
 @media (min-width: 901px) { .panel.stock-detail { grid-template-columns: minmax(0, 1fr) minmax(220px, 24%); } }
 @media (max-width: 700px) {
   .stock-detail .stock-snapshot dl { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -3806,9 +3898,9 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
 .stock-detail .stock-chart-menu .stock-chart-return-label { font-size: .72rem; }
 .stock-detail .stock-chart-header { display: none; }
 @media (max-width: 520px) { .stock-detail .stock-chart-menu { justify-items: start; } }
-.stock-detail .stock-chart-menu .stock-ranges { --range-width: 34px; --range-gap: 2px; padding: 3px; border-radius: 10px; }
-.stock-detail .stock-chart-menu .stock-ranges button { min-height: 32px; font-size: 12px; }
-.stock-detail .stock-chart-menu .stock-ranges::before { inset-block: 3px; inset-inline-start: 3px; border-radius: 7px; }
+:is(.stock-detail .stock-chart-menu, .advanced-kpi-header) .stock-ranges { --range-width: 34px; --range-gap: 2px; padding: 3px; border-radius: 10px; }
+:is(.stock-detail .stock-chart-menu, .advanced-kpi-header) .stock-ranges button { min-height: 32px; font-size: 12px; }
+:is(.stock-detail .stock-chart-menu, .advanced-kpi-header) .stock-ranges::before { inset-block: 3px; inset-inline-start: 3px; border-radius: 7px; }
 .stock-detail .stock-chart-menu .stock-chart-return { transform: translateY(4px); }
 .stock-detail .stock-snapshot dl > div:not(:first-child) { display: flex; flex-direction: column; justify-content: center; min-height: 74px; padding-block: .65rem; }
 .stock-detail .stock-snapshot dl > div:not(:first-child) dt { margin-bottom: .35rem; }

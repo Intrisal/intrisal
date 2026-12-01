@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useId, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { AnimatedPrice, useAnimatedNumber } from "@/components/AnimatedPrice";
+import { AnimatedPrice, AnimatedReturn, formatReturn } from "@/components/AnimatedPrice";
 import { ChartReveal } from "@/components/ChartReveal";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { availableChartRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, STOCK_RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
@@ -66,11 +66,6 @@ function chartDateTicks(range: ChartRange, first: Date, last: Date) {
     ticks.push(tick);
   }
   return ticks.reverse();
-}
-
-function formatReturn(value: number) {
-  if (Math.abs(value) < 0.05) return "0.0%";
-  return (value > 0 ? "+" : "") + fmt(value, 1) + "%";
 }
 
 function SnapshotGlow({ label }: { label: string }) {
@@ -206,18 +201,6 @@ function TrendHistoryMenu({
         </div>
       ) : null}
     </div>
-  );
-}
-
-function AnimatedReturn({ value }: { value: number }) {
-  const shown = useAnimatedNumber(value);
-  return (
-    <strong className={shown >= 0 ? "stock-positive" : "stock-negative"}>
-      <span className="animated-number">
-        <span className="settled-number">{formatReturn(value)}</span>
-        <span aria-hidden="true">{formatReturn(shown)}</span>
-      </span>
-    </strong>
   );
 }
 
@@ -820,7 +803,14 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
         <dl>
           <div ref={signalHistoryRef}>
             <dt>Current signal</dt>
-            <dd className={["stock-signal-row", !signalLoading ? stockSignalClass(signal) : undefined].filter(Boolean).join(" ")}>
+            <dd
+              aria-busy={signalLoading}
+              className={[
+                "stock-signal-row",
+                signalLoading ? "is-loading" : "is-ready",
+                !signalLoading ? stockSignalClass(signal) : undefined,
+              ].filter(Boolean).join(" ")}
+            >
               {signalLoading
                 ? loadingPlaceholder
                 : signal === "Buy" || signal === "Strong Buy"

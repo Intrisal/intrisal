@@ -28,7 +28,7 @@ export type AdjustedEpsRecord = {
 };
 export type CompanyKpiHistory = {
   label: string;
-  unit: "billions" | "peopleBillions" | "units" | "countBillions";
+  unit: "billions" | "peopleBillions" | "units" | "countBillions" | "percent";
   currency: ReportingCurrency | null;
   dates: string[];
   values: number[];
@@ -149,29 +149,46 @@ export async function readStoredStockKind(ticker: string): Promise<"company" | "
   return isStoredFund(row) ? "fund" : null;
 }
 
-export async function readCompanyKpiHistory(ticker: string): Promise<CompanyKpiHistory | null> {
-  const rows = await rest<{
+export async function readCompanyKpiSeries(ticker: string): Promise<CompanyKpiHistory[]> {
+  type KpiRow = {
     period_end: string;
     metric_name: string;
     value: number;
     unit: CompanyKpiHistory["unit"];
     currency: ReportingCurrency | null;
     source_name: string;
-  }[]>("company_kpi_history", {
-    select: "period_end,metric_name,value,unit,currency,source_name",
-    ticker: "eq." + ticker,
-    order: "period_end.asc",
-  });
-  if (!rows.length) return null;
-  const latest = rows.at(-1)!;
-  return {
-    label: latest.metric_name,
-    unit: latest.unit,
-    currency: latest.currency,
-    dates: rows.map((row) => row.period_end),
-    values: rows.map((row) => row.value),
-    sourceNote: latest.source_name,
   };
+  const series = new Map<string, CompanyKpiHistory>();
+  const limit = 500;
+  for (let offset = 0; ; offset += limit) {
+    const rows = await rest<KpiRow[]>("company_kpi_history", {
+      select: "period_end,metric_name,value,unit,currency,source_name",
+      ticker: "eq." + ticker,
+      order: "metric_name.asc,period_end.asc",
+      limit: String(limit),
+      offset: String(offset),
+    });
+    for (const row of rows) {
+      if (!Number.isFinite(row.value) || !Number.isFinite(Date.parse(row.period_end))) continue;
+      let metric = series.get(row.metric_name);
+      if (!metric || metric.unit !== row.unit || metric.currency !== row.currency) {
+        metric = { label: row.metric_name, unit: row.unit, currency: row.currency, dates: [], values: [], sourceNote: row.source_name };
+        series.set(row.metric_name, metric);
+      }
+      metric.dates.push(row.period_end);
+      metric.values.push(row.value);
+      metric.sourceNote = row.source_name;
+    }
+    if (rows.length < limit) break;
+  }
+  return [...series.values()];
+}
+
+export async function readCompanyKpiHistory(ticker: string): Promise<CompanyKpiHistory | null> {
+  const series = await readCompanyKpiSeries(ticker);
+  return series.reduce<CompanyKpiHistory | null>((latest, metric) => (
+    !latest || metric.dates.at(-1)! > latest.dates.at(-1)! ? metric : latest
+  ), null);
 }
 
 export async function readStoredTickerDirectory(): Promise<[string, string][]> {

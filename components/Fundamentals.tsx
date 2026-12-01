@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEv
 import { availableChartRanges } from "@/components/ChartRangeControl";
 import type { CompanySnapshot } from "@/lib/companyData";
 import type { loadFundamentalRatios, ReportingCurrency } from "@/lib/edgar";
+import type { CompanyKpiHistory } from "@/lib/stockStore";
 import { DAY_MS } from "@/lib/fiscalQuarter";
 import { fmt } from "@/lib/market";
 import { useCompanySnapshot } from "@/lib/useCompanyData";
@@ -11,16 +12,8 @@ import { useCompanySnapshot } from "@/lib/useCompanyData";
 const PERIODS = [1, 2, 5, 10, 15] as const;
 type Period = (typeof PERIODS)[number] | "MAX";
 type Unit = "billions" | "perShare" | "percent" | "peopleBillions" | "units" | "countBillions";
-type CompanyKpi = {
-  label: string;
-  unit: "billions" | "peopleBillions" | "units" | "countBillions";
-  currency: ReportingCurrency | null;
-  dates: string[];
-  values: number[];
-  sourceNote: string;
-};
 type RatioMetrics = Awaited<ReturnType<typeof loadFundamentalRatios>>;
-type Ratios = RatioMetrics & { kpi: CompanyKpi | null };
+type Ratios = RatioMetrics & { kpi: CompanyKpiHistory | null };
 const CURRENCY_PREFIX: Partial<Record<ReportingCurrency, string>> = {
   USD: "$", EUR: "€", TWD: "NT$", CAD: "C$", GBP: "£", JPY: "¥", CNY: "CN¥",
 };
@@ -33,7 +26,7 @@ function quarterLabelFromEnd(iso: string) {
   return `Q${q} ${d.getUTCFullYear()}`;
 }
 
-function formatValue(value: number, unit: Unit, decimals = 2, currency: ReportingCurrency = "USD", compactScale = false) {
+export function formatValue(value: number, unit: Unit, decimals = 2, currency: ReportingCurrency = "USD", compactScale = false) {
   if (unit === "percent") return fmt(value, decimals) + "%";
   if (unit === "peopleBillions") return fmt(value, decimals) + "B";
   if (unit === "countBillions") return fmt(value, decimals) + "B";
@@ -86,7 +79,7 @@ function formatChange(value: number, unit: Unit) {
   return (value > 0 ? "+" : "") + fmt(value, 1) + (unit === "percent" ? " pp" : "%");
 }
 
-function MetricChart({ label, values, dates, unit, currency, activeIndex, previewIndex, onPreview, onSelect, expanded = false }: {
+export function MetricChart({ label, values, dates, unit, currency, activeIndex, previewIndex, onPreview, onSelect, expanded = false, wide = false }: {
   label: string;
   values: number[];
   dates: string[];
@@ -97,6 +90,7 @@ function MetricChart({ label, values, dates, unit, currency, activeIndex, previe
   onPreview: (index: number | null) => void;
   onSelect: (index: number) => void;
   expanded?: boolean;
+  wide?: boolean;
 }) {
   const [keyboardActive, setKeyboardActive] = useState(false);
   const highlightedIndex = previewIndex ?? (keyboardActive ? activeIndex : null);
@@ -106,8 +100,11 @@ function MetricChart({ label, values, dates, unit, currency, activeIndex, previe
     Math.abs(value - Number(value.toFixed(axis.decimals))) < 1e-10 ? axis.decimals : Math.min(12, axis.decimals + 2),
     currency, nativeCurrency));
   // Leave room for the longest right-aligned label, including its currency prefix.
-  const left = Math.max(53, 10 + 10 * Math.max(...axisLabels.map((label) => label.length)));
-  const right = 373;
+  const longestAxisLabel = Math.max(...axisLabels.map((label) => label.length));
+  const left = wide
+    ? Math.max(28, 8 + 6.8 * longestAxisLabel)
+    : Math.max(53, 10 + 10 * longestAxisLabel);
+  const right = wide ? 582 : 373;
   const top = 14;
   const bottom = 191;
   const step = (right - left) / Math.max(1, values.length);
@@ -132,7 +129,8 @@ function MetricChart({ label, values, dates, unit, currency, activeIndex, previe
   }
 
   return (
-    <svg className="fundamental-plot" viewBox="0 0 384 220" role="group" tabIndex={0}
+    <svg className={wide ? "fundamental-plot advanced-kpi-chart" : "fundamental-plot"}
+      viewBox={wide ? "0 0 600 220" : "0 0 384 220"} role="group" tabIndex={0}
       aria-label={label + " by quarter. Use the arrow keys to select a quarter."}
       onKeyDown={browseQuarters} onBlur={() => setKeyboardActive(false)}>
       {axis.ticks.map((value, index) => {
@@ -152,7 +150,7 @@ function MetricChart({ label, values, dates, unit, currency, activeIndex, previe
             <g key={index} onPointerEnter={() => { setKeyboardActive(false); onPreview(index); }} onClick={() => onSelect(index)}>
               <rect className="fundamental-bar" data-active={index === highlightedIndex}
                 data-negative={value < 0 || undefined}
-                style={{ "--bar-entry-delay": `${360 * index / (values.length - 1)}ms` } as CSSProperties}
+                style={{ "--bar-entry-delay": `${360 * index / Math.max(1, values.length - 1)}ms` } as CSSProperties}
                 x={x} y={Math.min(y, zero)} width={step * 0.8} height={Math.abs(y - zero)} rx={Math.min(2, step / 4)} />
               <rect className="fundamental-bar-target" x={x} y={top} width={step} height={bottom - top} />
             </g>
@@ -161,10 +159,10 @@ function MetricChart({ label, values, dates, unit, currency, activeIndex, previe
       </g>
       {Array.from({ length: tickCount }, (_, tick) => {
         const lastTick = tick === tickCount - 1;
-        const index = Math.round(tick * (values.length - 1) / (tickCount - 1));
-        const x = lastTick ? right : left + index * step;
+        const index = Math.round(tick * (values.length - 1) / Math.max(1, tickCount - 1));
+        const x = tickCount === 1 ? left + step * 0.4 : lastTick ? right : left + index * step;
         return <text key={tick} x={x} y={210} data-extra-tick={tickCount === 7 && tick % 2 === 1}
-          textAnchor={tick === 0 ? "start" : lastTick ? "end" : "middle"}>
+          textAnchor={tickCount === 1 ? "middle" : tick === 0 ? "start" : lastTick ? "end" : "middle"}>
           {dates[index] ? quarterLabelFromEnd(dates[index]) : ""}
         </text>;
       })}

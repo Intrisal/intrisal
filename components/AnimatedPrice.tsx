@@ -75,3 +75,20 @@ export function AnimatedPrice({ price }: { price: number }) {
   // Cross-fade from the previous price when switching stocks — counting from $0 feels laggy.
   return <AnimatedNumber value={price} format={(value) => "$" + fmt(value, 2)} restartFromZero={false} />;
 }
+
+export function formatReturn(value: number, suffix = "%") {
+  if (Math.abs(value) < 0.05) return "0.0" + suffix;
+  return (value > 0 ? "+" : "") + fmt(value, 1) + suffix;
+}
+
+export function AnimatedReturn({ value, suffix }: { value: number; suffix?: string }) {
+  const shown = useAnimatedNumber(value);
+  return (
+    <strong className={shown >= 0 ? "stock-positive" : "stock-negative"}>
+      <span className="animated-number">
+        <span className="settled-number">{formatReturn(value, suffix)}</span>
+        <span aria-hidden="true">{formatReturn(shown, suffix)}</span>
+      </span>
+    </strong>
+  );
+}
