@@ -26,6 +26,19 @@ function quarterLabelFromEnd(iso: string) {
   return `Q${q} ${d.getUTCFullYear()}`;
 }
 
+function isAnnualSeries(dates: string[]) {
+  if (dates.length < 2) return false;
+  const gaps = dates.slice(1).map((date, index) => Date.parse(date) - Date.parse(dates[index]!));
+  return gaps.filter((gap) => gap >= 300 * DAY_MS).length / gaps.length >= 0.7;
+}
+
+function chartPeriodLabel(iso: string, annual: boolean) {
+  const d = new Date(iso + "T00:00:00Z");
+  return Number.isFinite(d.getTime())
+    ? annual ? String(d.getUTCFullYear()) : quarterLabelFromEnd(iso)
+    : iso;
+}
+
 export function formatValue(value: number, unit: Unit, decimals = 2, currency: ReportingCurrency = "USD", compactScale = false) {
   if (unit === "percent") return fmt(value, decimals) + "%";
   if (unit === "peopleBillions") return fmt(value, decimals) + "B";
@@ -111,6 +124,7 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
   const yAt = (value: number) => bottom - (value - axis.min) / (axis.max - axis.min) * (bottom - top);
   const zero = yAt(0);
   const tickCount = expanded && values.length >= 7 ? 7 : Math.min(values.length, 4);
+  const annual = isAnnualSeries(dates);
 
   function browseQuarters(event: KeyboardEvent<SVGSVGElement>) {
     const last = values.length - 1;
@@ -131,7 +145,7 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
   return (
     <svg className={wide ? "fundamental-plot advanced-kpi-chart" : "fundamental-plot"}
       viewBox={wide ? "0 0 600 220" : "0 0 384 220"} role="group" tabIndex={0}
-      aria-label={label + " by quarter. Use the arrow keys to select a quarter."}
+      aria-label={label + (annual ? " by year." : " by quarter.") + " Use the arrow keys to select a period."}
       onKeyDown={browseQuarters} onBlur={() => setKeyboardActive(false)}>
       {axis.ticks.map((value, index) => {
         const y = yAt(value);
@@ -163,7 +177,7 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
         const x = tickCount === 1 ? left + step * 0.4 : lastTick ? right : left + index * step;
         return <text key={tick} x={x} y={210} data-extra-tick={tickCount === 7 && tick % 2 === 1}
           textAnchor={tickCount === 1 ? "middle" : tick === 0 ? "start" : lastTick ? "end" : "middle"}>
-          {dates[index] ? quarterLabelFromEnd(dates[index]) : ""}
+          {dates[index] ? chartPeriodLabel(dates[index], annual) : ""}
         </text>;
       })}
     </svg>
@@ -190,7 +204,9 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
   const displayedDates = dates.slice(start);
   const selectedIndex = selected == null ? -1 : displayedDates.indexOf(selected);
   const activeIndex = Math.min(preview ?? (selectedIndex < 0 ? last : selectedIndex), last);
-  const quarter = displayedDates[activeIndex] ? quarterLabelFromEnd(displayedDates[activeIndex]) : null;
+  const annual = isAnnualSeries(dates);
+  const quarter = displayedDates[activeIndex] ? chartPeriodLabel(displayedDates[activeIndex], annual) : null;
+  const periodName = annual ? "Annual" : "Quarterly";
   const title = label.replace(/^TTM\s+/, "");
   const isTtm = label !== title;
   const rangeLabel = unit === "percent" ? "Change in percentage points" : "Compound annual growth";
@@ -241,7 +257,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
   return (
     <article className="panel fundamental-card">
       <header className="fundamental-card-header">
-        <div><h3>{title}</h3><p>{quarter ?? sourceNote} · {isTtm ? "TTM" : "Quarterly"}{shareBasis && ` · ${shareBasis}`}</p></div>
+        <div><h3>{title}</h3><p>{quarter ?? sourceNote} · {isTtm ? "TTM" : periodName}{shareBasis && ` · ${shareBasis}`}</p></div>
         <button type="button" className="fundamental-chart-action" aria-haspopup="dialog"
           aria-controls={dialogId} aria-label={"Expand " + title + " chart"}
           onClick={() => {
@@ -266,8 +282,8 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
         <div className="fundamental-dialog-content">
           <header className="fundamental-card-header">
             <div>
-              <h2 id={dialogId + "-title"}>Quarterly {label}</h2>
-              <p>{isTtm ? "Trailing 12 months" : "Reported by quarter"} · {sourceNote}{shareBasis && ` · ${shareBasis}`}</p>
+              <h2 id={dialogId + "-title"}>{periodName} {label}</h2>
+              <p>{isTtm ? "Trailing 12 months" : annual ? "Reported annually" : "Reported by quarter"} · {sourceNote}{shareBasis && ` · ${shareBasis}`}</p>
             </div>
             <button type="button" className="fundamental-chart-action" aria-label={"Close " + title + " chart"}
               onClick={() => dialogRef.current?.close()}>

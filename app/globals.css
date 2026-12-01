@@ -141,9 +141,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
 
       /* ---------- Platform Backdrop (Live WebGL Liquid Sapphire Aura) ----------
-         Replaces the starfield inside the app while leaving the landing page untouched.
-         Drop the empty scrollbar gutter on platform pages — body overflow-x:hidden
-         clips fixed layers, so a reserved gutter shows as a hard black strip. */
+         Replaces the starfield inside the app while leaving the landing page untouched. */
       body:has(.platform-sky)::before {
         opacity: 0 !important;
       }
@@ -2824,10 +2822,23 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
           transform: translate(-50%, 0);
         }
       }
-      /* Reserve scrollbar space only off the platform — on /home the empty gutter
-         shows as a hard black strip because body overflow-x:hidden clips fixed layers. */
-      html:has(.sidenav):not(:has(.platform-sky)) { scrollbar-gutter: stable; }
-      html:has(.platform-sky) { scrollbar-gutter: auto; }
+      html:has(.sidenav), html:has(.platform-sky) { scrollbar-gutter: stable; }
+      html:has(.platform-sky) {
+        scrollbar-width: thin;
+        scrollbar-color: #748299 transparent;
+      }
+      @supports selector(::-webkit-scrollbar) {
+        html:has(.platform-sky) { scrollbar-width: auto; scrollbar-color: auto; }
+        html:has(.platform-sky)::-webkit-scrollbar { width: 10px; }
+        html:has(.platform-sky)::-webkit-scrollbar-track { background: transparent; }
+        html:has(.platform-sky)::-webkit-scrollbar-thumb {
+          background: #748299;
+          background-clip: padding-box;
+          border: 2px solid transparent;
+          border-radius: 999px;
+        }
+        html:has(.platform-sky)::-webkit-scrollbar-thumb:hover { background-color: #98a7be; }
+      }
       .stock-overview {
         display: grid; grid-template-columns: minmax(176px, 1fr) minmax(0, max-content) minmax(176px, 1fr);
         align-items: center; gap: 8px 12px; margin-top: 22px;

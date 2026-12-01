@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { AdvancedKpis } from "@/components/AdvancedKpis";
-import { supportsAdvancedKpis } from "@/lib/advancedKpis";
 import type { CompanyKpiHistory } from "@/lib/stockStore";
 import {
   ExploreChevronIcon,
@@ -561,7 +560,9 @@ export function Dashboard() {
   const canUseCompanyAnalysis = !analysisUnavailableReason && (
     exchangeOf(selected) !== undefined || selectedSnapshot?.isFund === false
   );
-  const kpiTicker = isStock && canUseCompanyAnalysis && supportsAdvancedKpis(selected) ? selected : null;
+  // Check the selected company for saved KPI series. The Advanced tab is
+  // data-driven, so it is available for any stock with rows in the KPI table.
+  const kpiTicker = isStock && canUseCompanyAnalysis ? selected : null;
   const kpis = kpiTicker ? kpisByTicker[kpiTicker] : undefined;
   useEffect(() => {
     if (!kpiTicker || kpis) return;
@@ -930,19 +931,19 @@ export function Dashboard() {
             <div key={isStock ? "stock" : "panels"} className="section-stage">
               {isStock && selected ? (
                 <>
-                  <div className="stock-analysis-pane" hidden={stockAnalysis !== "graph"}>
+                  {stockAnalysis === "graph" && <div className="stock-analysis-pane">
                     <StockDetail ticker={selected} snapshot={selectedSnapshot} snapshotLoading={selectedSnapshotLoading} />
-                  </div>
-                  {canUseCompanyAnalysis && <>
-                    <div className="stock-analysis-pane" hidden={stockAnalysis !== "fundamental"}>
+                  </div>}
+                  {canUseCompanyAnalysis && stockAnalysis === "fundamental" &&
+                    <div className="stock-analysis-pane">
                       <StockAnalysis mode="fundamental" selected={selected} snapshot={selectedSnapshot}
                         loading={selectedSnapshotLoading} showUsd={fundamentalsInUsd} active={stockAnalysis === "fundamental"} />
-                    </div>
-                    <div className="stock-analysis-pane" hidden={stockAnalysis !== "valuation"}>
+                    </div>}
+                  {canUseCompanyAnalysis && stockAnalysis === "valuation" &&
+                    <div className="stock-analysis-pane">
                       <StockAnalysis mode="valuation" selected={selected} snapshot={selectedSnapshot}
                         loading={selectedSnapshotLoading} active={stockAnalysis === "valuation"} />
-                    </div>
-                  </>}
+                    </div>}
                   {stockAnalysis === "advanced" && kpis && (
                     <div className="stock-analysis-pane">
                       <AdvancedKpis key={selected} ticker={selected} metrics={kpis} />
