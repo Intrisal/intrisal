@@ -34,7 +34,7 @@ import {
 } from "@/lib/watchlistStorage";
 import "@/components/landing/landing.css";
 
-type ThemeChoice = "auto" | "light" | "dark";
+type ThemeChoice = "light" | "dark";
 type MenuId = "profile" | "help";
 type PlatformSection = "home" | "learn" | "simulation" | "watchlist";
 
@@ -59,14 +59,18 @@ function sectionFromPath(pathname: string | null): PlatformSection {
 function readThemeChoice(): ThemeChoice {
   try {
     const saved = localStorage.getItem("intrisal-theme-choice");
-    if (saved === "auto" || saved === "light" || saved === "dark") return saved;
+    if (saved === "light" || saved === "dark") return saved;
+    // Migrate removed "auto" preference to a fixed theme.
+    if (saved === "auto") {
+      const hour = new Date().getHours();
+      const resolved: ThemeChoice = hour >= 7 && hour < 19 ? "light" : "dark";
+      try {
+        localStorage.setItem("intrisal-theme-choice", resolved);
+      } catch {}
+      return resolved;
+    }
   } catch {}
   return "dark";
-}
-
-function autoTheme() {
-  const h = new Date().getHours();
-  return h >= 7 && h < 19 ? "light" : "dark";
 }
 
 function watchMotionItems(dock: HTMLDivElement) {
@@ -236,7 +240,7 @@ export function Dashboard() {
     const choice = readThemeChoice();
     setThemeChoice(choice);
     setThemeReady(true);
-    document.documentElement.setAttribute("data-theme", choice === "auto" ? autoTheme() : choice);
+    document.documentElement.setAttribute("data-theme", choice);
     try {
       setFundamentalsInUsd(localStorage.getItem("intrisal-fundamentals-currency") === "USD");
     } catch {}
@@ -261,8 +265,7 @@ export function Dashboard() {
 
   useEffect(() => {
     if (!themeReady) return;
-    const t = themeChoice === "auto" ? autoTheme() : themeChoice;
-    document.documentElement.setAttribute("data-theme", t);
+    document.documentElement.setAttribute("data-theme", themeChoice);
   }, [themeChoice, themeReady]);
 
   useEffect(() => {
@@ -588,9 +591,9 @@ export function Dashboard() {
                 Back to Home
               </button>
               <div className="row-label">Appearance</div>
-              <div className="seg" role="group" aria-label="Theme">{(["auto", "light", "dark"] as const).map((choice) => (
+              <div className="seg" role="group" aria-label="Theme">{(["light", "dark"] as const).map((choice) => (
                   <button key={choice} type="button" data-theme-choice={choice} aria-pressed={themePressed(choice)} onClick={() => chooseTheme(choice)}>
-                    {choice === "auto" ? "Auto" : choice === "light" ? "Light" : "Dark"}
+                    {choice === "light" ? "Light" : "Dark"}
                   </button>
                 ))}</div>
               {user ? (

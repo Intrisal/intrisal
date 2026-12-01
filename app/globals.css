@@ -1,22 +1,23 @@
 button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
 
       :root {
-        --bg: #ffffff;
-        --bg-soft: #fafafa;
+        /* Soft stone page so white panels, docks, and search read as separate surfaces. */
+        --bg: #f1efe9;
+        --bg-soft: #e8e5de;
         --panel: #ffffff;
-        --panel-2: #f4f4f4;
-        --ink: #0a0a0a;
-        --ink-2: #525252;
-        --ink-3: #8a8a8a;
-        --line: #e4e4e4;
-        --line-strong: #0a0a0a;
-        --btn-bg: #0a0a0a;
+        --panel-2: #f6f4ef;
+        --ink: #141414;
+        --ink-2: #3a3a3a;
+        --ink-3: #4a4a4a;
+        --line: #c9c4b8;
+        --line-strong: #1a1a1a;
+        --btn-bg: #141414;
         --btn-ink: #ffffff;
-        --chip-bg: #0a0a0a;
+        --chip-bg: #141414;
         --chip-ink: #ffffff;
-        --hover: #f0f0f0;
-        --focus: #0a0a0a;
-        --shadow: 0 18px 50px rgba(0, 0, 0, 0.14);
+        --hover: #ebe8e1;
+        --focus: #141414;
+        --shadow: 0 10px 28px rgba(24, 20, 14, 0.10), 0 2px 8px rgba(24, 20, 14, 0.05);
         /* Shared landing/platform chrome so the profile control shares one spot */
         --chrome-gutter: clamp(16px, 3vw, 28px);
         --chrome-top: 18px;
@@ -157,7 +158,9 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         height: auto;
         overflow: hidden;
         pointer-events: none;
-        background: var(--bg);
+        background:
+          radial-gradient(ellipse 72% 48% at 50% -8%, rgba(255, 255, 255, 0.95) 0%, transparent 68%),
+          linear-gradient(168deg, #f7f5f0 0%, #f1efe9 48%, #ebe7df 100%);
       }
       .platform-backdrop-canvas,
       .platform-backdrop-grain {
@@ -173,6 +176,10 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         transition: opacity 0.5s ease;
       }
 
+      html:not([data-theme="dark"]):has(.platform-sky),
+      html:not([data-theme="dark"]):has(.platform-sky) body {
+        background: var(--bg);
+      }
       [data-theme="dark"] .platform-backdrop {
         background:
           radial-gradient(ellipse 56% 36% at 50% -6%, rgba(128, 178, 255, 0.16) 0%, transparent 74%),
@@ -346,12 +353,23 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .menu-link.menu-signout {
         margin: 0;
+        border-color: color-mix(in srgb, #b33529 38%, var(--line));
+        color: #b33529;
+        background: color-mix(in srgb, #b33529 8%, transparent);
+      }
+      .menu-link.menu-signout:hover,
+      .menu-link.menu-signout:focus-visible {
+        border-color: color-mix(in srgb, #b33529 58%, var(--line));
+        background: color-mix(in srgb, #b33529 14%, transparent);
+        color: #8f2a21;
+      }
+      [data-theme="dark"] .menu-link.menu-signout {
         border-color: color-mix(in srgb, #ff8c7c 42%, var(--line));
         color: #ff8c7c;
         background: color-mix(in srgb, #ff8c7c 10%, transparent);
       }
-      .menu-link.menu-signout:hover,
-      .menu-link.menu-signout:focus-visible {
+      [data-theme="dark"] .menu-link.menu-signout:hover,
+      [data-theme="dark"] .menu-link.menu-signout:focus-visible {
         border-color: color-mix(in srgb, #ff8c7c 70%, var(--line));
         background: color-mix(in srgb, #ff8c7c 18%, transparent);
         color: #ffb4a8;
@@ -443,7 +461,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         justify-content: center;
         background: transparent;
         border: 0;
-        color: var(--ink-3);
+        color: var(--ink-2);
         cursor: pointer;
         font: inherit;
         padding: 0;
@@ -877,6 +895,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .panel {
         background: var(--panel); border: 1px solid var(--line); border-radius: 18px;
         padding: 22px; min-height: 340px; display: flex; flex-direction: column; min-width: 0;
+        box-shadow: var(--shadow);
       }
       .watch-panel { min-height: min(70vh, 640px); }
       .watch-panel.is-empty { min-height: 320px; }
@@ -1927,7 +1946,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         flex: 0 0 auto;
         margin: 0;
         padding-top: 4px;
-        color: var(--ink-3);
+        color: var(--ink-2);
         font-size: 11.5px;
         line-height: 1.4;
       }
@@ -2052,6 +2071,75 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         color: var(--ink);
         text-shadow: none;
       }
+      /* Light: keep white chrome lifted off the stone page with clear borders. */
+      html:not([data-theme="dark"]) body:has(.platform-sky) .shell :is(.search-bar, .sidenav-dock, .topbar .icon-btn, .list-tile),
+      html:not([data-theme="dark"]) body:has(.platform-sky) .layout:not(.home) .watch-strip {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+      }
+      html:not([data-theme="dark"]) body:has(.platform-sky) .shell .search-bar {
+        border-color: color-mix(in srgb, var(--line-strong) 22%, var(--line));
+      }
+      html:not([data-theme="dark"]) body:has(.platform-sky) .shell .search-bar:focus-within {
+        border-color: var(--line-strong);
+        box-shadow: var(--shadow), 0 0 0 3px color-mix(in srgb, var(--focus) 14%, transparent);
+      }
+      html:not([data-theme="dark"]) body:has(.platform-sky) .shell .search-bar svg,
+      html:not([data-theme="dark"]) body:has(.platform-sky) .shell .search-bar input::placeholder,
+      html:not([data-theme="dark"]) body:has(.platform-sky) .shell .search-bar kbd {
+        color: var(--ink-2);
+      }
+      html:not([data-theme="dark"]) body:has(.platform-sky) .shell :is(.menu, .results, .nav-label, .signal-history-menu) {
+        background: var(--panel);
+        border-color: var(--line);
+        box-shadow: var(--shadow);
+      }
+      html:not([data-theme="dark"]) .watch-chip .ticker {
+        color: var(--ink-2);
+        font-weight: 650;
+      }
+      html:not([data-theme="dark"]) :is(.stock-analysis-switch, .stock-ranges, .fundamentals-currency-switch) {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+      }
+      html:not([data-theme="dark"]) .stock-detail.panel,
+      html:not([data-theme="dark"]) .panel {
+        border-color: var(--line);
+        box-shadow: var(--shadow);
+      }
+      html:not([data-theme="dark"]) .sim input[type="number"],
+      html:not([data-theme="dark"]) .sim input[type="text"] {
+        background: var(--panel);
+        border-color: color-mix(in srgb, var(--line-strong) 18%, var(--line));
+      }
+      html:not([data-theme="dark"]) .valuation-summary > div {
+        background: var(--panel-2);
+        border-color: var(--line);
+      }
+      html:not([data-theme="dark"]) .learn .formula {
+        background: var(--panel-2);
+        border-color: var(--line);
+        color: var(--ink);
+      }
+      html:not([data-theme="dark"]) .stock-watchlist-button {
+        --watchlist-remove: #b33529;
+      }
+      html:not([data-theme="dark"]) .stock-ranges button[aria-pressed="false"],
+      html:not([data-theme="dark"]) .stock-analysis-switch button:not([aria-pressed="true"]),
+      html:not([data-theme="dark"]) .fundamentals-currency-switch button:not([aria-pressed="true"]) {
+        color: var(--ink);
+      }
+      html:not([data-theme="dark"]) .watch-table thead th,
+      html:not([data-theme="dark"]) .watch-table thead button {
+        color: var(--ink-2);
+      }
+      html:not([data-theme="dark"]) .watch-table thead .watch-table-edit {
+        border-color: var(--line);
+        color: var(--ink);
+      }
+
       [data-theme="dark"] :is(.panel, .search-bar, .sidenav-dock, .layout:not(.home) .watch-strip, .watch-list, .icon-btn, .list-tile) {
         background: var(--glass-fill);
         border: 1px solid var(--glass-stroke);
@@ -2759,7 +2847,17 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         width: 38px; height: 38px; padding: 0; border-radius: 10px;
       }
       .fundamental-chart-action svg { display: block; width: 19px; height: 19px; }
-      .fundamental-card button:is(:hover, :focus-visible, [aria-pressed="true"]) { border-color: var(--focus); }
+      .fundamental-card button:is(:hover, :focus-visible) { border-color: var(--focus); }
+      .fundamental-card button[aria-pressed="true"] {
+        border-color: var(--focus);
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+      }
+      [data-theme="dark"] .fundamental-card button[aria-pressed="true"] {
+        background: var(--obsidian-selection);
+        color: var(--ink);
+        box-shadow: inset 0 0 0 1px var(--glass-stroke), var(--glass-edge);
+      }
       .fundamental-plot { display: block; width: 100%; height: auto; margin: 12px auto; }
       .fundamental-plot line { stroke: var(--line); }
       .fundamental-plot text { fill: var(--ink-2); font-size: 13px; }
