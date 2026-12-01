@@ -1013,7 +1013,10 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         flex: none;
       }
       .strong-buys-sort {
-        display: inline-flex;
+        position: relative;
+        isolation: isolate;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         align-items: center;
         gap: 2px;
         padding: 3px;
@@ -1021,6 +1024,20 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         border-radius: 999px;
         background: color-mix(in srgb, var(--ink) 3%, transparent);
       }
+      .strong-buys-sort::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 3px auto 3px 3px;
+        width: calc((100% - 8px) / 2);
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--panel) 92%, var(--ink));
+        box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+        transform: translateX(0);
+        transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+        pointer-events: none;
+      }
+      .strong-buys-sort[data-sort="undervalued"]::before { transform: translateX(100%); }
       .strong-buys-sort button {
         min-height: 30px;
         padding: 0 12px;
@@ -1032,11 +1049,13 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         font-size: 12px;
         font-weight: 650;
         cursor: pointer;
+        transition: color 180ms ease;
       }
       .strong-buys-sort button.is-active {
-        background: color-mix(in srgb, var(--panel) 92%, var(--ink));
         color: var(--ink);
-        box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 8%, transparent);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .strong-buys-sort::before, .strong-buys-sort button { transition: none; }
       }
       .strong-buys-sort button:focus-visible {
         outline: 2px solid var(--focus);
@@ -3588,7 +3607,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .stock-signal-warning:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
       .stock-signal-tooltip {
-        position: absolute; z-index: 2; inset-block-start: calc(100% + 6px); inset-inline-start: 0;
+        position: absolute; z-index: 12; inset-block-start: calc(100% + 6px); inset-inline-start: 0;
         max-width: min(220px, 100%); padding: 7px 9px; border: 1px solid var(--line);
         border-radius: 8px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow);
         font-size: 12px; font-weight: 550; line-height: 1.4; visibility: hidden;
@@ -3871,7 +3890,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
 .stock-detail .stock-snapshot dl > div { padding: .85rem .25rem; }
 .stock-detail .stock-snapshot dl > div:first-child {
   --signal-accent: var(--stock-neutral);
-  position: relative; isolation: isolate; overflow: hidden;
+  position: relative; isolation: isolate; overflow: visible;
   background: linear-gradient(115deg, color-mix(in srgb, var(--ink-2) 7%, transparent), transparent);
   border: 1px solid color-mix(in srgb, var(--signal-accent) 38%, var(--line));
   border-inline-start: 3px solid var(--signal-accent); border-radius: 12px; padding: 1.25rem .95rem;
@@ -3886,6 +3905,9 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
 /* Only the current signal row — not Buy/Sell labels inside signal history. */
 .stock-detail .stock-snapshot dl > div:first-child:has(> .stock-signal-row.stock-positive) { --signal-accent: var(--stock-green); }
 .stock-detail .stock-snapshot dl > div:first-child:has(> .stock-signal-row.stock-negative) { --signal-accent: var(--stock-red); }
+.stock-detail .stock-snapshot dl > div:has(.stock-signal-warning:is(:hover, :focus)),
+.stock-detail .stock-snapshot dl > div:has(.signal-history-toggle[aria-expanded="true"]) { z-index: 5; }
+.stock-detail .stock-snapshot .signal-history-menu { inset-inline: auto 0; }
 .stock-detail .stock-snapshot .stock-signal-row { font-size: clamp(1.4rem, 2.2vw, 2rem); line-height: 1.15; flex-wrap: wrap; }
 @media (prefers-reduced-motion: no-preference) {
   .stock-detail .stock-snapshot dl > div:first-child:has(> .stock-signal-row.is-ready)::after {

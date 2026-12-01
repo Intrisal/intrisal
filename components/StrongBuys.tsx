@@ -167,7 +167,7 @@ export function StrongBuysPanel({
               : `${rows.length} name${rows.length === 1 ? "" : "s"} · ${sortLabel}`}
           </p>
         </div>
-        <div className="strong-buys-sort" role="group" aria-label="Sort Strong Buys">
+        <div className="strong-buys-sort" data-sort={sort} role="group" aria-label="Sort Strong Buys">
           <button
             type="button"
             className={sort === "marketCap" ? "is-active" : undefined}
