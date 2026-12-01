@@ -10,7 +10,8 @@ import { fittedChartAxis } from "@/lib/chartAxis";
 import type { CompanySnapshot } from "@/lib/companyData";
 import { DAY_MS, trailingGrowth } from "@/lib/fiscalQuarter";
 import { movingAverage, stockSignal, stockSignalClass, type StockSignal } from "@/lib/stockSignal";
-import { recentSignalChanges, type SignalChange } from "@/lib/signalHistory";
+import { recentSignalChanges, stockSignalSeries, type SignalChange } from "@/lib/signalHistory";
+import { recentTrendChanges, trendClass, type TrendChange } from "@/lib/trendHistory";
 import { useStockHistory } from "@/lib/useMarketData";
 import {
   overallValuationFromSeries,
@@ -155,6 +156,59 @@ function SignalHistoryMenu({
   );
 }
 
+function TrendHistoryMenu({
+  changes,
+  open,
+  onToggle,
+}: {
+  changes: TrendChange[];
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const menuId = useId();
+
+  return (
+    <div className="signal-history">
+      <button
+        type="button"
+        className="signal-history-toggle"
+        aria-label={open ? "Hide market trend history" : "Show market trend history"}
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={(event) => {
+          event.stopPropagation();
+          onToggle();
+        }}
+      >
+        <SignalHistoryChevron open={open} />
+      </button>
+      {open ? (
+        <div className="signal-history-menu" id={menuId} role="region" aria-label="Market trend history">
+          <p className="signal-history-heading">Trend history</p>
+          {changes.length ? (
+            <ul>
+              {changes.map((change) => (
+                <li key={`${change.date}-${change.from}-${change.to}`}>
+                  <span className="signal-history-transition">
+                    <span className={trendClass(change.from)}>{change.from}</span>
+                    <span className="signal-history-arrow" aria-hidden="true">→</span>
+                    <span className={trendClass(change.to)}>{change.to}</span>
+                  </span>
+                  <time dateTime={change.date}>
+                    {CLOSE_DATE_FORMAT.format(new Date(change.date + "T00:00:00Z"))}
+                  </time>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="signal-history-empty">No trend changes yet</p>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function AnimatedReturn({ value }: { value: number }) {
   const shown = useAnimatedNumber(value);
   return (
@@ -173,6 +227,7 @@ function PriceChart({
   range,
   quickReveal,
   dates,
+  signals,
   onScrub,
 }: {
   ticker: string;
@@ -180,6 +235,7 @@ function PriceChart({
   range: ChartRange;
   quickReveal: boolean;
   dates: string[];
+  signals?: Array<StockSignal | null>;
   onScrub?: (index: number | null) => void;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -259,6 +315,7 @@ function PriceChart({
     y: yAt(closes[hoverIndex]!),
     price: closes[hoverIndex]!,
     date: dates[hoverIndex]!,
+    signal: signals?.[hoverIndex] ?? null,
   } : null;
   const tipLeft = scrub ? `${(scrub.x / 720) * 100}%` : "0%";
 
@@ -269,7 +326,7 @@ function PriceChart({
         className="stock-chart"
         viewBox="0 0 720 378"
         role="img"
-        aria-label={ticker + " closing prices with 50-day and 200-day moving averages. Hover or drag to read a price."}
+        aria-label={ticker + " closing prices with 50-day and 200-day moving averages. Hover or drag to read a price and signal."}
         onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
         onPointerDown={onPointerMove}
@@ -344,6 +401,11 @@ function PriceChart({
         >
           <strong>${fmt(scrub.price, 2)}</strong>
           <span>{CLOSE_DATE_FORMAT.format(new Date(scrub.date + "T00:00:00Z"))}</span>
+          {scrub.signal ? (
+            <span className={"stock-chart-tip-signal " + (stockSignalClass(scrub.signal) ?? "")}>
+              {scrub.signal}
+            </span>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -356,6 +418,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
   const [selection, setSelection] = useState<{ range: ChartRange; ticker: string } | null>(null);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [trendHistoryOpen, setTrendHistoryOpen] = useState(false);
   const [signalHistoryByTicker, setSignalHistoryByTicker] = useState<Record<string, SignalChange[]>>({});
   const [signalHistoryLoading, setSignalHistoryLoading] = useState(false);
   const [valuationSeries, setValuationSeries] = useState<{
@@ -369,6 +432,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
     valuationApplied: boolean;
   } | null>(null);
   const signalHistoryRef = useRef<HTMLDivElement | null>(null);
+  const trendHistoryRef = useRef<HTMLDivElement | null>(null);
   const settledSignalRef = useRef<{ ticker: string; signal: StockSignal | null }>({ ticker: "", signal: null });
   const { history, loading, error } = useStockHistory(ticker);
   const valuationSnapshot = snapshot && !snapshot.isFund && !snapshot.valuationHidden &&
@@ -377,18 +441,24 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
 
   useEffect(() => {
     setHistoryOpen(false);
+    setTrendHistoryOpen(false);
     setSignalHistoryLoading(false);
     // Drop any prior ticker result immediately so we never paint a stale / partial signal.
     setValuationSeries(null);
   }, [ticker]);
 
   useEffect(() => {
-    if (!historyOpen) return;
+    if (!historyOpen && !trendHistoryOpen) return;
     function onPointerDown(event: PointerEvent) {
-      if (!signalHistoryRef.current?.contains(event.target as Node)) setHistoryOpen(false);
+      const target = event.target as Node;
+      if (historyOpen && !signalHistoryRef.current?.contains(target)) setHistoryOpen(false);
+      if (trendHistoryOpen && !trendHistoryRef.current?.contains(target)) setTrendHistoryOpen(false);
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setHistoryOpen(false);
+      if (event.key === "Escape") {
+        setHistoryOpen(false);
+        setTrendHistoryOpen(false);
+      }
     }
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -396,7 +466,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [historyOpen]);
+  }, [historyOpen, trendHistoryOpen]);
 
   useEffect(() => {
     // Wait for the company snapshot so we know whether valuation belongs in the signal.
@@ -491,6 +561,32 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
     const longSma = closes.map((_, index) => movingAverage(closes, index, 200));
     return { closes, shortSma, longSma, dates };
   }, [history]);
+
+  // Precompute as-of signals once so scrub tips are O(1).
+  const signalsByDay = useMemo(() => {
+    if (!history || history.closes.length < 2 || valuationSeries?.ticker !== ticker || !valuationSeries.snapshotReady) {
+      return null;
+    }
+    const revenueEnds = snapshot && !snapshot.isFund ? (snapshot.filingDates?.revenue ?? []) : [];
+    const revenueValues = snapshot && !snapshot.isFund ? snapshot.revenueHistory : [];
+    return stockSignalSeries({
+      dates: history.dates,
+      closes: history.closes,
+      revenueValues,
+      revenueEnds,
+      peDays: valuationSeries.peDays,
+      dailyEv: valuationSeries.dailyEv.map(({ date, point }) => ({
+        date,
+        point: point && point.ev_nopat > 0
+          ? { quarter: point.quarter, ev_nopat: point.ev_nopat }
+          : null,
+      })),
+      evQuarters: (snapshot?.valuationPoints ?? []).map(({ quarter, ev_nopat }) => ({
+        date: quarter,
+        value: ev_nopat,
+      })),
+    });
+  }, [history, snapshot, ticker, valuationSeries]);
 
   const price = history?.price ?? (snapshot?.sources.prices === "marketstack" ? snapshot.price : null);
   const priceDate = history?.asOf ?? snapshot?.priceAsOf;
@@ -617,14 +713,14 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
   const position = price !== null && low !== null && high !== null && high > low
     ? Math.max(0, Math.min(100, ((price - low) / (high - low)) * 100)) : 50;
 
-  let cross: { name: string; up: boolean } | undefined;
-  for (let i = chart.shortSma.length - 1; i > 0; i--) {
-    const up = chart.shortSma[i] >= chart.longSma[i];
-    if (up !== chart.shortSma[i - 1] >= chart.longSma[i - 1]) {
-      cross = { name: up ? "Bullish Trend" : "Bearish Trend", up };
-      break;
-    }
-  }
+  const trendChanges = useMemo(
+    () => recentTrendChanges(chart.dates, chart.shortSma, chart.longSma, 5),
+    [chart.dates, chart.shortSma, chart.longSma],
+  );
+  const latestTrend = trendChanges[0];
+  const cross = latestTrend
+    ? { name: `${latestTrend.to} Trend` as const, up: latestTrend.to === "Bullish" }
+    : undefined;
 
   const ranges = availableChartRanges(chart.dates, STOCK_RANGE_OPTIONS, (preset) => preset === "YTD" ? 0 : RANGE_MONTHS[preset]);
   const preferredRange = selection?.ticker === ticker ? selection.range : "1Y";
@@ -646,6 +742,10 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
     : rangeReturn;
   const scrubPrice = scrubActive ? rangeCloses[scrubIndex]! : null;
   const scrubDate = scrubActive ? rangeDates[scrubIndex]! : null;
+  const scrubSignal = scrubActive && signalsByDay
+    ? signalsByDay[rangeStart + scrubIndex] ?? null
+    : null;
+  const rangeSignals = signalsByDay ? signalsByDay.slice(rangeStart) : undefined;
 
   return (
     <section className="panel stock-detail" aria-label={ticker + " stock details"}>
@@ -673,6 +773,11 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
                     <span className={"stock-chart-scrub-return " + (scrubReturn >= 0 ? "stock-positive" : "stock-negative")}>
                       {" · "}{formatReturn(scrubReturn)}
                     </span>
+                    {scrubSignal ? (
+                      <span className={"stock-chart-scrub-signal " + (stockSignalClass(scrubSignal) ?? "")}>
+                        {" · "}{scrubSignal}
+                      </span>
+                    ) : null}
                   </span>
                   <strong className="stock-chart-scrub-price">${fmt(scrubPrice, 2)}</strong>
                 </>
@@ -701,6 +806,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
             range={range}
             quickReveal
             dates={rangeDates}
+            signals={rangeSignals}
             lines={[rangeCloses, rangeShort, rangeLong]}
             onScrub={setScrubIndex}
           />
@@ -729,15 +835,32 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
                   changes={signalHistoryByTicker[ticker] ?? []}
                   open={historyOpen}
                   loading={historyOpen && !signalHistoryByTicker[ticker] && signalHistoryLoading}
-                  onToggle={() => setHistoryOpen((open) => !open)}
+                  onToggle={() => {
+                    setTrendHistoryOpen(false);
+                    setHistoryOpen((open) => !open);
+                  }}
                 />
               )}
             </dd>
           </div>
-          <div>
+          <div ref={trendHistoryRef}>
             <dt>Market trend</dt>
-            <dd className={cross ? (cross.up ? "stock-positive" : "stock-negative") : undefined}>
-              {graphDataLoading && !cross ? loadingPlaceholder : cross?.up ? <SnapshotGlow label={cross.name} /> : (cross?.name ?? (chart.closes.length ? "No crossover yet" : "Data unavailable"))}
+            <dd className={["stock-trend-row", cross ? (cross.up ? "stock-positive" : "stock-negative") : undefined].filter(Boolean).join(" ")}>
+              {graphDataLoading && !cross
+                ? loadingPlaceholder
+                : cross?.up
+                  ? <SnapshotGlow label={cross.name} />
+                  : (cross?.name ?? (chart.closes.length ? "No crossover yet" : "Data unavailable"))}
+              {!graphDataLoading && chart.closes.length > 1 && (
+                <TrendHistoryMenu
+                  changes={trendChanges}
+                  open={trendHistoryOpen}
+                  onToggle={() => {
+                    setHistoryOpen(false);
+                    setTrendHistoryOpen((open) => !open);
+                  }}
+                />
+              )}
             </dd>
           </div>
           <div>

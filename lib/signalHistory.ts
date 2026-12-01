@@ -77,12 +77,13 @@ export function stockSignalAsOf(inputs: SignalHistoryInputs, dayIndex: number): 
 }
 
 /**
- * Walk the full price history once and return the most recent `limit` signal changes.
- * Dates are the first trading day the new signal would have printed.
+ * Signal for every session in `inputs.dates` (index-aligned). Day 0 is null.
+ * Same as-of rules as the live Current signal / signal history walk.
  */
-export function recentSignalChanges(inputs: SignalHistoryInputs, limit = 5): SignalChange[] {
+export function stockSignalSeries(inputs: SignalHistoryInputs): Array<StockSignal | null> {
   const { dates, closes } = inputs;
-  if (dates.length < 2 || closes.length < 2 || limit <= 0) return [];
+  const series: Array<StockSignal | null> = dates.map(() => null);
+  if (dates.length < 2 || closes.length < 2) return series;
 
   // Advance PE / EV / revenue pointers with the walk so each day is O(1) truncations.
   const peDates = inputs.peDays.map(({ date }) => date);
@@ -94,9 +95,6 @@ export function recentSignalChanges(inputs: SignalHistoryInputs, limit = 5): Sig
   let quarterEnd = -1;
   let lastEvCurrent: number | null = null;
   let lastEvQuarterCap = "";
-
-  let previous: StockSignal | null = null;
-  const changes: SignalChange[] = [];
 
   for (let day = 1; day < dates.length && day < closes.length; day++) {
     const asOf = dates[day]!;
@@ -131,15 +129,33 @@ export function recentSignalChanges(inputs: SignalHistoryInputs, limit = 5): Sig
       peDays: peEnd >= 0 ? inputs.peDays.slice(0, peEnd + 1) : [],
     })?.side ?? null;
 
-    const signal = stockSignal(
+    series[day] = stockSignal(
       revenueGrowth,
       { price: closes[day]!, closes: closes.slice(0, day + 1) },
       side,
     );
-    if (!signal) continue;
+  }
 
+  return series;
+}
+
+/**
+ * Walk the full price history once and return the most recent `limit` signal changes.
+ * Dates are the first trading day the new signal would have printed.
+ */
+export function recentSignalChanges(inputs: SignalHistoryInputs, limit = 5): SignalChange[] {
+  if (limit <= 0) return [];
+
+  const series = stockSignalSeries(inputs);
+  const { dates } = inputs;
+  const changes: SignalChange[] = [];
+  let previous: StockSignal | null = null;
+
+  for (let day = 1; day < series.length; day++) {
+    const signal = series[day];
+    if (!signal) continue;
     if (previous && signal !== previous) {
-      changes.push({ date: asOf, from: previous, to: signal });
+      changes.push({ date: dates[day]!, from: previous, to: signal });
     }
     previous = signal;
   }
