@@ -26,7 +26,7 @@ export type StockQuote = {
   source: "marketstack" | "unavailable";
 };
 
-type HistoryState = {
+export type HistoryState = {
   history: StockHistory | null;
   loading: boolean;
   error: string | null;
@@ -40,12 +40,13 @@ type QuotesState = {
 };
 
 /** Session cache so reopening / switching tickers can paint the chart immediately. */
-const stockHistoryCache = new Map<string, StockHistory>();
+const stockHistoryCache = new Map<string, { history: StockHistory; fetchedAt: number }>();
+const HISTORY_FRESH_MS = 60_000;
 
 /** Live daily history for one ticker (charts, SMAs, 52-week range). */
 export function useStockHistory(ticker: string): HistoryState {
   const id = ticker.trim().toUpperCase();
-  const cached = id ? stockHistoryCache.get(id) ?? null : null;
+  const cached = stockHistoryCache.get(id)?.history ?? null;
   const [history, setHistory] = useState<StockHistory | null>(cached);
   const [loading, setLoading] = useState(Boolean(id) && !cached);
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +61,7 @@ export function useStockHistory(ticker: string): HistoryState {
   }
 
   useEffect(() => {
+    const controller = new AbortController();
     let cancelled = false;
     const nextId = ticker.trim().toUpperCase();
     if (!nextId) {
@@ -69,7 +71,8 @@ export function useStockHistory(ticker: string): HistoryState {
       return;
     }
 
-    const warm = stockHistoryCache.get(nextId) ?? null;
+    const entry = stockHistoryCache.get(nextId);
+    const warm = entry?.history ?? null;
     if (warm) {
       setHistory(warm);
       setLoading(false);
@@ -77,10 +80,11 @@ export function useStockHistory(ticker: string): HistoryState {
       setLoading(true);
     }
     setError(null);
+    if (entry && Date.now() - entry.fetchedAt < HISTORY_FRESH_MS) return;
 
     // cache: 'no-store' avoids serving a poisoned browser HTTP cache after upstream glitches.
     // We still keep an in-memory session cache above for instant paints.
-    fetch("/api/market/history?symbol=" + encodeURIComponent(nextId), { cache: "no-store" })
+    fetch("/api/market/history?symbol=" + encodeURIComponent(nextId), { cache: "no-store", signal: controller.signal })
       .then(async (res) => {
         const body = await res.json();
         if (!res.ok) throw new Error(body.error || res.statusText);
@@ -88,7 +92,7 @@ export function useStockHistory(ticker: string): HistoryState {
       })
       .then((data) => {
         if (cancelled) return;
-        stockHistoryCache.set(nextId, data);
+        stockHistoryCache.set(nextId, { history: data, fetchedAt: Date.now() });
         setHistory(data);
         setLoading(false);
       })
@@ -101,6 +105,7 @@ export function useStockHistory(ticker: string): HistoryState {
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [ticker]);
 

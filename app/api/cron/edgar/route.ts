@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { refreshBackfilledAdjustedEps } from "@/lib/adjustedPe";
 import { authorizedCron } from "@/lib/cronAuth";
 import { refreshCompanyFilings } from "@/lib/companyData";
-import { hasStockStore, trackedTickers } from "@/lib/stockStore";
+import { hasStockStore, requestStrongBuysRefresh, trackedTickers } from "@/lib/stockStore";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -42,6 +43,11 @@ export async function GET(request: Request) {
   }
 
   const adjustedEps = await adjustedEpsRefresh;
+  if (results.some(({ status }) => status === "updated") || adjustedEps?.results.some(({ rows }) => rows > 0)) {
+    revalidateTag("fundamental-ratios", { expire: 0 });
+    revalidateTag("stock-valuations", { expire: 0 });
+    await requestStrongBuysRefresh().catch((error) => console.error("Could not mark Strong Buys stale", error));
+  }
   const errors = results.filter(({ status }) => status === "error").length +
     (adjustedEps ? adjustedEps.results.filter(({ status }) => status === "error").length + adjustedEps.indexErrors.length : 1);
   return NextResponse.json({

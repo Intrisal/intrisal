@@ -4,7 +4,9 @@ import { loadFundamentalRatios, REPORTING_CURRENCIES } from "@/lib/edgar";
 import { readCompanyKpiHistory } from "@/lib/stockStore";
 import { normalizeTicker } from "@/lib/market";
 
-const readRatios = unstable_cache(loadFundamentalRatios, ["fundamental-ratios"], { revalidate: 86400 });
+const readRatios = unstable_cache(loadFundamentalRatios, ["fundamental-ratios"], {
+  revalidate: 86400, tags: ["fundamental-ratios"],
+});
 
 export async function GET(request: Request, { params }: { params: Promise<{ ticker: string }> }) {
   const ticker = normalizeTicker((await params).ticker);

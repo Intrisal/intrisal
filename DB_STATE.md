@@ -17,6 +17,9 @@
 | `user_watchlists` | 2 |
 | `company_kpi_history` | 4448 |
 | `edgar_filings` | 31098 |
+| `strong_buys_cache` | 1 |
+
+`strong_buys_cache` stores one replaceable result for the existing Strong Buys calculation. It does not add ticker coverage. The app reads the latest complete result while one worker refreshes it. Price and filing jobs request a refresh after new data arrives.
 
 Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
 
@@ -25,6 +28,8 @@ Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
 - **371 Complete · 434 Gaps · 84 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
+
+- **Price access functions (Dec 1, 2026):** Migration `20261201230103_batch_stock_prices.sql` adds two functions restricted to the service role. `recent_price_rows` uses the existing ticker/date primary key to read recent prices in batches. `upsert_changed_price_rows` skips identical updates while preserving corrections and new closes. The migration adds no tables and leaves historical coverage intact.
 
 - **S&P 500 load (Yahoo, 15y window, Nov 26, 2026):** 417 tickers in `prices_yahoo_progress.json`. **366 have the full 15 years** (earliest price ≤ 2011-11-28); 51 start later (IPOs/spinoffs).
   - Later starts include: PSX 2012-04-12, AMCR 2012-05-15, NOW 2012-06-29, ABBV 2013-01-02, NCLH 2013-01-18, ZTS 2013-02-01.

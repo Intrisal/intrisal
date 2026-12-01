@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import type { DebtStatus, EdgarFundamentals, QuarterlySeries, ReportingCurrency } from "@/lib/edgar";
 import { displayCompanyName, isCanadianFund, isKnownFund } from "@/lib/market";
 import { marketstackSymbol, type StockHistory, type StockQuote } from "@/lib/marketstack";
@@ -44,6 +45,48 @@ type StoredTicker = TickerIdentity & {
   edgar_fetched_at: string | null;
   prices_fetched_at: string | null;
 };
+
+export type StoredStrongBuys = {
+  rows: import("@/lib/strongBuys").StrongBuyRow[] | null;
+  ticker_count: number;
+  computed_at: string | null;
+  refresh_at: string;
+};
+
+export async function readStrongBuysCache() {
+  const [row] = await rest<StoredStrongBuys[]>("strong_buys_cache", {
+    id: "eq.true", select: "rows,ticker_count,computed_at,refresh_at",
+  });
+  return row;
+}
+
+export async function claimStrongBuysRefresh() {
+  const now = new Date();
+  const lease = new Date(now.getTime() + 315_000).toISOString();
+  const rows = await rest<{ lease_until: string }[]>("strong_buys_cache", {
+    id: "eq.true", refresh_at: "lte." + now.toISOString(),
+    or: `(lease_until.is.null,lease_until.lt.${now.toISOString()})`,
+    select: "lease_until",
+  }, { lease_until: lease, refresh_at: new Date(now.getTime() + 300_000).toISOString() }, "PATCH", "return=representation");
+  return rows[0]?.lease_until;
+}
+
+export function requestStrongBuysRefresh() {
+  return rest("strong_buys_cache", { id: "eq.true" }, { refresh_at: new Date().toISOString() }, "PATCH", "return=minimal");
+}
+
+export function publishStrongBuysCache(lease: string, snapshot: {
+  rows: StoredStrongBuys["rows"]; tickerCount: number; computedAt: string;
+}) {
+  return rest("strong_buys_cache", { id: "eq.true", lease_until: "eq." + lease },
+    { lease_until: null, rows: snapshot.rows, ticker_count: snapshot.tickerCount, computed_at: snapshot.computedAt },
+    "PATCH", "return=minimal");
+}
+
+export function releaseStrongBuysLease(lease: string) {
+  return rest("strong_buys_cache", { id: "eq.true", lease_until: "eq." + lease },
+    { lease_until: null }, "PATCH", "return=minimal");
+}
 
 export function hasStockStore() {
   return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
@@ -278,7 +321,7 @@ export async function saveBatchPrices(
   fetchedAt: string,
 ) {
   if (bars.length) {
-    await upsert("price_history", "ticker,date", bars);
+    await upsertChangedPrices(bars);
   }
   if (touchedTickers.length) {
     await upsert(
@@ -286,6 +329,13 @@ export async function saveBatchPrices(
       "ticker",
       touchedTickers.map((ticker) => ({ ticker, prices_fetched_at: fetchedAt })),
     );
+  }
+}
+
+async function upsertChangedPrices(bars: { ticker: string; date: string; close: number; adjusted_close: number }[]) {
+  for (let offset = 0; offset < bars.length; offset += 500) {
+    const chunk = bars.slice(offset, offset + 500);
+    await rest("rpc/upsert_changed_price_rows", {}, { bars: chunk });
   }
 }
 
@@ -339,10 +389,41 @@ export async function readRecentPriceHistory(ticker: string, limit = 252): Promi
   return readPrices(ticker, limit);
 }
 
+/** Batch indexed per-ticker reads without transferring older prices. */
+export async function readRecentPriceRows(tickers: string[], limit: 2 | 252, requireComplete = false) {
+  const grouped = new Map<string, PriceRow[]>();
+  if (!tickers.length) return grouped;
+  try {
+    const rows = await rest<(PriceRow & { ticker: string })[]>("rpc/recent_price_rows", {},
+      { symbols: tickers, per_symbol: limit }, "POST", "return=representation");
+    for (const row of rows) {
+      const series = grouped.get(row.ticker) ?? [];
+      series.push(row);
+      grouped.set(row.ticker, series);
+    }
+    for (const series of grouped.values()) series.sort((a, b) => b.date.localeCompare(a.date));
+  } catch (error) {
+    if (requireComplete) throw error;
+    // Allow app deploys before the database migration.
+    for (const result of await Promise.allSettled(tickers.map(async (ticker) => [ticker, await priceRows(ticker, limit)] as const))) {
+      if (result.status === "fulfilled") grouped.set(...result.value);
+    }
+  }
+  return grouped;
+}
+
+export async function readRecentPriceHistories(tickers: string[], requireComplete = false) {
+  const rows = await readRecentPriceRows(tickers, 252, requireComplete);
+  return new Map(tickers.map((ticker) => [ticker, historyFromRows(ticker, rows.get(ticker) ?? [])]));
+}
+
 export async function readStoredQuotes(tickers: string[]) {
-  const names = await readTickerNames(tickers).catch(() => ({} as Record<string, string>));
-  const entries = await Promise.all(tickers.map(async (ticker) => {
-    const [last, previous] = await priceRows(ticker, 2);
+  const [names, rows] = await Promise.all([
+    readTickerNames(tickers).catch(() => ({} as Record<string, string>)),
+    readRecentPriceRows(tickers, 2),
+  ]);
+  const entries = tickers.map((ticker) => {
+    const [last, previous] = rows.get(ticker) ?? [];
     if (!last) return null;
     return [ticker, {
       ticker,
@@ -352,7 +433,7 @@ export async function readStoredQuotes(tickers: string[]) {
       date: last.date,
       source: "marketstack",
     } satisfies StockQuote] as const;
-  }));
+  });
   return { quotes: Object.fromEntries(entries.filter((entry) => entry !== null)), names };
 }
 
@@ -373,6 +454,25 @@ export async function readPrices(ticker: string, maxRows = 3000): Promise<StockH
     rows.push(...page);
     if (page.length < limit) break;
   }
+  return historyFromRows(ticker, rows);
+}
+
+const cachedPrices = unstable_cache(
+  (ticker: string) => readPrices(ticker), ["stock-price-history-v1"],
+  { revalidate: 60, tags: ["stock-prices"] },
+);
+
+const pendingPrices = new Map<string, ReturnType<typeof cachedPrices>>();
+
+export function readCachedPrices(ticker: string) {
+  const current = pendingPrices.get(ticker);
+  if (current) return current;
+  const request = cachedPrices(ticker).finally(() => pendingPrices.delete(ticker));
+  pendingPrices.set(ticker, request);
+  return request;
+}
+
+function historyFromRows(ticker: string, rows: PriceRow[]): StockHistory | null {
   if (!rows.length) return null;
   const last = rows[0];
   const previous = rows[1]?.close ?? last.close;
@@ -394,7 +494,7 @@ export async function savePrices(ticker: string, history: StockHistory) {
     if (close != null) rows.set(date, { ticker, date, close, adjusted_close: history.closes[index] });
   }
   if (!rows.size) return;
-  await upsert("price_history", "ticker,date", [...rows.values()]);
+  await upsertChangedPrices([...rows.values()]);
 }
 
 export function markFilingsChecked(ticker: string) {

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
+import { requestStrongBuysRefresh } from "@/lib/stockStore";
 import { authorizedCron } from "@/lib/cronAuth";
 import { refreshStoredValuations } from "@/lib/companyData";
 import { normalizeTicker } from "@/lib/market";
@@ -126,6 +128,12 @@ export async function GET(request: Request) {
         console.error("Valuation refresh failed after price update for " + ticker, error);
       }
     }));
+  }
+
+  if (newRows.length) {
+    revalidateTag("stock-prices", { expire: 0 });
+    revalidateTag("stock-valuations", { expire: 0 });
+    await requestStrongBuysRefresh().catch((error) => console.error("Could not mark Strong Buys stale", error));
   }
 
   return NextResponse.json({

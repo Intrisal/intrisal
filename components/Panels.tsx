@@ -3,15 +3,12 @@
 import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatedNumber, AnimatedPrice } from "@/components/AnimatedPrice";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Fundamentals } from "@/components/Fundamentals";
+import dynamic from "next/dynamic";
 import { RemoveIcon } from "@/components/Icons";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
-import { ValuationHistory } from "@/components/ValuationHistory";
 import { ValuationOverallSignal } from "@/components/ValuationOverallSignal";
 import type { CompanySnapshot } from "@/lib/companyData";
 import { trailingGrowth } from "@/lib/fiscalQuarter";
-import { SimulationPanels } from "@/components/Simulation";
-import { StrongBuysPanel } from "@/components/StrongBuys";
 import { fmt, nameOf } from "@/lib/market";
 import type { SimState } from "@/lib/portfolioSim";
 import { stockSignalClass, stockSignalRank } from "@/lib/stockSignal";
@@ -19,6 +16,11 @@ import { useCompanySnapshot, useCompanySnapshots } from "@/lib/useCompanyData";
 import { useQuotes } from "@/lib/useMarketData";
 
 export type Section = "home" | "fundamental" | "learn" | "simulation" | "valuation" | "watchlist" | "strong-buys";
+
+const Fundamentals = dynamic(() => import("@/components/Fundamentals").then((module) => module.Fundamentals));
+const ValuationHistory = dynamic(() => import("@/components/ValuationHistory").then((module) => module.ValuationHistory));
+const SimulationPanels = dynamic(() => import("@/components/Simulation").then((module) => module.SimulationPanels));
+const StrongBuysPanel = dynamic(() => import("@/components/StrongBuys").then((module) => module.StrongBuysPanel));
 
 function AnimatedPercent({ value, decimals, showPlus = value > 0 }: {
   value: number;

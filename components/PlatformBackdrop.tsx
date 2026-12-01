@@ -240,11 +240,8 @@ export function PlatformBackdrop() {
     let lastNow = performance.now();
 
     const render = (now: number) => {
+      if (document.hidden) return;
       raf = window.requestAnimationFrame(render);
-      if (document.hidden) {
-        lastNow = now;
-        return;
-      }
       // Skip GPU work in light theme
       if (document.documentElement.getAttribute("data-theme") === "light") {
         lastNow = now;
@@ -269,10 +266,19 @@ export function PlatformBackdrop() {
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     };
 
-    raf = window.requestAnimationFrame(render);
+    function syncVisibility() {
+      window.cancelAnimationFrame(raf);
+      if (!document.hidden) {
+        lastNow = performance.now();
+        raf = window.requestAnimationFrame(render);
+      }
+    }
+    syncVisibility();
+    document.addEventListener("visibilitychange", syncVisibility);
 
     return () => {
       window.cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", syncVisibility);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("pointerleave", onPointerLeave);

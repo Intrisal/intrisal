@@ -3061,6 +3061,11 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
           animation: chart-reveal 0.55s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
         }
         .chart-reveal-window[data-quick] { animation-duration: 280ms; }
+        .chart-reveal-window[data-animate-width] { animation-name: chart-reveal-width; }
+      }
+      @keyframes chart-reveal-width {
+        from { width: 0; }
+        to { width: var(--chart-reveal-width); }
       }
       @keyframes chart-reveal {
         from { transform: scaleX(0); }

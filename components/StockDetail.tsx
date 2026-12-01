@@ -10,9 +10,9 @@ import { fittedChartAxis } from "@/lib/chartAxis";
 import type { CompanySnapshot } from "@/lib/companyData";
 import { DAY_MS, trailingGrowth } from "@/lib/fiscalQuarter";
 import { movingAverage, stockSignal, stockSignalClass, type StockSignal } from "@/lib/stockSignal";
-import { recentSignalChanges, stockSignalSeries, type SignalChange } from "@/lib/signalHistory";
+import { recentSignalChanges, stockSignalAsOf, type SignalChange } from "@/lib/signalHistory";
 import { recentTrendChanges, trendClass, type TrendChange } from "@/lib/trendHistory";
-import { useStockHistory } from "@/lib/useMarketData";
+import type { HistoryState } from "@/lib/useMarketData";
 import {
   overallValuationFromSeries,
   type ValuationOverallSide,
@@ -210,7 +210,8 @@ function PriceChart({
   range,
   quickReveal,
   dates,
-  signals,
+  hoverIndex,
+  hoverSignal,
   onScrub,
 }: {
   ticker: string;
@@ -218,24 +219,24 @@ function PriceChart({
   range: ChartRange;
   quickReveal: boolean;
   dates: string[];
-  signals?: Array<StockSignal | null>;
+  hoverIndex: number | null;
+  hoverSignal: StockSignal | null;
   onScrub?: (index: number | null) => void;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const right = 704;
   const top = 14;
   const bottom = 344;
   // Ignore non-positive glitch values so a bad close cannot pin the axis at $0.
   const closes = lines[0] ?? [];
-  const values = lines.flat().filter((value) => Number.isFinite(value) && value > 0);
-  const low = values.length ? Math.min(...values) : 0;
-  const high = values.length ? Math.max(...values) : 1;
-  const { min, max, step } = fittedChartAxis(low, high);
+  const { min, max, step } = useMemo(() => {
+    const values = lines.flat().filter((value) => Number.isFinite(value) && value > 0);
+    return fittedChartAxis(values.length ? Math.min(...values) : 0, values.length ? Math.max(...values) : 1);
+  }, [lines]);
   const priceDecimals = Number.isInteger(step) ? 0 : 1;
   const gradientId = useId();
   const left = Math.max(34, fmt(max, priceDecimals).length * 11 + 19);
-  const timestamps = dates.map((date) => Date.parse(date + "T00:00:00Z"));
+  const timestamps = useMemo(() => dates.map((date) => Date.parse(date + "T00:00:00Z")), [dates]);
   const last = timestamps[timestamps.length - 1];
   // Keep the calendar ticks for a full 10Y range, even when the cutoff falls on a closed day.
   const first = range === "YTD"
@@ -244,8 +245,11 @@ function PriceChart({
     ? monthsBefore(new Date(last), RANGE_MONTHS[range]).getTime()
     : timestamps[0];
   const span = Math.max(1, last - first);
-  const xAt = (time: number) => left + ((time - first) / span) * (right - left);
-  const yAt = (value: number) => bottom - ((value - min) / (max - min)) * (bottom - top);
+  const xAt = useCallback((time: number) => left + ((time - first) / span) * (right - left), [first, left, span]);
+  const yAt = useCallback((value: number) => bottom - ((value - min) / (max - min)) * (bottom - top), [min, max]);
+  const linePoints = useMemo(() => lines.map((line) => line
+    .map((value, i) => `${xAt(timestamps[i]!).toFixed(2)},${yAt(value).toFixed(2)}`)
+    .join(" ")), [lines, timestamps, xAt, yAt]);
   const dateTicks = chartDateTicks(range, new Date(first), new Date(last));
   const formatTick = (date: Date) => {
     if (range === "3M" || (range === "MAX" && first >= monthsBefore(new Date(last), 6).getTime())) {
@@ -256,7 +260,6 @@ function PriceChart({
   };
 
   const setScrub = useCallback((index: number | null) => {
-    setHoverIndex(index);
     onScrub?.(index);
   }, [onScrub]);
 
@@ -298,7 +301,7 @@ function PriceChart({
     y: yAt(closes[hoverIndex]!),
     price: closes[hoverIndex]!,
     date: dates[hoverIndex]!,
-    signal: signals?.[hoverIndex] ?? null,
+    signal: hoverSignal,
   } : null;
   const tipLeft = scrub ? `${(scrub.x / 720) * 100}%` : "0%";
 
@@ -332,19 +335,17 @@ function PriceChart({
             </g>
           );
         })}
-        <ChartReveal key={range} left={left} right={right} top={top} bottom={bottom} quick={quickReveal || undefined}>
+        <ChartReveal left={left} right={right} top={top} bottom={bottom} quick={quickReveal || undefined} animateWidth>
           <polygon fill={`url(#${gradientId})`} points={[
             `${xAt(timestamps[0]!)},${bottom}`,
-            ...closes.map((value, i) => `${xAt(timestamps[i]!).toFixed(2)},${yAt(value).toFixed(2)}`),
+            linePoints[0],
             `${xAt(timestamps[timestamps.length - 1]!)},${bottom}`,
           ].join(" ")} />
-          {lines.map((line, index) => (
+          {linePoints.map((points, index) => (
             <polyline
               key={index}
               className={["stock-close", "stock-sma-short", "stock-sma-long"][index]}
-              points={line
-                .map((value, i) => `${xAt(timestamps[i]!).toFixed(2)},${yAt(value).toFixed(2)}`)
-                .join(" ")}
+              points={points}
             />
           ))}
         </ChartReveal>
@@ -395,8 +396,9 @@ function PriceChart({
   );
 }
 
-export function StockDetail({ ticker, snapshot, snapshotLoading }: {
+export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }: {
   ticker: string; snapshot: CompanySnapshot | null; snapshotLoading: boolean;
+  priceHistory: HistoryState;
 }) {
   const [selection, setSelection] = useState<{ range: ChartRange; ticker: string } | null>(null);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
@@ -417,7 +419,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
   const signalHistoryRef = useRef<HTMLDivElement | null>(null);
   const trendHistoryRef = useRef<HTMLDivElement | null>(null);
   const settledSignalRef = useRef<{ ticker: string; signal: StockSignal | null }>({ ticker: "", signal: null });
-  const { history, loading, error } = useStockHistory(ticker);
+  const { history, loading, error } = priceHistory;
   const valuationSnapshot = snapshot && !snapshot.isFund && !snapshot.valuationHidden &&
     !snapshot.valuationHasNegativeOperatingIncome ? snapshot : null;
   const valuationSide = valuationSnapshot && valuationSeries?.ticker === ticker ? valuationSeries.side : null;
@@ -545,14 +547,14 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
     return { closes, shortSma, longSma, dates };
   }, [history]);
 
-  // Precompute as-of signals once so scrub tips are O(1).
-  const signalsByDay = useMemo(() => {
+  // Prepare inputs when data arrives. Calculate the signal for the hovered day only.
+  const scrubSignalInputs = useMemo(() => {
     if (!history || history.closes.length < 2 || valuationSeries?.ticker !== ticker || !valuationSeries.snapshotReady) {
       return null;
     }
     const revenueEnds = snapshot && !snapshot.isFund ? (snapshot.filingDates?.revenue ?? []) : [];
     const revenueValues = snapshot && !snapshot.isFund ? snapshot.revenueHistory : [];
-    return stockSignalSeries({
+    return {
       dates: history.dates,
       closes: history.closes,
       revenueValues,
@@ -568,7 +570,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
         date: quarter,
         value: ev_nopat,
       })),
-    });
+    };
   }, [history, snapshot, ticker, valuationSeries]);
 
   const price = history?.price ?? (snapshot?.sources.prices === "marketstack" ? snapshot.price : null);
@@ -713,10 +715,14 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
   useEffect(() => {
     setScrubIndex(null);
   }, [ticker, range]);
-  const rangeCloses = chart.closes.slice(rangeStart);
-  const rangeDates = chart.dates.slice(rangeStart);
-  const rangeShort = chart.shortSma.slice(rangeStart);
-  const rangeLong = chart.longSma.slice(rangeStart);
+  const { rangeCloses, rangeDates, rangeLines } = useMemo(() => {
+    const rangeCloses = chart.closes.slice(rangeStart);
+    return {
+      rangeCloses,
+      rangeDates: chart.dates.slice(rangeStart),
+      rangeLines: [rangeCloses, chart.shortSma.slice(rangeStart), chart.longSma.slice(rangeStart)],
+    };
+  }, [chart, rangeStart]);
   const rangeReturn =
     rangeCloses.length > 1 ? (rangeCloses[rangeCloses.length - 1]! / rangeCloses[0]! - 1) * 100 : 0;
   const scrubActive = scrubIndex !== null && scrubIndex >= 0 && scrubIndex < rangeCloses.length;
@@ -725,10 +731,9 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
     : rangeReturn;
   const scrubPrice = scrubActive ? rangeCloses[scrubIndex]! : null;
   const scrubDate = scrubActive ? rangeDates[scrubIndex]! : null;
-  const scrubSignal = scrubActive && signalsByDay
-    ? signalsByDay[rangeStart + scrubIndex] ?? null
-    : null;
-  const rangeSignals = signalsByDay ? signalsByDay.slice(rangeStart) : undefined;
+  const scrubSignal = useMemo(() => scrubIndex !== null && scrubActive && scrubSignalInputs
+    ? stockSignalAsOf(scrubSignalInputs, rangeStart + scrubIndex)
+    : null, [scrubIndex, scrubActive, scrubSignalInputs, rangeStart]);
 
   return (
     <section className="panel stock-detail" aria-label={ticker + " stock details"}>
@@ -781,13 +786,14 @@ export function StockDetail({ ticker, snapshot, snapshotLoading }: {
           </div>
         ) : range && rangeCloses.length > 1 ? (
           <PriceChart
-            key={ticker}
+            key={ticker + ":" + range}
             ticker={ticker}
             range={range}
             quickReveal
             dates={rangeDates}
-            signals={rangeSignals}
-            lines={[rangeCloses, rangeShort, rangeLong]}
+            hoverIndex={scrubIndex}
+            hoverSignal={scrubSignal}
+            lines={rangeLines}
             onScrub={setScrubIndex}
           />
         ) : (

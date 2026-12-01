@@ -2,9 +2,9 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
-import { AdvancedKpis } from "@/components/AdvancedKpis";
 import type { CompanyKpiHistory } from "@/lib/stockStore";
 import {
   ExploreChevronIcon,
@@ -17,13 +17,12 @@ import {
   SimulationIcon,
   WatchlistIcon,
 } from "@/components/Icons";
-import { Panels, StockAnalysis, type Section } from "@/components/Panels";
+import type { Section } from "@/components/Panels";
 import { PlatformBackdrop } from "@/components/PlatformBackdrop";
-import { StockDetail } from "@/components/StockDetail";
 import { displayCompanyName, exchangeOf, isCanadianFund, isKnownFund, nameOf, normalizeTicker, searchCatalog, searchMatchScore } from "@/lib/market";
 import { SIM_DEFAULT, readStoredSimState, writeStoredSimState, type SimState } from "@/lib/portfolioSim";
 import { useCompanySnapshot } from "@/lib/useCompanyData";
-import { useQuotes } from "@/lib/useMarketData";
+import { useQuotes, useStockHistory } from "@/lib/useMarketData";
 import { SKY_PAN_MS } from "@/components/landing/intro";
 import { decidePlatformArrival, navigateWithCurtain } from "@/lib/routeTransition";
 import { signOutAndReload, useSessionUser } from "@/lib/useSessionUser";
@@ -36,6 +35,14 @@ import {
   saveAccountWatchlist,
 } from "@/lib/watchlistStorage";
 import "@/components/landing/landing.css";
+
+const Panels = dynamic(() => import("@/components/Panels").then((module) => module.Panels));
+const StockAnalysis = dynamic(() => import("@/components/Panels").then((module) => module.StockAnalysis));
+const StockDetail = dynamic(() => import("@/components/StockDetail").then((module) => module.StockDetail));
+const AdvancedKpis = dynamic(() => import("@/components/AdvancedKpis").then((module) => module.AdvancedKpis));
+
+const STOCK_VIEWS = ["graph", "fundamental", "valuation", "advanced"] as const;
+type StockView = (typeof STOCK_VIEWS)[number];
 
 type ThemeChoice = "light" | "dark";
 type MenuId = "profile" | "help";
@@ -105,7 +112,7 @@ export function Dashboard() {
   const [selected, setSelected] = useState("");
   const [stockOpen, setStockOpen] = useState(false);
   const [revealHomeWordmark, setRevealHomeWordmark] = useState(false);
-  const [analysis, setAnalysis] = useState<"graph" | "fundamental" | "valuation" | "advanced">("graph");
+  const [analysis, setAnalysis] = useState<StockView>("graph");
   const [kpisByTicker, setKpisByTicker] = useState<Record<string, CompanyKpiHistory[]>>({});
   const [fundamentalsInUsd, setFundamentalsInUsd] = useState(false);
   const [menu, setMenu] = useState<MenuId | null>(null);
@@ -171,7 +178,7 @@ export function Dashboard() {
         if (cancelled || watchlistOwner.current !== owner) return;
         skipNextWatchlistSave.current = true;
         setWatchlist(tickers);
-        setSelected(tickers[0] || "");
+        setSelected((current) => current || tickers[0] || "");
         setWatchlistReady(true);
       } catch {
         if (cancelled || watchlistOwner.current !== owner) return;
@@ -179,7 +186,7 @@ export function Dashboard() {
         const local = readLocalWatchlist(owner);
         skipNextWatchlistSave.current = true;
         setWatchlist(local);
-        setSelected(local[0] || "");
+        setSelected((current) => current || local[0] || "");
         setWatchlistReady(true);
       }
     })();
@@ -373,6 +380,19 @@ export function Dashboard() {
   }, [routeSection]);
 
   useEffect(() => {
+    if (pathname === "/home") {
+      setStockOpen(false);
+      return;
+    }
+    const match = /^\/home\/(graph|fundamental|valuation|advanced)\/([a-z0-9.-]+)$/i.exec(pathname ?? "");
+    if (!match) return;
+    setSelected(normalizeTicker(match[2]));
+    setAnalysis(match[1].toLowerCase() as StockView);
+    setStockOpen(true);
+    setRevealHomeWordmark(false);
+  }, [pathname]);
+
+  useEffect(() => {
     setSim(readStoredSimState());
   }, []);
 
@@ -429,7 +449,16 @@ export function Dashboard() {
     captureSectionMotion("stock");
     setStockOpen(true);
     setRevealHomeWordmark(false);
-    if (pathname !== "/home") router.push("/home");
+    const next = "/home/graph/" + encodeURIComponent(tk);
+    if (pathname === next) return;
+    if (routeSection === "home") window.history.pushState(null, "", next);
+    else router.push(next);
+  }
+
+  function selectAnalysis(view: StockView) {
+    if (view === analysis) return;
+    setAnalysis(view);
+    window.history.pushState(null, "", "/home/" + view + "/" + encodeURIComponent(selected));
   }
 
   function openStock(tk: string) {
@@ -557,12 +586,8 @@ export function Dashboard() {
   const isFund = isKnownFund(selected) || selectedSnapshot?.isFund === true;
   const analysisUnavailableReason = isFund ? "Unavailable for ETFs"
     : isGraphOnlyCompany ? "Unavailable for holdings companies" : null;
-  const canUseCompanyAnalysis = !analysisUnavailableReason && (
-    exchangeOf(selected) !== undefined || selectedSnapshot?.isFund === false
-  );
-  // Check the selected company for saved KPI series. The Advanced tab is
-  // data-driven, so it is available for any stock with rows in the KPI table.
-  const kpiTicker = isStock && canUseCompanyAnalysis ? selected : null;
+  // KPI availability is independent of the company snapshot and price chart.
+  const kpiTicker = isStock && selected && !analysisUnavailableReason ? selected : null;
   const kpis = kpiTicker ? kpisByTicker[kpiTicker] : undefined;
   useEffect(() => {
     if (!kpiTicker || kpis) return;
@@ -573,7 +598,10 @@ export function Dashboard() {
         const response = await fetch(`/api/stock/${encodeURIComponent(ticker)}/kpis`, { signal: controller.signal });
         if (!response.ok) return;
         const { metrics } = await response.json() as { metrics: CompanyKpiHistory[] };
-        if (!controller.signal.aborted) setKpisByTicker((existing) => ({ ...existing, [ticker]: metrics }));
+        if (!controller.signal.aborted) {
+          if (metrics.length) void import("@/components/AdvancedKpis").catch(() => {});
+          setKpisByTicker((existing) => ({ ...existing, [ticker]: metrics }));
+        }
       } catch {
         // The tab is only shown after KPI history is available.
       }
@@ -582,7 +610,12 @@ export function Dashboard() {
     return () => controller.abort();
   }, [kpiTicker, kpis]);
   const showAdvanced = Boolean(kpis?.length);
+  const canUseCompanyAnalysis = !analysisUnavailableReason && (
+    exchangeOf(selected) !== undefined || selectedSnapshot?.isFund === false || showAdvanced
+  );
   const stockAnalysis = canUseCompanyAnalysis && (analysis !== "advanced" || showAdvanced) ? analysis : "graph";
+  // Start the request while the chart's JavaScript chunk is still downloading.
+  const graphHistory = useStockHistory(isStock && stockAnalysis === "graph" ? selected : "");
   const fundamentalsCurrency = selectedSnapshot?.reportingCurrency;
   const showCurrencySwitch = stockAnalysis === "fundamental" && fundamentalsCurrency && fundamentalsCurrency !== "USD";
   const wordmark = (
@@ -908,19 +941,19 @@ export function Dashboard() {
                 <div className="stock-analysis-switch" role="group" aria-label="Stock analysis"
                   data-analysis={stockAnalysis} data-advanced={showAdvanced}
                   data-graph-only={!canUseCompanyAnalysis && !analysisUnavailableReason}>
-                  <button type="button" aria-pressed={stockAnalysis === "graph"} onClick={() => setAnalysis("graph")}>Graph Analysis</button>
+                  <button type="button" aria-pressed={stockAnalysis === "graph"} onClick={() => selectAnalysis("graph")}>Graph Analysis</button>
                   {(canUseCompanyAnalysis || analysisUnavailableReason) && <>
                     <button type="button" aria-pressed={stockAnalysis === "fundamental"}
                       aria-disabled={Boolean(analysisUnavailableReason) || undefined}
                       aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
-                      onClick={canUseCompanyAnalysis ? () => setAnalysis("fundamental") : undefined}>Fundamental</button>
+                      onClick={canUseCompanyAnalysis ? () => selectAnalysis("fundamental") : undefined}>Fundamental</button>
                     <button type="button" aria-pressed={stockAnalysis === "valuation"}
                       aria-disabled={Boolean(analysisUnavailableReason) || undefined}
                       aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
-                      onClick={canUseCompanyAnalysis ? () => setAnalysis("valuation") : undefined}>Valuation</button>
+                      onClick={canUseCompanyAnalysis ? () => selectAnalysis("valuation") : undefined}>Valuation</button>
                   </>}
                   {showAdvanced && <button type="button" aria-pressed={stockAnalysis === "advanced"}
-                    onClick={() => setAnalysis("advanced")}>Advanced</button>}
+                    onClick={() => selectAnalysis("advanced")}>Advanced</button>}
                   {analysisUnavailableReason && <span className="stock-analysis-tooltip" id="stock-analysis-unavailable" role="tooltip">
                     {analysisUnavailableReason}
                   </span>}
@@ -932,7 +965,8 @@ export function Dashboard() {
               {isStock && selected ? (
                 <>
                   {stockAnalysis === "graph" && <div className="stock-analysis-pane">
-                    <StockDetail ticker={selected} snapshot={selectedSnapshot} snapshotLoading={selectedSnapshotLoading} />
+                    <StockDetail ticker={selected} snapshot={selectedSnapshot} snapshotLoading={selectedSnapshotLoading}
+                      priceHistory={graphHistory} />
                   </div>}
                   {canUseCompanyAnalysis && stockAnalysis === "fundamental" &&
                     <div className="stock-analysis-pane">

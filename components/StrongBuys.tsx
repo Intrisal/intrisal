@@ -4,22 +4,10 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { AnimatedNumber, AnimatedPrice } from "@/components/AnimatedPrice";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
-import type { CompanySnapshot } from "@/lib/companyData";
-import { trailingGrowth } from "@/lib/fiscalQuarter";
-import { displayCompanyName, fmt } from "@/lib/market";
+import { fmt } from "@/lib/market";
 import { stockSignalClass } from "@/lib/stockSignal";
 
-/** Small enough that /api/fundamentals watchlist batches finish under serverless limits. */
-const CHUNK = 25;
-const CONCURRENCY = 2;
-const CHUNK_RETRIES = 3;
-const SWEEP_ROUNDS = 3;
-/** After the first fill, re-check current members for exits. */
-const MEMBER_REFRESH_MS = 60_000;
-/** Full-universe pass for new Strong Buys (joins). */
-const UNIVERSE_REFRESH_MS = 5 * 60_000;
-/** Bump to invalidate in-memory cache when row shape changes. */
-const CACHE_VERSION = 3;
+const REFRESH_MS = 60_000;
 
 type StrongBuySort = "undervalued" | "marketCap";
 
@@ -34,20 +22,7 @@ export type StrongBuyRow = {
   caution: boolean;
 };
 
-/** Survives leaving / revisiting Strong Buys inside the mounted Dashboard shell. */
-const strongBuysCache: {
-  version: number;
-  rows: Record<string, StrongBuyRow>;
-  tickers: string[] | null;
-  bootstrapped: boolean;
-  error: string | null;
-} = {
-  version: CACHE_VERSION,
-  rows: {},
-  tickers: null,
-  bootstrapped: false,
-  error: null,
-};
+let cachedRows: StrongBuyRow[] | null = null;
 
 function sortStrongBuys(rows: StrongBuyRow[], sort: StrongBuySort) {
   return [...rows].sort((a, b) => {
@@ -94,60 +69,6 @@ function BackChevron() {
   );
 }
 
-function snapshotToRow(snap: CompanySnapshot): StrongBuyRow | null {
-  if (snap.signal !== "Strong Buy" || snap.isFund) return null;
-  const revenue = !snap.isFund
-    ? trailingGrowth(snap.revenueHistory, snap.filingDates?.revenue)
-    : null;
-  const overall = snap.overallValuation ?? null;
-  const caution = revenue === null || overall === null;
-  return {
-    ticker: snap.ticker,
-    name: displayCompanyName(snap.ticker, snap.name),
-    price: snap.price,
-    change: snap.change,
-    gap: overall && Number.isFinite(overall.gap) ? overall.gap : null,
-    label: overall?.label ?? null,
-    marketCapBillions: snap.marketCapBillions != null && Number.isFinite(snap.marketCapBillions)
-      ? snap.marketCapBillions
-      : null,
-    caution,
-  };
-}
-
-function rowsEqual(a: StrongBuyRow | undefined, b: StrongBuyRow) {
-  return Boolean(
-    a
-    && a.ticker === b.ticker
-    && a.name === b.name
-    && a.price === b.price
-    && a.change === b.change
-    && a.gap === b.gap
-    && a.label === b.label
-    && a.marketCapBillions === b.marketCapBillions
-    && a.caution === b.caution,
-  );
-}
-
-function sleep(ms: number, signal?: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new DOMException("Aborted", "AbortError"));
-      return;
-    }
-    const timer = window.setTimeout(() => resolve(), ms);
-    const onAbort = () => {
-      window.clearTimeout(timer);
-      reject(new DOMException("Aborted", "AbortError"));
-    };
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
-function isAbortError(err: unknown) {
-  return err instanceof DOMException && err.name === "AbortError";
-}
-
 export function StrongBuysPanel({
   onSelect,
   onBack,
@@ -155,242 +76,78 @@ export function StrongBuysPanel({
   onSelect: (ticker: string) => void;
   onBack: () => void;
 }) {
-  const [rowsByTicker, setRowsByTicker] = useState<Record<string, StrongBuyRow>>(() => ({ ...strongBuysCache.rows }));
-  const [scanned, setScanned] = useState(() => (strongBuysCache.bootstrapped ? strongBuysCache.tickers?.length ?? 0 : 0));
-  const [total, setTotal] = useState(() => strongBuysCache.tickers?.length ?? 0);
-  const [bootstrapping, setBootstrapping] = useState(() => !strongBuysCache.bootstrapped);
-  const [error, setError] = useState<string | null>(() => strongBuysCache.error);
+  const [result, setResult] = useState(cachedRows);
+  const [partial, setPartial] = useState<StrongBuyRow[]>([]);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
   const [sort, setSort] = useState<StrongBuySort>("marketCap");
-  const rowsRef = useRef(rowsByTicker);
-  rowsRef.current = rowsByTicker;
-  const hadCacheOnMount = useRef(strongBuysCache.bootstrapped);
+  const hadCacheOnMount = useRef(cachedRows !== null);
 
   useEffect(() => {
-    strongBuysCache.rows = rowsByTicker;
-  }, [rowsByTicker]);
-
-  useEffect(() => {
-    strongBuysCache.error = error;
-  }, [error]);
-
-  useEffect(() => {
-    const abort = new AbortController();
-    let cancelled = false;
-
-    function applyChunk(symbols: string[], snapshots: Record<string, CompanySnapshot>) {
-      if (cancelled) return;
-      setRowsByTicker((prev) => {
-        let changed = false;
-        const next = { ...prev };
-        for (const symbol of symbols) {
-          const ticker = symbol.toUpperCase();
-          const snap = snapshots[ticker] ?? snapshots[symbol];
-          const row = snap ? snapshotToRow(snap) : null;
-          if (row) {
-            if (!rowsEqual(prev[row.ticker], row)) {
-              next[row.ticker] = row;
-              changed = true;
-            }
-          } else if (ticker in next) {
-            delete next[ticker];
-            changed = true;
-          }
-        }
-        return changed ? next : prev;
-      });
-    }
-
-    async function loadChunkOnce(symbols: string[]) {
-      const res = await fetch(
-        `/api/fundamentals?view=watchlist&symbols=${encodeURIComponent(symbols.join(","))}&fresh=${Date.now()}`,
-        { cache: "no-store", signal: abort.signal },
-      );
-      const body = await res.json() as { snapshots?: Record<string, CompanySnapshot>; error?: string };
-      if (!res.ok) throw new Error(body.error || res.statusText);
-      applyChunk(symbols, body.snapshots ?? {});
-    }
-
-    async function loadChunk(symbols: string[]) {
-      let lastError: Error | null = null;
-      for (let attempt = 0; attempt < CHUNK_RETRIES; attempt++) {
-        if (cancelled) throw new DOMException("Aborted", "AbortError");
+    const controller = new AbortController();
+    let pending = false;
+    let retryTimer: number | undefined;
+    async function refresh() {
+      if (pending || document.hidden || controller.signal.aborted) return;
+      pending = true;
+      try {
+        const response = await fetch("/api/signals/strong-buys", { signal: controller.signal });
+        if (!response.ok || !response.body) throw new Error("Could not refresh Strong Buys");
+        const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffered = "";
+        let complete = false;
         try {
-          await loadChunkOnce(symbols);
-          return;
-        } catch (err) {
-          if (isAbortError(err)) throw err;
-          lastError = err instanceof Error ? err : new Error(String(err));
-          await sleep(350 * (attempt + 1), abort.signal);
-        }
-      }
-      throw lastError ?? new Error("Could not load Strong Buys chunk");
-    }
-
-    /** Run chunks with limited concurrency. Failed chunks are returned, not thrown. */
-    async function mapPool(chunks: string[][], onChunk?: (size: number) => void) {
-      const failed: string[][] = [];
-      let cursor = 0;
-
-      async function worker() {
-        while (!cancelled && cursor < chunks.length) {
-          if (document.visibilityState === "hidden") {
-            await sleep(500, abort.signal);
-            continue;
-          }
-          const index = cursor++;
-          const chunk = chunks[index]!;
-          try {
-            await loadChunk(chunk);
-            onChunk?.(chunk.length);
-          } catch (err) {
-            if (isAbortError(err)) throw err;
-            failed.push(chunk);
-          }
-        }
-      }
-
-      const workers = Math.min(CONCURRENCY, Math.max(chunks.length, 1));
-      await Promise.all(Array.from({ length: workers }, () => worker()));
-      return failed;
-    }
-
-    function chunkSymbols(symbols: string[]) {
-      const chunks: string[][] = [];
-      for (let i = 0; i < symbols.length; i += CHUNK) {
-        chunks.push(symbols.slice(i, i + CHUNK));
-      }
-      return chunks;
-    }
-
-    async function sweepSymbols(symbols: string[], onProgress?: (size: number) => void) {
-      let pending = chunkSymbols(symbols);
-      for (let round = 0; round < SWEEP_ROUNDS && pending.length; round++) {
-        if (round > 0) await sleep(750, abort.signal);
-        pending = await mapPool(pending, onProgress);
-      }
-      if (pending.length) {
-        const missed = pending.reduce((count, chunk) => count + chunk.length, 0);
-        throw new Error(`Could not finish scanning ${missed} tickers`);
-      }
-    }
-
-    async function refreshMembers() {
-      const members = Object.keys(rowsRef.current);
-      if (!members.length) return;
-      await sweepSymbols(members);
-    }
-
-    async function sweepUniverse(tickers: string[], trackProgress: boolean) {
-      if (trackProgress) {
-        setScanned(0);
-        setTotal(tickers.length);
-      }
-      await sweepSymbols(tickers, (size) => {
-        if (trackProgress) {
-          setScanned((count) => Math.min(tickers.length, count + size));
-        }
-      });
-      if (trackProgress) setScanned(tickers.length);
-    }
-
-    async function ensureTickers() {
-      if (strongBuysCache.tickers?.length) {
-        setTotal(strongBuysCache.tickers.length);
-        return strongBuysCache.tickers;
-      }
-      const res = await fetch(`/api/signals/tickers?fresh=${Date.now()}`, {
-        cache: "no-store",
-        signal: abort.signal,
-      });
-      const body = await res.json() as { tickers?: string[]; error?: string };
-      if (!res.ok) throw new Error(body.error || res.statusText);
-      const tickers = body.tickers ?? [];
-      strongBuysCache.tickers = tickers;
-      setTotal(tickers.length);
-      return tickers;
-    }
-
-    async function run() {
-      while (!cancelled) {
-        setError(null);
-        try {
-          const tickers = await ensureTickers();
-          if (cancelled) return;
-
-          if (!strongBuysCache.bootstrapped) {
-            setBootstrapping(true);
-            await sweepUniverse(tickers, true);
-            if (cancelled) return;
-            strongBuysCache.bootstrapped = true;
-            setBootstrapping(false);
-          } else {
-            setBootstrapping(false);
-          }
-
-          let nextMemberRefresh = Date.now() + MEMBER_REFRESH_MS;
-          let nextUniverseRefresh = Date.now() + UNIVERSE_REFRESH_MS;
-          while (!cancelled) {
-            if (document.visibilityState === "hidden") {
-              await sleep(1000, abort.signal);
-              continue;
-            }
-
-            const now = Date.now();
-            try {
-              if (now >= nextMemberRefresh) {
-                await refreshMembers();
-                nextMemberRefresh = Date.now() + MEMBER_REFRESH_MS;
-                if (cancelled) return;
+          while (!controller.signal.aborted) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffered += value;
+            const lines = buffered.split("\n");
+            buffered = lines.pop() ?? "";
+            for (const line of lines) {
+              const data = JSON.parse(line) as {
+                rows: StrongBuyRow[]; tickerCount: number; scanned?: number; computedAt?: string; error?: string; retry?: boolean;
+              };
+              if (data.error) throw new Error(data.error);
+              if (data.retry) {
+                complete = true;
+                window.clearTimeout(retryTimer);
+                retryTimer = window.setTimeout(refresh, 3000);
               }
-
-              if (now >= nextUniverseRefresh) {
-                await sweepUniverse(tickers, false);
-                nextUniverseRefresh = Date.now() + UNIVERSE_REFRESH_MS;
-                if (cancelled) return;
+              if (data.computedAt) {
+                complete = true;
+                cachedRows = data.rows;
+                setResult(data.rows);
+                setError(null);
+              } else if (cachedRows === null && data.scanned != null) {
+                setPartial(data.rows);
+                setProgress(Math.min(100, Math.round(data.scanned / Math.max(1, data.tickerCount) * 100)));
               }
-              setError(null);
-            } catch (err) {
-              if (isAbortError(err)) throw err;
-              // Keep the live list; retry the same cadence after a short pause.
-              setError(err instanceof Error ? err.message : "Could not refresh Strong Buys");
-              nextMemberRefresh = Date.now() + MEMBER_REFRESH_MS;
-              nextUniverseRefresh = Date.now() + UNIVERSE_REFRESH_MS;
             }
-
-            await sleep(5000, abort.signal);
           }
-        } catch (err) {
-          if (cancelled || isAbortError(err)) return;
-          setError(err instanceof Error ? err.message : "Could not load Strong Buys");
-          if (strongBuysCache.bootstrapped) {
-            setBootstrapping(false);
-            return;
-          }
-          // Incomplete first pass: keep progress UI and retry until the universe finishes.
-          setBootstrapping(true);
-          await sleep(2000, abort.signal);
+        } finally {
+          await reader.cancel().catch(() => {});
         }
+        if (!complete && !controller.signal.aborted) throw new Error("Strong Buys response interrupted");
+      } catch {
+        if (!controller.signal.aborted) setError("Could not refresh Strong Buys");
+      } finally {
+        pending = false;
       }
     }
-
-    function onVisible() {
-      if (document.visibilityState === "visible" && Object.keys(rowsRef.current).length) {
-        void refreshMembers().catch(() => undefined);
-      }
-    }
-    document.addEventListener("visibilitychange", onVisible);
-
-    void run();
+    void refresh();
+    const timer = window.setInterval(refresh, REFRESH_MS);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
-      cancelled = true;
-      abort.abort();
-      document.removeEventListener("visibilitychange", onVisible);
+      controller.abort();
+      window.clearTimeout(retryTimer);
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
 
-  const rows = useMemo(() => sortStrongBuys(Object.values(rowsByTicker), sort), [rowsByTicker, sort]);
-  const progress = total > 0 ? Math.min(100, Math.round((scanned / total) * 100)) : 0;
-  const stillBootstrapping = bootstrapping && !hadCacheOnMount.current;
+  const rows = useMemo(() => sortStrongBuys(result ?? partial, sort), [result, partial, sort]);
+  const stillBootstrapping = result === null;
+
   const sortLabel = sort === "marketCap" ? "largest market cap first" : "most undervalued first";
 
   let cautionStarted = false;
@@ -441,7 +198,7 @@ export function StrongBuysPanel({
       ) : null}
       {error && rows.length ? (
         <p className="strong-buys-partial" role="status">
-          Scan incomplete — showing {rows.length} so far, still retrying…
+          Refresh delayed · showing the last available results
         </p>
       ) : null}
       {!rows.length && stillBootstrapping && !error ? (

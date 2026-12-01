@@ -2,7 +2,7 @@ import { unstable_cache } from "next/cache";
 import { refreshAsmlAdjustedEps } from "@/lib/asmlAdjustedEps";
 import { listFinancialFilings, listIndexedEarnings, loadCompanyFacts, publishedEarningsIndexDates, splitAdjustedEps, type FactPoint, type FinancialFiling } from "@/lib/edgar";
 import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
-import { insertAdjustedEps, readAdjustedEps, readAdjustedEpsAccessionsSince, readAdjustedEpsIssuers, readPrices, type AdjustedEpsRecord } from "@/lib/stockStore";
+import { insertAdjustedEps, readAdjustedEps, readAdjustedEpsAccessionsSince, readAdjustedEpsIssuers, readCachedPrices, type AdjustedEpsRecord } from "@/lib/stockStore";
 import { priceSplits } from "@/lib/valuationReview";
 
 const GOOGLE_SPLIT = "2022-07-18";
@@ -246,7 +246,7 @@ export async function refreshBackfilledAdjustedEps(startedAt: number) {
 }
 
 export const loadAdjustedPe = unstable_cache(async (ticker: string): Promise<AdjustedPeDay[]> => {
-  const [history, periods] = await Promise.all([readPrices(ticker), readAdjustedEps(ticker)]);
+  const [history, periods] = await Promise.all([readCachedPrices(ticker), readAdjustedEps(ticker)]);
   if (!history || !periods.length) return [];
 
   // Stored EPS is on the latest share basis. Only adjust closes for splits
@@ -273,4 +273,4 @@ export const loadAdjustedPe = unstable_cache(async (ticker: string): Promise<Adj
       reportedEps: active.reported_ttm_eps,
       pe: pe != null && Number.isFinite(pe) ? pe : null }];
   });
-}, ["adjusted-pe-stored-eps-v4"], { revalidate: 300 });
+}, ["adjusted-pe-stored-eps-v4"], { revalidate: 300, tags: ["stock-valuations"] });
