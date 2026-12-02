@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import { availableChartRanges } from "@/components/ChartRangeControl";
 import type { CompanySnapshot } from "@/lib/companyData";
 import type { loadFundamentalRatios, ReportingCurrency } from "@/lib/edgar";
@@ -187,10 +188,15 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
 }) {
   const dialogId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const [mounted, setMounted] = useState(false);
   const [selectedPeriod, setPeriod] = useState<Period | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [preview, setPreview] = useState<number | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   // Fiscal quarters can shift by a week across years.
   const ranges = availableChartRanges(dates, PERIODS, (years) => years * 12, 7, 7);
   const visibleRange = ranges.find(({ range }) => range === selectedPeriod) ?? ranges.at(-1);
@@ -263,7 +269,11 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
         <button type="button" className="fundamental-chart-action" aria-haspopup="dialog"
           aria-controls={dialogId} aria-label={"Expand " + title + " chart"}
           onClick={() => {
-            dialogRef.current?.showModal();
+            if (document.querySelector(".walkthrough-layer")) {
+              dialogRef.current?.show();
+            } else {
+              dialogRef.current?.showModal();
+            }
             setPreview(null);
             setExpanded(true);
           }}>
@@ -278,32 +288,35 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
       <p className="fundamental-range-label">{rangeLabel}</p>
       {periodControls}
 
-      <dialog id={dialogId} ref={dialogRef} className="fundamental-dialog" aria-labelledby={dialogId + "-title"}
-        onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
-        onClose={() => { setExpanded(false); setPreview(null); }}>
-        <div className="fundamental-dialog-content">
-          <header className="fundamental-card-header">
-            <div>
-              <h2 id={dialogId + "-title"}>{periodName} {label}</h2>
-              <p>{isTtm ? "Trailing 12 months" : annual ? "Reported annually" : "Reported by quarter"} · {sourceNote}{shareBasis && ` · ${shareBasis}`}</p>
-            </div>
-            <button type="button" className="fundamental-chart-action" aria-label={"Close " + title + " chart"}
-              onClick={() => dialogRef.current?.close()}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
-                strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
-            </button>
-          </header>
-          {expanded && <>
-            <div className="fundamental-dialog-value">
-              {quarter && <span>{quarter}</span>}
-              <strong className="fundamental-value" title={estimated ? "Estimated using historical exchange rates" : undefined}>{headline}</strong>
-            </div>
-            {chart(true)}
-            <p className="fundamental-range-label">{rangeLabel}</p>
-            {periodControls}
-          </>}
-        </div>
-      </dialog>
+      {mounted && createPortal(
+        <dialog id={dialogId} ref={dialogRef} className="fundamental-dialog" aria-labelledby={dialogId + "-title"}
+          onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
+          onClose={() => { setExpanded(false); setPreview(null); }}>
+          <div className="fundamental-dialog-content">
+            <header className="fundamental-card-header">
+              <div>
+                <h2 id={dialogId + "-title"}>{periodName} {label}</h2>
+                <p>{isTtm ? "Trailing 12 months" : annual ? "Reported annually" : "Reported by quarter"} · {sourceNote}{shareBasis && ` · ${shareBasis}`}</p>
+              </div>
+              <button type="button" className="fundamental-chart-action" aria-label={"Close " + title + " chart"}
+                onClick={() => dialogRef.current?.close()}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+                  strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+              </button>
+            </header>
+            {expanded && <>
+              <div className="fundamental-dialog-value">
+                {quarter && <span>{quarter}</span>}
+                <strong className="fundamental-value" title={estimated ? "Estimated using historical exchange rates" : undefined}>{headline}</strong>
+              </div>
+              {chart(true)}
+              <p className="fundamental-range-label">{rangeLabel}</p>
+              {periodControls}
+            </>}
+          </div>
+        </dialog>,
+        document.body,
+      )}
     </article>
   );
 }

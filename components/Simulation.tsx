@@ -426,10 +426,12 @@ export function SimulationPanels({
   sim,
   onSim,
   watchlist,
+  sandbox = false,
 }: {
   sim: SimState;
   onSim: (next: SimState) => void;
   watchlist: string[];
+  sandbox?: boolean;
 }) {
   const [draftTicker, setDraftTicker] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
@@ -447,15 +449,20 @@ export function SimulationPanels({
   }, [sim.capital]);
 
   useEffect(() => {
+    if (sandbox) {
+      setPresets({ active: 0, slots: [null, null, null] });
+      setPresetsReady(true);
+      return;
+    }
     const stored = readSimPresets();
     setPresets(stored);
     setPresetsReady(true);
-  }, []);
+  }, [sandbox]);
 
   useEffect(() => {
-    if (!presetsReady) return;
+    if (!presetsReady || sandbox) return;
     writeSimPresets(presets);
-  }, [presets, presetsReady]);
+  }, [presets, presetsReady, sandbox]);
 
   useEffect(() => {
     if (saveFlash == null) return;

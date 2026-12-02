@@ -448,6 +448,7 @@ export function Panels({
   onBack,
   sim,
   onSim,
+  sandbox = false,
 }: {
   section: Section;
   selected: string;
@@ -457,6 +458,7 @@ export function Panels({
   onBack?: () => void;
   sim: SimState;
   onSim: (next: SimState) => void;
+  sandbox?: boolean;
 }) {
   let body: ReactNode = null;
   if (section === "watchlist") {
@@ -485,7 +487,7 @@ export function Panels({
   } else if (section === "fundamental") {
     body = [<FundamentalPanel key="revenue" selected={selected} />, <StatsPanel key="stats" selected={selected} />];
   } else if (section === "simulation") {
-    body = <SimulationPanels key="simulation" sim={sim} onSim={onSim} watchlist={watchlist} />;
+    body = <SimulationPanels key={sandbox ? "simulation-sandbox" : "simulation"} sim={sim} onSim={onSim} watchlist={watchlist} sandbox={sandbox} />;
   } else if (section === "learn") {
     body = <LearnPanels />;
   }

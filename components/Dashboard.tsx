@@ -41,9 +41,31 @@ const Panels = dynamic(() => import("@/components/Panels").then((module) => modu
 const StockAnalysis = dynamic(() => import("@/components/Panels").then((module) => module.StockAnalysis));
 const StockDetail = dynamic(() => import("@/components/StockDetail").then((module) => module.StockDetail));
 const AdvancedKpis = dynamic(() => import("@/components/AdvancedKpis").then((module) => module.AdvancedKpis));
+const WalkthroughTour = dynamic(() => import("@/components/WalkthroughTour").then((module) => module.WalkthroughTour));
+
+import type { WalkthroughDriver, WalkthroughScope } from "@/components/WalkthroughTour";
 
 const STOCK_VIEWS = ["graph", "fundamental", "valuation", "advanced"] as const;
-type StockView = (typeof STOCK_VIEWS)[number];
+export type StockView = (typeof STOCK_VIEWS)[number];
+
+const DEMO_NVDA_FALLBACK_KPIS: CompanyKpiHistory[] = [
+  {
+    label: "Data Center Revenue",
+    unit: "billions",
+    currency: "USD",
+    dates: ["2023-01-29", "2024-01-28", "2025-01-26", "2026-01-25", "2026-10-25"],
+    values: [15.01, 47.53, 115.19, 168.4, 212.8],
+    sourceNote: "SEC filings · segment revenue",
+  },
+  {
+    label: "Gaming Revenue",
+    unit: "billions",
+    currency: "USD",
+    dates: ["2023-01-29", "2024-01-28", "2025-01-26", "2026-01-25", "2026-10-25"],
+    values: [9.07, 10.45, 11.35, 12.6, 13.8],
+    sourceNote: "SEC filings · segment revenue",
+  },
+];
 
 type ThemeChoice = "light" | "dark";
 type MenuId = "profile" | "help";
@@ -123,6 +145,18 @@ export function Dashboard() {
   const [exploreOpen, setExploreOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
   const [sim, setSim] = useState<SimState>(SIM_DEFAULT);
+  const [walkthrough, setWalkthrough] = useState<{ open: boolean; scope: WalkthroughScope }>({
+    open: false,
+    scope: "full",
+  });
+  const walkthroughSnapshot = useRef<{
+    watchlist: string[];
+    selected: string;
+    stockOpen: boolean;
+    analysis: StockView;
+    sim: SimState;
+    pathname: string;
+  } | null>(null);
   const [notice, setNotice] = useState<{ message: string; visible: boolean } | null>(null);
   // Same initial value on server + client; useLayoutEffect picks pan vs direct before paint.
   const [skyPhase, setSkyPhase] = useState<"pending" | "panning" | "ready" | "direct">("pending");
@@ -198,6 +232,7 @@ export function Dashboard() {
   }, [sessionLoading, user?.id]);
 
   useEffect(() => {
+    if (walkthrough.open) return;
     if (!watchlistReady || !user?.id) return;
     if (skipNextWatchlistSave.current) {
       skipNextWatchlistSave.current = false;
@@ -210,7 +245,7 @@ export function Dashboard() {
     return () => {
       if (watchlistSaveTimer.current) window.clearTimeout(watchlistSaveTimer.current);
     };
-  }, [watchlist, watchlistReady, user?.id]);
+  }, [watchlist, watchlistReady, user?.id, walkthrough.open]);
 
   useLayoutEffect(() => {
     const dock = watchDockRef.current;
@@ -304,6 +339,7 @@ export function Dashboard() {
     }
     function onClick(ev: MouseEvent) {
       const target = ev.target instanceof Element ? ev.target : null;
+      if (target?.closest(".walkthrough-layer")) return;
       if (searchRef.current && target && !searchRef.current.contains(target)) {
         setResultsOpen(false);
         setExploreOpen(false);
@@ -402,8 +438,9 @@ export function Dashboard() {
       simHydrated.current = true;
       return;
     }
+    if (walkthrough.open) return;
     writeStoredSimState(sim);
-  }, [sim]);
+  }, [sim, walkthrough.open]);
 
   function goHome() {
     captureSectionMotion("home");
@@ -493,14 +530,139 @@ export function Dashboard() {
     setQuery("");
     // Keep stockOpen until /strong-buys lands. Clearing it here while still on
     // /home/... briefly renders the Home panels (section-stage key flash).
-    try {
-      if (pathname && pathname !== "/strong-buys") {
-        sessionStorage.setItem(STRONG_BUYS_FROM_KEY, pathname);
-      }
-    } catch {}
+    if (!walkthrough.open) {
+      try {
+        if (pathname && pathname !== "/strong-buys") {
+          sessionStorage.setItem(STRONG_BUYS_FROM_KEY, pathname);
+        }
+      } catch {}
+    }
     captureSectionMotion("strong-buys");
     if (pathname !== "/strong-buys") router.push("/strong-buys");
   }
+
+  function currentPageScope(): Exclude<WalkthroughScope, "full"> {
+    if (isStock) return "stock";
+    if (routeSection === "learn") return "learn";
+    if (routeSection === "simulation") return "simulation";
+    if (routeSection === "watchlist") return "watchlist";
+    if (routeSection === "strong-buys") return "strong-buys";
+    return "home";
+  }
+
+  function startWalkthrough(scope: WalkthroughScope = "full") {
+    if (watchlistSaveTimer.current) {
+      window.clearTimeout(watchlistSaveTimer.current);
+      watchlistSaveTimer.current = null;
+    }
+    if (!walkthrough.open) {
+      walkthroughSnapshot.current = {
+        watchlist: [...watchlist],
+        selected,
+        stockOpen,
+        analysis,
+        sim: {
+          ...sim,
+          holdings: sim.holdings.map((h) => ({ ...h })),
+        },
+        pathname: pathname || "/home",
+      };
+    }
+    setMenu(null);
+    setResultsOpen(false);
+    setExploreOpen(false);
+    setQuery("");
+    setWalkthrough({ open: true, scope });
+  }
+
+  function stopWalkthrough() {
+    const snap = walkthroughSnapshot.current;
+    walkthroughSnapshot.current = null;
+    setWalkthrough({ open: false, scope: "full" });
+    setResultsOpen(false);
+    setExploreOpen(false);
+    setQuery("");
+    setActiveIdx(-1);
+    setWatchlistRemovalPreview(null);
+    if (snap) {
+      skipNextWatchlistSave.current = true;
+      setWatchlist(snap.watchlist);
+      setSelected(snap.selected);
+      setAnalysis(snap.analysis);
+      setSim(snap.sim);
+      setStockOpen(snap.stockOpen);
+      const targetPath = snap.pathname || "/home";
+      if (pathname !== targetPath) {
+        router.push(targetPath);
+      }
+    }
+    window.scrollTo({ top: 0 });
+  }
+
+  const walkthroughDriver: WalkthroughDriver = {
+    goHome: () => {
+      captureSectionMotion("home");
+      setStockOpen(false);
+      setResultsOpen(false);
+      setExploreOpen(false);
+      setActiveIdx(-1);
+      setQuery("");
+      setRevealHomeWordmark(true);
+      if (pathname !== "/home") router.push("/home");
+    },
+    goSection: (sec) => {
+      const nav = NAV_ITEMS.find((item) => item.id === sec);
+      if (nav) goToSection(nav);
+    },
+    openStrongBuys: () => {
+      openStrongBuys();
+    },
+    openStock: (tk, view = "graph") => {
+      const normalized = normalizeTicker(tk);
+      setAnalysis(view);
+      setSelected(normalized);
+      captureSectionMotion("stock");
+      setStockOpen(true);
+      setRevealHomeWordmark(false);
+      const next = "/home/" + view + "/" + encodeURIComponent(normalized);
+      if (pathname !== next) {
+        if (routeSection === "home") window.history.pushState(null, "", next);
+        else router.push(next);
+      }
+    },
+    selectAnalysis: (view) => {
+      setAnalysis(view);
+      if (selected) {
+        window.history.pushState(null, "", "/home/" + view + "/" + encodeURIComponent(selected));
+      }
+    },
+    setSearch: (value, openResults) => {
+      setQuery(value);
+      if (!openResults || !value.trim()) {
+        setResultsOpen(false);
+        setActiveIdx(-1);
+      } else {
+        const matches = searchCatalog(value);
+        setActiveIdx(matches.length ? 0 : -1);
+        setResultsOpen(true);
+      }
+    },
+    setExploreOpen: (open) => {
+      setExploreOpen(open);
+    },
+    setWatchlist: (updater) => {
+      setWatchlist((prev) => (typeof updater === "function" ? updater(prev) : updater));
+    },
+    setSim: (updater) => {
+      setSim((prev) => (typeof updater === "function" ? updater(prev) : updater));
+    },
+    ensureNvidiaKpis: () => {
+      void import("@/components/AdvancedKpis").catch(() => {});
+      setKpisByTicker((existing) =>
+        existing.NVDA?.length ? existing : { ...existing, NVDA: DEMO_NVDA_FALLBACK_KPIS },
+      );
+    },
+  };
 
   function backFromStrongBuys() {
     const target = readStrongBuysReturnPath();
@@ -721,23 +883,34 @@ export function Dashboard() {
               <HelpIcon />
             </button>
             <div
-              className={"menu right-menu" + (menu === "help" ? " open" : "")}
+              className={"menu right-menu menu-compact help-dropdown" + (menu === "help" ? " open" : "")}
               id="helpMenu"
               role="menu"
               aria-label="Help menu"
-              style={{ minWidth: "min(320px, calc(100vw - 32px))" }}
               onClick={(ev) => ev.stopPropagation()}
             >
-              <h3>Help</h3>
-              <p>
-                <strong>Search</strong> — type a ticker or company name (or press <span className="mono">/</span>). Open a result to view it, or choose <strong>Add +</strong> to put it on your watchlist.
-              </p>
-              <p>
-                <strong>Watchlist</strong> — saved to your account across devices. Home shows up to eight of your most recently viewed watchlist stocks. Manage the full list (and remove stocks) in the Watchlist section.
-              </p>
-              <p style={{ marginBottom: 0 }}>
-                <strong>Sections</strong> — use the dock to open Home, Learn, Simulation, or Watchlist pages. Open a stock from Home or Watchlist to see its Graph Analysis, Fundamental, and Valuation views.
-              </p>
+              <button
+                type="button"
+                className="menu-link help-walkthrough-trigger"
+                role="menuitem"
+                onClick={() => startWalkthrough("full")}
+              >
+                <span className="help-walkthrough-label">
+                  <strong>View Walkthrough</strong>
+                  <small>Interactive guided demo · no account changes</small>
+                </span>
+                <span className="help-walkthrough-arrow" aria-hidden="true">→</span>
+              </button>
+              {currentPageScope() !== "home" ? (
+                <button
+                  type="button"
+                  className="menu-link help-page-walkthrough-trigger"
+                  role="menuitem"
+                  onClick={() => startWalkthrough(currentPageScope())}
+                >
+                  View this page’s walkthrough
+                </button>
+              ) : null}
             </div>
           </div></header>
 
@@ -851,7 +1024,7 @@ export function Dashboard() {
               </div>
             </div>}</div>
             <div className="watch-dock" ref={watchDockRef}>
-              {watchlistReady && watchlist.length === 0 && routeSection === "home" && !isStock ? (
+              {(watchlistReady || walkthrough.open) && watchlist.length === 0 && routeSection === "home" && !isStock ? (
                 <button type="button" className="watch-create" onClick={createWatchlist}>
                   <WatchlistIcon />
                   <span>Create watchlist</span>
@@ -903,7 +1076,7 @@ export function Dashboard() {
                   className="stock-watchlist-button"
                   data-added={selectedIsWatched}
                   data-removing={previewWatchlistRemoval}
-                  disabled={!watchlistReady}
+                  disabled={!watchlistReady && !walkthrough.open}
                   aria-label={selectedIsWatched && !previewWatchlistRemoval ? "Added to Watchlist. Remove from Watchlist" : undefined}
                   onPointerEnter={(event) => {
                     if (selectedIsWatched && event.pointerType !== "touch") setWatchlistRemovalPreview(selected);
@@ -1003,11 +1176,20 @@ export function Dashboard() {
                   onBack={isStrongBuys ? backFromStrongBuys : undefined}
                   sim={sim}
                   onSim={setSim}
+                  sandbox={walkthrough.open}
                 />
               )}
             </div>
           </main></div>
       </div>
+      {walkthrough.open ? (
+        <WalkthroughTour
+          open={walkthrough.open}
+          scope={walkthrough.scope}
+          driver={walkthroughDriver}
+          onClose={stopWalkthrough}
+        />
+      ) : null}
       <div className={"toast" + (notice?.visible ? " show" : "")} id="toast" role="status">
         <span aria-hidden={!notice?.visible}>{notice?.message}</span>
       </div>
