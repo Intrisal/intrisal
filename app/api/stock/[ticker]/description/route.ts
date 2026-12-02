@@ -15,11 +15,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
       const profile = await readCompanyDescription(ticker);
       return profile ? { ticker, ...profile } : { ticker, name: ticker, description: null, source: null, form: null, asOf: null };
     },
-    ["company-description", ticker],
+    // v4: readable grammar polish + short flowing summaries.
+    ["company-description-v4", ticker],
     { revalidate: 21_600, tags: ["company-description", "company-description:" + ticker] },
   );
   try {
-    return NextResponse.json(await load(), { headers: { "Cache-Control": "private, max-age=21600" } });
+    return NextResponse.json(await load(), { headers: { "Cache-Control": "private, max-age=0, must-revalidate" } });
   } catch (error) {
     console.error("Company description could not be read for " + ticker, error);
     return NextResponse.json({ error: "Company description is temporarily unavailable" }, { status: 503 });

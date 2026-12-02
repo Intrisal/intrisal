@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import type { DebtStatus, EdgarFundamentals, QuarterlySeries, ReportingCurrency } from "@/lib/edgar";
+import { formatCompanyDescription } from "@/lib/companyDescription";
 import { displayCompanyName, isCanadianFund, isKnownFund } from "@/lib/market";
 import { marketstackSymbol, type StockHistory, type StockQuote } from "@/lib/marketstack";
 import { canReviewValuation, prepareValuationReview } from "@/lib/valuationReview";
@@ -195,9 +196,10 @@ export async function readCompanyDescription(ticker: string): Promise<CompanyDes
     limit: "1",
   });
   if (!row) return null;
+  const formatted = formatCompanyDescription(ticker, row.name, row.company_description);
   return {
-    name: row.name ?? ticker,
-    description: row.company_description,
+    name: formatted.name,
+    description: formatted.description,
     source: row.company_description_source,
     form: row.company_description_form,
     asOf: row.company_description_as_of,

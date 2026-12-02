@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { formatCompanyDescription } from "@/lib/companyDescription";
+import { displayCompanyName } from "@/lib/market";
 
 type DescriptionResult = {
   ticker: string;
@@ -18,6 +20,7 @@ export function CompanyDescriptionButton({ ticker }: { ticker: string }) {
   const [failed, setFailed] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  const displayName = displayCompanyName(ticker, profile?.name);
 
   useEffect(() => {
     if (!open) return;
@@ -42,9 +45,12 @@ export function CompanyDescriptionButton({ ticker }: { ticker: string }) {
     setLoading(true);
     setFailed(false);
     try {
-      const response = await fetch(`/api/stock/${encodeURIComponent(ticker)}/description`, { cache: "force-cache" });
+      // no-store so pronoun/name cleanup changes are not stuck behind an old browser cache.
+      const response = await fetch(`/api/stock/${encodeURIComponent(ticker)}/description`, { cache: "no-store" });
       if (!response.ok) throw new Error("Could not load company description");
-      setProfile(await response.json() as DescriptionResult);
+      const payload = await response.json() as DescriptionResult;
+      const formatted = formatCompanyDescription(ticker, payload.name, payload.description);
+      setProfile({ ...payload, name: formatted.name, description: formatted.description });
     } catch {
       setFailed(true);
     } finally {
@@ -65,8 +71,8 @@ export function CompanyDescriptionButton({ ticker }: { ticker: string }) {
       {open && (
         <section className="company-description-popover" id={panelId} aria-label="Company description" role="dialog">
           <div className="company-description-popover-head">
-            <strong>{profile?.name ?? ticker}</strong>
-            <button type="button" aria-label="Close company description" onClick={() => setOpen(false)}>×</button>
+            <strong>{displayName}</strong>
+            <button type="button" className="company-description-popover-close" aria-label="Close company description" onClick={() => setOpen(false)}>×</button>
           </div>
           {loading ? <p className="company-description-status" role="status">Loading description…</p>
             : failed ? <p className="company-description-status">Description couldn’t be loaded. Try again.</p>

@@ -2861,23 +2861,27 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         }
         html:has(.platform-sky)::-webkit-scrollbar-thumb:hover { background-color: #98a7be; }
       }
+      /* Same centering model as .valuation-overall-row: equal side tracks, auto center. */
       .stock-overview {
-        display: grid; grid-template-columns: minmax(176px, 1fr) minmax(0, max-content) minmax(176px, 1fr);
-        align-items: center; gap: 8px 12px; margin-top: 22px;
+        display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        align-items: center; column-gap: 14px; margin-top: 22px;
+      }
+      .stock-overview-info {
+        /* Sit left of the hanging brand logo so the info control never overlaps the name. */
+        grid-column: 1; justify-self: end; align-self: center; min-width: 0;
+        margin-right: calc(clamp(32px, 3.5vw, 46px) + 12px);
       }
       .stock-identity {
-        display: flex; align-items: center; text-align: center;
-        gap: 12px; justify-self: center; margin: 0; max-width: 100%;
-        padding: 4px 16px; overflow-wrap: anywhere;
+        /* Center the name text on the same axis as Overall Valuation; logo hangs left. */
+        grid-column: 2; position: relative; display: flex; align-items: center;
+        justify-content: center; justify-self: center; text-align: center;
+        margin: 0; max-width: min(100%, 70vw); padding: 4px 0; overflow-wrap: anywhere;
         font-family: var(--font-display), "Outfit", sans-serif;
-      }
-      .stock-identity-row {
-        grid-column: 2; display: flex; align-items: center; justify-self: center;
-        gap: 0; min-width: 0; max-width: 100%;
       }
       .company-description-control { position: relative; flex: none; z-index: 5; }
       .company-description-toggle {
-        width: 28px; height: 28px; display: grid; place-items: center;
+        box-sizing: border-box; width: 28px; height: 28px; min-width: 28px; min-height: 28px;
+        padding: 0; display: grid; place-items: center;
         border: 1px solid var(--line); border-radius: 50%;
         color: var(--ink-2); background: color-mix(in srgb, var(--panel) 92%, transparent);
         font: 600 16px/1 Georgia, serif; cursor: pointer;
@@ -2896,9 +2900,13 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .company-description-popover-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
       .company-description-popover-head strong { font-size: 15px; line-height: 1.35; }
-      .company-description-popover-head button {
-        width: 24px; height: 24px; flex: none; border: 1px solid var(--line); border-radius: 50%;
-        background: transparent; color: var(--ink-2); font-size: 18px; line-height: 1; cursor: pointer;
+      .company-description-popover-close {
+        box-sizing: border-box; flex: none;
+        width: 24px; height: 24px; min-width: 24px; min-height: 24px; max-width: 24px; max-height: 24px;
+        margin: 0; padding: 0; display: grid; place-items: center;
+        border: 1px solid var(--line); border-radius: 50%;
+        background: transparent; color: var(--ink-2);
+        font-size: 15px; line-height: 1; cursor: pointer;
       }
       .company-description-popover p { margin: 10px 0 0; color: var(--ink-2); font-size: 13px; line-height: 1.55; }
       .company-description-popover .company-description-status { color: var(--ink-3); }
@@ -2906,22 +2914,23 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .company-description-popover a:hover { text-decoration: underline; }
       @keyframes company-description-in { from { opacity: 0; transform: translateY(-5px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
       .stock-identity-logo {
-        position: relative; display: grid; place-items: center; flex: none;
+        position: absolute; right: calc(100% + 12px); top: 50%; translate: 0 -50%;
+        display: grid; place-items: center; flex: none;
         width: clamp(32px, 3.5vw, 46px); aspect-ratio: 1; overflow: hidden;
         border: 1px solid var(--line); border-radius: 50%; background: var(--hover);
         font-size: 16px; font-weight: 700;
       }
-      .stock-identity-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+      .stock-identity-text { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
       .stock-identity strong { font-size: clamp(21px, 2.6vw, 32px); line-height: 1.1; }
       .stock-identity-text > span { color: var(--ink-2); font-size: 12px; font-weight: 650; letter-spacing: 0.08em; }
       .stock-watchlist-button {
         --watchlist-sheen: #aa6944;
         --watchlist-saved: #216447;
         --watchlist-remove: #9e332e;
-        grid-column: 3; justify-self: start;
+        grid-column: 3; justify-self: start; min-width: 0;
         display: inline-flex; align-items: center; justify-content: center; gap: 7px;
         position: relative; isolation: isolate; overflow: hidden;
-        min-width: 176px; min-height: 38px; padding: 7px 12px;
+        width: max-content; max-width: 100%; min-height: 38px; padding: 7px 12px;
         border: 1px solid var(--line); border-radius: 999px;
         background: var(--panel); color: var(--ink);
         font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer;
@@ -2981,9 +2990,15 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       @keyframes stock-watchlist-orbit { to { transform: rotate(1turn); } }
       @media (max-width: 700px) {
-        .stock-overview { grid-template-columns: minmax(0, 1fr); }
-        .stock-overview > * { grid-column: 1; justify-self: center; }
-        .stock-watchlist-button { min-height: 44px; }
+        .stock-overview {
+          grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+          row-gap: 10px; column-gap: 8px;
+        }
+        .stock-overview-info { grid-column: 1; justify-self: end; }
+        .stock-identity { grid-column: 2; }
+        .stock-watchlist-button {
+          grid-column: 1 / -1; justify-self: center; min-height: 44px;
+        }
       }
       .layout.stock .section-stage { padding-top: 16px; }
       .stock-analysis-panels { margin-top: 0; }
