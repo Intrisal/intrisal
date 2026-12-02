@@ -5,6 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
+import { CompanyDescriptionButton } from "@/components/CompanyDescriptionButton";
 import type { CompanyKpiHistory } from "@/lib/stockStore";
 import {
   ExploreChevronIcon,
@@ -886,13 +887,16 @@ export function Dashboard() {
             </div>
             {isStock && selected ? (
               <div className="stock-overview">
-                <h2 className="stock-identity">
-                  <span className="stock-identity-logo" aria-hidden="true"><BrandLogo tk={selected} /></span>
-                  <span className="stock-identity-text">
-                    <strong>{selectedCompanyName}</strong>
-                    <span>{[selected, exchangeOf(selected) ?? (isCanadianFund(selected) ? "Canada" : undefined)].filter(Boolean).join(" | ")}</span>
-                  </span>
-                </h2>
+                <div className="stock-identity-row">
+                  <CompanyDescriptionButton key={selected} ticker={selected} />
+                  <h2 className="stock-identity">
+                    <span className="stock-identity-logo" aria-hidden="true"><BrandLogo tk={selected} /></span>
+                    <span className="stock-identity-text">
+                      <strong>{selectedCompanyName}</strong>
+                      <span>{[selected, exchangeOf(selected) ?? (isCanadianFund(selected) ? "Canada" : undefined)].filter(Boolean).join(" | ")}</span>
+                    </span>
+                  </h2>
+                </div>
                 <button
                   key={selected}
                   type="button"

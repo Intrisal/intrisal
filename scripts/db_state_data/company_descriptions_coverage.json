@@ -1,0 +1,2398 @@
+{
+  "A": {
+    "form": "10-K",
+    "as_of": "2025-12-22"
+  },
+  "AAPL": {
+    "form": "10-K",
+    "as_of": "2026-11-03"
+  },
+  "ABBV": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "ABNB": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "ABT": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "ACGL": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "ACN": {
+    "form": "10-K",
+    "as_of": "2026-10-16"
+  },
+  "ADBE": {
+    "form": "10-K",
+    "as_of": "2026-01-15"
+  },
+  "ADI": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "ADM": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "ADP": {
+    "form": "10-K",
+    "as_of": "2026-08-05"
+  },
+  "ADSK": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "AEE": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "AEM": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "AEP": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "AES": {
+    "form": "10-K",
+    "as_of": "2026-03-02"
+  },
+  "AFL": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "AIG": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "AIZ": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "AJG": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "AKAM": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "ALAB": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "ALB": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "ALGN": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "ALL": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "ALLE": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "ALNY": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "AMAT": {
+    "form": "10-K",
+    "as_of": "2025-12-12"
+  },
+  "AMCR": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "AMD": {
+    "form": "10-K",
+    "as_of": "2026-02-04"
+  },
+  "AME": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "AMGN": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "AMP": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "AMT": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "AMX": {
+    "form": "20-F",
+    "as_of": "2026-04-28"
+  },
+  "AMZN": {
+    "form": "10-K",
+    "as_of": "2026-02-06"
+  },
+  "ANET": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "ANT": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "AON": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "AOS": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "APA": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "APD": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "APH": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "APO": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "APP": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "APTV": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "ARE": {
+    "form": "10-K",
+    "as_of": "2026-01-26"
+  },
+  "ARES": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "ARM": {
+    "form": "20-F",
+    "as_of": "2026-05-26"
+  },
+  "ASML": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "ASTS": {
+    "form": "10-K",
+    "as_of": "2026-03-02"
+  },
+  "ATO": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "AVGO": {
+    "form": "10-K",
+    "as_of": "2025-12-18"
+  },
+  "AVY": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "AWK": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "AXON": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "AXP": {
+    "form": "10-K",
+    "as_of": "2026-02-06"
+  },
+  "AZN": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "AZO": {
+    "form": "10-K",
+    "as_of": "2026-10-26"
+  },
+  "BA": {
+    "form": "10-K",
+    "as_of": "2026-01-30"
+  },
+  "BABA": {
+    "form": "20-F",
+    "as_of": "2026-05-20"
+  },
+  "BAC": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "BALL": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "BAM": {
+    "form": "10-K",
+    "as_of": "2026-03-02"
+  },
+  "BAX": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "BBVA": {
+    "form": "20-F",
+    "as_of": "2026-02-20"
+  },
+  "BBY": {
+    "form": "10-K",
+    "as_of": "2026-03-18"
+  },
+  "BCS": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "BDX": {
+    "form": "10-K",
+    "as_of": "2026-11-24"
+  },
+  "BE": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "BEN": {
+    "form": "10-K",
+    "as_of": "2026-11-09"
+  },
+  "BF.B": {
+    "form": "10-K",
+    "as_of": "2026-06-12"
+  },
+  "BG": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "BHP": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "BIIB": {
+    "form": "10-K",
+    "as_of": "2026-02-06"
+  },
+  "BKNG": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "BKR": {
+    "form": "10-K",
+    "as_of": "2026-02-05"
+  },
+  "BLK": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "BMO": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "BMY": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "BN": {
+    "form": "40-F",
+    "as_of": "2026-03-18"
+  },
+  "BNS": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "BNY": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "BP": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "BR": {
+    "form": "10-K",
+    "as_of": "2026-08-04"
+  },
+  "BRK.A": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "BRK.B": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "BRO": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "BSX": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "BTI": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "BUD": {
+    "form": "20-F",
+    "as_of": "2026-03-03"
+  },
+  "BX": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "BXP": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "C": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "CAH": {
+    "form": "10-K",
+    "as_of": "2026-08-11"
+  },
+  "CARR": {
+    "form": "10-K",
+    "as_of": "2026-02-05"
+  },
+  "CASH": {
+    "form": "10-K",
+    "as_of": "2026-11-27"
+  },
+  "CASY": {
+    "form": "10-K",
+    "as_of": "2026-06-22"
+  },
+  "CAT": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "CB": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "CBRE": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "CCEP": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "CCI": {
+    "form": "10-K",
+    "as_of": "2026-02-23"
+  },
+  "CCL": {
+    "form": "10-K",
+    "as_of": "2026-01-27"
+  },
+  "CDNS": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "CDW": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "CEG": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "CF": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "CFG": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "CHD": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "CHRW": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "CHTR": {
+    "form": "10-K",
+    "as_of": "2026-01-30"
+  },
+  "CI": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "CIEN": {
+    "form": "10-K",
+    "as_of": "2025-12-12"
+  },
+  "CINF": {
+    "form": "10-K",
+    "as_of": "2026-02-23"
+  },
+  "CL": {
+    "form": "10-K",
+    "as_of": "2026-02-23"
+  },
+  "CLX": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "CM": {
+    "form": "40-F",
+    "as_of": "2025-12-04"
+  },
+  "CMCSA": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "CME": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "CMG": {
+    "form": "10-K",
+    "as_of": "2026-02-04"
+  },
+  "CMI": {
+    "form": "10-K",
+    "as_of": "2026-02-10"
+  },
+  "CMS": {
+    "form": "10-K",
+    "as_of": "2026-02-10"
+  },
+  "CNC": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "CNI": {
+    "form": "40-F",
+    "as_of": "2026-02-04"
+  },
+  "CNP": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "CNQ": {
+    "form": "40-F",
+    "as_of": "2026-03-26"
+  },
+  "COF": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "COHR": {
+    "form": "10-K",
+    "as_of": "2026-08-14"
+  },
+  "COIN": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "COO": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "COP": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "COR": {
+    "form": "10-K",
+    "as_of": "2026-11-24"
+  },
+  "COST": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "CP": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "CPAY": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "CPRT": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "CPT": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "CRH": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "CRL": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "CRM": {
+    "form": "10-K",
+    "as_of": "2026-03-02"
+  },
+  "CRWD": {
+    "form": "10-K",
+    "as_of": "2026-03-05"
+  },
+  "CRWV": {
+    "form": "10-K",
+    "as_of": "2026-03-02"
+  },
+  "CSCO": {
+    "form": "10-K",
+    "as_of": "2026-09-02"
+  },
+  "CSGP": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "CSX": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "CTAS": {
+    "form": "10-K",
+    "as_of": "2026-07-29"
+  },
+  "CTSH": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "CVNA": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "CVS": {
+    "form": "10-K",
+    "as_of": "2026-02-10"
+  },
+  "CVX": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "D": {
+    "form": "10-K",
+    "as_of": "2026-02-23"
+  },
+  "DAL": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "DASH": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "DD": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "DDOG": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "DE": {
+    "form": "10-K",
+    "as_of": "2025-12-18"
+  },
+  "DECK": {
+    "form": "10-K",
+    "as_of": "2026-05-22"
+  },
+  "DELL": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "DG": {
+    "form": "10-K",
+    "as_of": "2026-03-20"
+  },
+  "DGX": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "DHI": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "DHR": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "DIA": {
+    "form": "485BPOS",
+    "as_of": "2026-02-24"
+  },
+  "DIS": {
+    "form": "10-K",
+    "as_of": "2026-11-17"
+  },
+  "DLR": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "DLTR": {
+    "form": "10-K",
+    "as_of": "2026-03-16"
+  },
+  "DOC": {
+    "form": "10-K",
+    "as_of": "2026-02-03"
+  },
+  "DOV": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "DOW": {
+    "form": "10-K",
+    "as_of": "2026-02-03"
+  },
+  "DPZ": {
+    "form": "10-K",
+    "as_of": "2026-02-23"
+  },
+  "DRI": {
+    "form": "10-K",
+    "as_of": "2026-07-24"
+  },
+  "DTE": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "DUK": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "DVA": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "DVN": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "DXCM": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "E": {
+    "form": "20-F",
+    "as_of": "2026-03-23"
+  },
+  "EBAY": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "ECHO": {
+    "form": "10-K",
+    "as_of": "2026-03-02"
+  },
+  "ECL": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "ED": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "EFX": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "EG": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "EIX": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "EL": {
+    "form": "10-K",
+    "as_of": "2026-08-19"
+  },
+  "ELV": {
+    "form": "10-K",
+    "as_of": "2026-02-06"
+  },
+  "EME": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "EMR": {
+    "form": "10-K",
+    "as_of": "2026-11-09"
+  },
+  "ENB": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "EOG": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "EPD": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "EQIX": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "EQNR": {
+    "form": "20-F",
+    "as_of": "2026-03-19"
+  },
+  "EQT": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "ERIE": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "ES": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "ESS": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "ETN": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "ETR": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "EVRG": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "EW": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "EXC": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "EXE": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "EXPD": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "EXPE": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "EXR": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "F": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "FANG": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "FAST": {
+    "form": "10-K",
+    "as_of": "2026-02-05"
+  },
+  "FCUV": {
+    "form": "10-K",
+    "as_of": "2026-03-31"
+  },
+  "FCX": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "FDS": {
+    "form": "10-K",
+    "as_of": "2026-10-20"
+  },
+  "FDX": {
+    "form": "10-K",
+    "as_of": "2026-07-20"
+  },
+  "FDXF": {
+    "form": "10-K",
+    "as_of": "2026-08-05"
+  },
+  "FE": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "FER": {
+    "form": "20-F",
+    "as_of": "2026-02-25"
+  },
+  "FERG": {
+    "form": "10-K",
+    "as_of": "2025-09-26"
+  },
+  "FFH": {
+    "form": "40-F",
+    "as_of": "2026-03-06"
+  },
+  "FFIV": {
+    "form": "10-K",
+    "as_of": "2026-11-17"
+  },
+  "FICO": {
+    "form": "10-K",
+    "as_of": "2026-11-06"
+  },
+  "FIS": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "FISV": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "FITB": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "FIX": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "FLEX": {
+    "form": "10-K",
+    "as_of": "2026-05-20"
+  },
+  "FOX": {
+    "form": "10-K",
+    "as_of": "2026-08-06"
+  },
+  "FOXA": {
+    "form": "10-K",
+    "as_of": "2026-08-06"
+  },
+  "FRT": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "FSLR": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "FTNT": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "FTV": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "GD": {
+    "form": "10-K",
+    "as_of": "2026-01-30"
+  },
+  "GDDY": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "GE": {
+    "form": "10-K",
+    "as_of": "2026-01-29"
+  },
+  "GEHC": {
+    "form": "10-K",
+    "as_of": "2026-02-04"
+  },
+  "GEN": {
+    "form": "10-K",
+    "as_of": "2026-05-21"
+  },
+  "GEV": {
+    "form": "10-K",
+    "as_of": "2026-01-29"
+  },
+  "GILD": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "GIS": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "GL": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "GLD": {
+    "form": "10-K",
+    "as_of": "2026-11-24"
+  },
+  "GLDM": {
+    "form": "10-K",
+    "as_of": "2026-11-24"
+  },
+  "GLW": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "GM": {
+    "form": "10-K",
+    "as_of": "2026-01-27"
+  },
+  "GNRC": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "GOOG": {
+    "form": "10-K",
+    "as_of": "2026-02-05"
+  },
+  "GOOGL": {
+    "form": "10-K",
+    "as_of": "2026-02-05"
+  },
+  "GPC": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "GPN": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "GRMN": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "GS": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "GSK": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "GWW": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "HAL": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "HAS": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "HBAN": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "HBB": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "HCA": {
+    "form": "10-K",
+    "as_of": "2026-02-10"
+  },
+  "HD": {
+    "form": "10-K",
+    "as_of": "2026-03-18"
+  },
+  "HDB": {
+    "form": "20-F",
+    "as_of": "2026-07-29"
+  },
+  "HIG": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "HII": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "HLT": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "HON": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "HONA": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "HOOD": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "HPE": {
+    "form": "10-K",
+    "as_of": "2025-12-18"
+  },
+  "HPQ": {
+    "form": "10-K",
+    "as_of": "2025-12-10"
+  },
+  "HRL": {
+    "form": "10-K",
+    "as_of": "2025-12-05"
+  },
+  "HSBC": {
+    "form": "20-F",
+    "as_of": "2026-02-26"
+  },
+  "HSIC": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "HST": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "HSY": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "HUBB": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "HUM": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "HWM": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "IAU": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "IBIT": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "IBKR": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "IBM": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "IBN": {
+    "form": "20-F",
+    "as_of": "2026-07-20"
+  },
+  "ICE": {
+    "form": "10-K",
+    "as_of": "2026-02-05"
+  },
+  "IDXX": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "IEX": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "IFF": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "ILMN": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "INCY": {
+    "form": "10-K",
+    "as_of": "2026-02-10"
+  },
+  "ING": {
+    "form": "20-F",
+    "as_of": "2026-02-26"
+  },
+  "INTC": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "INTU": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "INVH": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "IP": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "IQV": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "IR": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "IRM": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "ISRG": {
+    "form": "10-K",
+    "as_of": "2026-02-03"
+  },
+  "IT": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "ITUB": {
+    "form": "20-F",
+    "as_of": "2026-04-30"
+  },
+  "ITW": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "IVZ": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "J": {
+    "form": "10-K",
+    "as_of": "2026-11-23"
+  },
+  "JBHT": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "JBL": {
+    "form": "10-K",
+    "as_of": "2026-10-23"
+  },
+  "JCI": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "JKHY": {
+    "form": "10-K",
+    "as_of": "2026-08-28"
+  },
+  "JNJ": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "JPM": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "KDP": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "KEY": {
+    "form": "10-K",
+    "as_of": "2026-02-23"
+  },
+  "KEYS": {
+    "form": "10-K",
+    "as_of": "2025-12-17"
+  },
+  "KHC": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "KIM": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "KKR": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "KLAC": {
+    "form": "10-K",
+    "as_of": "2026-08-06"
+  },
+  "KMB": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "KMI": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "KO": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "KR": {
+    "form": "10-K",
+    "as_of": "2026-03-31"
+  },
+  "L": {
+    "form": "10-K",
+    "as_of": "2026-02-10"
+  },
+  "LDOS": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "LEN": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "LH": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "LHX": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "LII": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "LIN": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "LITE": {
+    "form": "10-K",
+    "as_of": "2026-08-17"
+  },
+  "LLY": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "LMT": {
+    "form": "10-K",
+    "as_of": "2026-01-29"
+  },
+  "LNT": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "LOW": {
+    "form": "10-K",
+    "as_of": "2026-03-23"
+  },
+  "LRCX": {
+    "form": "10-K",
+    "as_of": "2026-08-07"
+  },
+  "LULU": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "LUV": {
+    "form": "10-K",
+    "as_of": "2026-02-05"
+  },
+  "LVS": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "LYB": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "LYG": {
+    "form": "20-F",
+    "as_of": "2026-02-13"
+  },
+  "LYV": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "MA": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "MAA": {
+    "form": "10-K",
+    "as_of": "2026-02-06"
+  },
+  "MAR": {
+    "form": "10-K",
+    "as_of": "2026-02-10"
+  },
+  "MAS": {
+    "form": "10-K",
+    "as_of": "2026-02-10"
+  },
+  "MCD": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "MCHP": {
+    "form": "10-K",
+    "as_of": "2026-05-21"
+  },
+  "MCK": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "MCO": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "MDLZ": {
+    "form": "10-K",
+    "as_of": "2026-02-04"
+  },
+  "MDT": {
+    "form": "10-K",
+    "as_of": "2026-06-18"
+  },
+  "MDY": {
+    "form": "485BPOS",
+    "as_of": "2026-01-28"
+  },
+  "MELI": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "MET": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "META": {
+    "form": "10-K",
+    "as_of": "2026-01-29"
+  },
+  "MFC": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "MFG": {
+    "form": "20-F",
+    "as_of": "2026-06-26"
+  },
+  "MGM": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "MKC": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "MKL": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "MLM": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "MMM": {
+    "form": "10-K",
+    "as_of": "2026-02-03"
+  },
+  "MNST": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "MO": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "MOS": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "MPC": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "MPWR": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "MRK": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "MRNA": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "MRSH": {
+    "form": "10-K",
+    "as_of": "2026-02-09"
+  },
+  "MRVL": {
+    "form": "10-K",
+    "as_of": "2026-03-11"
+  },
+  "MS": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "MSCI": {
+    "form": "10-K",
+    "as_of": "2026-02-06"
+  },
+  "MSFT": {
+    "form": "10-K",
+    "as_of": "2026-07-29"
+  },
+  "MSI": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "MSTR": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "MTB": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "MTD": {
+    "form": "10-K",
+    "as_of": "2026-02-06"
+  },
+  "MU": {
+    "form": "10-K",
+    "as_of": "2026-10-09"
+  },
+  "MUFG": {
+    "form": "20-F",
+    "as_of": "2026-07-06"
+  },
+  "NBIS": {
+    "form": "20-F",
+    "as_of": "2026-04-30"
+  },
+  "NCLH": {
+    "form": "10-K",
+    "as_of": "2026-03-02"
+  },
+  "NDAQ": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "NDSN": {
+    "form": "10-K",
+    "as_of": "2025-12-17"
+  },
+  "NEE": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "NEM": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "NET": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "NFLX": {
+    "form": "10-K",
+    "as_of": "2026-01-23"
+  },
+  "NGG": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "NI": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "NKE": {
+    "form": "10-K",
+    "as_of": "2026-07-15"
+  },
+  "NOC": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "NOW": {
+    "form": "10-K",
+    "as_of": "2026-01-29"
+  },
+  "NRG": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "NSC": {
+    "form": "10-K",
+    "as_of": "2026-02-09"
+  },
+  "NTAP": {
+    "form": "10-K",
+    "as_of": "2026-06-05"
+  },
+  "NTES": {
+    "form": "20-F",
+    "as_of": "2026-04-15"
+  },
+  "NTRS": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "NUE": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "NVDA": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "NVO": {
+    "form": "20-F",
+    "as_of": "2026-02-04"
+  },
+  "NVR": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "NVS": {
+    "form": "20-F",
+    "as_of": "2026-02-04"
+  },
+  "NWS": {
+    "form": "10-K",
+    "as_of": "2026-08-07"
+  },
+  "NWSA": {
+    "form": "10-K",
+    "as_of": "2026-08-07"
+  },
+  "NXPI": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "O": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "ODFL": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "OKE": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "OKTA": {
+    "form": "10-K",
+    "as_of": "2026-03-05"
+  },
+  "OMC": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "ON": {
+    "form": "10-K",
+    "as_of": "2026-02-09"
+  },
+  "ORCL": {
+    "form": "10-K",
+    "as_of": "2026-06-22"
+  },
+  "ORLY": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "OTIS": {
+    "form": "10-K",
+    "as_of": "2026-02-05"
+  },
+  "OXY": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "P": {
+    "form": "10-K",
+    "as_of": "2026-03-25"
+  },
+  "PANW": {
+    "form": "10-K",
+    "as_of": "2026-09-10"
+  },
+  "PAYX": {
+    "form": "10-K",
+    "as_of": "2026-07-17"
+  },
+  "PBR": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "PBR.A": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "PCAR": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "PCG": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "PDD": {
+    "form": "20-F",
+    "as_of": "2026-04-29"
+  },
+  "PEG": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "PEP": {
+    "form": "10-K",
+    "as_of": "2026-02-03"
+  },
+  "PFE": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "PFG": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "PG": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "PGR": {
+    "form": "10-K",
+    "as_of": "2026-03-02"
+  },
+  "PH": {
+    "form": "10-K",
+    "as_of": "2026-08-21"
+  },
+  "PHM": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "PKG": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "PLD": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "PLTR": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "PM": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "PNC": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "PNR": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "PNW": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "PODD": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "PPG": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "PPL": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "PRU": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "PS": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "PSA": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "PSX": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "PTC": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "PWR": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "PYPL": {
+    "form": "10-K",
+    "as_of": "2026-02-03"
+  },
+  "Q": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "QCOM": {
+    "form": "10-K",
+    "as_of": "2026-11-04"
+  },
+  "RACE": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "RCL": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "RDDT": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "REG": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "REGN": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "RELX": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "RF": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "RIO": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "RJF": {
+    "form": "10-K",
+    "as_of": "2026-11-24"
+  },
+  "RKLB": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "RL": {
+    "form": "10-K",
+    "as_of": "2026-05-21"
+  },
+  "RMD": {
+    "form": "10-K",
+    "as_of": "2026-08-13"
+  },
+  "ROK": {
+    "form": "10-K",
+    "as_of": "2026-11-12"
+  },
+  "ROL": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "ROP": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "ROST": {
+    "form": "10-K",
+    "as_of": "2026-03-31"
+  },
+  "RSG": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "RTX": {
+    "form": "10-K",
+    "as_of": "2026-02-06"
+  },
+  "RVTY": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "RY": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "SAN": {
+    "form": "20-F",
+    "as_of": "2026-02-27"
+  },
+  "SAP": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "SBAC": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "SBUX": {
+    "form": "10-K",
+    "as_of": "2026-11-12"
+  },
+  "SCCO": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "SCHW": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "SHEL": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "SHOP": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "SHW": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "SJM": {
+    "form": "10-K",
+    "as_of": "2026-06-09"
+  },
+  "SKHY": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "SKYD": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "SLB": {
+    "form": "10-K",
+    "as_of": "2026-01-23"
+  },
+  "SLV": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "SMCI": {
+    "form": "10-K",
+    "as_of": "2026-08-31"
+  },
+  "SMFG": {
+    "form": "20-F",
+    "as_of": "2026-06-26"
+  },
+  "SNA": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "SNDK": {
+    "form": "10-K",
+    "as_of": "2026-08-17"
+  },
+  "SNOW": {
+    "form": "10-K",
+    "as_of": "2026-03-20"
+  },
+  "SNPS": {
+    "form": "10-K",
+    "as_of": "2025-12-22"
+  },
+  "SNY": {
+    "form": "20-F",
+    "as_of": "2026-02-17"
+  },
+  "SO": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "SOFI": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "SOLV": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "SONY": {
+    "form": "20-F",
+    "as_of": "2026-06-18"
+  },
+  "SPCX": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "SPG": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "SPGI": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "SPOT": {
+    "form": "20-F",
+    "as_of": "2026-02-10"
+  },
+  "SPY": {
+    "form": "485BPOS",
+    "as_of": "2026-01-26"
+  },
+  "SRE": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "STE": {
+    "form": "10-K",
+    "as_of": "2026-05-29"
+  },
+  "STLD": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "STT": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "STX": {
+    "form": "10-K",
+    "as_of": "2026-08-04"
+  },
+  "STZ": {
+    "form": "10-K",
+    "as_of": "2026-04-22"
+  },
+  "SU": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "SW": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "SWK": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "SWKS": {
+    "form": "10-K",
+    "as_of": "2026-11-10"
+  },
+  "SYF": {
+    "form": "10-K",
+    "as_of": "2026-02-06"
+  },
+  "SYK": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "SYY": {
+    "form": "10-K",
+    "as_of": "2026-08-21"
+  },
+  "T": {
+    "form": "10-K",
+    "as_of": "2026-02-09"
+  },
+  "TAK": {
+    "form": "20-F",
+    "as_of": "2026-06-17"
+  },
+  "TD": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "TDG": {
+    "form": "10-K",
+    "as_of": "2026-11-10"
+  },
+  "TDY": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "TE": {
+    "form": "10-K",
+    "as_of": "2026-03-31"
+  },
+  "TECH": {
+    "form": "10-K",
+    "as_of": "2026-08-24"
+  },
+  "TEL": {
+    "form": "10-K",
+    "as_of": "2026-11-09"
+  },
+  "TER": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "TFC": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "TGT": {
+    "form": "10-K",
+    "as_of": "2026-03-11"
+  },
+  "TJX": {
+    "form": "10-K",
+    "as_of": "2026-03-31"
+  },
+  "TKO": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "TM": {
+    "form": "20-F",
+    "as_of": "2026-06-10"
+  },
+  "TMO": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "TMUS": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "TPL": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "TPR": {
+    "form": "10-K",
+    "as_of": "2026-08-13"
+  },
+  "TRGP": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "TRI": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "TRMB": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "TROW": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "TRV": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "TSCO": {
+    "form": "10-K",
+    "as_of": "2026-02-19"
+  },
+  "TSLA": {
+    "form": "10-K",
+    "as_of": "2026-01-29"
+  },
+  "TSM": {
+    "form": "20-F",
+    "as_of": "2026-04-16"
+  },
+  "TSN": {
+    "form": "10-K",
+    "as_of": "2026-11-16"
+  },
+  "TT": {
+    "form": "10-K",
+    "as_of": "2026-02-05"
+  },
+  "TTE": {
+    "form": "20-F",
+    "as_of": "2026-03-27"
+  },
+  "TTWO": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "TWLO": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "TXN": {
+    "form": "10-K",
+    "as_of": "2026-02-06"
+  },
+  "TXRH": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "TXT": {
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "TYL": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "UAL": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "UBER": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "UBS": {
+    "form": "20-F",
+    "as_of": "2026-03-09"
+  },
+  "UDR": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "UHS": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "UL": {
+    "form": "20-F",
+    "as_of": "2026-03-12"
+  },
+  "ULTA": {
+    "form": "10-K",
+    "as_of": "2026-03-26"
+  },
+  "UNH": {
+    "form": "10-K",
+    "as_of": "2026-03-02"
+  },
+  "UNP": {
+    "form": "10-K",
+    "as_of": "2026-02-06"
+  },
+  "UPS": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "URI": {
+    "form": "10-K",
+    "as_of": "2026-01-28"
+  },
+  "USB": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "V": {
+    "form": "10-K",
+    "as_of": "2026-11-05"
+  },
+  "VEEV": {
+    "form": "10-K",
+    "as_of": "2026-03-20"
+  },
+  "VICI": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "VLO": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "VLTO": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "VMC": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "VMRK": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "VRSK": {
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "VRSN": {
+    "form": "10-K",
+    "as_of": "2026-02-05"
+  },
+  "VRT": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "VRTX": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "VST": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "VTR": {
+    "form": "10-K",
+    "as_of": "2026-02-06"
+  },
+  "VTRS": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "VYLR": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "VZ": {
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "WAB": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "WAT": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "WDAY": {
+    "form": "10-K",
+    "as_of": "2026-03-06"
+  },
+  "WDC": {
+    "form": "10-K",
+    "as_of": "2026-08-14"
+  },
+  "WEC": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "WELL": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "WFC": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "WM": {
+    "form": "10-K",
+    "as_of": "2026-02-09"
+  },
+  "WMB": {
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "WMT": {
+    "form": "10-K",
+    "as_of": "2026-03-13"
+  },
+  "WRB": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "WSM": {
+    "form": "10-K",
+    "as_of": "2026-03-26"
+  },
+  "WST": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "WTW": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "WY": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "WYNN": {
+    "form": "10-K",
+    "as_of": "2026-03-02"
+  },
+  "XEL": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "XOM": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "XYL": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "XYZ": {
+    "form": "10-K",
+    "as_of": "2026-02-26"
+  },
+  "YUM": {
+    "form": "SEC company classification",
+    "as_of": null
+  },
+  "ZBH": {
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "ZBRA": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "ZM": {
+    "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "ZTS": {
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  }
+}

@@ -1,0 +1,84 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+
+type DescriptionResult = {
+  ticker: string;
+  name: string;
+  description: string | null;
+  source: string | null;
+  form: string | null;
+  asOf: string | null;
+};
+
+export function CompanyDescriptionButton({ ticker }: { ticker: string }) {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [profile, setProfile] = useState<DescriptionResult | null>(null);
+  const [failed, setFailed] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    function onPointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  async function toggle() {
+    const next = !open;
+    setOpen(next);
+    if (!next || profile?.ticker === ticker || loading) return;
+    setLoading(true);
+    setFailed(false);
+    try {
+      const response = await fetch(`/api/stock/${encodeURIComponent(ticker)}/description`, { cache: "force-cache" });
+      if (!response.ok) throw new Error("Could not load company description");
+      setProfile(await response.json() as DescriptionResult);
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="company-description-control" ref={root}>
+      <button
+        className="company-description-toggle"
+        type="button"
+        aria-label={`Company description for ${ticker}`}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => void toggle()}
+      >i</button>
+      {open && (
+        <section className="company-description-popover" id={panelId} aria-label="Company description" role="dialog">
+          <div className="company-description-popover-head">
+            <strong>{profile?.name ?? ticker}</strong>
+            <button type="button" aria-label="Close company description" onClick={() => setOpen(false)}>×</button>
+          </div>
+          {loading ? <p className="company-description-status" role="status">Loading description…</p>
+            : failed ? <p className="company-description-status">Description couldn’t be loaded. Try again.</p>
+              : profile?.description ? <p>{profile.description}</p>
+                : <p className="company-description-status">Company description unavailable.</p>}
+          {profile?.source && (
+            <a href={profile.source} target="_blank" rel="noreferrer">
+              Source{profile.form ? ` · ${profile.form === "SEC company classification" ? "SEC industry classification" : `SEC ${profile.form}`}` : ""}{profile.asOf ? ` · ${new Date(profile.asOf + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })}` : ""}
+            </a>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

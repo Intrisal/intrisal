@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.
 
-> Generated: **2026-12-01 10:38 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-01, 21:14 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
@@ -23,9 +23,13 @@
 
 Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
 
+## Company descriptions
+
+- **599 of 889 tickers** have a saved description from SEC filings or issuer classification. Form/source counts: 10-K 433, 20-F 32, 40-F 5, 485BPOS 3, SEC company classification 126. Source URLs and filing dates are stored once per ticker in Supabase; unmatched tickers remain blank and display “Company description unavailable.”
+
 ## Per-ticker coverage
 
-- **371 Complete · 434 Gaps · 84 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- **371 Complete · 434 Gaps · 84 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
 

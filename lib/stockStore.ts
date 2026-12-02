@@ -46,6 +46,14 @@ type StoredTicker = TickerIdentity & {
   prices_fetched_at: string | null;
 };
 
+export type CompanyDescription = {
+  name: string;
+  description: string | null;
+  source: string | null;
+  form: string | null;
+  asOf: string | null;
+};
+
 export type StoredStrongBuys = {
   rows: import("@/lib/strongBuys").StrongBuyRow[] | null;
   ticker_count: number;
@@ -172,6 +180,28 @@ export async function readTicker(ticker: string) {
     limit: "1",
   });
   return row;
+}
+
+export async function readCompanyDescription(ticker: string): Promise<CompanyDescription | null> {
+  const [row] = await rest<{
+    name: string | null;
+    company_description: string | null;
+    company_description_source: string | null;
+    company_description_form: string | null;
+    company_description_as_of: string | null;
+  }[]>("tickers", {
+    select: "name,company_description,company_description_source,company_description_form,company_description_as_of",
+    ticker: "eq." + ticker,
+    limit: "1",
+  });
+  if (!row) return null;
+  return {
+    name: row.name ?? ticker,
+    description: row.company_description,
+    source: row.company_description_source,
+    form: row.company_description_form,
+    asOf: row.company_description_as_of,
+  };
 }
 
 export function isStoredFund(row: TickerIdentity | undefined) {

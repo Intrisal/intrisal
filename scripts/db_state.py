@@ -31,6 +31,7 @@ OUT = HERE / "DB_STATE.md"
 DATA_DIR = HERE  # progress/coverage files live beside the script (repo copy: DATA)
 OUT_TICKERS_MD = HERE / "DB_TICKERS.md"
 OUT_TICKERS_CSV = HERE / "DB_TICKERS.csv"
+COMPANY_DESCRIPTION_PROGRESS = HERE / "db_state_data" / "company_descriptions_coverage.json"
 CUTOFF_15Y = "2011-11-28"  # 15 years before 2026-11-28
 
 _key = None
@@ -100,7 +101,7 @@ PRICE_PROGRESS_FILES = ("prices_yahoo_progress.json", "prices_tiingo_progress.js
                         "prices_holdings_progress.json")
 TICKER_COLUMNS = ["Ticker", "Name", "Type", "Price history", "Fundamentals",
                   "EV/NOPAT", "EV/NOPAT latest", "Adj. EPS", "Adj. EPS latest",
-                  "KPI", "Filings", "Missing data", "Status"]
+                  "KPI", "Filings", "Company description", "Missing data", "Status"]
 
 
 def _tau_at(tax, pre, window):
@@ -255,12 +256,13 @@ def _clean_cell(v):
 
 
 def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
-                     kpi_by_t=None, filings_by_t=None):
+                     kpi_by_t=None, filings_by_t=None, descriptions_by_t=None):
     """Per-ticker coverage rows. Returns (rows, unverified_notes).
     Every number comes from the paged live tables or a labelled progress file
     (live-queried when the ticker is in no progress file)."""
     kpi_by_t = kpi_by_t or {}
     filings_by_t = filings_by_t or {}
+    descriptions_by_t = descriptions_by_t or {}
     unverified = []
     names = {r["ticker"]: (r.get("name") or "") for r in tick_rows}
     tickers = sorted(names)
@@ -482,6 +484,11 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
             filings_cell = (f"{len(frows)} filings · "
                             f"{fds[0]} → {fds[-1]}")
 
+        description = descriptions_by_t.get(t)
+        description_cell = (f"{description['form']} · {description['as_of']}"
+                            if description and description.get("form") and description.get("as_of")
+                            else description.get("form", "—") if description else "—")
+
         if t in SIX_K_TICKERS:
             missing.append("6-K derived")
 
@@ -499,6 +506,7 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
             "EV/NOPAT": ev_cell, "EV/NOPAT latest": ev_latest_cell,
             "Adj. EPS": eps_cell, "Adj. EPS latest": eps_latest_cell,
             "KPI": kpi_cell, "Filings": filings_cell,
+            "Company description": description_cell,
             "Missing data": "; ".join(missing), "Status": status,
         })
 
@@ -738,6 +746,17 @@ def main():
         filings_rows, filings_by_t = [], {}
         unverified.append(f"Filings coverage ({e})")
 
+    # SEC-sourced company descriptions are stored once per ticker. The progress
+    # file keeps this generator read-only and records per-ticker filing coverage.
+    descriptions_by_t = {}
+    try:
+        if COMPANY_DESCRIPTION_PROGRESS.exists():
+            descriptions_by_t = json.loads(COMPANY_DESCRIPTION_PROGRESS.read_text())
+        else:
+            unverified.append("company description coverage file missing")
+    except Exception as e:
+        unverified.append(f"company description coverage file ({e})")
+
     ticker_rows = []
     tick_counts = (0, 0, 0)
     try:
@@ -747,7 +766,7 @@ def main():
                               "found — Type may be wrong for ETFs)")
         ticker_rows, tick_unverified = build_ticker_rows(
             fund_rows, eps_rows, tick_rows, etf_set, latest, kpi_by_t,
-            filings_by_t)
+            filings_by_t, descriptions_by_t)
         unverified.extend(tick_unverified)
         tick_counts = write_ticker_files(ticker_rows, stamp)
         print(f"Wrote {OUT_TICKERS_MD} + {OUT_TICKERS_CSV} "
@@ -777,6 +796,14 @@ def main():
     lines.append("|---|---|")
     for t in tables:
         lines.append(f"| `{t}` | {counts[t] if counts[t] is not None else 'unverified'} |")
+    lines.append("")
+
+    h("Company descriptions")
+    described = {t: v for t, v in descriptions_by_t.items() if v.get("form")}
+    desc_forms = Counter(v.get("form", "unknown") for v in described.values())
+    lines.append(f"- **{len(described)} of {len(tick_rows)} tickers** have a saved company or fund description; descriptions are extracted from SEC filings or SEC issuer classifications and cite the source URL in `tickers`. "
+                 f"Forms: {', '.join(f'{form} {n:,}' for form, n in sorted(desc_forms.items())) if desc_forms else 'none'}. "
+                 f"Tickers without a suitable SEC source show an unavailable state in the popup.")
     lines.append("")
     if latest and earliest:
         lines.append(f"Price history spans **{earliest} → {latest}** "
