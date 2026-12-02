@@ -2757,6 +2757,9 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         display: grid; grid-template-columns: minmax(0, 1fr) min(50%, 420px) minmax(0, 1fr);
         align-items: center; margin-top: 14px;
       }
+      .stock-analysis-controls:has(.stock-analysis-switch[data-advanced="true"]) {
+        grid-template-columns: minmax(0, 1fr) min(50%, 460px) minmax(0, 1fr);
+      }
       .fundamentals-currency-switch {
         grid-column: 1; grid-row: 1; justify-self: start;
         display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line);
@@ -2790,11 +2793,11 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         width: calc((100% - 8px) / 3); border-radius: inherit; background: var(--btn-bg);
         transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      .stock-analysis-switch[data-analysis="fundamental"]::before { transform: translateX(100%); }
-      .stock-analysis-switch[data-analysis="valuation"]::before { transform: translateX(200%); }
+      .stock-analysis-switch[data-analysis="valuation"]::before { transform: translateX(100%); }
+      .stock-analysis-switch[data-analysis="fundamental"]::before { transform: translateX(200%); }
       .stock-analysis-switch[data-analysis="advanced"]::before { transform: translateX(300%); }
       .stock-analysis-switch[data-advanced="true"] {
-        grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 560px);
+        grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 460px);
       }
       .stock-analysis-switch[data-advanced="true"]::before { width: calc((100% - 8px) / 4); }
       .stock-analysis-switch[data-graph-only="true"] {
@@ -2803,7 +2806,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .stock-analysis-switch[data-graph-only="true"]::before { width: calc(100% - 8px); }
       .stock-analysis-switch button {
         min-height: 38px; padding: 4px 8px; border: 0; border-radius: inherit; background: transparent;
-        color: var(--ink-2); cursor: pointer; font: inherit; font-size: 13px; font-weight: 650;
+        color: var(--ink-2); cursor: pointer; font: inherit; font-size: 13px; font-weight: 650; white-space: nowrap;
         transition: color 0.2s ease;
       }
       .stock-analysis-switch button[aria-pressed="true"] { color: var(--btn-ink); }
@@ -3304,6 +3307,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         box-shadow: inset 0 0 0 1px var(--glass-stroke), var(--glass-edge);
       }
       .fundamental-plot { display: block; width: 100%; height: auto; margin: 12px auto; }
+      .fundamental-plot:focus:not(:focus-visible) { outline: none; }
       .fundamental-plot line { stroke: var(--line); }
       .fundamental-plot text { fill: var(--ink-2); font-size: 13px; }
       .fundamental-bar { fill: var(--fundamental-bar); opacity: 0.86; }

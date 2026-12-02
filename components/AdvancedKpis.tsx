@@ -23,7 +23,7 @@ function cutoffFor(time: number, range: Exclude<Range, "MAX">) {
 export function AdvancedKpis({ ticker, metrics }: { ticker: string; metrics: CompanyKpiHistory[] }) {
   const [selection, setSelection] = useState(preferredMetric[ticker]);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [preferredRange, setPreferredRange] = useState<Range>("5Y");
+  const [preferredRange, setPreferredRange] = useState<Range>("MAX");
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const menuId = useId();
@@ -92,7 +92,7 @@ export function AdvancedKpis({ ticker, metrics }: { ticker: string; metrics: Com
                 aria-pressed={label === metric.label} onClick={() => {
                   if (label !== metric.label) {
                     setSelection(label);
-                    selectRange("5Y");
+                    selectRange("MAX");
                   }
                   setPickerOpen(false);
                   toggleRef.current?.focus();
@@ -116,7 +116,7 @@ export function AdvancedKpis({ ticker, metrics }: { ticker: string; metrics: Com
       <div className="stock-chart-return">
         <span className="stock-chart-return-label">Change</span>
         {change !== null && Number.isFinite(change)
-          ? <AnimatedReturn key={metric.label} value={change} suffix={inPoints ? " pp" : "%"} />
+          ? <AnimatedReturn key={metric.label} value={change} suffix={inPoints ? " pts" : "%"} />
           : <span className="stock-chart-return-label">Data unavailable</span>}
       </div>
     </div>

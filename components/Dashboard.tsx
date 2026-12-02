@@ -941,16 +941,16 @@ export function Dashboard() {
                 <div className="stock-analysis-switch" role="group" aria-label="Stock analysis"
                   data-analysis={stockAnalysis} data-advanced={showAdvanced}
                   data-graph-only={!canUseCompanyAnalysis && !analysisUnavailableReason}>
-                  <button type="button" aria-pressed={stockAnalysis === "graph"} onClick={() => selectAnalysis("graph")}>Graph Analysis</button>
+                  <button type="button" aria-pressed={stockAnalysis === "graph"} onClick={() => selectAnalysis("graph")}>Graph</button>
                   {(canUseCompanyAnalysis || analysisUnavailableReason) && <>
-                    <button type="button" aria-pressed={stockAnalysis === "fundamental"}
-                      aria-disabled={Boolean(analysisUnavailableReason) || undefined}
-                      aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
-                      onClick={canUseCompanyAnalysis ? () => selectAnalysis("fundamental") : undefined}>Fundamental</button>
                     <button type="button" aria-pressed={stockAnalysis === "valuation"}
                       aria-disabled={Boolean(analysisUnavailableReason) || undefined}
                       aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
                       onClick={canUseCompanyAnalysis ? () => selectAnalysis("valuation") : undefined}>Valuation</button>
+                    <button type="button" aria-pressed={stockAnalysis === "fundamental"}
+                      aria-disabled={Boolean(analysisUnavailableReason) || undefined}
+                      aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
+                      onClick={canUseCompanyAnalysis ? () => selectAnalysis("fundamental") : undefined}>Fundamental</button>
                   </>}
                   {showAdvanced && <button type="button" aria-pressed={stockAnalysis === "advanced"}
                     onClick={() => selectAnalysis("advanced")}>Advanced</button>}

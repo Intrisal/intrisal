@@ -1,7 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
 import { loadFundamentalRatios, REPORTING_CURRENCIES } from "@/lib/edgar";
-import { readCompanyKpiHistory } from "@/lib/stockStore";
 import { normalizeTicker } from "@/lib/market";
 
 const readRatios = unstable_cache(loadFundamentalRatios, ["fundamental-ratios"], {
@@ -16,9 +15,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     return NextResponse.json({ error: "Invalid ticker or currency" }, { status: 400 });
   }
   try {
-    const kpi = await readCompanyKpiHistory(ticker);
-    const ratios = await readRatios(ticker, currency, kpi == null);
-    return NextResponse.json({ ...ratios, kpi });
+    const ratios = await readRatios(ticker, currency, true);
+    return NextResponse.json(ratios);
   } catch {
     return NextResponse.json({ error: "Filing data unavailable" }, { status: 503 });
   }

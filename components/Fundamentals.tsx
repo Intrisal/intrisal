@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEv
 import { availableChartRanges } from "@/components/ChartRangeControl";
 import type { CompanySnapshot } from "@/lib/companyData";
 import type { loadFundamentalRatios, ReportingCurrency } from "@/lib/edgar";
-import type { CompanyKpiHistory } from "@/lib/stockStore";
 import { DAY_MS } from "@/lib/fiscalQuarter";
 import { fmt } from "@/lib/market";
 import { useCompanySnapshot } from "@/lib/useCompanyData";
@@ -13,7 +12,7 @@ const PERIODS = [1, 2, 5, 10, 15] as const;
 type Period = (typeof PERIODS)[number] | "MAX";
 type Unit = "billions" | "perShare" | "percent" | "peopleBillions" | "units" | "countBillions";
 type RatioMetrics = Awaited<ReturnType<typeof loadFundamentalRatios>>;
-type Ratios = RatioMetrics & { kpi: CompanyKpiHistory | null };
+type Ratios = RatioMetrics;
 const CURRENCY_PREFIX: Partial<Record<ReportingCurrency, string>> = {
   USD: "$", EUR: "€", TWD: "NT$", CAD: "C$", GBP: "£", JPY: "¥", CNY: "CN¥",
 };
@@ -89,7 +88,7 @@ function periodChange(values: number[], dates: string[], index: number, unit: Un
 }
 
 function formatChange(value: number, unit: Unit) {
-  return (value > 0 ? "+" : "") + fmt(value, 1) + (unit === "percent" ? " pp" : "%");
+  return (value > 0 ? "+" : "") + fmt(value, 1) + (unit === "percent" ? " pts" : "%");
 }
 
 export function MetricChart({ label, values, dates, unit, currency, activeIndex, previewIndex, onPreview, onSelect, expanded = false, wide = false }: {
@@ -114,9 +113,7 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
     currency, nativeCurrency));
   // Leave room for the longest right-aligned label, including its currency prefix.
   const longestAxisLabel = Math.max(...axisLabels.map((label) => label.length));
-  const left = wide
-    ? Math.max(28, 8 + 6.8 * longestAxisLabel)
-    : Math.max(53, 10 + 10 * longestAxisLabel);
+  const left = Math.max(wide ? 26 : 32, 7 + (wide ? 5.3 : 7.1) * longestAxisLabel);
   const right = wide ? 582 : 373;
   const top = 14;
   const bottom = 191;
@@ -246,7 +243,12 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
           const change = periodChange(values, dates, start, unit);
           return <button key={range} type="button" aria-pressed={range === period} onClick={() => selectPeriod(range)}>
             <span>{range === "MAX" ? range : `${range}Y`}</span>
-            <strong className={change == null ? undefined : change < 0 ? "chg-dn" : "chg-up"}>
+            <strong
+              className={change == null ? undefined : change < 0 ? "chg-dn" : "chg-up"}
+              title={unit === "percent" && change != null
+                ? `${change > 0 ? "+" : ""}${fmt(change, 1)} percentage points`
+                : undefined}
+            >
               {change == null ? "—" : formatChange(change, unit)}
             </strong>
           </button>;
@@ -364,7 +366,6 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, activ
   const currency = isUsdView ? "USD" : localCurrency;
   const dates = snapshot.filingDates;
   const ratios = ratiosLoaded ? ratioResult?.data : null;
-  const kpi = ratios?.kpi ?? null;
   function ratioMetric(label: string, key: keyof RatioMetrics, formula: string) {
     return {
       label,
@@ -397,11 +398,9 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, activ
       // A basic-series fallback can have a different coverage window than diluted EPS.
       dates: isUsdView ? usd?.eps.ends ?? [] : snapshot.fundamentalEpsDates ?? dates?.eps ?? [],
     },
-    kpi
-      ? { ...kpi, currency: kpi.currency ?? currency, sourceNote: kpi.sourceNote }
-      : ratioMetric("TTM Capex Intensity", "capexIntensity", "Capital expenditures ÷ revenue"),
-    ratioMetric("TTM Profit Margin", "profitMargin", "Net income ÷ revenue"),
     monetaryMetric("TTM Free Cash Flow", "fcf", snapshot.fcfHistory, "billions"),
+    ratioMetric("TTM Profit Margin", "profitMargin", "Net income ÷ revenue"),
+    ratioMetric("TTM Capex Intensity", "capexIntensity", "Capital expenditures ÷ revenue"),
     monetaryMetric("TTM Operating Income", "operatingIncome", snapshot.operatingIncomeHistory, "billions"),
   ];
 
