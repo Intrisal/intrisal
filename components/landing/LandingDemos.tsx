@@ -24,10 +24,6 @@ const RANGES = [
 ] as const;
 type RangeKey = (typeof RANGES)[number][0];
 
-/** Top to bottom on the reading sketch: the lower the price sits against its averages, the stronger the signal. */
-const READINGS: readonly DemoSignal[] = ["Hold", "Buy", "Strong Buy"];
-const READING_MS = 3800;
-
 const cssVars = (vars: Record<string, string | number>) => vars as CSSProperties;
 
 /** True once the element has scrolled into view (and, unless `once` is false, stays true). */
@@ -168,13 +164,33 @@ function PriceChart({ stock, days, size, drawKey }: { stock: DemoStock; days: nu
   );
 }
 
+const graphTour: readonly RangeKey[] = ["1Y", "6M", "3M"];
+
 function GraphDemo() {
   const [frameRef, inView] = useInView<HTMLDivElement>(0.2);
+  const [demoRef, visible] = useInView<HTMLElement>(0.2, false);
   const [plotRef, size] = useBoxSize<HTMLDivElement>({ w: 960, h: 420 });
-  const [ticker, setTicker] = useState<string>(CHART_TICKERS[0]);
-  const [range, setRange] = useState<RangeKey>("1Y");
+  const [{ stockIndex, range }, setView] = useState({ stockIndex: 0, range: graphTour[0] });
   const [redrawn, setRedrawn] = useState(false);
+  const [playing, setPlaying] = useState(false);
 
+  useEffect(() => {
+    setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+
+  useEffect(() => {
+    if (!playing || !visible) return;
+    const timer = window.setInterval(() => {
+      setView(({ stockIndex }) => {
+        const nextIndex = (stockIndex + 1) % CHART_TICKERS.length;
+        return { stockIndex: nextIndex, range: graphTour[nextIndex] };
+      });
+      setRedrawn(true);
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [playing, visible]);
+
+  const ticker = CHART_TICKERS[stockIndex];
   const stock = demoStock(ticker);
   const days = RANGES.find(([key]) => key === range)?.[1] ?? 252;
   const drawKey = ticker + ":" + range;
@@ -186,29 +202,35 @@ function GraphDemo() {
       ref={frameRef}
       data-redrawn={redrawn ? "true" : undefined}
     >
-      <div
-        className="landing-switch"
-        role="group"
-        aria-label="Sample stock"
-        style={cssVars({ "--index": CHART_TICKERS.indexOf(ticker as (typeof CHART_TICKERS)[number]) })}
-      >
-        {CHART_TICKERS.map((item) => (
-          <button
-            type="button"
-            key={item}
-            aria-pressed={item === ticker}
-            onClick={() => {
-              if (item === ticker) return;
-              setTicker(item);
-              setRedrawn(true);
-            }}
-          >
-            {item}
-          </button>
-        ))}
+      <div className="landing-graph-controls">
+        <div
+          className="landing-switch"
+          role="group"
+          aria-label="Sample stock"
+          style={cssVars({ "--index": stockIndex })}
+        >
+          {CHART_TICKERS.map((item, index) => (
+            <button
+              type="button"
+              key={item}
+              aria-pressed={item === ticker}
+              onClick={() => {
+                setPlaying(false);
+                if (item === ticker) return;
+                setView({ stockIndex: index, range });
+                setRedrawn(true);
+              }}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="landing-demo-playback" onClick={() => setPlaying(value => !value)}>
+          {playing ? "Pause demo" : "Play demo"}
+        </button>
       </div>
 
-      <article className="landing-window" aria-label={stock.ticker + " graph analysis sample"}>
+      <article className="landing-window" aria-label={stock.ticker + " graph analysis sample"} ref={demoRef}>
         <header className="landing-window-head">
           <div className="landing-ident">
             <Coin ticker={stock.ticker} />
@@ -219,6 +241,11 @@ function GraphDemo() {
               </span>
             </div>
           </div>
+          <div className="landing-featured-signal" aria-live={playing ? "off" : "polite"}>
+            <span className="landing-reading-label">Sample signal</span>
+            <strong key={stock.ticker} className="landing-signal" data-tone={tone}>{stock.signal}</strong>
+            <small>{SIGNAL_REASON[stock.signal]}</small>
+          </div>
           <div className="landing-ranges" role="group" aria-label="Chart range">
             {RANGES.map(([key]) => (
               <button
@@ -226,8 +253,9 @@ function GraphDemo() {
                 key={key}
                 aria-pressed={key === range}
                 onClick={() => {
+                  setPlaying(false);
                   if (key === range) return;
-                  setRange(key);
+                  setView({ stockIndex, range: key });
                   setRedrawn(true);
                 }}
               >
@@ -251,15 +279,6 @@ function GraphDemo() {
         </div>
 
         <dl className="landing-strip" aria-label="Latest sample snapshot">
-          <div className="landing-strip-signal">
-            <dt>Signal</dt>
-            <dd>
-              <span key={drawKey} className="landing-signal" data-tone={tone}>
-                {stock.signal}
-              </span>
-            </dd>
-            <dd className="landing-caption">{stock.reason}</dd>
-          </div>
           <div>
             <dt>Price</dt>
             <dd className="landing-figure">${formatPrice(stock.price)}</dd>
@@ -365,109 +384,55 @@ function WatchDemo() {
   );
 }
 
-/* ---------- The verdict ---------- */
+const growthRates: Record<string, number> = { NVDA: 93, MSFT: 18, COST: 8, LLY: 45, AMZN: 15, GOOG: 22 };
+const signals = ["All", "Strong Buy", "Buy", "Hold"] as const;
+type FilterSignal = (typeof signals)[number];
+const tour: readonly [FilterSignal, number][] = [["All", 0], ["Strong Buy", 0], ["Strong Buy", 25], ["All", 25], ["Buy", 10]];
 
-/** Deterministic wobble for the sketch price line (integer hash, no trig — SSR and client agree). */
-function wobble(i: number) {
-  let t = Math.imul(i + 1, 0x9e3779b1) >>> 0;
-  t = Math.imul(t ^ (t >>> 15), 0x85ebca6b) >>> 0;
-  t ^= t >>> 13;
-  return (t >>> 0) / 4294967296 - 0.5;
-}
-
-const smooth = (t: number) => t * t * (3 - 2 * t);
-const SKETCH_STEPS = 72;
-const SKETCH_SPLIT = 34;
-/** Where the price ends, as a share of the sketch height. Short SMA ends at 0.38, long at 0.66. */
-const SKETCH_END: Record<DemoSignal, number> = { Hold: 0.14, Buy: 0.52, "Strong Buy": 0.86 };
-
-function ReadingSketch({ signal, size }: { signal: DemoSignal; size: Size }) {
-  const { w, h } = size;
-  const right = w - 16;
-  const xAt = (t: number) => t * right;
-  const shortAt = (t: number) => h * (0.5 - 0.12 * t);
-  const longAt = (t: number) => h * (0.74 - 0.08 * t);
-  const split = SKETCH_SPLIT / SKETCH_STEPS;
-
-  const priceAt = (i: number, end: number) => {
-    const t = i / SKETCH_STEPS;
-    const base = h * (0.3 - 0.06 * t);
-    const turn = t <= split ? 0 : smooth((t - split) / (1 - split));
-    // The wobble fades out so the line lands exactly on the dot.
-    const fade = 1 - smooth(Math.max(0, (t - 0.86) / 0.14));
-    return base + (h * end - base) * turn + wobble(i) * h * 0.05 * fade;
-  };
-  const points = (from: number, to: number, end: number) => {
-    const out: string[] = [];
-    for (let i = from; i <= to; i++) out.push(`${xAt(i / SKETCH_STEPS).toFixed(1)},${priceAt(i, end).toFixed(1)}`);
-    return out.join(" ");
-  };
-  const end = SKETCH_END[signal];
-
-  return (
-    <svg className="landing-sketch" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-      <line className="landing-sketch-short" x1={0} y1={shortAt(0)} x2={right} y2={shortAt(1)} />
-      <line className="landing-sketch-long" x1={0} y1={longAt(0)} x2={right} y2={longAt(1)} />
-      <text x={0} y={h * 0.3 - 16}>Price</text>
-      <text x={0} y={shortAt(0) + 18}>50-day SMA</text>
-      <text x={0} y={longAt(0) + 18}>200-day SMA</text>
-      <polyline className="landing-sketch-trunk" points={points(0, SKETCH_SPLIT, end)} />
-      {/* Keyed by signal: the tail of the price line redraws to its new resting place. */}
-      <g key={signal}>
-        <polyline className="landing-draw landing-sketch-tail" points={points(SKETCH_SPLIT, SKETCH_STEPS, end)} pathLength={1} />
-        <g className="landing-tip" transform={`translate(${right.toFixed(1)} ${(h * end).toFixed(1)})`}>
-          <circle className="landing-tip-ring" r={5} />
-          <circle className="landing-tip-dot" r={4.5} />
-        </g>
-      </g>
-    </svg>
-  );
-}
-
-function VerdictDemo() {
-  const [frameRef, inView] = useInView<HTMLDivElement>(0.3);
-  const [watchRef, visible] = useInView<HTMLDivElement>(0.3, false);
-  const [plotRef, size] = useBoxSize<HTMLDivElement>({ w: 560, h: 190 });
-  const [index, setIndex] = useState(READINGS.length - 1);
-  const [auto, setAuto] = useState(true);
-  const signal = READINGS[index];
-
-  // Cycles through the three readings while on screen; any tap hands control to the visitor.
+function ScreenerDemo() {
+  const [ref, visible] = useInView<HTMLDivElement>(0.35, false);
+  const [step, setStep] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [[signal, minimum], setFilter] = useState(tour[0]);
   useEffect(() => {
-    if (!auto || !visible) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setIndex((value) => (value + 1) % READINGS.length), READING_MS);
-    return () => window.clearInterval(timer);
-  }, [auto, visible]);
+    setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+  useEffect(() => {
+    if (!playing || !visible) return;
+    const timer = window.setTimeout(() => {
+      const next = (step + 1) % tour.length;
+      setStep(next);
+      setFilter(tour[next]);
+    }, 3300);
+    return () => window.clearTimeout(timer);
+  }, [playing, visible, step]);
 
+  function select(nextSignal: FilterSignal, growth: number) {
+    setPlaying(false);
+    setFilter([nextSignal, growth]);
+  }
+  const matches = DEMO_STOCKS.filter(stock => (signal === "All" || signal === stock.signal) && growthRates[stock.ticker] >= minimum);
   return (
-    <div className={"landing-verdict landing-reveal" + (inView ? " is-inview" : "")} ref={frameRef}>
-      <div className="landing-reading" ref={watchRef} data-reading={signalTone(signal)}>
-        <div className="landing-sketch-box" ref={plotRef}>
-          <ReadingSketch signal={signal} size={size} />
+    <div className="landing-screen" ref={ref}>
+      <header className="screen-toolbar"><span>Sample screener</span>
+        <button type="button" onClick={() => setPlaying(!playing)}>{playing ? "Pause demo" : "Play demo"}</button>
+      </header>
+      <div className="screen-controls">
+        <div role="group" aria-label="Filter by signal" className="screen-pills">
+          {signals.map(item => <button type="button" key={item} aria-pressed={item === signal} onClick={() => select(item, minimum)}>{item}</button>)}
         </div>
-        <p className="landing-reading-label">Signal</p>
-        <p className="landing-reading-word" key={signal}>
-          {signal}
-        </p>
-        <p className="landing-reading-why" key={signal + "-why"}>
-          {SIGNAL_REASON[signal]}
-        </p>
+        <label>Minimum TTM revenue growth <strong>{minimum}%</strong>
+          <input type="range" min="0" max="100" value={minimum} onChange={event => select(signal, Number(event.target.value))} />
+        </label>
       </div>
-      <div className="landing-switch landing-switch-wide" role="group" aria-label="Signal reading" style={cssVars({ "--index": index })}>
-        {READINGS.map((item, i) => (
-          <button
-            type="button"
-            key={item}
-            aria-pressed={i === index}
-            onClick={() => {
-              setAuto(false);
-              setIndex(i);
-            }}
-          >
-            {item}
-          </button>
-        ))}
+      <div className="screen-results">
+        <header><span>{matches.length} {matches.length === 1 ? "match" : "matches"}</span><span>TTM growth</span></header>
+        {matches.map(stock => <div className="screen-result" key={stock.ticker}>
+          <div><Coin ticker={stock.ticker} /><strong>{stock.ticker}</strong></div>
+          <span data-tone={signalTone(stock.signal)}>{stock.signal}</span>
+          <b>+{growthRates[stock.ticker]}%</b>
+        </div>)}
+        {!matches.length && <p>No matches. Lower the growth minimum or choose another signal.</p>}
       </div>
     </div>
   );
@@ -491,9 +456,10 @@ export function LandingDemos() {
   return (
     <div className="landing-demos">
       <section className="landing-section landing-section-graph" id="graph-analysis" aria-label="Graph Analysis">
-        <SectionHead kicker="Graph Analysis" title="See the price against its own trend.">
-          Closing price, the 50-day and the 200-day average on one chart. The signal reads the gap between them.
-        </SectionHead>
+        <header className="landing-graph-intro">
+          <h2>Graph Analysis</h2>
+          <p>The signal reads the gap between the closing price and its moving averages, along with company fundamentals and valuation.</p>
+        </header>
         <GraphDemo />
       </section>
 
@@ -504,11 +470,11 @@ export function LandingDemos() {
         <WatchDemo />
       </section>
 
-      <section className="landing-section landing-section-split landing-section-flip" aria-label="The verdict">
-        <SectionHead kicker="The verdict" title="As easy as checking the weather.">
-          Three readings, each with its reason. The further the price falls below its averages, the stronger the signal.
+      <section className="landing-section landing-section-split landing-section-flip" aria-label="Signal Screener">
+        <SectionHead kicker="Signal Screener" title="Find stocks that fit your criteria.">
+          Choose a signal and set a minimum for revenue growth. Watch the list narrow as you filter.
         </SectionHead>
-        <VerdictDemo />
+        <ScreenerDemo />
       </section>
     </div>
   );

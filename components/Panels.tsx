@@ -44,6 +44,15 @@ function PanelHead({ title, sub }: { title: string; sub?: string }) {
   return <div className="panel-head"><h2>{title}</h2><span className="sub">{sub || ""}</span></div>;
 }
 
+function WatchlistTitle({ count }: { count: number }) {
+  return (
+    <span className="watchlist-title-group" role="group" aria-label={`Watchlist, ${count} ${count === 1 ? "stock" : "stocks"}`}>
+      <span className="watch-table-title" aria-hidden="true">Watchlist</span>
+      <span className="watchlist-count" aria-hidden="true">{count}</span>
+    </span>
+  );
+}
+
 function FootNote({ children }: { children: string }) {
   return <div className="foot">{children}</div>;
 }
@@ -144,14 +153,14 @@ function WatchPanel({
   return (
     <article className={"panel watch-panel" + (!rows.length ? " is-empty" : "")}>
       {!rows.length ? <>
-        <PanelHead title="Watchlist" />
+        <div className="panel-head"><h2><WatchlistTitle count={watchlist.length} /></h2></div>
         <div className="watch-empty"><p>Search to add stocks to your watchlist.</p></div>
       </> :
         <div className="watch-table-wrap">
           <table className={editing ? "watch-table is-editing" : "watch-table"} aria-label="Watchlist comparison">
             <thead><tr>
               <th colSpan={2} aria-label="Company" className="watch-company-heading">
-                <span className="watch-table-title">Watchlist</span>
+                <WatchlistTitle count={watchlist.length} />
                 <button type="button" className="watch-table-edit" onClick={() => setEditing(!editing)}>
                   {editing ? "Done" : "Edit"}
                 </button>
@@ -445,7 +454,6 @@ export function Panels({
   watchlist,
   onSelect,
   onRemove,
-  onBack,
   sim,
   onSim,
   sandbox = false,
@@ -455,7 +463,6 @@ export function Panels({
   watchlist: string[];
   onSelect: (tk: string) => void;
   onRemove: (tk: string) => void;
-  onBack?: () => void;
   sim: SimState;
   onSim: (next: SimState) => void;
   sandbox?: boolean;
@@ -476,7 +483,6 @@ export function Panels({
       <StrongBuysPanel
         key="strong-buys"
         onSelect={onSelect}
-        onBack={onBack ?? (() => undefined)}
       />
     );
   } else if (section === "valuation") {

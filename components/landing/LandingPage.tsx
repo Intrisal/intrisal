@@ -63,7 +63,7 @@ export function LandingPage() {
             <div className="landing-hero-inner">
               <WordmarkIntro ready={ready} skipIntro={skipIntro} />
               <div className="landing-hero-rest">
-                <h2 className="landing-headline">Know if a stock is worth buying — and why.</h2>
+                <h2 className="landing-headline">Know if a stock is worth buying.</h2>
                 <p className="landing-support">
                   One clear signal for every stock, with the trend, fundamentals and valuation behind it.
                 </p>

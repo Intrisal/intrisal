@@ -8,13 +8,13 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { CompanyDescriptionButton } from "@/components/CompanyDescriptionButton";
 import type { CompanyKpiHistory } from "@/lib/stockStore";
 import {
-  ExploreChevronIcon,
   HelpIcon,
   HomeIcon,
   LearnIcon,
   ListIcon,
   ProfileIcon,
   SearchIcon,
+  SignalHistoryIcon,
   SimulationIcon,
   WatchlistIcon,
 } from "@/components/Icons";
@@ -71,16 +71,16 @@ type ThemeChoice = "light" | "dark";
 type MenuId = "profile" | "help";
 type PlatformSection = "home" | "learn" | "simulation" | "watchlist" | "strong-buys";
 
-type NavItem = { id: Exclude<PlatformSection, "strong-buys">; href: string; label: string; icon: ReactNode };
+type NavItem = { id: PlatformSection; href: string; label: string; icon: ReactNode };
 
 const GRAPH_ONLY_COMPANIES = new Set(["BRK.A", "BRK.B", "BN", "PS"]);
-const STRONG_BUYS_FROM_KEY = "intrisal-strong-buys-from";
 
 const NAV_ITEMS: NavItem[] = [
   { id: "home", href: "/home", label: "Home", icon: <HomeIcon /> },
   { id: "learn", href: "/learn", label: "Learn", icon: <LearnIcon /> },
   { id: "simulation", href: "/simulation", label: "Simulation", icon: <SimulationIcon /> },
   { id: "watchlist", href: "/watchlist", label: "Watchlist", icon: <WatchlistIcon /> },
+  { id: "strong-buys", href: "/strong-buys", label: "Signal History", icon: <SignalHistoryIcon /> },
 ];
 
 function sectionFromPath(pathname: string | null): PlatformSection {
@@ -89,14 +89,6 @@ function sectionFromPath(pathname: string | null): PlatformSection {
   if (pathname === "/watchlist" || pathname?.startsWith("/watchlist/")) return "watchlist";
   if (pathname === "/strong-buys" || pathname?.startsWith("/strong-buys/")) return "strong-buys";
   return "home";
-}
-
-function readStrongBuysReturnPath() {
-  try {
-    const stored = sessionStorage.getItem(STRONG_BUYS_FROM_KEY);
-    if (stored && stored !== "/strong-buys" && !stored.startsWith("/strong-buys/")) return stored;
-  } catch {}
-  return "/home";
 }
 
 function readThemeChoice(): ThemeChoice {
@@ -142,7 +134,6 @@ export function Dashboard() {
   const [query, setQuery] = useState("");
   const [directoryResults, setDirectoryResults] = useState<{ query: string; rows: [string, string][] } | null>(null);
   const [resultsOpen, setResultsOpen] = useState(false);
-  const [exploreOpen, setExploreOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
   const [sim, setSim] = useState<SimState>(SIM_DEFAULT);
   const [walkthrough, setWalkthrough] = useState<{ open: boolean; scope: WalkthroughScope }>({
@@ -174,7 +165,6 @@ export function Dashboard() {
   const section: Section | "stock" = routeSection === "home" && stockOpen ? "stock" : routeSection;
   const navIndex = Math.max(0, NAV_ITEMS.findIndex((item) => item.id === routeSection));
   const isStock = section === "stock";
-  const isStrongBuys = routeSection === "strong-buys";
 
   const watchlistOwner = useRef<string | null>(null);
   const watchlistSaveTimer = useRef<number | null>(null);
@@ -342,7 +332,6 @@ export function Dashboard() {
       if (target?.closest(".walkthrough-layer")) return;
       if (searchRef.current && target && !searchRef.current.contains(target)) {
         setResultsOpen(false);
-        setExploreOpen(false);
         setActiveIdx(-1);
       }
       if (target?.closest(".menu, #profileBtn, #helpBtn")) return;
@@ -505,8 +494,11 @@ export function Dashboard() {
   }
 
   function goToSection(item: NavItem) {
+    if (item.id === "strong-buys") {
+      openStrongBuys();
+      return;
+    }
     captureSectionMotion(item.id);
-    setExploreOpen(false);
     if (item.id === "home") {
       setStockOpen(false);
       setResultsOpen(false);
@@ -524,19 +516,9 @@ export function Dashboard() {
   }
 
   function openStrongBuys() {
-    setExploreOpen(false);
     setResultsOpen(false);
     setActiveIdx(-1);
     setQuery("");
-    // Keep stockOpen until /strong-buys lands. Clearing it here while still on
-    // /home/... briefly renders the Home panels (section-stage key flash).
-    if (!walkthrough.open) {
-      try {
-        if (pathname && pathname !== "/strong-buys") {
-          sessionStorage.setItem(STRONG_BUYS_FROM_KEY, pathname);
-        }
-      } catch {}
-    }
     captureSectionMotion("strong-buys");
     if (pathname !== "/strong-buys") router.push("/strong-buys");
   }
@@ -570,7 +552,6 @@ export function Dashboard() {
     }
     setMenu(null);
     setResultsOpen(false);
-    setExploreOpen(false);
     setQuery("");
     setWalkthrough({ open: true, scope });
   }
@@ -580,7 +561,6 @@ export function Dashboard() {
     walkthroughSnapshot.current = null;
     setWalkthrough({ open: false, scope: "full" });
     setResultsOpen(false);
-    setExploreOpen(false);
     setQuery("");
     setActiveIdx(-1);
     setWatchlistRemovalPreview(null);
@@ -604,7 +584,6 @@ export function Dashboard() {
       captureSectionMotion("home");
       setStockOpen(false);
       setResultsOpen(false);
-      setExploreOpen(false);
       setActiveIdx(-1);
       setQuery("");
       setRevealHomeWordmark(true);
@@ -613,9 +592,6 @@ export function Dashboard() {
     goSection: (sec) => {
       const nav = NAV_ITEMS.find((item) => item.id === sec);
       if (nav) goToSection(nav);
-    },
-    openStrongBuys: () => {
-      openStrongBuys();
     },
     openStock: (tk, view = "graph") => {
       const normalized = normalizeTicker(tk);
@@ -647,9 +623,6 @@ export function Dashboard() {
         setResultsOpen(true);
       }
     },
-    setExploreOpen: (open) => {
-      setExploreOpen(open);
-    },
     setWatchlist: (updater) => {
       setWatchlist((prev) => (typeof updater === "function" ? updater(prev) : updater));
     },
@@ -663,23 +636,6 @@ export function Dashboard() {
       );
     },
   };
-
-  function backFromStrongBuys() {
-    const target = readStrongBuysReturnPath();
-    try {
-      sessionStorage.removeItem(STRONG_BUYS_FROM_KEY);
-    } catch {}
-    if (target === "/home") {
-      goToSection(NAV_ITEMS[0]!);
-      return;
-    }
-    const nav = NAV_ITEMS.find((item) => item.href === target);
-    if (nav) {
-      goToSection(nav);
-      return;
-    }
-    router.push(target);
-  }
 
   function runSearch(value: string) {
     setQuery(value);
@@ -860,7 +816,7 @@ export function Dashboard() {
                 Back to Home
               </button>
               <div className="row-label">Appearance</div>
-              <div className="seg" role="group" aria-label="Theme">{(["light", "dark"] as const).map((choice) => (
+                <div className="seg" data-theme-selection={themeChoice} role="group" aria-label="Theme">{(["light", "dark"] as const).map((choice) => (
                   <button key={choice} type="button" data-theme-choice={choice} aria-pressed={themePressed(choice)} onClick={() => chooseTheme(choice)}>
                     {choice === "light" ? "Light" : "Dark"}
                   </button>
@@ -956,44 +912,13 @@ export function Dashboard() {
                   aria-autocomplete="list"
                   value={query}
                   onChange={(ev) => {
-                    setExploreOpen(false);
                     runSearch(ev.target.value);
                   }}
                   onFocus={(ev) => {
-                    setExploreOpen(false);
                     runSearch(ev.target.value);
                   }}
                   onKeyDown={onSearchKey}
-                /><div className="search-explore">
-                  <button
-                    type="button"
-                    className="search-explore-toggle"
-                    aria-label={exploreOpen ? "Hide explore menu" : "Show explore menu"}
-                    aria-expanded={exploreOpen}
-                    aria-controls="searchExploreMenu"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      setResultsOpen(false);
-                      setActiveIdx(-1);
-                      setExploreOpen((open) => !open);
-                    }}
-                  >
-                    <ExploreChevronIcon open={exploreOpen} />
-                  </button>
-                  {exploreOpen ? (
-                    <div className="search-explore-menu" id="searchExploreMenu" role="menu" aria-label="Explore lists">
-                      <button
-                        type="button"
-                        role="menuitem"
-                        className={isStrongBuys ? "is-active" : undefined}
-                        onClick={openStrongBuys}
-                      >
-                        <span>Strong Buys</span>
-                        <small>Undervalued first</small>
-                      </button>
-                    </div>
-                  ) : null}
-                </div></div>
+                /></div>
               <div className={"results" + (resultsOpen ? " open" : "")} id="results" role="listbox" aria-label="Search results">
                 {resultsOpen && matches.length === 0 && <div className="empty">No matches for “{query.trim()}”.</div>}
                 {resultsOpen &&
@@ -1111,7 +1036,7 @@ export function Dashboard() {
             ) : null}
             {isStock && selected ? (
               <div className="stock-analysis-controls">
-                {showCurrencySwitch && <div className="fundamentals-currency-switch" role="group" aria-label="Fundamentals currency">
+                {showCurrencySwitch && <div className="fundamentals-currency-switch" data-currency={fundamentalsInUsd ? "usd" : "local"} role="group" aria-label="Fundamentals currency">
                   <button type="button" aria-pressed={!fundamentalsInUsd} title={"Reported in " + fundamentalsCurrency}
                     onClick={() => chooseFundamentalsCurrency(false)}>Local currency</button>
                   <button type="button" aria-pressed={fundamentalsInUsd} onClick={() => chooseFundamentalsCurrency(true)}>USD</button>
@@ -1173,7 +1098,6 @@ export function Dashboard() {
                     openStock(tk);
                   }}
                   onRemove={removeFromWatchlist}
-                  onBack={isStrongBuys ? backFromStrongBuys : undefined}
                   sim={sim}
                   onSim={setSim}
                   sandbox={walkthrough.open}

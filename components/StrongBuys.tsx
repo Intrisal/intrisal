@@ -14,6 +14,8 @@ type StrongBuySort = "undervalued" | "marketCap";
 export type StrongBuyRow = {
   ticker: string;
   name: string;
+  signal: "Strong Buy" | "Buy" | "Hold" | "Sell";
+  revenueGrowth: number | null;
   price: number | null;
   change: number | null;
   gap: number | null;
@@ -54,14 +56,14 @@ function GapPercent({ value }: { value: number }) {
   return <AnimatedNumber value={value} format={(shown) => sign + fmt(Math.abs(shown), 1) + "%"} />;
 }
 
-function BackChevron() {
+function FilterIcon() {
   return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+    <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
       <path
-        d="M10.2 3.2 5.4 8l4.8 4.8"
+        d="M3 4h14l-5.4 6.1v4.7l-3.2 1.7v-6.4L3 4Z"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.6"
+        strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -69,19 +71,41 @@ function BackChevron() {
   );
 }
 
+const SIGNAL_OPTIONS = ["Strong Buy", "Buy", "Hold", "Sell"] as const;
+type SignalFilter = (typeof SIGNAL_OPTIONS)[number];
+const DEFAULT_SIGNAL_FILTERS: SignalFilter[] = ["Strong Buy", "Buy"];
+
 export function StrongBuysPanel({
   onSelect,
-  onBack,
 }: {
   onSelect: (ticker: string) => void;
-  onBack: () => void;
 }) {
   const [result, setResult] = useState(cachedRows);
   const [partial, setPartial] = useState<StrongBuyRow[]>([]);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [sort, setSort] = useState<StrongBuySort>("marketCap");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [selectedSignals, setSelectedSignals] = useState<Set<SignalFilter>>(() => new Set(DEFAULT_SIGNAL_FILTERS));
+  const [revenueGrowthEnabled, setRevenueGrowthEnabled] = useState(false);
+  const [minimumRevenueGrowth, setMinimumRevenueGrowth] = useState(5);
+  const filtersRef = useRef<HTMLDivElement>(null);
   const hadCacheOnMount = useRef(cachedRows !== null);
+
+  useEffect(() => {
+    function onPointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && !filtersRef.current?.contains(event.target)) setFiltersOpen(false);
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setFiltersOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -92,7 +116,7 @@ export function StrongBuysPanel({
       pending = true;
       try {
         const response = await fetch("/api/signals/strong-buys", { signal: controller.signal });
-        if (!response.ok || !response.body) throw new Error("Could not refresh Strong Buys");
+        if (!response.ok || !response.body) throw new Error("Could not refresh signal history");
         const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
         let buffered = "";
         let complete = false;
@@ -127,9 +151,9 @@ export function StrongBuysPanel({
         } finally {
           await reader.cancel().catch(() => {});
         }
-        if (!complete && !controller.signal.aborted) throw new Error("Strong Buys response interrupted");
+        if (!complete && !controller.signal.aborted) throw new Error("Signal history response interrupted");
       } catch {
-        if (!controller.signal.aborted) setError("Could not refresh Strong Buys");
+        if (!controller.signal.aborted) setError("Could not refresh signal history");
       } finally {
         pending = false;
       }
@@ -145,45 +169,121 @@ export function StrongBuysPanel({
     };
   }, []);
 
-  const rows = useMemo(() => sortStrongBuys(result ?? partial, sort), [result, partial, sort]);
+  const allRows = result ?? partial;
+  const rows = useMemo(() => sortStrongBuys(allRows, sort).filter((row) =>
+    selectedSignals.has(row.signal)
+      && (!revenueGrowthEnabled || (row.revenueGrowth != null && row.revenueGrowth >= minimumRevenueGrowth)),
+  ), [allRows, sort, selectedSignals, revenueGrowthEnabled, minimumRevenueGrowth]);
   const stillBootstrapping = result === null;
 
   const sortLabel = sort === "marketCap" ? "largest market cap first" : "most undervalued first";
+  const usesDefaultSignals = selectedSignals.size === DEFAULT_SIGNAL_FILTERS.length
+    && DEFAULT_SIGNAL_FILTERS.every((signal) => selectedSignals.has(signal));
+  const activeFilterCount = Number(revenueGrowthEnabled) + Number(!usesDefaultSignals);
 
   let cautionStarted = false;
 
   return (
     <article className="panel strong-buys-panel">
       <header className="strong-buys-head">
-        <button type="button" className="strong-buys-back" onClick={onBack} aria-label="Go back">
-          <BackChevron />
-          <span>Back</span>
-        </button>
         <div className="strong-buys-title">
-          <h2>Strong Buys</h2>
+          <h2>Signal History</h2>
           <p>
             {stillBootstrapping
               ? `Scanning the market · ${progress}%`
-              : `${rows.length} name${rows.length === 1 ? "" : "s"} · ${sortLabel}`}
+              : `${rows.length} of ${allRows.length} compan${allRows.length === 1 ? "y" : "ies"} · ${sortLabel}`}
           </p>
         </div>
-        <div className="strong-buys-sort" data-sort={sort} role="group" aria-label="Sort Strong Buys">
-          <button
-            type="button"
-            className={sort === "marketCap" ? "is-active" : undefined}
-            aria-pressed={sort === "marketCap"}
-            onClick={() => setSort("marketCap")}
-          >
-            Market cap
-          </button>
-          <button
-            type="button"
-            className={sort === "undervalued" ? "is-active" : undefined}
-            aria-pressed={sort === "undervalued"}
-            onClick={() => setSort("undervalued")}
-          >
-            Undervalued
-          </button>
+        <div className="signal-history-controls">
+          <div className="signal-history-filter-wrap" ref={filtersRef}>
+            <button
+              type="button"
+              className="signal-history-filter-button"
+              aria-expanded={filtersOpen}
+              aria-haspopup="dialog"
+              aria-controls="signalHistoryFilters"
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <FilterIcon />
+              <span>Filters</span>
+              {activeFilterCount ? <small>{activeFilterCount}</small> : null}
+            </button>
+            {filtersOpen ? (
+              <div className="signal-history-filter-menu" id="signalHistoryFilters" role="dialog" aria-label="Signal history filters">
+                <div className="signal-history-filter-section">
+                  <span className="signal-history-filter-label">SIGNAL</span>
+                  <div className="signal-history-signal-options">
+                    {SIGNAL_OPTIONS.map((signal) => (
+                      <label key={signal}>
+                        <input
+                          type="checkbox"
+                          checked={selectedSignals.has(signal)}
+                          onChange={() => setSelectedSignals((current) => {
+                            const next = new Set(current);
+                            if (next.has(signal)) next.delete(signal);
+                            else next.add(signal);
+                            return next;
+                          })}
+                        />
+                        <span className={stockSignalClass(signal)}>{signal}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="signal-history-filter-section signal-history-revenue-filter">
+                  <label className="signal-history-toggle-row">
+                    <input type="checkbox" checked={revenueGrowthEnabled} onChange={(event) => setRevenueGrowthEnabled(event.target.checked)} />
+                    <span>Minimum TTM revenue growth</span>
+                  </label>
+                  <div className="signal-history-slider-heading">
+                    <span>At least</span>
+                    <strong>{minimumRevenueGrowth}%</strong>
+                  </div>
+                  <input
+                    className="signal-history-range"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={minimumRevenueGrowth}
+                    disabled={!revenueGrowthEnabled}
+                    aria-label="Minimum TTM revenue growth percentage"
+                    onChange={(event) => setMinimumRevenueGrowth(Number(event.target.value))}
+                  />
+                  <div className="signal-history-range-labels"><span>0%</span><span>100%+</span></div>
+                </div>
+                <button
+                  type="button"
+                  className="signal-history-clear-filters"
+                  onClick={() => {
+                    setSelectedSignals(new Set(DEFAULT_SIGNAL_FILTERS));
+                    setRevenueGrowthEnabled(false);
+                    setMinimumRevenueGrowth(5);
+                  }}
+                >
+                  Clear filters
+                </button>
+              </div>
+            ) : null}
+          </div>
+          <div className="strong-buys-sort" data-sort={sort} role="group" aria-label="Sort signal history">
+            <button
+              type="button"
+              className={sort === "marketCap" ? "is-active" : undefined}
+              aria-pressed={sort === "marketCap"}
+              onClick={() => setSort("marketCap")}
+            >
+              Market cap
+            </button>
+            <button
+              type="button"
+              className={sort === "undervalued" ? "is-active" : undefined}
+              aria-pressed={sort === "undervalued"}
+              onClick={() => setSort("undervalued")}
+            >
+              Undervalued
+            </button>
+          </div>
         </div>
       </header>
 
@@ -202,9 +302,9 @@ export function StrongBuysPanel({
         </p>
       ) : null}
       {!rows.length && stillBootstrapping && !error ? (
-        <p className="strong-buys-empty" role="status">Looking for Strong Buys…</p>
+        <p className="strong-buys-empty" role="status">Loading signal history…</p>
       ) : !rows.length && !error ? (
-        <p className="strong-buys-empty">No Strong Buys in the current universe.</p>
+        <p className="strong-buys-empty">{allRows.length ? "No companies match these filters." : "No current signals are available."}</p>
       ) : rows.length ? (
         <ul className="strong-buys-list">
           {rows.map((row, index) => {
@@ -228,11 +328,15 @@ export function StrongBuysPanel({
                     <strong>{row.ticker}</strong>
                     <small>{row.name}</small>
                   </span>
-                  <span className={"strong-buys-signal " + (stockSignalClass("Strong Buy") ?? "")}>
+                  <span className={"strong-buys-signal " + (stockSignalClass(row.signal) ?? "")}>
                     <span className="stock-signal-row">
-                      Strong Buy
+                      {row.signal}
                       {row.caution ? <SignalDataWarning /> : null}
                     </span>
+                  </span>
+                  <span className="strong-buys-growth" data-growth={row.revenueGrowth == null ? "unavailable" : row.revenueGrowth >= 0 ? "positive" : "negative"}>
+                    <strong>{row.revenueGrowth == null ? "Unavailable" : <GapPercent value={row.revenueGrowth} />}</strong>
+                    <small>TTM revenue growth</small>
                   </span>
                   <span className="strong-buys-value" data-side={row.gap == null ? undefined : row.gap < -10 ? "below" : row.gap > 10 ? "above" : "fair"}>
                     {sort === "marketCap" ? (

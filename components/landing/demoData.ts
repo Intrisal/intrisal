@@ -50,9 +50,9 @@ const LONG = 200;
 const TOTAL = YEAR + LONG - 1;
 
 export const SIGNAL_REASON: Record<DemoSignal, string> = {
-  "Strong Buy": "Price is below its 200-day SMA",
-  Buy: "Price is below its 50-day SMA",
-  Hold: "Price is above both averages",
+  "Strong Buy": "SMA + Valuation + Fundamental",
+  Buy: "SMA + Valuation + Fundamental",
+  Hold: "SMA + Valuation + Fundamental",
 };
 
 function mulberry32(seed: number) {

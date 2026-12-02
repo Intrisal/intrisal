@@ -322,7 +322,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
         ) : currentMultiple}
         <div className="valuation-median">
           <span>Median</span>
-          <div className="valuation-median-control" role="group" aria-label={metric + " median window"}>
+          <div className="valuation-median-control" data-window={medianYears} role="group" aria-label={metric + " median window"}>
             {MEDIAN_WINDOWS.map((years) => (
               <button type="button" key={years} aria-pressed={medianYears === years}
                 disabled={years === 10 && !tenYearMedianAvailable}

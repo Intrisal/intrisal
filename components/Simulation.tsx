@@ -816,7 +816,7 @@ export function SimulationPanels({
               </div>
             </div>
           </div>
-          <div className="range-row sim-ranges" role="group" aria-label="Simulation range">
+          <div className="range-row sim-ranges" data-range={sim.range} role="group" aria-label="Simulation range">
             {SIM_RANGES.map((item) => (
               <button key={item} type="button" aria-pressed={item === sim.range} onClick={() => setRange(item)}>
                 {item}

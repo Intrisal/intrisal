@@ -105,6 +105,16 @@ export function WatchlistIcon() {
   );
 }
 
+export function SignalHistoryIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3.5 18.5h17" />
+      <path d="m5 15 4-4 3 2 6-7" />
+      <path d="M15.5 6H18v2.5" />
+    </svg>
+  );
+}
+
 export function RemoveIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" aria-hidden="true">

@@ -2,23 +2,27 @@ import type { CompanySnapshot } from "@/lib/companyData";
 import { trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isKnownFund } from "@/lib/market";
 import {
-  claimStrongBuysRefresh, listSignalHistoryTickers, publishStrongBuysCache, readStrongBuysCache, releaseStrongBuysLease,
+  claimStrongBuysRefresh, listSignalHistoryTickers, publishStrongBuysCache, readStrongBuysCache,
+  releaseStrongBuysLease, requestStrongBuysRefresh,
 } from "@/lib/stockStore";
 import { loadWatchlistSnapshots } from "@/lib/watchlistMetrics";
 
 export function strongBuyRow(snap: CompanySnapshot) {
-  if (snap.signal !== "Strong Buy" || snap.isFund) return null;
+  if (!snap.signal || snap.isFund) return null;
   const overall = snap.overallValuation ?? null;
+  const revenueGrowth = trailingGrowth(snap.revenueHistory, snap.filingDates?.revenue);
   return {
     ticker: snap.ticker,
     name: displayCompanyName(snap.ticker, snap.name),
+    signal: snap.signal,
+    revenueGrowth,
     price: snap.price,
     change: snap.change,
     gap: overall && Number.isFinite(overall.gap) ? overall.gap : null,
     label: overall?.label ?? null,
     marketCapBillions: snap.marketCapBillions != null && Number.isFinite(snap.marketCapBillions)
       ? snap.marketCapBillions : null,
-    caution: trailingGrowth(snap.revenueHistory, snap.filingDates?.revenue) === null || overall === null,
+    caution: revenueGrowth === null || overall === null,
   };
 }
 
@@ -30,7 +34,7 @@ let scanProgress: ScanProgress | null = null;
 async function scanBatch(batch: string[]) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await loadWatchlistSnapshots(batch, true);
+      return await loadWatchlistSnapshots(batch);
     } catch (error) {
       if (attempt === 3) throw new Error("Strong Buys batch failed", { cause: error });
       await new Promise((resolve) => setTimeout(resolve, 350 * attempt));
@@ -91,6 +95,12 @@ export function loadStrongBuys() {
 export async function getPublishedStrongBuys() {
   const snapshot = await readStrongBuysCache();
   if (!snapshot?.rows || !snapshot.computed_at) return null;
+  const hasCurrentSchema = snapshot.rows.length > 0 && snapshot.rows.every((row) =>
+    row != null && typeof row.signal === "string" && Object.prototype.hasOwnProperty.call(row, "revenueGrowth"));
+  if (!hasCurrentSchema) {
+    await requestStrongBuysRefresh().catch(() => undefined);
+    return null;
+  }
   return {
     rows: snapshot.rows, tickerCount: snapshot.ticker_count, computedAt: snapshot.computed_at,
     stale: Date.parse(snapshot.refresh_at) <= Date.now(),

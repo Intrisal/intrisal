@@ -244,7 +244,9 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
   const headline = (estimated ? "≈" : "") + formatValue(displayedValues[activeIndex], unit, 2, currency);
 
   const periodControls = (
-      <div className="fundamental-ranges" role="group" aria-label={label + " chart period"}>
+      <div className="fundamental-ranges" data-count={ranges.length}
+        data-index={ranges.findIndex(({ range }) => range === period)}
+        role="group" aria-label={label + " chart period"}>
         {ranges.map(({ range, start }) => {
           const change = periodChange(values, dates, start, unit);
           return <button key={range} type="button" aria-pressed={range === period} onClick={() => selectPeriod(range)}>

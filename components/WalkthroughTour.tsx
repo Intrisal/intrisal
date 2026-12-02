@@ -10,11 +10,9 @@ export type WalkthroughScope = "full" | "home" | "stock" | "learn" | "simulation
 export type WalkthroughDriver = {
   goHome: () => void;
   goSection: (section: Exclude<WalkthroughSection, "strong-buys">) => void;
-  openStrongBuys: () => void;
   openStock: (ticker: string, view?: StockView) => void;
   selectAnalysis: (view: StockView) => void;
   setSearch: (query: string, openResults: boolean) => void;
-  setExploreOpen: (open: boolean) => void;
   setWatchlist: (updater: string[] | ((prev: string[]) => string[])) => void;
   setSim: (updater: SimState | ((prev: SimState) => SimState)) => void;
   ensureNvidiaKpis: () => void;
@@ -120,7 +118,6 @@ function buildSteps(): WalkthroughStep[] {
         closeOpenRevenueDialog();
         closeHistoryPopovers();
         setNavLabelsForced(false);
-        driver.setExploreOpen(false);
         driver.setSearch("", false);
         driver.setWatchlist([]);
         driver.goHome();
@@ -141,7 +138,6 @@ function buildSteps(): WalkthroughStep[] {
       padding: 14,
       run: async (driver, cursor) => {
         driver.setSearch("", false);
-        driver.setExploreOpen(false);
         driver.goHome();
         driver.setWatchlist([]);
         const createBtn = await cursor.waitFor(".watch-create", 1000);
@@ -485,30 +481,19 @@ function buildSteps(): WalkthroughStep[] {
     },
     {
       id: "home-strong-buys",
-      chapter: "Strong Buys",
+      chapter: "Signal History",
       scopes: ["full", "home", "strong-buys"],
-      title: "Browse all current Strong Buys",
-      body: "Click the arrow inside the search bar to open Strong Buys—a live list of every stock currently holding our top rating.",
-      targets: () => [
-        document.querySelector(".search-bar"),
-        document.querySelector("#searchExploreMenu"),
-      ],
+      title: "Open Signal History",
+      body: "Use the Signal History icon at the bottom of the left navigation to browse current signals and filter by rating or TTM revenue growth.",
+      targets: "#navList a[data-section=\"strong-buys\"]",
       padding: 12,
       run: async (driver, cursor) => {
-        setNavLabelsForced(false);
+        setNavLabelsForced(true);
         driver.goHome();
         driver.setSearch("", false);
-        driver.setExploreOpen(false);
-        const toggle = await cursor.waitFor(".search-explore-toggle", 1200);
+        const signalHistory = await cursor.waitFor('#navList a[data-section="strong-buys"]', 1200);
         await cursor.frameNow();
-        if (toggle) {
-          await cursor.wait(300);
-          await cursor.click(".search-explore-toggle", { triggerDomClick: false });
-          driver.setExploreOpen(true);
-          await cursor.waitFor("#searchExploreMenu", 900);
-          await cursor.frameNow();
-          await cursor.moveTo("#searchExploreMenu button", { rx: 0.5, ry: 0.5 });
-        }
+        if (signalHistory) await cursor.moveTo('#navList a[data-section="strong-buys"]', { rx: 0.5, ry: 0.5 });
       },
     },
     {
@@ -521,7 +506,6 @@ function buildSteps(): WalkthroughStep[] {
       padding: 12,
       run: async (driver, cursor) => {
         setNavLabelsForced(false);
-        driver.setExploreOpen(false);
         await cursor.click('#navList a[data-section="learn"]', { triggerDomClick: false });
         driver.goSection("learn");
         await cursor.waitFor("article.panel.learn", 1400);
@@ -756,7 +740,6 @@ function buildSteps(): WalkthroughStep[] {
       run: async (driver, cursor) => {
         closeOpenRevenueDialog();
         setNavLabelsForced(false);
-        driver.setExploreOpen(false);
         driver.goHome();
         await cursor.waitFor("#helpBtn", 1200);
         await cursor.frameNow();
