@@ -436,7 +436,6 @@ export function SimulationPanels({
   const [addNote, setAddNote] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [importingWatchlist, setImportingWatchlist] = useState(false);
-  const [watchlistAdded, setWatchlistAdded] = useState(false);
   const [capitalDraft, setCapitalDraft] = useState(formatCapitalValue(sim.capital));
   const [presets, setPresets] = useState<SimPresetsState>({ active: 0, slots: [null, null, null] });
   const [presetsReady, setPresetsReady] = useState(false);
@@ -446,10 +445,6 @@ export function SimulationPanels({
   useEffect(() => {
     setCapitalDraft(formatCapitalValue(sim.capital));
   }, [sim.capital]);
-
-  useEffect(() => {
-    setWatchlistAdded(false);
-  }, [watchlist]);
 
   useEffect(() => {
     const stored = readSimPresets();
@@ -491,7 +486,6 @@ export function SimulationPanels({
     setSaveOpen(false);
     setAddError(null);
     setAddNote(null);
-    setWatchlistAdded(false);
     setDraftTicker("");
     setPresets((prev) => ({ ...prev, active: index }));
     onSim(simStateFromPreset(presets.slots[index]));
@@ -543,6 +537,15 @@ export function SimulationPanels({
     () => [...new Set(watchlist.map(normalizeTicker).filter(Boolean))],
     [watchlist],
   );
+  const holdingTickers = useMemo(
+    () => new Set(sim.holdings.map((row) => row.ticker)),
+    [sim.holdings],
+  );
+  const missingWatchlistTickers = useMemo(
+    () => watchlistTickers.filter((ticker) => !holdingTickers.has(ticker)),
+    [watchlistTickers, holdingTickers],
+  );
+  const watchlistAdded = watchlistTickers.length > 0 && missingWatchlistTickers.length === 0;
 
   async function addTicker() {
     const ticker = normalizeTicker(draftTicker);
@@ -573,7 +576,6 @@ export function SimulationPanels({
         return;
       }
       const amount = Math.min(Math.max(100, Math.round(sim.capital * 0.1)), remaining);
-      setWatchlistAdded(false);
       onSim({
         ...sim,
         holdings: [...sim.holdings, { ticker, amount }],
@@ -590,7 +592,6 @@ export function SimulationPanels({
     const others = allocatedAmount(sim.holdings.filter((row) => row.ticker !== ticker));
     const max = Math.max(0, sim.capital - others);
     const amount = clampAmount(nextAmount, max);
-    setWatchlistAdded(false);
     onSim({
       ...sim,
       holdings: sim.holdings.map((row) => (row.ticker === ticker ? { ...row, amount } : row)),
@@ -598,13 +599,11 @@ export function SimulationPanels({
   }
 
   function removeHolding(ticker: string) {
-    setWatchlistAdded(false);
     onSim({ ...sim, holdings: sim.holdings.filter((row) => row.ticker !== ticker) });
   }
 
   function removeAllHoldings() {
     if (!sim.holdings.length) return;
-    setWatchlistAdded(false);
     setAddError(null);
     setAddNote(null);
     onSim({ ...sim, holdings: [] });
@@ -617,14 +616,24 @@ export function SimulationPanels({
       setAddError("Your watchlist is empty.");
       return;
     }
+    if (watchlistAdded) return;
     if (!(sim.capital > 0)) {
       setAddError("Set starting capital first.");
       return;
     }
+    const toImport = missingWatchlistTickers;
+    if (!toImport.length) return;
+
+    const availableCash = cashAmount(sim.capital, sim.holdings);
+    if (!(availableCash > 0)) {
+      setAddError("No capital left. Raise total capital or free some allocation.");
+      return;
+    }
+
     setImportingWatchlist(true);
     try {
       const results = await Promise.all(
-        watchlistTickers.map(async (ticker) => {
+        toImport.map(async (ticker) => {
           try {
             const res = await fetch("/api/market/history?symbol=" + encodeURIComponent(ticker), { cache: "no-store" });
             const body = await res.json();
@@ -639,21 +648,25 @@ export function SimulationPanels({
       const eligible = results.filter((row) => row.ok).map((row) => row.ticker);
       const skipped = results.length - eligible.length;
       if (!eligible.length) {
-        setAddError("No watchlist tickers have ~10Y stored prices yet.");
-        setWatchlistAdded(false);
+        setAddError(
+          toImport.length === watchlistTickers.length
+            ? "No watchlist tickers have ~10Y stored prices yet."
+            : "No remaining watchlist tickers have ~10Y stored prices yet.",
+        );
         return;
       }
-      const amounts = evenCapitalAmounts(sim.capital, eligible.length);
-      const holdings: SimHolding[] = eligible.map((ticker, i) => ({
+      const amounts = evenCapitalAmounts(availableCash, eligible.length);
+      const added: SimHolding[] = eligible.map((ticker, i) => ({
         ticker,
         amount: amounts[i] ?? 0,
       }));
-      onSim({ ...sim, holdings });
-      setWatchlistAdded(true);
+      onSim({ ...sim, holdings: [...sim.holdings, ...added] });
       if (skipped > 0) {
         setAddNote(
-          "Added " + eligible.length + " evenly. Skipped " + skipped + " without enough price history.",
+          "Added " + eligible.length + " from remaining cash. Skipped " + skipped + " without enough price history.",
         );
+      } else if (sim.holdings.length > 0) {
+        setAddNote("Added " + eligible.length + " remaining watchlist name" + (eligible.length === 1 ? "" : "s") + ".");
       }
     } finally {
       setImportingWatchlist(false);
@@ -680,7 +693,6 @@ export function SimulationPanels({
         spent -= cut;
       }
     }
-    setWatchlistAdded(false);
     onSim({ ...sim, capital: nextCapital, holdings: adjusted });
     setCapitalDraft(formatCapitalValue(nextCapital));
   }
@@ -1029,7 +1041,6 @@ export function SimulationPanels({
                   setDraftTicker(e.target.value.toUpperCase());
                   setAddError(null);
                   setAddNote(null);
-                  setWatchlistAdded(false);
                 }}
               />
               <button type="submit" disabled={adding || remaining <= 0}>
