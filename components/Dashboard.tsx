@@ -490,7 +490,8 @@ export function Dashboard() {
     setResultsOpen(false);
     setActiveIdx(-1);
     setQuery("");
-    setStockOpen(false);
+    // Keep stockOpen until /strong-buys lands. Clearing it here while still on
+    // /home/... briefly renders the Home panels (section-stage key flash).
     try {
       if (pathname && pathname !== "/strong-buys") {
         sessionStorage.setItem(STRONG_BUYS_FROM_KEY, pathname);
