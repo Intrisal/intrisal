@@ -110,7 +110,7 @@ state = state.replace(/> Generated: \*\*[^*]+\*\*/, `> Generated: **${now}**`);
 const formCounts = new Map();
 for (const profile of Object.values(profiles)) formCounts.set(profile.form, (formCounts.get(profile.form) ?? 0) + 1);
 const forms = [...formCounts].sort(([a], [b]) => a.localeCompare(b)).map(([form, count]) => `${form} ${count}`).join(", ") || "none";
-const section = `## Company descriptions\n\n- **${Object.keys(profiles).length} of ${rows.length} tickers** have a saved description from SEC filings or issuer classification. Form/source counts: ${forms}. Source URLs and filing dates are stored once per ticker in Supabase; unmatched tickers remain blank and display “Company description unavailable.”\n\n`;
+const section = `## Company descriptions\n\n- **${Object.keys(profiles).length} of ${rows.length} tickers** have a saved plain-language description. Form/source counts: ${forms}. Descriptions are stored on the ticker record in Supabase.\n\n`;
 if (state.includes("## Company descriptions\n")) {
   state = state.replace(/## Company descriptions\n[\s\S]*?(?=\n## )/, section.trimEnd() + "\n");
 } else {

@@ -27,12 +27,14 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/learn") ||
     pathname.startsWith("/simulation") ||
     pathname.startsWith("/watchlist") ||
+    pathname.startsWith("/mystocks") ||
     pathname.startsWith("/strong-buys") ||
     pathname.startsWith("/api/stock") ||
     pathname.startsWith("/api/market") ||
     pathname.startsWith("/api/fundamentals") ||
     pathname.startsWith("/api/signals") ||
-    pathname.startsWith("/api/watchlist");
+    pathname.startsWith("/api/watchlist") ||
+    pathname.startsWith("/api/holdings/");
 
   if (!needsAuth || session) return NextResponse.next();
 
@@ -61,6 +63,7 @@ export const config = {
     "/simulation/:path*",
     "/watchlist",
     "/watchlist/:path*",
+    "/mystocks/:path*",
     "/strong-buys",
     "/strong-buys/:path*",
     "/api/stock/:path*",
@@ -68,5 +71,6 @@ export const config = {
     "/api/fundamentals",
     "/api/signals/:path*",
     "/api/watchlist",
+    "/api/holdings/:path*",
   ],
 };

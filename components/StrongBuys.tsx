@@ -266,6 +266,8 @@ export function StrongBuysPanel({
               </div>
             ) : null}
           </div>
+          <div className="strong-buys-sort-wrap">
+            <span className="strong-buys-sort-label">Sort by</span>
           <div className="strong-buys-sort" data-sort={sort} role="group" aria-label="Sort signal history">
             <button
               type="button"
@@ -283,6 +285,7 @@ export function StrongBuysPanel({
             >
               Undervalued
             </button>
+          </div>
           </div>
         </div>
       </header>

@@ -1,4 +1,5 @@
-/** Watchlist — UI is owned by the platform Dashboard shell. */
+import { redirect } from "next/navigation";
+
 export default function WatchlistPage() {
-  return null;
+  redirect("/mystocks/watchlist");
 }

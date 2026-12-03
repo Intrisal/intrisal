@@ -1,0 +1,54 @@
+.holdings-panel { gap: 20px; font-variant-numeric: tabular-nums; }
+.holdings-panel h2, .holdings-panel h3, .holdings-panel p { margin: 0; }
+.holdings-panel h2 { font-size: clamp(24px, 4vw, 36px); letter-spacing: -.045em; }
+.holdings-panel h3 { font-size: 17px; }
+.hold-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hold-head label, .hold-form label, .holdings-panel small { color: var(--ink-2); font-size: 12px; }
+.holdings-panel :is(input, select, button):where(:not(.stock-watchlist-button)) { font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); padding: 8px 12px; }
+.holdings-panel button:where(:not(.stock-watchlist-button)) { cursor: pointer; font-size: 13px; }
+.holdings-panel button:where(:not(.stock-watchlist-button)):hover { border-color: var(--ink-3); }
+.hold-head select { margin-left: 5px; }
+.hold-positions-head { flex-wrap: wrap; }
+.hold-position-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-inline-start: auto; }
+.holdings-panel :is(.hold-add-button, .hold-form button[type=submit]) { background: #9fe0c7; border-color: transparent; color: #10291f; font-weight: 700; }
+.hold-summary { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 24px; padding: clamp(18px, 3vw, 32px); border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(115deg, color-mix(in srgb, #60bd9d 16%, var(--panel)), var(--panel)); }
+.hold-summary > div, .hold-position > div, .hold-company > span:last-child { display: grid; gap: 5px; }
+.hold-summary strong { font-size: clamp(28px, 4vw, 44px); letter-spacing: -.05em; }
+.hold-summary progress { width: 100%; height: 6px; accent-color: #63bd9b; }
+.hold-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 14px; background: var(--panel-2); border-radius: 12px; }
+.hold-editor-motion { display: grid; grid-template-rows: 1fr; margin-bottom: 12px; opacity: 1; transform: translateY(0); animation: hold-editor-in 180ms cubic-bezier(.2,.75,.25,1) both; }
+.hold-editor-motion > .hold-form { min-height: 0; overflow: hidden; }
+.hold-editor-motion.is-closing { pointer-events: none; animation: hold-editor-out 180ms cubic-bezier(.4,0,.8,.4) both; }
+@keyframes hold-editor-in { from { grid-template-rows: 0fr; opacity: 0; transform: translateY(-6px); } to { grid-template-rows: 1fr; opacity: 1; transform: translateY(0); } }
+@keyframes hold-editor-out { from { grid-template-rows: 1fr; margin-bottom: 12px; opacity: 1; transform: translateY(0); } to { grid-template-rows: 0fr; margin-bottom: 0; opacity: 0; transform: translateY(-6px); } }
+.hold-form label { display: grid; flex: 1 1 100px; gap: 5px; }
+.hold-form input { width: 100%; min-width: 0; background: var(--panel); }
+.hold-form .hold-remove { color: var(--stock-red, #dc8179); }
+.hold-empty { padding: 34px 18px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
+.hold-empty p { margin: 8px auto 0; max-width: 44ch; color: var(--ink-2); }
+.hold-position { display: grid; grid-template-columns: minmax(120px,1.5fr) 1fr 1.3fr .8fr auto; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.hold-position b { font-size: 14px; }
+.hold-position .hold-company { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0; border: 0; background: transparent; }
+.hold-storage-dialog { box-sizing: border-box; width: min(460px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel-2); color: var(--ink); }
+.hold-storage-dialog::backdrop { background: rgb(0 0 0 / 65%); }
+.hold-storage-choices { display: grid; gap: 12px; margin-top: 16px; }
+.hold-storage-choices > button { display: grid; gap: 5px; text-align: left; }
+.hold-storage-choices label { display: grid; gap: 5px; }
+.hold-storage-choices .hold-key-confirm { display: flex; align-items: center; gap: 8px; }
+.hold-storage-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.hold-recovery-key { padding: 10px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; user-select: all; }
+.hold-storage-dialog [role="alert"] { margin-top: 12px; }
+.hold-track { height: 5px; background: var(--line); border-radius: 6px; position: relative; }
+.hold-track i { display: block; height: 100%; border-radius: inherit; background: #63bd9b; }
+.hold-track em { position: absolute; top: -3px; width: 2px; height: 11px; background: var(--ink); transform: translateX(-1px); }
+@media (max-width: 680px) {
+  .hold-position { grid-template-columns: 1fr 1fr auto; gap: 12px; }
+  .hold-position .hold-weight { grid-row: 2; grid-column: 1; }
+  .hold-position > div:nth-last-child(2) { grid-row: 2; grid-column: 2; }
+  .hold-position > button:last-child { grid-column: 3; grid-row: 1; }
+  .hold-summary { gap: 12px; grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hold-editor-motion, .hold-editor-motion.is-closing { animation: none; transition: none; }
+  .hold-editor-motion.is-closing { grid-template-rows: 0fr; margin-bottom: 0; opacity: 0; transform: none; }
+}

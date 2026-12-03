@@ -614,7 +614,7 @@ def main():
     tables = ["tickers", "price_history", "fundamentals_quarterly",
               "adjusted_eps_history", "valuation_history",
               "valuation_history_review", "user_watchlists",
-              "company_kpi_history", "edgar_filings", "strong_buys_cache"]
+              "company_kpi_history", "edgar_filings", "strong_buys_cache", "user_holdings_vaults"]
     counts = {}
     for t in tables:
         counts[t] = sb_count(t)

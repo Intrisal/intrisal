@@ -75,6 +75,7 @@ function isCredibleDescription(value) {
   const text = String(value ?? "").trim();
   const lead = text.slice(0, 500).toLowerCase();
   if (text.length < 100) return false;
+  if (/\bis classified by the sec under\b|\bsic \d{3,4}\b/i.test(text)) return false;
   if (/^(?:\d{1,3}\s+|[•●▪]|[-–—]\s*[A-D](?:\.|\s)|[A-D]\.\s+[A-Z]|[-–—]\s*(?:our businesses|business overview|strategic report)\b)/.test(text)) return false;
   if (/table of contents|forward-looking statements|risk factors|the following table|the following information|the information \(including graphs and tabular data\)|annual report on form|notes to consolidated financial|results of operations|financial results|fiscal year 20\d\d|item\s+\d+[a-z]?\.?\s/i.test(lead)) return false;
   if (/^(?:international operations|human capital|competition|regulation|business segments|segment information|our results|overview of results)\b/.test(lead)) return false;
@@ -215,7 +216,7 @@ async function getTickerRows() {
     const missingOnly = process.argv.includes("--missing-only");
     const tickerFilter = tickerList?.length === 1 ? `&ticker=eq.${encodeURIComponent(tickerList[0])}`
       : tickerList?.length ? `&ticker=in.${encodeURIComponent(`(${tickerList.join(",")})`)}` : "";
-    const page = await requestJson(`${base}/rest/v1/tickers?select=ticker,name,cik,company_description&order=ticker.asc&limit=500&offset=${offset}${tickerFilter}${missingOnly ? "&company_description=is.null" : ""}`);
+    const page = await requestJson(`${base}/rest/v1/tickers?select=ticker,name,cik,company_description,company_description_form&order=ticker.asc&limit=500&offset=${offset}${tickerFilter}${missingOnly ? "&company_description=is.null" : ""}`);
     rows.push(...page);
     if (page.length < 500) return rows;
   }
@@ -243,8 +244,7 @@ const [tickers, exchangeDirectoryPayload, legacyDirectoryPayload] = await Promis
   secJson("https://www.sec.gov/files/company_tickers_exchange.json"),
   secJson("https://www.sec.gov/files/company_tickers.json"),
 ]);
-const suspiciousOnly = process.argv.includes("--suspicious-only");
-const targetTickers = suspiciousOnly ? tickers.filter((row) => row.company_description && !isCredibleDescription(row.company_description)) : tickers;
+const targetTickers = tickers.filter((row) => row.company_description_form !== "Generated business summary" && !isCredibleDescription(row.company_description));
 const directory = new Map();
 for (const entry of [...tickerRowsFromSecDirectory(exchangeDirectoryPayload), ...tickerRowsFromLegacySecDirectory(legacyDirectoryPayload)]) {
   if (!directory.has(entry.ticker)) directory.set(entry.ticker, entry);
@@ -273,15 +273,13 @@ for (const row of targetTickers) {
           console.warn(`${ticker}: filing document unavailable (${error.message})`);
         }
       }
-      if (!description && submissions.sicDescription) {
-        description = `${submissions.name ?? companyName} is classified by the SEC under ${submissions.sicDescription}${submissions.sic ? ` (SIC ${submissions.sic})` : ""}.`;
-      }
       if (description) profile = {
-        description,
-        source: descriptionFromFiling && source ? source.url : `https://data.sec.gov/submissions/CIK${String(cik).padStart(10, "0")}.json`,
-        form: descriptionFromFiling && source ? source.form : "SEC company classification",
+        description: descriptionFromFiling ? description : null,
+        source: descriptionFromFiling && source ? source.url : null,
+        form: descriptionFromFiling && source ? source.form : null,
         asOf: descriptionFromFiling && source ? source.date : null,
       };
+      if (profile && !profile.description) profile = null;
     } catch (error) {
       console.warn(`${ticker}: SEC lookup failed (${error.message})`);
     }

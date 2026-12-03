@@ -449,10 +449,10 @@ export async function readRecentPriceHistories(tickers: string[], requireComplet
   return new Map(tickers.map((ticker) => [ticker, historyFromRows(ticker, rows.get(ticker) ?? [])]));
 }
 
-export async function readStoredQuotes(tickers: string[]) {
+export async function readStoredQuotes(tickers: string[], requireComplete = false) {
   const [names, rows] = await Promise.all([
     readTickerNames(tickers).catch(() => ({} as Record<string, string>)),
-    readRecentPriceRows(tickers, 2),
+    readRecentPriceRows(tickers, 2, requireComplete),
   ]);
   const entries = tickers.map((ticker) => {
     const [last, previous] = rows.get(ticker) ?? [];

@@ -19,6 +19,7 @@ import {
   WatchlistIcon,
 } from "@/components/Icons";
 import type { Section } from "@/components/Panels";
+import { StockWatchlistButton } from "@/components/StockWatchlistButton";
 import { PlatformBackdrop } from "@/components/PlatformBackdrop";
 import { displayCompanyName, exchangeOf, isCanadianFund, isKnownFund, nameOf, normalizeTicker, searchCatalog, searchMatchScore } from "@/lib/market";
 import { SIM_DEFAULT, readStoredSimState, writeStoredSimState, type SimState } from "@/lib/portfolioSim";
@@ -104,14 +105,14 @@ const NAV_ITEMS: NavItem[] = [
   { id: "home", href: "/home", label: "Home", icon: <HomeIcon /> },
   { id: "learn", href: "/learn", label: "Learn", icon: <LearnIcon /> },
   { id: "simulation", href: "/simulation", label: "Simulation", icon: <SimulationIcon /> },
-  { id: "watchlist", href: "/watchlist", label: "Watchlist", icon: <WatchlistIcon /> },
+  { id: "watchlist", href: "/mystocks/watchlist", label: "My Stocks", icon: <WatchlistIcon /> },
   { id: "strong-buys", href: "/strong-buys", label: "Signal History", icon: <SignalHistoryIcon /> },
 ];
 
 function sectionFromPath(pathname: string | null): PlatformSection {
   if (pathname === "/learn" || pathname?.startsWith("/learn/")) return "learn";
   if (pathname === "/simulation" || pathname?.startsWith("/simulation/")) return "simulation";
-  if (pathname === "/watchlist" || pathname?.startsWith("/watchlist/")) return "watchlist";
+  if (pathname === "/mystocks/watchlist" || pathname === "/mystocks/holdings") return "watchlist";
   if (pathname === "/strong-buys" || pathname?.startsWith("/strong-buys/")) return "strong-buys";
   return "home";
 }
@@ -148,7 +149,6 @@ export function Dashboard() {
   const [themeReady, setThemeReady] = useState(false);
   const [watchlist, setWatchlist] = useState<string[]>([]);
   const [watchlistReady, setWatchlistReady] = useState(false);
-  const [watchlistRemovalPreview, setWatchlistRemovalPreview] = useState<string | null>(null);
   const [selected, setSelected] = useState("");
   const [stockOpen, setStockOpen] = useState(false);
   const [revealHomeWordmark, setRevealHomeWordmark] = useState(false);
@@ -482,7 +482,7 @@ export function Dashboard() {
   function createWatchlist() {
     captureSectionMotion("watchlist");
     setStockOpen(false);
-    if (pathname !== "/watchlist") router.push("/watchlist");
+    if (pathname !== "/mystocks/watchlist") router.push("/mystocks/watchlist");
     window.requestAnimationFrame(() => inputRef.current?.focus());
   }
 
@@ -579,7 +579,6 @@ export function Dashboard() {
     setResultsOpen(false);
     setQuery("");
     setActiveIdx(-1);
-    setWatchlistRemovalPreview(null);
     if (snap) {
       skipNextWatchlistSave.current = true;
       setWatchlist(snap.watchlist);
@@ -713,7 +712,6 @@ export function Dashboard() {
 
   const hideSearch = section === "simulation";
   const selectedIsWatched = watchlist.includes(selected);
-  const previewWatchlistRemoval = selectedIsWatched && watchlistRemovalPreview === selected;
   const { snapshot, loading: snapshotLoading } = useCompanySnapshot(isStock ? selected : "", true);
   const selectedSnapshot = snapshot?.ticker === selected ? snapshot : null;
   const selectedSnapshotLoading = snapshotLoading || (snapshot !== null && selectedSnapshot === null);
@@ -979,7 +977,7 @@ export function Dashboard() {
                       ))}
                     </div>
                     <Link
-                      href="/watchlist"
+                      href="/mystocks/watchlist"
                       prefetch={false}
                       className="list-tile"
                       aria-label="Watchlist"
@@ -1004,43 +1002,13 @@ export function Dashboard() {
                     <span>{[selected, exchangeOf(selected) ?? (isCanadianFund(selected) ? "Canada" : undefined)].filter(Boolean).join(" | ")}</span>
                   </span>
                 </h2>
-                <button
+                <StockWatchlistButton
                   key={selected}
-                  type="button"
-                  className="stock-watchlist-button"
-                  data-added={selectedIsWatched}
-                  data-removing={previewWatchlistRemoval}
+                  added={selectedIsWatched}
                   disabled={!watchlistReady && !walkthrough.open}
-                  aria-label={selectedIsWatched && !previewWatchlistRemoval ? "Added to Watchlist. Remove from Watchlist" : undefined}
-                  onPointerEnter={(event) => {
-                    if (selectedIsWatched && event.pointerType !== "touch") setWatchlistRemovalPreview(selected);
-                  }}
-                  onPointerLeave={(event) => {
-                    if (event.pointerType !== "touch") setWatchlistRemovalPreview(null);
-                  }}
-                  onFocus={(event) => {
-                    if (selectedIsWatched && event.currentTarget.matches(":focus-visible")) setWatchlistRemovalPreview(selected);
-                  }}
-                  onBlur={() => setWatchlistRemovalPreview(null)}
-                  onClick={(event) => {
-                    if (!selectedIsWatched) {
-                      addToWatchlist(selected);
-                    } else if (previewWatchlistRemoval || event.detail === 0) {
-                      setWatchlistRemovalPreview(null);
-                      removeFromWatchlist(selected);
-                    } else {
-                      setWatchlistRemovalPreview(selected);
-                    }
-                  }}
-                >
-                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8"
-                    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path className="stock-watchlist-plus" d="M10 5v10M5 10h10" />
-                    <path className="stock-watchlist-check" pathLength={1} d="m5 10 3.2 3.2L15 6.6" />
-                    <path className="stock-watchlist-remove" d="m6 6 8 8m0-8-8 8" />
-                  </svg>
-                  <span>{previewWatchlistRemoval ? "Remove from Watchlist" : selectedIsWatched ? "Added to Watchlist" : "Add to Watchlist"}</span>
-                </button>
+                  onAdd={() => addToWatchlist(selected)}
+                  onRemove={() => removeFromWatchlist(selected)}
+                />
               </div>
             ) : null}
             {isStock && selected ? (
@@ -1098,6 +1066,7 @@ export function Dashboard() {
                 </>
               ) : (
                 <Panels
+                  ownerId={user?.id}
                   section={routeSection}
                   selected={selected}
                   watchlist={watchlist}
@@ -1107,6 +1076,7 @@ export function Dashboard() {
                     openStock(tk);
                   }}
                   onRemove={removeFromWatchlist}
+                  watchlistReady={watchlistReady}
                   sim={sim}
                   onSim={setSim}
                   sandbox={walkthrough.open}

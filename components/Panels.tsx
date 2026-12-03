@@ -4,6 +4,7 @@ import { useCallback, useRef, useState, type CSSProperties, type ReactNode } fro
 import { AnimatedNumber, AnimatedPrice } from "@/components/AnimatedPrice";
 import { BrandLogo } from "@/components/BrandLogo";
 import dynamic from "next/dynamic";
+import { usePathname, useRouter } from "next/navigation";
 import { RemoveIcon } from "@/components/Icons";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { ValuationOverallSignal } from "@/components/ValuationOverallSignal";
@@ -18,6 +19,7 @@ import { useQuotes } from "@/lib/useMarketData";
 export type Section = "home" | "fundamental" | "learn" | "simulation" | "valuation" | "watchlist" | "strong-buys";
 
 const Fundamentals = dynamic(() => import("@/components/Fundamentals").then((module) => module.Fundamentals));
+const Holdings = dynamic(() => import("./Holdings"));
 const ValuationHistory = dynamic(() => import("@/components/ValuationHistory").then((module) => module.ValuationHistory));
 const SimulationPanels = dynamic(() => import("@/components/Simulation").then((module) => module.SimulationPanels));
 const LearnFlashcards = dynamic(() => import("@/components/LearnFlashcards").then((module) => module.LearnFlashcards));
@@ -124,6 +126,8 @@ function WatchPanel({
   const { quotes, names, loading: quotesLoading } = useQuotes(watchlist);
   const { snapshots, loading } = useCompanySnapshots(watchlist, true);
   const [editing, setEditing] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [sort, setSort] = useState<{ key: WatchSortKey; descending: boolean }>({ key: "value", descending: false });
   const rows = watchlist.map(tk => {
     const snap = snapshots[tk.toUpperCase()];
@@ -142,6 +146,9 @@ function WatchPanel({
     if (b == null) return -1;
     return sort.descending ? b - a : a - b;
   });
+  const visibleRows = searchQuery.trim()
+    ? rows.filter(({ tk, snap }) => `${tk} ${names[tk] ?? snap?.name ?? nameOf(tk)}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    : rows;
 
   function toggleSort(key: WatchSortKey) {
     setSort((prev) => ({
@@ -162,9 +169,30 @@ function WatchPanel({
             <thead><tr>
               <th colSpan={2} aria-label="Company" className="watch-company-heading">
                 <WatchlistTitle count={watchlist.length} />
-                <button type="button" className="watch-table-edit" onClick={() => setEditing(!editing)}>
-                  {editing ? "Done" : "Edit"}
-                </button>
+                <div className="watchlist-actions">
+                  <button type="button" className="watch-table-edit" onClick={() => setEditing(!editing)}>
+                    {editing ? "Done" : "Edit"}
+                  </button>
+                  <button
+                    type="button"
+                    className="watch-table-edit watch-table-search-toggle"
+                    aria-expanded={searchOpen}
+                    aria-label={searchOpen ? "Close watchlist search" : "Search watchlist"}
+                    onClick={() => {
+                      setSearchOpen((open) => !open);
+                      setSearchQuery("");
+                    }}
+                  >Search</button>
+                </div>
+                {searchOpen && <input
+                  className="watch-table-search-input"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Ticker or company"
+                  aria-label="Search watchlist by ticker or company"
+                  autoFocus
+                />}
               </th>
               <th scope="col">
                 <span className="watch-price-heading">Price</span>
@@ -182,7 +210,7 @@ function WatchPanel({
                   </button><small>{key === "value" ? "EV/NOPAT & adj. P/E" : key === "revenue" ? "TTM year over year" : "latest multiple"}</small>
                 </th>)}
             </tr></thead>
-            <tbody>{rows.map(({ tk, snap, overall, value, revenue, pe }, index) => {
+            <tbody>{visibleRows.length ? visibleRows.map(({ tk, snap, overall, value, revenue, pe }, index) => {
               const quote = quotes[tk]?.source === "marketstack" ? quotes[tk] : null;
               const name = names[tk] ?? snap?.name ?? nameOf(tk);
               const missing = loading && !snap ? <WatchLoadingDots /> : "—";
@@ -221,10 +249,41 @@ function WatchPanel({
                   {revenue == null ? missing : <AnimatedPercent value={revenue} decimals={1} />}
                 </td>
               </tr>;
-            })}</tbody>
+            }) : <tr><td className="watch-search-empty" colSpan={7}>No matching stocks.</td></tr>}</tbody>
           </table>
         </div>}
     </article>
+  );
+}
+
+function WatchlistViews({ ownerId, watchlistReady, ...props }: Parameters<typeof WatchPanel>[0] & {
+  ownerId?: string;
+  watchlistReady: boolean;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const view = pathname === "/mystocks/holdings" ? "holdings" : "watchlist";
+
+  return (
+    <section className="panels watchlist-panels" id="panels">
+      <div className="stock-analysis-switch watchlist-view-switch" data-view={view} role="group" aria-label="Watchlist views">
+        <button type="button" aria-pressed={view === "watchlist"} aria-controls="watchlist-view"
+          onClick={() => {
+            if (view !== "watchlist") router.push("/mystocks/watchlist", { scroll: false });
+          }}>Watchlist</button>
+        <button type="button" aria-pressed={view === "holdings"} aria-controls="holdings-view"
+          onClick={() => {
+            if (view !== "holdings") router.push("/mystocks/holdings", { scroll: false });
+          }}>Holdings</button>
+      </div>
+      <div className="watchlist-view" id="watchlist-view" hidden={view !== "watchlist"} aria-live="polite">
+        <WatchPanel {...props} />
+      </div>
+      <div className="watchlist-view" id="holdings-view" hidden={view !== "holdings"}>
+        {view === "holdings" && ownerId && <Holdings key={ownerId} ownerId={ownerId}
+          watchlist={props.watchlist} onSelect={props.onSelect} watchlistReady={watchlistReady} />}
+      </div>
+    </section>
   );
 }
 
@@ -421,6 +480,8 @@ export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, acti
 }
 
 export function Panels({
+  ownerId,
+  watchlistReady,
   section,
   selected,
   watchlist,
@@ -430,6 +491,8 @@ export function Panels({
   onSim,
   sandbox = false,
 }: {
+  ownerId?: string;
+  watchlistReady: boolean;
   section: Section;
   selected: string;
   watchlist: string[];
@@ -441,16 +504,18 @@ export function Panels({
 }) {
   let body: ReactNode = null;
   if (section === "watchlist") {
-    body = (
-      <WatchPanel
-        key="watch"
+    return (
+      <WatchlistViews
+        ownerId={ownerId}
+        watchlistReady={watchlistReady}
         watchlist={watchlist}
         selected={selected}
         onSelect={onSelect}
         onRemove={onRemove}
       />
     );
-  } else if (section === "strong-buys") {
+  }
+  if (section === "strong-buys") {
     body = (
       <StrongBuysPanel
         key="strong-buys"

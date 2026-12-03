@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.
 
-> Generated: **2026-12-01, 21:14 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-02** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
@@ -18,14 +18,17 @@
 | `company_kpi_history` | 4448 |
 | `edgar_filings` | 31098 |
 | `strong_buys_cache` | 1 |
+| `user_holdings_vaults` | 0 |
 
 `strong_buys_cache` stores one replaceable result for the existing Strong Buys calculation. It does not add ticker coverage. The app reads the latest complete result while one worker refreshes it. Price and filing jobs request a refresh after new data arrives.
+
+`user_holdings_vaults` stores browser-encrypted Holdings envelopes by Intrisal account. It stores no readable portfolio tickers and adds no ticker coverage. RLS is enabled and direct access is restricted to the server role. The row count and access grants were verified when the table was created.
 
 Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
 
 ## Company descriptions
 
-- **599 of 889 tickers** have a saved description from SEC filings or issuer classification. Form/source counts: 10-K 433, 20-F 32, 40-F 5, 485BPOS 3, SEC company classification 126. Source URLs and filing dates are stored once per ticker in Supabase; unmatched tickers remain blank and display “Company description unavailable.”
+- **889 of 889 tickers** have a saved plain-language description (0 blank). All 889 are stored as generated business summaries on the ticker record. Summaries use company or fund context and are written in third person; generated descriptions are not presented as direct SEC quotations.
 
 ## Per-ticker coverage
 

@@ -132,15 +132,21 @@ export function useQuotes(tickers: string[]): QuotesState {
     setError(null);
 
     // No polling — EOD only needs a refresh about once a day (server disk cache).
-    fetch("/api/market/quotes?symbols=" + encodeURIComponent(key))
-      .then(async (res) => {
+    const symbols = key.split(",");
+    const batches: string[][] = [];
+    for (let i = 0; i < symbols.length; i += 60) batches.push(symbols.slice(i, i + 60));
+    Promise.all(batches.map(async batch => {
+        const res = await fetch("/api/market/quotes?symbols=" + encodeURIComponent(batch.join(",")));
         const body = await res.json();
         if (!res.ok) throw new Error(body.error || res.statusText);
         return body as Pick<QuotesState, "quotes" | "names">;
-      })
-      .then((data) => {
+      }))
+      .then((results) => {
         if (cancelled) return;
-        setData({ quotes: data.quotes, names: data.names ?? {} });
+        setData({
+          quotes: Object.assign({}, ...results.map(result => result.quotes)),
+          names: Object.assign({}, ...results.map(result => result.names)),
+        });
         setLoading(false);
       })
       .catch((err: unknown) => {
