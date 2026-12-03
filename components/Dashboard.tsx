@@ -73,6 +73,31 @@ type PlatformSection = "home" | "learn" | "simulation" | "watchlist" | "strong-b
 
 type NavItem = { id: PlatformSection; href: string; label: string; icon: ReactNode };
 
+function usesCompactHeader(section: Section | "stock") {
+  return section === "learn" || section === "watchlist" || section === "strong-buys";
+}
+
+function animateHeaderElement(element: HTMLElement | null, start: DOMRect | null) {
+  if (!element || !start) return;
+  const end = element.getBoundingClientRect();
+  if (!end.width || !end.height || !start.width || !start.height) return;
+
+  const offsetX = start.left - end.left;
+  const offsetY = start.top - end.top;
+  const scaleX = start.width / end.width;
+  const scaleY = start.height / end.height;
+  if (Math.abs(offsetX) < 1 && Math.abs(offsetY) < 1 && Math.abs(scaleX - 1) < 0.01 && Math.abs(scaleY - 1) < 0.01) {
+    return;
+  }
+  return element.animate(
+    [
+      { transformOrigin: "top left", transform: `translate(${offsetX}px, ${offsetY}px) scale(${scaleX}, ${scaleY})` },
+      { transformOrigin: "top left", transform: "none" },
+    ],
+    { duration: 460, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+  );
+}
+
 const GRAPH_ONLY_COMPANIES = new Set(["BRK.A", "BRK.B", "BN", "PS"]);
 
 const NAV_ITEMS: NavItem[] = [
@@ -154,7 +179,8 @@ export function Dashboard() {
   const enterFromLanding = skyPhase === "panning" || skyPhase === "ready";
   const inputRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
-  const searchDockStart = useRef<DOMRect | null>(null);
+  const wordmarkRef = useRef<HTMLButtonElement>(null);
+  const headerMotionStart = useRef<{ search: DOMRect | null; wordmark: DOMRect | null } | null>(null);
   const watchDockRef = useRef<HTMLDivElement>(null);
   const watchDockStart = useRef<Map<string, DOMRect> | null>(null);
   const simHydrated = useRef(false);
@@ -165,6 +191,7 @@ export function Dashboard() {
   const section: Section | "stock" = routeSection === "home" && stockOpen ? "stock" : routeSection;
   const navIndex = Math.max(0, NAV_ITEMS.findIndex((item) => item.id === routeSection));
   const isStock = section === "stock";
+  const compactSectionHeader = usesCompactHeader(section);
 
   const watchlistOwner = useRef<string | null>(null);
   const watchlistSaveTimer = useRef<number | null>(null);
@@ -259,30 +286,16 @@ export function Dashboard() {
   }, [section]);
 
   useLayoutEffect(() => {
-    const search = searchRef.current;
-    const start = searchDockStart.current;
-    searchDockStart.current = null;
-    if (!search || !start || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const start = headerMotionStart.current;
+    headerMotionStart.current = null;
+    if (!start || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const end = search.getBoundingClientRect();
-    if (!end.width || !end.height || !start.width || !start.height) return;
-
-    // Animate the search wrapper so the outer dock keeps its centering transform.
-    const offsetX = start.left - end.left;
-    const offsetY = start.top - end.top;
-    const scaleX = start.width / end.width;
-    const scaleY = start.height / end.height;
-    if (Math.abs(offsetX) < 1 && Math.abs(offsetY) < 1 && Math.abs(scaleX - 1) < 0.01 && Math.abs(scaleY - 1) < 0.01) {
-      return;
-    }
-    const animation = search.animate(
-      [
-        { transformOrigin: "top left", transform: `translate(${offsetX}px, ${offsetY}px) scale(${scaleX}, ${scaleY})` },
-        { transformOrigin: "top left", transform: "none" },
-      ],
-      { duration: 460, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-    );
-    return () => animation.cancel();
+    const searchAnimation = animateHeaderElement(searchRef.current, start.search);
+    const wordmarkAnimation = animateHeaderElement(wordmarkRef.current, start.wordmark);
+    return () => {
+      searchAnimation?.cancel();
+      wordmarkAnimation?.cancel();
+    };
   }, [section]);
 
   useLayoutEffect(() => {
@@ -384,8 +397,11 @@ export function Dashboard() {
       const items = watchMotionItems(watchDockRef.current);
       watchDockStart.current = new Map(items.map((item) => [item.dataset.watchMotion!, item.getBoundingClientRect()]));
     }
-    if (next !== section && (next === "home" || next === "stock" || next === "watchlist")) {
-      searchDockStart.current = searchRef.current?.getBoundingClientRect() ?? null;
+    if (next !== section && (next === "home" || next === "stock" || usesCompactHeader(next))) {
+      headerMotionStart.current = {
+        search: searchRef.current?.getBoundingClientRect() ?? null,
+        wordmark: usesCompactHeader(next) ? wordmarkRef.current?.getBoundingClientRect() ?? null : null,
+      };
     }
   }
 
@@ -740,7 +756,7 @@ export function Dashboard() {
   const showCurrencySwitch = stockAnalysis === "fundamental" && fundamentalsCurrency && fundamentalsCurrency !== "USD";
   const wordmark = (
     <h1 className="wordmark" data-home-reveal={revealHomeWordmark}>
-      <button type="button" onClick={goHome} aria-label="Intrisal home">
+      <button ref={wordmarkRef} type="button" onClick={goHome} aria-label="Intrisal home">
         {Array.from("Intrisal", (letter, index) => (
           <span key={index} aria-hidden="true" style={{ animationDelay: `${360 + index * 28}ms` }}>{letter}</span>
         ))}
@@ -762,7 +778,6 @@ export function Dashboard() {
     }
   }
 
-  const themePressed = (choice: ThemeChoice) => (themeReady ? themeChoice === choice : choice === "dark");
 
   return (
     <>
@@ -784,7 +799,7 @@ export function Dashboard() {
           (skyPhase === "ready" || skyPhase === "direct" ? " is-enter-ready" : "")
         }
       >
-        <header className={isStock ? "topbar stock-topbar" : "topbar"}><div className="left">
+        <header className={isStock ? "topbar stock-topbar" : compactSectionHeader ? "topbar section-topbar" : "topbar"}><div className="left">
             <button
               className="icon-btn"
               id="profileBtn"
@@ -815,12 +830,6 @@ export function Dashboard() {
               >
                 Back to Home
               </button>
-              <div className="row-label">Appearance</div>
-                <div className="seg" data-theme-selection={themeChoice} role="group" aria-label="Theme">{(["light", "dark"] as const).map((choice) => (
-                  <button key={choice} type="button" data-theme-choice={choice} aria-pressed={themePressed(choice)} onClick={() => chooseTheme(choice)}>
-                    {choice === "light" ? "Light" : "Dark"}
-                  </button>
-                ))}</div>
               {user ? (
                 <div className="menu-signout-block">
                   <button
@@ -834,7 +843,7 @@ export function Dashboard() {
                 </div>
               ) : null}
             </div>
-          </div><div className="right">
+          </div>{compactSectionHeader && wordmark}<div className="right">
             <button className="icon-btn" id="helpBtn" aria-label="Help" aria-haspopup="true" aria-expanded={menu === "help"} onClick={(ev) => toggleMenu("help", ev)}>
               <HelpIcon />
             </button>
@@ -870,7 +879,7 @@ export function Dashboard() {
             </div>
           </div></header>
 
-        <div className={"layout" + (section === "home" || section === "simulation" || isStock ? " " + (isStock ? "stock" : section) : "")} id="layout"><nav className="sidenav" aria-label="Sections">
+        <div className={"layout" + (section === "home" || section === "simulation" || isStock ? " " + (isStock ? "stock" : section) : "") + (compactSectionHeader ? " compact-section" : "")} id="layout"><nav className="sidenav" aria-label="Sections">
             <div className="sidenav-dock" id="navDock">
               <ul
                 id="navList"
@@ -897,7 +906,7 @@ export function Dashboard() {
                 ))}
               </ul>
             </div>
-          </nav><main className="center"><div className="search-dock">{!isStock && wordmark}{hideSearch ? null : <div className="search-wrap" ref={searchRef}>
+          </nav><main className="center"><div className="search-dock">{!isStock && !compactSectionHeader && wordmark}{hideSearch ? null : <div className="search-wrap" ref={searchRef}>
               <div className="search-bar"><SearchIcon /><input
                   ref={inputRef}
                   id="searchInput"

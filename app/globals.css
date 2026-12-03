@@ -237,6 +237,16 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .topbar .left { position: relative; }
       .topbar .right { position: relative; }
+      .section-topbar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      }
+      .section-topbar .left { justify-self: start; }
+      .section-topbar .right { justify-self: end; }
+      .section-topbar .wordmark {
+        margin: 0;
+        font-size: clamp(28px, 4vw, 36px);
+      }
       .stock-topbar {
         display: flex; align-items: center; justify-content: space-between;
         padding-bottom: 0;
@@ -299,7 +309,18 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
         box-shadow: var(--shadow); padding: 14px; display: none;
       }
-      .menu.open { display: block; }
+      .menu.open {
+        display: block;
+        animation: profile-menu-enter 180ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+        transform-origin: top left;
+      }
+      @keyframes profile-menu-enter {
+        from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .menu.open { animation: none; }
+      }
       .menu.left-menu { left: 0; }
       .menu.right-menu { right: 0; }
       /* Profile: stay short so it doesn't cover the left nav */
@@ -404,6 +425,8 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         display: grid; grid-template-columns: 88px minmax(0, 1fr) 88px; gap: clamp(12px, 2.5vw, 36px);
         margin-top: clamp(12px, 3vh, 28px); align-items: stretch;
       }
+
+      .layout.compact-section { margin-top: 8px; }
 
       /* ---------- Side nav ---------- */
       /* Pin the desktop dock to the viewport so section content cannot move it. */
@@ -2393,6 +2416,22 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .layout.simulation .search-dock { max-width: 680px; }
       .layout.simulation .wordmark { margin-bottom: 8px; }
       .layout.simulation .panels { margin-top: 12px; }
+      /* The workspace can load after the shell, so animate it when it mounts. */
+      .layout.simulation .section-stage,
+      .section-stage:has(.learn-gallery) { animation: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        .layout.simulation .wordmark button {
+          animation: platform-content-enter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .layout.simulation .sim-workspace,
+        .learn-gallery {
+          animation: platform-content-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) 35ms backwards;
+        }
+      }
+      @keyframes platform-content-enter {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: none; }
+      }
 
       @media (max-width: 900px) {
         .sim-workspace { padding: 14px 14px 12px; }
@@ -2917,21 +2956,20 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         }
       }
       html:has(.sidenav), html:has(.platform-sky) { scrollbar-gutter: stable; }
-      html:has(.platform-sky) {
+      * {
         scrollbar-width: thin;
         scrollbar-color: #748299 transparent;
       }
       @supports selector(::-webkit-scrollbar) {
-        html:has(.platform-sky) { scrollbar-width: auto; scrollbar-color: auto; }
-        html:has(.platform-sky)::-webkit-scrollbar { width: 10px; }
-        html:has(.platform-sky)::-webkit-scrollbar-track { background: transparent; }
-        html:has(.platform-sky)::-webkit-scrollbar-thumb {
+        *::-webkit-scrollbar { width: 10px; height: 10px; }
+        *::-webkit-scrollbar-track { background: transparent; }
+        *::-webkit-scrollbar-thumb {
           background: #748299;
           background-clip: padding-box;
           border: 2px solid transparent;
           border-radius: 999px;
         }
-        html:has(.platform-sky)::-webkit-scrollbar-thumb:hover { background-color: #98a7be; }
+        *::-webkit-scrollbar-thumb:hover { background-color: #98a7be; }
       }
       /* Same centering model as .valuation-overall-row: equal side tracks, auto center. */
       .stock-overview {
@@ -3109,7 +3147,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .fundamental-plot.advanced-kpi-chart { margin: 9px 0 14px; }
       .fundamental-plot.advanced-kpi-chart text { font-size: 9.5px; }
       .advanced-kpi-chart line { vector-effect: non-scaling-stroke; }
-      .advanced-kpi-history { max-height: 250px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+      .advanced-kpi-history { max-height: 250px; overflow: auto; scrollbar-width: thin; scrollbar-color: #748299 transparent; border: 1px solid var(--line); border-radius: 10px; }
       .advanced-kpi-history table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .85rem; }
       .advanced-kpi-history :is(th, td) { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; }
       .advanced-kpi-history thead th { position: sticky; top: 0; background: var(--bg); }
@@ -3486,15 +3524,42 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .fundamental-ranges button:not([aria-pressed="true"]):hover { color: var(--ink); }
       .fundamental-ranges button[aria-pressed="true"] { background: transparent; border-color: transparent; color: var(--btn-ink); }
+      .fundamental-card .fundamental-ranges { border-radius: 14px; }
+      .fundamental-card .fundamental-ranges::before { border-radius: 9px; }
+      .fundamental-card .fundamental-ranges button { border-radius: 9px; }
       html:has(.fundamental-dialog[open]) { overflow: hidden; }
       .fundamental-dialog {
         width: min(1100px, calc(100% - 32px)); max-width: none;
         max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow: auto;
         overscroll-behavior: contain;
         border: 1px solid var(--line-strong); border-radius: 18px;
-        background: var(--panel); color: var(--ink); box-shadow: var(--shadow);
+        background: #11151d; color: var(--ink); box-shadow: var(--shadow);
+        opacity: 0;
+        transform: translateY(12px) scale(0.985);
+        transition:
+          opacity 220ms ease,
+          transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1),
+          overlay 220ms allow-discrete,
+          display 220ms allow-discrete;
       }
-      .fundamental-dialog::backdrop { background: rgb(0 0 0 / 72%); }
+      .fundamental-dialog[open] {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      @starting-style {
+        .fundamental-dialog[open] {
+          opacity: 0;
+          transform: translateY(12px) scale(0.985);
+        }
+      }
+      .fundamental-dialog::backdrop {
+        background: rgb(0 0 0 / 0%);
+        transition: background-color 220ms ease, overlay 220ms allow-discrete, display 220ms allow-discrete;
+      }
+      .fundamental-dialog[open]::backdrop { background: rgb(0 0 0 / 72%); }
+      @starting-style {
+        .fundamental-dialog[open]::backdrop { background: rgb(0 0 0 / 0%); }
+      }
       .fundamental-dialog-content { padding: clamp(14px, 2.5vw, 28px); }
       .fundamental-dialog h2 { margin: 0; font-size: clamp(19px, 2.3vw, 28px); line-height: 1.2; }
       .fundamental-dialog-value {
@@ -3505,7 +3570,13 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .fundamental-dialog .fundamental-plot line { vector-effect: non-scaling-stroke; }
       .fundamental-dialog .fundamental-plot text { font-size: 5.5px; }
       .fundamental-dialog .fundamental-ranges {
-        grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 440px; gap: 6px;
+        grid-template-columns: repeat(5, minmax(0, 1fr)); width: fit-content;
+        min-width: min(100%, 520px); max-width: 560px; margin: 8px auto 0; gap: 4px;
+        border-radius: 999px;
+      }
+      .fundamental-dialog .fundamental-ranges::before { border-radius: 999px; }
+      .fundamental-dialog .fundamental-ranges button {
+        min-height: 52px; padding: 7px 8px; border-radius: 999px;
       }
       .fundamental-ranges:has(> :nth-child(6)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
       @media (max-width: 900px) {
@@ -3976,6 +4047,10 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
           transform: translate3d(-50%, var(--nav-label-slide), 0);
         }
         .layout > .center { order: 2; grid-column: 1; }
+        .layout.compact-section > .center { display: contents; }
+        .layout.compact-section .search-dock { grid-row: 1; z-index: 31; }
+        .layout.compact-section .sidenav { grid-row: 2; margin: 4px 0 0; }
+        .layout.compact-section .section-stage { grid-row: 3; min-width: 0; }
         .layout.stock .center { display: contents; }
         .layout.stock .search-dock { grid-row: 1; }
         .layout.stock .stock-analysis-controls { grid-row: 2; display: flex; flex-direction: column-reverse; gap: 8px; margin-top: 4px; }
@@ -4014,6 +4089,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; }
+        .fundamental-dialog, .fundamental-dialog::backdrop { transition: none !important; }
         .sidenav a:active .nav-icon { transform: none; }
         #stars-deep, .aurora::before, .aurora::after,
         .section-stage, .stock-analysis-switch, .stock-analysis-panels {

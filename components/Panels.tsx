@@ -20,6 +20,7 @@ export type Section = "home" | "fundamental" | "learn" | "simulation" | "valuati
 const Fundamentals = dynamic(() => import("@/components/Fundamentals").then((module) => module.Fundamentals));
 const ValuationHistory = dynamic(() => import("@/components/ValuationHistory").then((module) => module.ValuationHistory));
 const SimulationPanels = dynamic(() => import("@/components/Simulation").then((module) => module.SimulationPanels));
+const LearnFlashcards = dynamic(() => import("@/components/LearnFlashcards").then((module) => module.LearnFlashcards));
 const StrongBuysPanel = dynamic(() => import("@/components/StrongBuys").then((module) => module.StrongBuysPanel));
 
 function AnimatedPercent({ value, decimals, showPlus = value > 0 }: {
@@ -378,35 +379,6 @@ function StatsPanel({ selected }: { selected: string }) {
   );
 }
 
-function LearnPanels() {
-  return [
-    <article key="multiple" className="panel learn">
-        <PanelHead title="Learn" sub="the headline multiple" />
-        <div className="formula mono">EV/NOPAT = Enterprise Value ÷ (Operating Income × (1 − tax rate))</div>
-        <p>
-          <strong>Why not trailing P/E?</strong> One-off equity gains and losses can swing a company&apos;s reported earnings without changing the business underneath. Operating income comes straight from the core business, so the multiple tracks the business, not the noise.
-        </p>
-        <p>
-          <strong>How it&apos;s used here:</strong> each stock&apos;s EV/NOPAT is compared with its own ten-year average using the available quarterly data. A multiple well below its history can mean room for multiple expansion; one far above it leaves no cushion if growth disappoints.
-        </p>
-        <div className="foot">From the v2 method notes.</div>
-      </article>,
-    <article key="risk" className="panel learn">
-        <PanelHead title="Learn" sub="valuation risk" />
-        <p>
-          <strong>Multiple compression</strong> is what happens when a stock priced for perfection meets merely good news. At a very high multiple, the price already assumes years of flawless growth — anything less and the multiple shrinks, pulling the price down even when the business is fine.
-        </p>
-        <p>
-          <strong>Forward P/E</strong> prices the stock against next year&apos;s expected earnings instead of last year&apos;s. Paired with EV/NOPAT, it shows both what the market expects and what the business has actually delivered.
-        </p>
-        <p>
-          <strong>The signal</strong> blends the 50/200-day trend with overall valuation (70% EV/NOPAT gap + 30% adjusted P/E gap) and revenue growth. Revenue growth under 5% TTM is always Sell. If overall valuation can’t be determined, it falls back to SMA trend alone: below both → Strong Buy, below 50 above 200 → Buy, otherwise Hold (including above 50 / below 200).
-        </p>
-        <div className="foot">Educational only — not financial advice.</div>
-      </article>,
-  ];
-}
-
 export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, active = true }: {
   mode: "fundamental" | "valuation";
   selected: string;
@@ -495,13 +467,13 @@ export function Panels({
   } else if (section === "simulation") {
     body = <SimulationPanels key={sandbox ? "simulation-sandbox" : "simulation"} sim={sim} onSim={onSim} watchlist={watchlist} sandbox={sandbox} />;
   } else if (section === "learn") {
-    body = <LearnPanels />;
+    body = <LearnFlashcards />;
   }
   return (
     <section
       className={"panels" + (section === "simulation" ? " sim-panels" : "")}
       id="panels"
-      aria-live="polite"
+      aria-live={section === "learn" ? undefined : "polite"}
     >
       {body}
     </section>
