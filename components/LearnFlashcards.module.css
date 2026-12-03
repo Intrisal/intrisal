@@ -59,13 +59,18 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
-  margin-top: 8px;
-  line-height: 1.35;
-  font-size: .95rem;
-  font-weight: 700;
+  margin-top: 10px;
+  color: var(--ink);
+  line-height: 1.3;
+  font-size: clamp(1rem, 1.5vw, 1.12rem);
+  font-weight: 750;
+  letter-spacing: -.015em;
 }
 
-.tileTitle > span { color: var(--ink-2); }
+.tileTitle > span {
+  color: var(--ink-2);
+  font-weight: 650;
+}
 
 .cover {
   --cover-ink: hsl(var(--cover-hue) 85% 86%);
@@ -87,30 +92,33 @@
   position: relative;
   display: flex;
   height: 100%;
-  padding: 7%;
+  padding: 8%;
   flex-direction: column;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 5px;
+  gap: 8px;
   isolation: isolate;
 }
 
 .coverTitle {
-  max-width: 16ch;
+  max-width: 18ch;
   text-wrap: balance;
+  color: #fff;
   font-weight: 800;
-  font-size: clamp(1rem, 6.1cqi, 1.65rem);
-  letter-spacing: -.03em;
-  line-height: 1.04;
+  font-size: clamp(1.25rem, 7.6cqi, 2rem);
+  letter-spacing: -.035em;
+  line-height: 1.08;
+  text-shadow: 0 2px 14px hsl(var(--cover-hue) 55% 8% / .55);
 }
 
 .coverMark {
   color: #fff;
-  font-weight: 850;
-  font-size: clamp(1.5rem, 12cqi, 3.1rem);
+  font-weight: 800;
+  font-size: clamp(1.05rem, 5.8cqi, 1.55rem);
   line-height: 1;
-  letter-spacing: -.055em;
-  text-shadow: 0 2px 12px hsl(var(--cover-hue) 55% 10% / .65);
+  letter-spacing: -.03em;
+  opacity: .92;
+  text-shadow: 0 1px 10px hsl(var(--cover-hue) 55% 10% / .5);
 }
 
 .coverArt {
