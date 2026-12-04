@@ -3823,6 +3823,10 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .stock-legend li { display: flex; align-items: center; gap: 7px; }
       .stock-legend li::before { content: ""; width: 19px; border-top: 2px solid currentColor; }
       .stock-legend .stock-sma-long::before { border-top-style: dashed; }
+      .stock-legend .stock-legend-toggle { appearance: none; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+      .stock-legend .stock-legend-toggle:hover { color: var(--ink); }
+      .stock-legend .stock-legend-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 2px; }
+      .stock-legend li.is-hidden { opacity: .42; }
       .stock-snapshot h2 { margin: 0; color: var(--ink-2); font-size: 14px; font-weight: 650; }
       .stock-snapshot-price { margin-top: 12px; font-size: clamp(30px, 4vw, 42px); font-weight: 750; font-variant-numeric: tabular-nums; }
       .stock-snapshot-unavailable { margin-top: 12px; color: var(--ink-2); font-size: 14px; }

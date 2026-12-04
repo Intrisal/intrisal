@@ -239,10 +239,9 @@ function TrendHistoryMenu({
   );
 }
 
-function DividendHistoryMenu({ ticker, isFund }: { ticker: string; isFund: boolean }) {
+function DividendHistoryMenu({ ticker, isFund, allowDiscovery }: { ticker: string; isFund: boolean; allowDiscovery: boolean }) {
   const [open, setOpen] = useState(false);
-  const [payments, setPayments] = useState<DividendPayment[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [payments, setPayments] = useState<DividendPayment[]>([]);
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -269,31 +268,30 @@ function DividendHistoryMenu({ ticker, isFund }: { ticker: string; isFund: boole
   }, [open]);
 
   useEffect(() => {
-    if (!open || payments !== null || failed) return;
     const controller = new AbortController();
-    void fetch(`/api/stock/${encodeURIComponent(ticker)}/dividends`, { signal: controller.signal })
+    const query = allowDiscovery ? "" : "?storedOnly=1";
+    void fetch(`/api/stock/${encodeURIComponent(ticker)}/dividends${query}`, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Dividend history unavailable");
         return (await response.json() as { payments: DividendPayment[] }).payments;
       })
       .then((rows) => { if (!controller.signal.aborted) setPayments(rows); })
-      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+      .catch(() => { if (!controller.signal.aborted) setPayments([]); });
     return () => controller.abort();
-  }, [open, ticker, payments, failed]);
+  }, [ticker, allowDiscovery]);
+
+  if (!payments.length) return null;
 
   return (
     <div className="signal-history" ref={root}>
       <button ref={toggle} type="button" className="signal-history-toggle" aria-expanded={open}
-        aria-controls={menuId} aria-label={heading} onClick={() => {
-          if (!open) setFailed(false);
-          setOpen(!open);
-        }}>
+        aria-controls={menuId} aria-label={heading} onClick={() => setOpen((value) => !value)}>
         <SignalHistoryChevron open={open} />
       </button>
       {open && (
         <div ref={menuRef} className={`signal-history-menu ${placement}`} id={menuId} role="region" aria-label={heading}>
           <p className="signal-history-heading">{heading}</p>
-          {payments?.length ? <ul>
+          <ul>
             {payments.map(({ date, amount, currency }) => (
               <li key={`${date}-${amount}-${currency}`}>
                 <span className="signal-history-transition">
@@ -303,9 +301,7 @@ function DividendHistoryMenu({ ticker, isFund }: { ticker: string; isFund: boole
                 <time dateTime={date}>{CLOSE_DATE_FORMAT.format(new Date(date + "T00:00:00Z"))}</time>
               </li>
             ))}
-          </ul> : <p className="signal-history-empty" role="status">
-            {failed ? "Couldn’t load payment history" : payments ? "No verified payments found" : "Loading payments…"}
-          </p>}
+          </ul>
         </div>
       )}
     </div>
@@ -320,6 +316,8 @@ function PriceChart({
   dates,
   hoverIndex,
   hoverSignal,
+  showShortSma,
+  showLongSma,
   onScrub,
 }: {
   ticker: string;
@@ -329,6 +327,8 @@ function PriceChart({
   dates: string[];
   hoverIndex: number | null;
   hoverSignal: StockSignal | null;
+  showShortSma: boolean;
+  showLongSma: boolean;
   onScrub?: (index: number | null) => void;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -339,10 +339,13 @@ function PriceChart({
   const bottom = 344;
   // Ignore non-positive glitch values so a bad close cannot pin the axis at $0.
   const closes = lines[0] ?? [];
+  const visibleSeries = useMemo(() => lines
+    .map((line, index) => ({ line, index }))
+    .filter(({ index }) => index === 0 || (index === 1 ? showShortSma : showLongSma)), [lines, showShortSma, showLongSma]);
   const { min, max, step } = useMemo(() => {
-    const values = lines.flat().filter((value) => Number.isFinite(value) && value > 0);
+    const values = visibleSeries.flatMap(({ line }) => line).filter((value) => Number.isFinite(value) && value > 0);
     return fittedChartAxis(values.length ? Math.min(...values) : 0, values.length ? Math.max(...values) : 1);
-  }, [lines]);
+  }, [visibleSeries]);
   const priceDecimals = Number.isInteger(step) ? 0 : 1;
   const gradientId = useId();
   const left = Math.max(34, fmt(max, priceDecimals).length * 11 + 19);
@@ -357,9 +360,9 @@ function PriceChart({
   const span = Math.max(1, last - first);
   const xAt = useCallback((time: number) => left + ((time - first) / span) * (right - left), [first, left, span]);
   const yAt = useCallback((value: number) => bottom - ((value - min) / (max - min)) * (bottom - top), [min, max]);
-  const linePoints = useMemo(() => lines.map((line) => line
+  const linePoints = useMemo(() => visibleSeries.map(({ line }) => line
     .map((value, i) => `${xAt(timestamps[i]!).toFixed(2)},${yAt(value).toFixed(2)}`)
-    .join(" ")), [lines, timestamps, xAt, yAt]);
+    .join(" ")), [visibleSeries, timestamps, xAt, yAt]);
   const dateTicks = chartDateTicks(range, new Date(first), new Date(last));
   const formatTick = (date: Date) => {
     if (range === "3M" || (range === "MAX" && first >= monthsBefore(new Date(last), 6).getTime())) {
@@ -473,7 +476,7 @@ function PriceChart({
         className="stock-chart"
         viewBox="0 0 720 378"
         role="img"
-        aria-label={ticker + " closing prices with 50-day and 200-day moving averages. Hover for price and signal, or drag between dates to measure the return."}
+        aria-label={`${ticker} closing prices${showShortSma ? " with 50-day moving average" : ""}${showLongSma ? " with 200-day moving average" : ""}. Hover for price and signal, or drag between dates to measure the return.`}
         onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
         onPointerDown={onPointerDown}
@@ -507,8 +510,8 @@ function PriceChart({
           ].join(" ")} />
           {linePoints.map((points, index) => (
             <polyline
-              key={index}
-              className={["stock-close", "stock-sma-short", "stock-sma-long"][index]}
+              key={visibleSeries[index]!.index}
+              className={["stock-close", "stock-sma-short", "stock-sma-long"][visibleSeries[index]!.index]}
               points={points}
             />
           ))}
@@ -596,6 +599,8 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
 }) {
   const [selection, setSelection] = useState<{ range: ChartRange; ticker: string } | null>(null);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
+  const [showShortSma, setShowShortSma] = useState(true);
+  const [showLongSma, setShowLongSma] = useState(true);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [trendHistoryOpen, setTrendHistoryOpen] = useState(false);
   const [signalHistoryByTicker, setSignalHistoryByTicker] = useState<Record<string, SignalChange[]>>({});
@@ -988,6 +993,8 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
             hoverIndex={scrubIndex}
             hoverSignal={scrubSignal}
             lines={rangeLines}
+            showShortSma={showShortSma}
+            showLongSma={showLongSma}
             onScrub={setScrubIndex}
           />
         ) : (
@@ -995,8 +1002,12 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
         )}
         <ul className="stock-legend" aria-label="Chart legend">
           <li className="stock-close">Closing price</li>
-          <li className="stock-sma-short">50-day SMA</li>
-          <li className="stock-sma-long">200-day SMA</li>
+          <li className={"stock-sma-short" + (!showShortSma ? " is-hidden" : "")}>
+            <button type="button" className="stock-legend-toggle" aria-pressed={showShortSma} onClick={() => setShowShortSma((visible) => !visible)}>50-day SMA</button>
+          </li>
+          <li className={"stock-sma-long" + (!showLongSma ? " is-hidden" : "")}>
+            <button type="button" className="stock-legend-toggle" aria-pressed={showLongSma} onClick={() => setShowLongSma((visible) => !visible)}>200-day SMA</button>
+          </li>
         </ul>
       </article>
       <aside className="stock-snapshot" aria-label="Signal and market statistics">
@@ -1064,7 +1075,10 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
             <dt>Dividend Yield</dt>
             <dd className="stock-trend-row">
               {dividendYieldPercent == null ? graphDataLoading ? loadingPlaceholder : "Data unavailable" : fmt(dividendYieldPercent, 2) + "%"}
-              <DividendHistoryMenu key={ticker} ticker={ticker} isFund={snapshot?.isFund ?? false} />
+              {!snapshotLoading && (
+                <DividendHistoryMenu key={ticker} ticker={ticker} isFund={snapshot?.isFund ?? false}
+                  allowDiscovery={dividendYieldPercent != null && dividendYieldPercent > 0} />
+              )}
             </dd>
           </div>
           <div>
