@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BrandLogo } from "./BrandLogo";
 import { StockWatchlistButton } from "./StockWatchlistButton";
 import { HoldingsStorageDialog, type PreparedHoldingsKey } from "./HoldingsStorageDialog";
+import { useHoldingsSession, type HoldingPosition as Position } from "./HoldingsSession";
 import { CATALOG, displayCompanyName, isCanadianFund, normalizeTicker } from "@/lib/market";
 import { decryptHoldings, encryptHoldings, unlockHoldingsKey } from "@/lib/holdingsCrypto";
 import type { HoldingsEnvelope, HoldingsVault } from "@/lib/holdingsEnvelope";
@@ -11,29 +12,84 @@ import type { StockQuote } from "@/lib/useMarketData";
 import "./holdings.css";
 
 type Currency = "USD" | "CAD";
-type Position = { ticker: string; shares: number; target: number };
 type WatchlistActions = {
   watchlist: string[];
   watchlistReady: boolean;
 };
 type FxRate = { cadPerUsd: number; date: string };
 type StorageMode = "local" | "encrypted";
-type StorageAction = "add" | "import" | "settings";
+type StorageAction = "add" | "cash" | "import" | "settings";
 type QuoteCatalog = { quotes: Record<string, StockQuote>; names: Record<string, string> };
 const emptyCatalog: QuoteCatalog = { quotes: {}, names: {} };
 
-async function requestVault(write?: { revision: string | null; envelope: HoldingsEnvelope }): Promise<HoldingsVault | null> {
+async function requestVault(write?: { revision: string | null; envelope: HoldingsEnvelope }, signal?: AbortSignal): Promise<HoldingsVault | null> {
   const response = await fetch("/api/holdings/vault", {
     ...(write && { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(write) }),
     cache: "no-store",
+    signal,
   });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error ?? "Could not connect to encrypted sync.");
   return result.vault;
 }
 const tickerPattern = /^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/;
-const money = (value: number, currency: Currency) => value.toLocaleString("en-US", { style: "currency", currency });
+// Cash balances use separate identifiers and store their native amount in shares.
+const cashId = (currency: Currency) => `cash:${currency}`;
+const cashCurrency = (id: string): Currency | null =>
+  id === cashId("USD") ? "USD" : id === cashId("CAD") ? "CAD" : null;
+const newCash = "cash";
+const money = (value: number, currency: Currency, currencyDisplay: "symbol" | "narrowSymbol" = "symbol") =>
+  value.toLocaleString("en-US", { style: "currency", currency, currencyDisplay });
 const percent = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+const allocationColors = [
+  "#76d5b6", "#82aaf3", "#c39ae1", "#e9bc71", "#e89486",
+  "#7fbfc8", "#df8cbb", "#b7cc70", "#748ce0", "#c99772",
+];
+
+function AllocationChart({ rows, total }: { rows: { ticker: string; value: number | null }[]; total: number }) {
+  const ranked = rows.flatMap(({ ticker, value }) => value !== null && value > 0 ? [{ ticker, value }] : [])
+    .sort((a, b) => b.value - a.value);
+  const slices = ranked.slice(0, allocationColors.length)
+    .map((item, index) => ({ ...item, color: allocationColors[index] }));
+  const rest = ranked.slice(allocationColors.length);
+  if (rest.length) {
+    slices.push({
+      ticker: `Other (${rest.length})`,
+      value: rest.reduce((sum, item) => sum + item.value, 0),
+      color: "#9ba6b8",
+    });
+  }
+  let end = 0;
+  const stops = slices.map(({ value, color }, i) => {
+    const start = end;
+    end += value / total * 100;
+    return `${color} ${start}% ${i === slices.length - 1 ? 100 : end}%`;
+  });
+  return <figure className="hold-breakdown">
+    <figcaption>Portfolio breakdown</figcaption>
+    <div className="hold-ring" aria-hidden="true" style={{ background: slices.length === 1 ? slices[0].color : `conic-gradient(${stops.join(", ")})` }}>
+      <div><strong>{ranked.length}</strong><small>{ranked.length === 1 ? "holding" : "holdings"}</small></div>
+    </div>
+    <ul>{slices.map(({ ticker, value, color }) => <li key={ticker}>
+      <i style={{ background: color }} aria-hidden="true" />{ticker}<b>{percent(value / total * 100)}%</b>
+    </li>)}</ul>
+  </figure>;
+}
+const gainTone = (value: number) => value > 0 ? "positive" : value < 0 ? "negative" : "flat";
+const signedMoney = (value: number, currency: Currency) => (value > 0 ? "+" : "") + money(value, currency);
+const signedPercent = (value: number) => (value > 0 ? "+" : "") + percent(value) + "%";
+const roundWeight = (value: number) => Number(value.toFixed(2));
+
+function rebalanceZone(target: number) {
+  // A zero target means no allocation. Positive targets get at least half a point of room.
+  const tolerance = target === 0 ? 0 : Math.max(0.5, target * 0.2);
+  return {
+    lower: Math.round(Math.max(0, target - tolerance) * 2) / 2,
+    upper: Math.round(Math.min(100, target + tolerance) * 2) / 2,
+  };
+}
+
 const limitShareDecimals = (value: string) => {
   const separator = value.indexOf(".");
   return separator < 0 ? value : value.slice(0, separator + 1) + value.slice(separator + 1).slice(0, 4);
@@ -43,31 +99,85 @@ export default function Holdings({ ownerId, ...props }: WatchlistActions & {
   ownerId: string; onSelect: (ticker: string) => void;
 }) {
   const [currency, setCurrency] = useState<Currency>("USD");
-  const [currencyOwner, setCurrencyOwner] = useState<string | null>(null);
+  const [currencyPending, setCurrencyPending] = useState(true);
+  const [currencyError, setCurrencyError] = useState("");
   const currencyKey = `intrisal.holdings.displayCurrency.v1.${ownerId}`;
   useEffect(() => {
-    setCurrencyOwner(null);
-    let saved: string | null = null;
-    try { saved = localStorage.getItem(currencyKey); } catch { /* Keep the USD default if storage is blocked. */ }
-    setCurrency(saved === "CAD" ? "CAD" : "USD");
-    setCurrencyOwner(ownerId);
-  }, [currencyKey, ownerId]);
-  useEffect(() => {
-    if (currencyOwner !== ownerId) return;
-    try { localStorage.setItem(currencyKey, currency); } catch { /* The selection remains active for this visit. */ }
-  }, [currency, currencyKey, currencyOwner, ownerId]);
-  return <Portfolio key={ownerId} ownerId={ownerId} currency={currency} setCurrency={setCurrency}
+    const controller = new AbortController();
+    async function load() {
+      setCurrencyPending(true);
+      setCurrencyError("");
+      let saved: string | null = null;
+      try { saved = localStorage.getItem(currencyKey); } catch { /* Use the account preference. */ }
+      const cached = saved === "USD" || saved === "CAD" ? saved : null;
+      setCurrency(cached ?? "USD");
+      try {
+        const response = await fetch("/api/holdings/display-currency", { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) throw new Error("Currency unavailable");
+        const account = (await response.json()).currency as Currency | null;
+        if (controller.signal.aborted) return;
+        const value = account ?? (cached ? await saveDisplayCurrency(cached, true, controller.signal) : null);
+        if (value && !controller.signal.aborted) {
+          setCurrency(value);
+          cacheDisplayCurrency(currencyKey, value);
+        }
+      } catch {
+        if (!controller.signal.aborted) setCurrencyError("Couldn’t load the display currency from your account.");
+      } finally {
+        if (!controller.signal.aborted) setCurrencyPending(false);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [currencyKey]);
+
+  async function changeCurrency(next: Currency) {
+    const previous = currency;
+    setCurrency(next);
+    setCurrencyError("");
+    setCurrencyPending(true);
+    try {
+      const saved = await saveDisplayCurrency(next);
+      cacheDisplayCurrency(currencyKey, saved);
+      setCurrency(saved);
+    } catch {
+      setCurrency(previous);
+      setCurrencyError("Couldn’t save the display currency to your account. Try again.");
+    } finally {
+      setCurrencyPending(false);
+    }
+  }
+
+  return <Portfolio key={ownerId} ownerId={ownerId} currency={currency} setCurrency={changeCurrency}
+    currencyPending={currencyPending} currencyError={currencyError}
     storageKey={`intrisal.holdings.v1.${ownerId}`} {...props} />;
 }
 
+function cacheDisplayCurrency(key: string, currency: Currency) {
+  try { localStorage.setItem(key, currency); } catch { /* The account still has the preference. */ }
+}
+
+async function saveDisplayCurrency(currency: Currency, initialize = false, signal?: AbortSignal): Promise<Currency> {
+  const response = await fetch("/api/holdings/display-currency", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ currency, initialize }),
+    keepalive: !initialize,
+    signal,
+  });
+  if (!response.ok) throw new Error("Currency could not be saved");
+  return (await response.json()).currency;
+}
+
 function listingCurrency(ticker: string): Currency {
-  return (isCanadianFund(ticker) || ticker.endsWith(".TO")) && !/[-.]U(?:\.TO)?$/.test(ticker) ? "CAD" : "USD";
+  return cashCurrency(ticker) ?? ((isCanadianFund(ticker) || ticker.endsWith(".TO")) && !/[-.]U(?:\.TO)?$/.test(ticker) ? "CAD" : "USD");
 }
 
 function readPositions(raw: string | null): Position[] {
   const saved: Position[] = JSON.parse(raw ?? "[]");
   if (!Array.isArray(saved) || saved.some(p => !p || typeof p.ticker !== "string" ||
-    !Number.isFinite(p.shares) || p.shares < 0 || !Number.isFinite(p.target) || p.target < 0 || p.target > 100)) {
+    !Number.isFinite(p.shares) || p.shares < 0 || !Number.isFinite(p.target) || p.target < 0 || p.target > 100 ||
+    (p.averagePrice !== undefined && (!Number.isFinite(p.averagePrice) || p.averagePrice <= 0)))) {
     throw new Error("Invalid saved holdings");
   }
   return saved;
@@ -80,32 +190,51 @@ function readLocalHoldings(storageKey: string): Position[] {
     : readPositions(unified);
   const byTicker = new Map<string, Position>();
   for (const position of saved) {
-    const ticker = normalizeTicker(position.ticker);
+    const ticker = cashCurrency(position.ticker) ? position.ticker : normalizeTicker(position.ticker);
     const existing = byTicker.get(ticker);
-    byTicker.set(ticker, { ...position, ticker, shares: position.shares + (existing?.shares ?? 0),
-      target: Math.max(position.target, existing?.target ?? 0) });
+    const shares = position.shares + (existing?.shares ?? 0);
+    let averagePrice = position.averagePrice;
+    if (existing && existing.shares > 0) {
+      if (position.shares === 0) averagePrice = existing.averagePrice;
+      else if (existing.averagePrice !== undefined && averagePrice !== undefined) {
+        averagePrice = existing.averagePrice * (existing.shares / shares) + averagePrice * (position.shares / shares);
+      } else {
+        averagePrice = undefined;
+      }
+    }
+    byTicker.set(ticker, { ticker, shares, averagePrice, target: Math.max(position.target, existing?.target ?? 0) });
   }
   return [...byTicker.values()];
 }
 
-function Portfolio({ ownerId, currency, setCurrency, storageKey, watchlist, onSelect, watchlistReady }: WatchlistActions & {
+function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyError, storageKey, watchlist, onSelect, watchlistReady }: WatchlistActions & {
   ownerId: string; currency: Currency; setCurrency: (value: Currency) => void; storageKey: string;
+  currencyPending: boolean; currencyError: string;
   onSelect: (ticker: string) => void;
 }) {
-  const [positions, setPositions] = useState<Position[]>([]);
-  const [mode, setMode] = useState<StorageMode | null>(null);
+  const { portfolio, setPortfolio, generation } = useHoldingsSession();
+  const unlocked = portfolio?.ownerId === ownerId ? portfolio : null;
+  const openedUnlocked = useRef(!!unlocked);
+  const [localPositions, setLocalPositions] = useState<Position[]>([]);
+  const positions = unlocked?.positions ?? localPositions;
+  const [mode, setMode] = useState<StorageMode | null>(unlocked ? "encrypted" : null);
   const [storageAction, setStorageAction] = useState<StorageAction | null>(null);
-  const [unlocked, setUnlocked] = useState<{ key: CryptoKey; vault: HoldingsVault } | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [savingLocal, setSavingLocal] = useState(false);
+  const saving = savingLocal || !!unlocked?.saving;
   const saveInFlight = useRef(false);
-  const localUpdatesAllowed = useRef(true);
-  const [ready, setReady] = useState(false);
+  const localUpdatesAllowed = useRef(false);
+  const [ready, setReady] = useState(!!unlocked);
+  const [vaultCheck, setVaultCheck] = useState(0);
+  const [loadError, setLoadError] = useState("");
+  const [promptVault, setPromptVault] = useState<HoldingsVault | null>(null);
   const [message, setMessage] = useState("");
   const [editor, setEditor] = useState<string | null>(null);
   const [editorClosing, setEditorClosing] = useState(false);
   const closeTimer = useRef<number | null>(null);
   const [ticker, setTicker] = useState("");
   const [shares, setShares] = useState("");
+  const [cashInputCurrency, setCashInputCurrency] = useState<Currency>(currency);
+  const [averagePrice, setAveragePrice] = useState("");
   const [target, setTarget] = useState("");
   const [fx, setFx] = useState<FxRate | null>(null);
   const [fxFailed, setFxFailed] = useState(false);
@@ -119,31 +248,72 @@ function Portfolio({ ownerId, currency, setCurrency, storageKey, watchlist, onSe
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
   }, []);
   useEffect(() => {
-    function read() {
+    if (openedUnlocked.current && vaultCheck === 0) return;
+    const controller = new AbortController();
+    function readLocal() {
+      setLocalPositions(readLocalHoldings(storageKey));
+      localUpdatesAllowed.current = true;
+    }
+    async function openSavedPortfolio() {
+      setReady(false);
+      setLoadError("");
+      localUpdatesAllowed.current = false;
+      let preference: string | null = null;
       try {
-        const preference = localStorage.getItem(modeKey);
-        localUpdatesAllowed.current = preference !== "encrypted";
-        if (preference === "local" || preference === "encrypted") setMode(preference);
-        else setMode(null);
-        if (preference === "encrypted") {
-          setPositions([]);
-          setReady(true);
-          return;
+        preference = localStorage.getItem(modeKey);
+      } catch { /* An existing encrypted portfolio can still be opened. */ }
+      if (preference === "encrypted") setMode("encrypted");
+      try {
+        if (preference !== "local") {
+          const vault = await requestVault(undefined, controller.signal);
+          if (controller.signal.aborted) return;
+          if (vault) {
+            setMode("encrypted");
+            setLocalPositions([]);
+            setPromptVault(vault);
+            setStorageAction("settings");
+            setReady(true);
+            return;
+          }
         }
-        setPositions(readLocalHoldings(storageKey));
+      } catch {
+        if (!controller.signal.aborted) setLoadError("Could not check for encrypted holdings. Please try again.");
+        return;
+      }
+      try {
+        readLocal();
+        setMode(preference === "local" ? "local" : null);
         setReady(true);
       } catch {
-        setReady(false);
-        setMessage("Holdings could not be read from this browser.");
+        setLoadError("Holdings could not be read from this browser.");
       }
     }
-    read();
+    void openSavedPortfolio();
     const sync = (e: StorageEvent) => {
-      if (localUpdatesAllowed.current && e.key === storageKey) read();
+      if (!localUpdatesAllowed.current || e.key !== storageKey) return;
+      try { readLocal(); } catch { setMessage("Holdings could not be read from this browser."); }
     };
     window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
-  }, [modeKey, storageKey]);
+    return () => {
+      controller.abort();
+      window.removeEventListener("storage", sync);
+    };
+  }, [modeKey, storageKey, vaultCheck]);
+  useEffect(() => {
+    function onPageShow(event: PageTransitionEvent) {
+      if (!event.persisted) return;
+      setStorageAction(null);
+      setPromptVault(null);
+      setEditor(null);
+      setTicker("");
+      setShares("");
+      setAveragePrice("");
+      setTarget("");
+      setVaultCheck(value => value + 1);
+    }
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
   useEffect(() => {
     let request: AbortController | undefined;
     function refresh() {
@@ -197,13 +367,23 @@ function Portfolio({ ownerId, currency, setCurrency, storageKey, watchlist, onSe
     const quote = quotes[p.ticker];
     const native = listingCurrency(p.ticker);
     const factor = native === currency ? 1 : fx ? (currency === "CAD" ? fx.cadPerUsd : 1 / fx.cadPerUsd) : null;
+    const cash = cashCurrency(p.ticker);
     const value = p.shares === 0 ? 0
+      : cash ? (factor === null ? null : p.shares * factor)
       : quote?.source === "marketstack" && Number.isFinite(quote.price) && quote.price > 0 && factor !== null
         ? p.shares * quote.price * factor : null;
-    return { ...p, value };
+    const cost = !cash && p.shares > 0 && p.averagePrice !== undefined && factor !== null
+      ? p.averagePrice * p.shares * factor : null;
+    const gain = value !== null && cost !== null && Number.isFinite(cost) && cost > 0
+      ? { amount: value - cost, cost } : null;
+    return { ...p, value, gain, cash };
   }).sort((a, b) => b.target - a.target || (b.value ?? 0) - (a.value ?? 0));
   const missing = rows.filter(r => r.value === null).length;
   const total = rows.reduce((sum, r) => sum + (r.value ?? 0), 0);
+  const fundedCount = rows.filter(row => !row.cash && row.shares > 0).length;
+  const gainTotals = rows.reduce((summary, { gain }) => gain
+    ? { amount: summary.amount + gain.amount, cost: summary.cost + gain.cost, count: summary.count + 1 }
+    : summary, { amount: 0, cost: 0, count: 0 });
   const assigned = visiblePositions.reduce((sum, p) => sum + p.target, 0);
   function closeEditor() {
     if (editor === null) return;
@@ -216,48 +396,61 @@ function Portfolio({ ownerId, currency, setCurrency, storageKey, watchlist, onSe
     }, 180);
   }
   async function save(next: Position[], active = unlocked, successMessage = "") {
-    if (saveInFlight.current) return;
+    if (saveInFlight.current || active?.saving) return;
     saveInFlight.current = true;
-    setSaving(true);
+    if (active) {
+      setPortfolio(current => current?.key === active.key ? { ...current, saving: true } : current);
+    } else {
+      setSavingLocal(true);
+    }
     try {
       if (active) {
         const envelope = { ...active.vault.envelope,
           portfolio: await encryptHoldings(active.key, ownerId, JSON.stringify(next)) };
         const vault = await requestVault({ revision: active.vault.revision, envelope });
         if (!vault) throw new Error("Encrypted holdings could not be saved.");
-        setUnlocked({ key: active.key, vault });
+        setPortfolio(current => current?.key === active.key ? { ...current, vault, positions: next, saving: false } : current);
       } else {
         localStorage.setItem(storageKey, JSON.stringify(next));
+        setLocalPositions(next);
       }
-      setPositions(next);
       closeEditor();
       setMessage(successMessage);
     } catch (error) {
       setMessage(active && error instanceof Error ? error.message : "Your browser could not save these changes.");
     } finally {
       saveInFlight.current = false;
-      setSaving(false);
+      if (active) {
+        setPortfolio(current => current?.key === active.key && current.saving ? { ...current, saving: false } : current);
+      } else {
+        setSavingLocal(false);
+      }
     }
   }
-  function importWatchlist(current: Position[], active = unlocked) {
-    if (!watchlist.length) { setMessage("Add stocks to your watchlist first."); return; }
+  function missingWatchlistTickers(current: Position[]) {
     const existing = new Set(current.map(p => p.ticker));
-    const newTickers = [...new Set(watchlist.map(normalizeTicker))].filter(t => tickerPattern.test(t) && !existing.has(t));
+    return [...new Set(watchlist.map(normalizeTicker))].filter(t => tickerPattern.test(t) && !existing.has(t));
+  }
+  function importWatchlist(current: Position[], active = unlocked) {
+    const newTickers = missingWatchlistTickers(current);
     if (!newTickers.length) { setMessage("All watchlist stocks are already in this portfolio."); return; }
     void save([...current, ...newTickers.map(ticker => ({ ticker, shares: 0, target: 0 }))], active,
       `${newTickers.length} stock${newTickers.length === 1 ? "" : "s"} added. Enter share amounts to track their values.`);
   }
   function start(action: StorageAction) {
-    if (!mode || locked || action === "settings") {
+    if (locked) {
+      setVaultCheck(value => value + 1);
+    } else if (!mode || action === "settings") {
       closeEditor();
       setMessage("");
       setStorageAction(action);
-    } else if (action === "add") open();
+    } else if (action === "add" || action === "cash") open(undefined, action === "cash");
     else importWatchlist(positions);
   }
   function continueAction(current: Position[], active: typeof unlocked) {
     setStorageAction(null);
-    if (storageAction === "add") open();
+    setPromptVault(null);
+    if (storageAction === "add" || storageAction === "cash") open(undefined, storageAction === "cash");
     if (storageAction === "import") importWatchlist(current, active);
   }
   function rememberEncrypted() {
@@ -266,6 +459,7 @@ function Portfolio({ ownerId, currency, setCurrency, storageKey, watchlist, onSe
     try { localStorage.setItem(modeKey, "encrypted"); } catch { /* The vault can still be opened on the next visit. */ }
   }
   async function createVault(prepared: PreparedHoldingsKey) {
+    const openedAt = generation.current;
     const current = readLocalHoldings(storageKey);
     const envelope: HoldingsEnvelope = {
       version: 1, salt: prepared.salt, wrappedKey: prepared.wrappedKey,
@@ -273,9 +467,10 @@ function Portfolio({ ownerId, currency, setCurrency, storageKey, watchlist, onSe
     };
     const vault = await requestVault({ revision: null, envelope });
     if (!vault) throw new Error("Could not create encrypted holdings.");
-    const active = { key: prepared.key, vault };
-    setUnlocked(active);
-    setPositions(current);
+    if (generation.current !== openedAt) return;
+    const active = { ownerId, key: prepared.key, vault, positions: current, saving: false };
+    setPortfolio(active);
+    setLocalPositions([]);
     rememberEncrypted();
     continueAction(current, active);
     try {
@@ -290,112 +485,219 @@ function Portfolio({ ownerId, currency, setCurrency, storageKey, watchlist, onSe
     }
   }
   async function unlockVault(vault: HoldingsVault, secret: string, recovery: boolean) {
+    const openedAt = generation.current;
     const key = await unlockHoldingsKey(vault.envelope, secret, recovery, ownerId);
     const current = readPositions(await decryptHoldings(key, ownerId, vault.envelope));
-    const active = { key, vault };
-    setUnlocked(active);
-    setPositions(current);
+    if (generation.current !== openedAt) return;
+    const active = { ownerId, key, vault, positions: current, saving: false };
+    setPortfolio(active);
+    setLocalPositions([]);
     rememberEncrypted();
     continueAction(current, active);
     if (!locked && positions.length && storageAction !== "import") {
       setMessage("Opened your synced portfolio. Existing local holdings were kept in this browser.");
     }
   }
-  function open(p?: Position) {
+  function open(p?: Position, addingCash = false) {
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
     closeTimer.current = null;
     setEditorClosing(false);
     setTicker(p?.ticker ?? ""); setShares(p ? String(Number(p.shares.toFixed(4))) : "");
-    setTarget(p ? String(p.target) : ""); setEditor(p?.ticker ?? ""); setMessage("");
+    setAveragePrice(p?.averagePrice === undefined ? "" : String(p.averagePrice));
+    setCashInputCurrency(currency);
+    setTarget(p ? String(p.target) : ""); setEditor(p?.ticker ?? (addingCash ? newCash : "")); setMessage("");
   }
   function renderEditor() {
+    const symbol = editor || normalizeTicker(ticker);
+    const existingCash = cashCurrency(symbol);
+    const editingCash = !!existingCash || editor === newCash;
     return <div className={`hold-editor-motion${editorClosing ? " is-closing" : ""}`}>
       <form className="hold-form" inert={saving || editorClosing} onSubmit={submit}>
-      <label>Ticker<input autoFocus required value={ticker} disabled={!!editor}
-        placeholder="e.g. AAPL" onChange={e => setTicker(e.target.value.toUpperCase())} /></label>
-      <label>Shares<input required type="number" min="0" step="0.0001" value={shares}
+      {editingCash ? <>
+        {editor === newCash && <label>Currency<select value={cashInputCurrency}
+          onChange={e => setCashInputCurrency(e.target.value as Currency)}>
+          <option>USD</option><option>CAD</option>
+        </select></label>}
+        <label>Amount{existingCash ? ` (${existingCash})` : ""}
+          <input autoFocus required type="number" min="0.01" step="0.01" value={shares}
+            onChange={e => setShares(e.target.value)} />
+        </label>
+      </> : <>
+      {!editor && <label>Ticker<input autoFocus required value={ticker}
+        placeholder="e.g. AAPL" onChange={e => setTicker(e.target.value.toUpperCase())} /></label>}
+      <label>Shares<input autoFocus={!!editor} required type="number" min="0" step="0.0001" value={shares}
         onChange={e => setShares(limitShareDecimals(e.target.value))} /></label>
+      <label>Avg. price per share{tickerPattern.test(symbol) ? ` (${listingCurrency(symbol)})` : ""}
+        <input type="number" min="0" step="any" placeholder="Optional" value={averagePrice}
+          onChange={e => setAveragePrice(e.target.value)} /></label>
       <label>Target (%)<input required type="number" min="0" max="100" step="0.01" value={target} onChange={e => setTarget(e.target.value)} /></label>
+      </>}
       <button type="submit">Save</button><button type="button" onClick={() => { closeEditor(); setMessage(""); }}>Cancel</button>
-      {editor && <button className="hold-remove" type="button" onClick={() => {
-        if (window.confirm("Remove " + editor + " from holdings?")) save(positions.filter(p => p.ticker !== editor));
+      {editor && editor !== newCash && <button className="hold-remove" type="button" onClick={() => {
+        if (window.confirm(`Remove ${existingCash ? `${existingCash} cash` : editor} from holdings?`)) save(positions.filter(p => p.ticker !== editor));
       }}>Remove</button>}
       </form>
     </div>;
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    const symbol = normalizeTicker(ticker);
+    const existingCash = editor ? cashCurrency(editor) : null;
+    if (editor === newCash || existingCash) {
+      const id = cashId(existingCash ?? cashInputCurrency);
+      const balance = positions.find(p => p.ticker === id);
+      const amount = Number(shares);
+      const nextAmount = Number((amount + (existingCash ? 0 : balance?.shares ?? 0)).toFixed(2));
+      if (!Number.isFinite(nextAmount) || !Number.isFinite(amount) || amount < 0.01) {
+        setMessage("Enter a valid cash amount.");
+        return;
+      }
+      void save([...positions.filter(p => p.ticker !== id), { ticker: id, shares: nextAmount, target: 0 }]);
+      return;
+    }
+    const symbol = editor || normalizeTicker(ticker);
+    const costPerShare = averagePrice === "" ? undefined : Number(averagePrice);
     const next = positions.filter(p => p.ticker !== editor);
     let error = "";
     if (!tickerPattern.test(symbol)) error = "Enter a valid ticker.";
+    else if (costPerShare !== undefined && (!Number.isFinite(costPerShare) || costPerShare <= 0)) error = "Enter an average price greater than zero or leave it blank.";
     else if (next.some(p => p.ticker === symbol)) error = "This holding already exists. Edit its shares instead.";
     else if (next.reduce((sum, p) => sum + p.target, Number(target)) > Math.max(100, assigned) + 0.000001) error = "Combined targets must be 100% or less.";
     if (error) { setMessage(error); return; }
-    save([...next, { ticker: symbol, shares: Number(Number(shares).toFixed(4)), target: Number(target) }]);
+    save([...next, { ticker: symbol, shares: Number(Number(shares).toFixed(4)), target: Number(target), averagePrice: costPerShare }]);
   }
   return <article className="panel holdings-panel">
-    <header className="hold-head"><h2>Holdings</h2>
-      <label>Display currency <select value={currency} onChange={e => setCurrency(e.target.value as Currency)}>
+    <header className="hold-head hold-main-head">
+      <div className="hold-title-group">
+        <h2 className="watch-table-title">Holdings</h2>
+        {(unlocked || locked) && <button type="button" className="stock-watchlist-button" data-added="false"
+          disabled={!ready || saving} onClick={() => {
+            if (locked) {
+              start("settings");
+              return;
+            }
+            setPortfolio(null); setEditor(null);
+            setTicker(""); setShares(""); setAveragePrice(""); setTarget(""); setMessage("");
+          }}>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="4.5" y="9" width="11" height="8" rx="2" />
+            <path d="M7 9V6a3 3 0 0 1 6 0v3" />
+          </svg>
+          <span>{locked ? "Unlock holdings" : "Lock holdings"}</span>
+        </button>}
+      </div>
+      <label>Display currency <select className="hold-control" value={currency} disabled={currencyPending} onChange={e => setCurrency(e.target.value as Currency)}>
         <option>USD</option><option>CAD</option></select></label></header>
+    {currencyError && <p role="status">{currencyError}</p>}
+    <div className="hold-dashboard">
+    <aside className="hold-overview" aria-label="Portfolio overview">
     <div className="hold-summary">
-      <div><small>Market value · {currency}</small><strong>{missing || !ready || locked ? "—" : money(total, currency)}</strong>
-        <small>{locked ? "Encrypted holdings are locked" : needsFx && !fx ? (fxFailed ? "USD/CAD exchange rate unavailable" : "Loading USD/CAD exchange rate…")
+      <div><small>Market value · {currency}</small><strong>{missing || !ready || locked ? "—" : money(total, currency, "narrowSymbol")}</strong>
+        <small>{loadError ? "Holdings unavailable" : !ready ? "Loading holdings…" : locked ? "Encrypted holdings are locked" : needsFx && !fx ? (fxFailed ? "USD/CAD exchange rate unavailable" : "Loading USD/CAD exchange rate…")
           : missing ? (loading ? "Loading closing prices…" : "Closing price unavailable for one or more holdings")
           : `${positions.length} position${positions.length === 1 ? "" : "s"}`}</small></div>
-      <div><small>Target allocation</small><b>{locked ? "—" : `${percent(assigned)}% assigned`}</b>
+      <div className="hold-summary-gain">
+        <small>Total unrealized gain</small>
+        {gainTotals.count > 0 ? <>
+          <b data-gain={gainTone(gainTotals.amount)}>{signedMoney(gainTotals.amount, currency)}</b>
+          <small>{signedPercent(gainTotals.amount / gainTotals.cost * 100)}
+            {gainTotals.count < fundedCount && ` · ${gainTotals.count} of ${fundedCount} holdings`}</small>
+        </> : <>
+          <b>—</b>
+          {ready && !locked && fundedCount > 0 && <small>{rows.some(row => row.shares > 0 && row.averagePrice !== undefined)
+            ? "Waiting for prices or exchange rate" : "Add average purchase prices"}</small>}
+        </>}
+      </div>
+      <div className="hold-summary-allocation"><small>Target allocation</small><b>{!ready || locked ? "—" : `${percent(assigned)}% assigned`}</b>
         <progress value={assigned} max={100} aria-label="Assigned target allocation" />
-        {!locked && <small>{assigned > 100 ? `${percent(assigned - 100)}% overallocated` : `${percent(100 - assigned)}% unassigned`}</small>}</div>
+        {ready && !locked && <small>{assigned > 100 ? `${percent(assigned - 100)}% overallocated` : `${percent(100 - assigned)}% unassigned`}</small>}</div>
     </div>
+    {ready && !locked && !missing && total > 0 && <AllocationChart
+      rows={rows.map(row => ({ ticker: row.cash ? `${row.cash} CASH` : row.ticker, value: row.value }))} total={total} />}
+    </aside>
+    <section className="hold-book" aria-label="Portfolio positions">
     <div className="hold-head hold-positions-head">
       <h3>Positions</h3>
       <div className="hold-position-actions">
-        {unlocked ? <button disabled={saving} onClick={() => {
-          setPositions([]); setUnlocked(null); setEditor(null);
-          setTicker(""); setShares(""); setTarget(""); setMessage("");
-        }}>Lock holdings</button> : <button disabled={!ready} onClick={() => start("settings")}>
-          {locked ? "Unlock holdings" : "Storage options"}
+        {!unlocked && !locked && <button type="button" disabled={!ready} onClick={() => start("settings")}>
+          Storage options
         </button>}
-        <StockWatchlistButton addLabel="Add Watchlist" added={false}
-          disabled={!ready || !watchlistReady || saving} onAdd={() => start("import")} onRemove={() => {}} />
-        <button className="hold-add-button" disabled={!ready || saving} onClick={() => start("add")}>Add holding</button>
+        {ready && !locked && watchlistReady && missingWatchlistTickers(positions).length > 0 &&
+          <StockWatchlistButton addLabel="Add Watchlist" added={false}
+            disabled={saving} onAdd={() => start("import")} onRemove={() => {}} />}
+        <button className="hold-control" disabled={!canEdit} onClick={() => start("cash")}>Add Cash</button>
+        <button className="hold-control" disabled={!canEdit} onClick={() => start("add")}>Add holding</button>
       </div>
     </div>
-    {editor === "" && renderEditor()}
+    {(editor === "" || editor === newCash) && renderEditor()}
     {saving && <p role="status">Saving holdings…</p>}
+    {loadError && <div>
+      <p role="alert">{loadError}</p>
+      <button type="button" onClick={() => setVaultCheck(value => value + 1)}>Retry</button>
+    </div>}
     {message && <p role="alert">{message}</p>}
     {ready && !locked && !rows.length && editor === null && <div className="hold-empty"><h3>Add your first holding</h3>
       <p>Enter shares and a target weight to see how far each position drifts from your plan.</p></div>}
     {rows.map(row => {
       const weight = !missing && total > 0 && row.value !== null ? row.value / total * 100 : null;
-      const drift = weight === null ? null : weight - row.target;
-      const company = <>
+      const { lower, upper } = rebalanceZone(row.target);
+      const displayedWeight = weight === null ? null : roundWeight(weight);
+      const outsideZone = row.cash || displayedWeight === null ? null
+        : displayedWeight > upper ? "Over" : displayedWeight < lower ? "Under" : null;
+      const zone = `${percent(lower)}–${percent(upper)}%`;
+      const positionName = row.cash ? `${row.cash} CASH` : row.ticker;
+      const company = row.cash ? <>
+        <span className="watch-card-logo hold-cash-icon" aria-hidden="true">$</span>
+        <span><b>{positionName}</b></span>
+      </> : <>
         <span className="watch-card-logo"><BrandLogo tk={row.ticker} /></span>
         <span><b>{row.ticker}</b><small>{displayCompanyName(row.ticker, names[row.ticker])}</small></span>
       </>;
       return <div key={row.ticker} className="hold-position-group">
         <section className="hold-position">
-        {unlocked ? <span className="hold-company">{company}</span> :
+        {unlocked || row.cash ? <span className="hold-company">{company}</span> :
           <button className="hold-company" onClick={() => onSelect(row.ticker)}>{company}</button>}
-        <div><b>{row.value === null ? "—" : money(row.value, currency)}</b><small>{row.shares.toLocaleString("en-US", {maximumFractionDigits:4})} shares</small></div>
-        <div className="hold-weight"><span>{weight === null ? "—" : percent(weight) + "%"} <small>/ {percent(row.target)}% target</small></span>
-          <div className="hold-track"><i style={{width: (weight ?? 0) + "%"}}/><em style={{left: row.target + "%"}}/></div></div>
-        <div><b>{drift === null ? "—" : (drift > 0 ? "+" : "") + percent(drift) + "%"}</b><small>{drift === null ? "Drift unavailable" : Math.abs(drift) < 0.005 ? "On target" : drift > 0 ? "Over target" : "Under target"}</small></div>
-        <button disabled={!canEdit} aria-label={(editor === row.ticker && !editorClosing ? "Close edit for " : "Edit ") + row.ticker}
+        <div><b>{row.value === null ? "—" : money(row.value, currency)}</b>
+          {row.cash ? row.cash !== currency && <small>{money(row.shares, row.cash)} {row.cash}</small>
+            : <small>{row.shares.toLocaleString("en-US", { maximumFractionDigits: 4 })} shares</small>}
+        </div>
+        <div className="hold-position-gain" aria-label="Unrealized gain">
+          {row.gain ? <>
+            <b data-gain={gainTone(row.gain.amount)}>{signedMoney(row.gain.amount, currency)}</b>
+            <small>{signedPercent(row.gain.amount / row.gain.cost * 100)} gain</small>
+          </> : <small>{row.cash || row.shares === 0 ? "—" : row.averagePrice === undefined ? "No avg. price" : "Gain unavailable"}</small>}
+        </div>
+        <div className="hold-allocation">
+          {row.shares === 0 && row.target === 0 ? <small>No allocation</small> : <>
+            <div className="hold-allocation-current">
+              {displayedWeight === null ? <small>Weight unavailable</small>
+                : <span><b>{percent(displayedWeight)}%</b> <small>weight</small></span>}
+              {outsideZone && <span className="hold-rebalance-badge" data-status={outsideZone}
+                aria-label={`${outsideZone} rebalance range`}>{outsideZone}</span>}
+            </div>
+            {!row.cash && <small className="hold-allocation-target">
+              <span>{percent(row.target)}% target</span>
+              {lower !== upper && <span>{zone} range</span>}
+            </small>}
+          </>}
+        </div>
+        <button className="hold-control" disabled={!canEdit} aria-label={(editor === row.ticker && !editorClosing ? "Close edit for " : "Edit ") + positionName}
           aria-expanded={editor === row.ticker && !editorClosing}
           onClick={() => editor === row.ticker && !editorClosing ? closeEditor() : open(row)}>Edit</button>
         </section>
         {editor === row.ticker && renderEditor()}
       </div>;
     })}
-    {storageAction && <HoldingsStorageDialog ownerId={ownerId}
+    </section>
+    </div>
+    {storageAction && <HoldingsStorageDialog ownerId={ownerId} initialVault={promptVault}
       onLocal={() => {
         try {
           const current = readLocalHoldings(storageKey);
           localStorage.setItem(modeKey, "local");
           localUpdatesAllowed.current = true;
           setMode("local");
-          setPositions(current);
+          setLocalPositions(current);
           continueAction(current, null);
         } catch {
           setMessage("Your browser could not open local holdings.");
@@ -403,6 +705,6 @@ function Portfolio({ ownerId, currency, setCurrency, storageKey, watchlist, onSe
         }
       }}
       onFindVault={() => requestVault()} onCreate={createVault} onUnlock={unlockVault}
-      onClose={() => setStorageAction(null)} />}
+      onClose={() => { setStorageAction(null); setPromptVault(null); }} />}
   </article>;
 }

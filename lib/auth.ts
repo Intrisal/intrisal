@@ -137,6 +137,26 @@ export async function findUserByEmail(email: string) {
   return rows[0] ?? null;
 }
 
+export type HoldingsDisplayCurrency = "USD" | "CAD";
+
+export async function readHoldingsDisplayCurrency(userId: string) {
+  const rows = await rest<{ holdings_display_currency: HoldingsDisplayCurrency | null }[]>("app_users", {
+    id: "eq." + userId,
+    select: "holdings_display_currency",
+  });
+  if (!rows.length) throw new Error("Account unavailable");
+  return rows[0]!.holdings_display_currency;
+}
+
+export async function writeHoldingsDisplayCurrency(userId: string, currency: HoldingsDisplayCurrency, initialize: boolean) {
+  const rows = await rest<{ holdings_display_currency: HoldingsDisplayCurrency }[]>("app_users", {
+    id: "eq." + userId,
+    select: "holdings_display_currency",
+    ...(initialize && { holdings_display_currency: "is.null" }),
+  }, { holdings_display_currency: currency }, "PATCH");
+  return rows[0]?.holdings_display_currency ?? await readHoldingsDisplayCurrency(userId);
+}
+
 export async function findUserByGoogleSub(sub: string) {
   const rows = await rest<StoredUser[]>("app_users", {
     google_sub: "eq." + sub,

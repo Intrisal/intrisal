@@ -443,7 +443,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .sidenav-dock {
         --nav-width: 48px;
-        --nav-height: 48px;
+        --nav-height: var(--nav-width);
         --nav-gap: 6px;
         --nav-ease: cubic-bezier(0.25, 0.8, 0.25, 1);
         position: relative;
@@ -462,6 +462,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .sidenav li { position: relative; width: 100%; display: flex; justify-content: center; }
       .sidenav ul::before {
         content: "";
+        box-sizing: border-box;
         position: absolute;
         inset-block-start: 0;
         inset-inline-start: calc(50% - var(--nav-width) / 2);
@@ -525,6 +526,10 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         height: 21px;
         display: block;
       }
+      .sidenav a:is([data-section="learn"], [data-section="simulation"], [data-section="watchlist"]) .nav-icon svg {
+        translate: 0 -0.45px;
+      }
+      .sidenav a[data-section="strong-buys"] .nav-icon svg { translate: 0 -0.22px; }
       .sidenav a .nav-label {
         position: absolute;
         left: calc(100% + 14px);
@@ -1373,12 +1378,16 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .watchlist-actions { display: flex; align-items: center; gap: 6px; }
       .watch-table thead button { gap: 3px; padding: 0; }
-      .watch-table thead .watch-table-edit {
-        display: flex; justify-content: center; min-height: 24px; min-width: 46px;
-        padding-inline: 10px; border: 1px solid var(--line);
-        border-radius: 999px; font-size: 11px;
+      .watch-table thead .watch-table-edit, .holdings-panel .hold-control {
+        display: inline-flex; align-items: center; justify-content: center; min-height: 24px; min-width: 46px;
+        padding: 0 10px; border: 1px solid var(--line);
+        border-radius: 999px; background-color: transparent; color: var(--ink-2);
+        font-size: 11px; font-weight: 700; line-height: 1.2;
       }
-      .watch-table thead .watch-table-edit:hover { color: var(--ink); background: var(--line); }
+      .watch-table thead .watch-table-edit:hover, .holdings-panel .hold-control:hover:not(:disabled) {
+        color: var(--ink); background-color: var(--line);
+      }
+      .holdings-panel .hold-control:disabled { opacity: .55; cursor: default; }
       .watch-table thead .watch-table-search-input {
         display: block; width: min(100%, 220px); height: 28px; margin-top: 6px; padding: 0 9px;
         border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--ink);
@@ -2634,7 +2643,8 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       html:not([data-theme="dark"]) .watch-table thead button {
         color: var(--ink-2);
       }
-      html:not([data-theme="dark"]) .watch-table thead .watch-table-edit {
+      html:not([data-theme="dark"]) .watch-table thead .watch-table-edit,
+      html:not([data-theme="dark"]) .holdings-panel .hold-control {
         border-color: var(--line);
         color: var(--ink);
       }
@@ -4093,7 +4103,6 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         }
         .sidenav-dock {
           --nav-width: 42px;
-          --nav-height: 42px;
           width: auto;
           padding: 6px 10px;
         }

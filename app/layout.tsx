@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
 import Script from "next/script";
+import { HoldingsSessionProvider } from "@/components/HoldingsSession";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -41,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `(function(){try{if(sessionStorage.getItem("intrisal-from-landing")==="1"){document.documentElement.dataset.platformEnter="1";}}catch(e){}})();`,
           }}
         />
-        {children}
+        <HoldingsSessionProvider>{children}</HoldingsSessionProvider>
       </body>
     </html>
   );

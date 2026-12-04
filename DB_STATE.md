@@ -25,6 +25,8 @@
 
 `user_holdings_vaults` stores browser-encrypted Holdings envelopes by Intrisal account. It stores no readable portfolio tickers and adds no ticker coverage. RLS is enabled and direct access is restricted to the server role. The row count and access grants were verified when the table was created.
 
+The account's Holdings display currency is stored in `app_users.holdings_display_currency`. The column accepts USD, CAD, or null for an account that has yet to set a preference. Live schema checks confirmed that the server role can update the column and authenticated clients cannot read it directly. This adds no ticker coverage.
+
 Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
 
 ## Dividend payment history

@@ -1,33 +1,55 @@
 .holdings-panel { gap: 20px; font-variant-numeric: tabular-nums; }
 .holdings-panel h2, .holdings-panel h3, .holdings-panel p { margin: 0; }
-.holdings-panel h2 { font-size: clamp(24px, 4vw, 36px); letter-spacing: -.045em; }
 .holdings-panel h3 { font-size: 17px; }
 .hold-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hold-main-head { flex-wrap: wrap; }
+.hold-title-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .hold-head label, .hold-form label, .holdings-panel small { color: var(--ink-2); font-size: 12px; }
 .holdings-panel :is(input, select, button):where(:not(.stock-watchlist-button)) { font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); padding: 8px 12px; }
 .holdings-panel button:where(:not(.stock-watchlist-button)) { cursor: pointer; font-size: 13px; }
 .holdings-panel button:where(:not(.stock-watchlist-button)):hover { border-color: var(--ink-3); }
-.hold-head select {
+.holdings-panel .hold-head .hold-control {
   margin-left: 5px;
-  padding: 8px 2.1rem 8px 12px;
+  padding-inline: 10px 26px;
   appearance: none;
   -webkit-appearance: none;
-  background-color: var(--panel-2);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1.5 1.75 6 6.25 10.5 1.75' stroke='%239aa3b2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 0.85rem center;
-  background-size: 12px 8px;
+  background-position: right 9px center;
+  background-size: 10px 7px;
+  cursor: pointer;
 }
 [data-theme="dark"] .hold-head select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1.5 1.75 6 6.25 10.5 1.75' stroke='%23aab2c1' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
+.hold-head .hold-control option { background: var(--panel-2); color: var(--ink); }
 .hold-positions-head { flex-wrap: wrap; }
 .hold-position-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-inline-start: auto; }
-.holdings-panel :is(.hold-add-button, .hold-form button[type=submit]) { background: #9fe0c7; border-color: transparent; color: #10291f; font-weight: 700; }
-.hold-summary { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 24px; padding: clamp(18px, 3vw, 32px); border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(115deg, color-mix(in srgb, #60bd9d 16%, var(--panel)), var(--panel)); }
+.holdings-panel .hold-form button[type=submit] { background: #9fe0c7; border-color: transparent; color: #10291f; font-weight: 700; }
+.layout > .center:has(#holdings-view:not([hidden])) { max-width: 1520px; }
+.holdings-panel { container-type: inline-size; }
+.hold-dashboard { display: grid; grid-template-columns: minmax(255px, .85fr) minmax(0, 2fr); gap: clamp(18px, 2vw, 32px); align-items: start; }
+.hold-overview { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--panel-2); }
+.hold-book { min-width: 0; }
+.hold-book > :is(.hold-positions-head, p, .hold-editor-motion) { margin-bottom: 16px; }
+.hold-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 12px; padding: clamp(16px, 1.65vw, 26px); background: linear-gradient(140deg, color-mix(in srgb, #60bd9d 15%, var(--panel-2)), var(--panel-2) 90%); }
+.hold-summary > div:first-child { grid-column: 1 / -1; }
+.hold-breakdown { margin: 0; padding: clamp(16px, 1.65vw, 26px); border-top: 1px solid var(--line); }
+.hold-breakdown figcaption { font-size: 16px; font-weight: 700; }
+.hold-ring { width: min(84%, 250px); aspect-ratio: 1; margin: 24px auto; border-radius: 50%; display: grid; place-items: center; }
+.hold-ring > div { width: 67%; aspect-ratio: 1; border-radius: 50%; background: var(--panel-2); display: grid; align-content: center; justify-items: center; }
+.hold-ring strong { font-size: 36px; line-height: 1.1; letter-spacing: -.045em; }
+.hold-breakdown ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.hold-breakdown li { display: flex; align-items: center; gap: 9px; font-weight: 600; font-size: 13px; }
+.hold-breakdown li i { width: 9px; height: 9px; border-radius: 3px; }
+.hold-breakdown li b { margin-left: auto; }
 .hold-summary > div, .hold-position > div, .hold-company > span:last-child { display: grid; gap: 5px; }
-.hold-summary strong { font-size: clamp(28px, 4vw, 44px); letter-spacing: -.05em; }
-.hold-summary progress { width: 100%; height: 6px; accent-color: #63bd9b; }
+.hold-summary strong { font-size: clamp(28px, 4vw, 44px); letter-spacing: .015em; overflow-wrap: anywhere; }
+.hold-summary-gain > b { font-size: clamp(16px, 1.4vw, 22px); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.hold-summary-allocation { justify-self: end; width: min(100%, 10rem); }
+.hold-summary progress { width: 100%; height: 4px; accent-color: #63bd9b; }
+.holdings-panel [data-gain="positive"] { color: var(--stock-green, #63bd9b); }
+.holdings-panel [data-gain="negative"] { color: var(--stock-red, #ff8f82); }
 .hold-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 14px; background: var(--panel-2); border-radius: 12px; }
 .hold-editor-motion { display: grid; grid-template-rows: 1fr; margin-bottom: 12px; opacity: 1; transform: translateY(0); animation: hold-editor-in 180ms cubic-bezier(.2,.75,.25,1) both; }
 .hold-editor-motion > .hold-form { min-height: 0; overflow: hidden; }
@@ -39,9 +61,10 @@
 .hold-form .hold-remove { color: var(--stock-red, #dc8179); }
 .hold-empty { padding: 34px 18px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
 .hold-empty p { margin: 8px auto 0; max-width: 44ch; color: var(--ink-2); }
-.hold-position { display: grid; grid-template-columns: minmax(120px,1.5fr) 1fr 1.3fr .8fr auto; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.hold-position { display: grid; grid-template-columns: minmax(120px,1.6fr) 1fr 1fr 1.35fr auto; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
 .hold-position b { font-size: 14px; }
 .hold-position .hold-company { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0; border: 0; background: transparent; }
+.hold-company .hold-cash-icon { display: grid; place-items: center; color: #9fe0c7; background: #213632; font-weight: 700; }
 .hold-storage-dialog { box-sizing: border-box; width: min(460px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel-2); color: var(--ink); }
 .hold-storage-dialog::backdrop { background: rgb(0 0 0 / 65%); }
 .hold-storage-choices { display: grid; gap: 12px; margin-top: 16px; }
@@ -51,17 +74,46 @@
 .hold-storage-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .hold-recovery-key { padding: 10px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; user-select: all; }
 .hold-storage-dialog [role="alert"] { margin-top: 12px; }
-.hold-track { height: 5px; background: var(--line); border-radius: 6px; position: relative; }
-.hold-track i { display: block; height: 100%; border-radius: inherit; background: #63bd9b; }
-.hold-track em { position: absolute; top: -3px; width: 2px; height: 11px; background: var(--ink); transform: translateX(-1px); }
+.hold-allocation-current, .hold-allocation-target { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.hold-allocation-target > span { white-space: nowrap; }
+.hold-allocation-target > span + span::before { content: "·"; margin-inline-end: 8px; }
+.hold-rebalance-badge {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  border-radius: 999px;
+  padding: 3px 8px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.hold-rebalance-badge[data-status="Over"] { color: var(--stock-red, #ff8f82); }
+.hold-rebalance-badge[data-status="Under"] { color: var(--stock-amber, #f3bb62); }
 @media (max-width: 680px) {
-  .hold-position { grid-template-columns: 1fr 1fr auto; gap: 12px; }
-  .hold-position .hold-weight { grid-row: 2; grid-column: 1; }
-  .hold-position > div:nth-last-child(2) { grid-row: 2; grid-column: 2; }
+  .hold-position { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; }
+  .hold-position .hold-position-gain { grid-row: 2; grid-column: 1; }
+  .hold-position .hold-allocation { grid-row: 2; grid-column: 2 / -1; }
   .hold-position > button:last-child { grid-column: 3; grid-row: 1; }
-  .hold-summary { gap: 12px; grid-template-columns: 1fr; }
+  .hold-summary { gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .hold-summary > div:first-child { grid-column: 1 / -1; }
+  .hold-summary-allocation { justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hold-editor-motion, .hold-editor-motion.is-closing { animation: none; transition: none; }
   .hold-editor-motion.is-closing { grid-template-rows: 0fr; margin-bottom: 0; opacity: 0; transform: none; }
+}
+@container (max-width: 900px) {
+  .hold-dashboard { grid-template-columns: 1fr; }
+  .hold-overview:has(.hold-breakdown) { display: grid; grid-template-columns: 1fr 1fr; }
+  .hold-summary { align-content: center; }
+  .hold-breakdown { border-top: 0; border-left: 1px solid var(--line); }
+  .hold-ring { width: min(65%, 160px); margin: 14px auto; }
+}
+@container (max-width: 560px) {
+  .hold-overview:has(.hold-breakdown) { display: block; }
+  .hold-breakdown { border-left: 0; border-top: 1px solid var(--line); }
+  .hold-position { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; }
+  .hold-position .hold-position-gain { grid-row: 2; grid-column: 1; }
+  .hold-position .hold-allocation { grid-row: 2; grid-column: 2 / -1; }
+  .hold-position > button:last-child { grid-column: 3; grid-row: 1; }
 }

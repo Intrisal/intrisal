@@ -6,8 +6,9 @@ import type { HoldingsVault } from "@/lib/holdingsEnvelope";
 
 export type PreparedHoldingsKey = Awaited<ReturnType<typeof prepareHoldingsKey>>;
 
-export function HoldingsStorageDialog({ ownerId, onLocal, onFindVault, onCreate, onUnlock, onClose }: {
+export function HoldingsStorageDialog({ ownerId, initialVault, onLocal, onFindVault, onCreate, onUnlock, onClose }: {
   ownerId: string;
+  initialVault: HoldingsVault | null;
   onLocal: () => void;
   onFindVault: () => Promise<HoldingsVault | null>;
   onCreate: (prepared: PreparedHoldingsKey) => Promise<void>;
@@ -16,13 +17,13 @@ export function HoldingsStorageDialog({ ownerId, onLocal, onFindVault, onCreate,
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
-  const [step, setStep] = useState<"choice" | "setup" | "recovery" | "unlock">("choice");
+  const [step, setStep] = useState<"choice" | "setup" | "recovery" | "unlock">(initialVault ? "unlock" : "choice");
   const [secret, setSecret] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
   const [prepared, setPrepared] = useState<PreparedHoldingsKey | null>(null);
   const [savedKey, setSavedKey] = useState(false);
-  const [vault, setVault] = useState<HoldingsVault | null>(null);
+  const [vault, setVault] = useState(initialVault);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -94,7 +95,7 @@ export function HoldingsStorageDialog({ ownerId, onLocal, onFindVault, onCreate,
       </>}
       {step === "unlock" && <>
         <label>{useRecovery ? "Recovery key" : "Portfolio passphrase"}
-          <input required type="password" autoComplete="off" maxLength={256} value={secret}
+          <input autoFocus required type="password" autoComplete="off" maxLength={256} value={secret}
             onChange={event => setSecret(event.target.value)} /></label>
         <button type="button" disabled={busy} onClick={() => { setUseRecovery(!useRecovery); setSecret(""); setError(""); }}>
           {useRecovery ? "Use portfolio passphrase" : "Use recovery key"}

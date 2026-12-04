@@ -41,6 +41,7 @@ import "@/components/landing/landing.css";
 const Panels = dynamic(() => import("@/components/Panels").then((module) => module.Panels));
 const StockAnalysis = dynamic(() => import("@/components/Panels").then((module) => module.StockAnalysis));
 const StockDetail = dynamic(() => import("@/components/StockDetail").then((module) => module.StockDetail));
+const EdgarFilings = dynamic(() => import("@/components/EdgarFilings").then((module) => module.EdgarFilings));
 const AdvancedKpis = dynamic(() => import("@/components/AdvancedKpis").then((module) => module.AdvancedKpis));
 const WalkthroughTour = dynamic(() => import("@/components/WalkthroughTour").then((module) => module.WalkthroughTour));
 
@@ -105,8 +106,8 @@ const NAV_ITEMS: NavItem[] = [
   { id: "home", href: "/home", label: "Home", icon: <HomeIcon /> },
   { id: "learn", href: "/learn", label: "Learn", icon: <LearnIcon /> },
   { id: "simulation", href: "/simulation", label: "Simulation", icon: <SimulationIcon /> },
-  { id: "watchlist", href: "/mystocks/watchlist", label: "My Stocks", icon: <WatchlistIcon /> },
   { id: "strong-buys", href: "/strong-buys", label: "Signal History", icon: <SignalHistoryIcon /> },
+  { id: "watchlist", href: "/mystocks/watchlist", label: "My Stocks", icon: <WatchlistIcon /> },
 ];
 
 function sectionFromPath(pathname: string | null): PlatformSection {
@@ -1048,6 +1049,7 @@ export function Dashboard() {
                   {stockAnalysis === "graph" && <div className="stock-analysis-pane">
                     <StockDetail ticker={selected} snapshot={selectedSnapshot} snapshotLoading={selectedSnapshotLoading}
                       priceHistory={graphHistory} />
+                    <EdgarFilings key={selected} ticker={selected} />
                   </div>}
                   {canUseCompanyAnalysis && stockAnalysis === "fundamental" &&
                     <div className="stock-analysis-pane">
