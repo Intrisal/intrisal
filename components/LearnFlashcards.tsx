@@ -32,16 +32,22 @@ export function LearnFlashcards() {
     );
   }
 
+  const totalLessons = learnDecks.reduce((sum, deck) => sum + deck.cards.length, 0);
+
   return (
     <div className={styles.learn + " learn-gallery"}>
       <header className={styles.header}>
+        <p className={styles.kicker}>{learnDecks.length} decks · {totalLessons} lessons</p>
         <h1>Learn</h1>
-        <p>Get comfortable with investing, one concept at a time.</p>
+        <p>Short lessons that make investing concepts feel clear and usable.</p>
       </header>
 
       {learnDecks.map((deck, deckIndex) => (
         <section key={deck.id} className={styles.shelf} aria-labelledby={"learn-" + deck.id}>
-          <h2 id={"learn-" + deck.id}>{deck.title}</h2>
+          <div className={styles.shelfHead}>
+            <h2 id={"learn-" + deck.id}>{deck.title}</h2>
+            <span className={styles.shelfCount}>{deck.cards.length}</span>
+          </div>
           <ul className={styles.gallery}>
             {deck.cards.map(([[title, mark, hue], question], position) => {
               const tileId = "learn-tile-" + deck.id + "-" + position;
@@ -56,14 +62,25 @@ export function LearnFlashcards() {
                       setLesson({ deckIndex, position });
                     }}
                   >
-                    <span className={styles.cover} data-topic={deck.id} style={{ "--cover-hue": hue } as CSSProperties} aria-hidden="true">
+                    <span
+                      className={styles.cover}
+                      data-topic={deck.id}
+                      data-motif={String((position % 3) + 1)}
+                      style={{ "--cover-hue": hue } as CSSProperties}
+                      aria-hidden="true"
+                    >
                       <span className={styles.coverInner}>
                         <span className={styles.coverArt}><i /><i /><i /><i /></span>
-                        <span className={styles.coverTitle}>{title}</span>
-                        <span className={styles.coverMark}>{mark}</span>
+                        <span className={styles.coverCopy}>
+                          <span className={styles.coverMark}>{mark}</span>
+                          <span className={styles.coverTitle}>{title}</span>
+                        </span>
                       </span>
                     </span>
-                    <span className={styles.tileTitle}>{question}<span aria-hidden="true">→</span></span>
+                    <span className={styles.tileMeta}>
+                      <span className={styles.tileTitle}>{question}</span>
+                      <span className={styles.tileArrow} aria-hidden="true">→</span>
+                    </span>
                   </button>
                 </li>
               );
@@ -84,7 +101,7 @@ function LessonReader({ deck, initialPosition, headingRef, onBrowse }: {
   const [position, setPosition] = useState(initialPosition);
   const [revealed, setRevealed] = useState(false);
   const [choice, setChoice] = useState<number | null>(null);
-  const [, question, answer, example, why, check, more] = deck.cards[position];
+  const [[title, , hue], question, answer, example, why, check, more] = deck.cards[position];
   const lastCard = position === deck.cards.length - 1;
 
   function showCard(index: number) {
@@ -96,12 +113,13 @@ function LessonReader({ deck, initialPosition, headingRef, onBrowse }: {
   return (
     <div className={styles.reader}>
       <button className={styles.browse} type="button" onClick={onBrowse}>← All lessons</button>
-      <section className={styles.card} aria-label={deck.title + " flashcards"}>
+      <section className={styles.card} aria-label={deck.title + " flashcards"} style={{ "--cover-hue": hue } as CSSProperties}>
         <div className={styles.progress}>
           <span>{deck.title}</span>
           <progress aria-label="Position in deck" value={position + 1} max={deck.cards.length} />
-          <span>{position + 1} of {deck.cards.length}</span>
+          <span>{position + 1} / {deck.cards.length}</span>
         </div>
+        <p className={styles.cardTopic}>{title}</p>
         <div className={styles.cardBody}>
           <h1 ref={headingRef} tabIndex={-1} className={styles.question} aria-live="polite"><span key={question}>{question}</span></h1>
           <div id="learn-card-answer" hidden={!revealed} aria-live="polite">
