@@ -10,6 +10,7 @@ import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 import { quarterLabelFromEnd } from "@/components/Fundamentals";
 import type { DailyValuation } from "@/lib/valuationReview";
 import type { AdjustedPeDay } from "@/lib/adjustedPe";
+import { evNopatBenchmark } from "@/lib/valuationSignal";
 
 const VALUATION_MONTH_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 const VALUATION_DAY_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -145,12 +146,10 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
     monthsBefore(new Date(series.at(-1)?.date ?? ""), 120).getTime();
   const medianYears = medianSelection.ticker === ticker && tenYearMedianAvailable ? medianSelection.years : 5;
   const medianLabel = `${medianYears}Y median`;
-  const eligibleQuarters = quarterly.filter(({ quarter }) => quarter >= (series[0]?.date ?? "")
-    && quarter <= (series.at(-1)?.date ?? ""));
-  const dailyMedian = adjustedPe || eligibleQuarters.length < 2;
-  const medianFrequency = dailyMedian ? "daily" : "quarterly";
-  const benchmarkPoints = adjustedPe ? peDays.map(({ date, pe }) => ({ date, value: pe }))
-    : dailyMedian ? series : eligibleQuarters.map(({ quarter, ev_nopat }) => ({ date: quarter, value: ev_nopat }));
+  const benchmark = adjustedPe
+    ? { points: peDays.map(({ date, pe }) => ({ date, value: pe })), frequency: "daily" }
+    : evNopatBenchmark(series, quarterly.map(({ quarter, ev_nopat }) => ({ date: quarter, value: ev_nopat })));
+  const { points: benchmarkPoints, frequency: medianFrequency } = benchmark;
   const benchmarkEnd = Date.parse(benchmarkPoints.at(-1)?.date ?? "");
   const benchmarkStart = monthsBefore(new Date(benchmarkEnd), medianYears * 12).getTime();
   const benchmarkSample = benchmarkPoints.filter(({ date }) =>
@@ -280,7 +279,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
       `${medianLabel} uses data from ${VALUATION_MONTH_FORMAT.format(Date.parse(firstBenchmarkPeDate))}`,
   ].filter(Boolean) : [
     currentComparison == null && !currentCannotCalculate && "Badge uses latest quarter-end EV/NOPAT",
-    !dailyMedian && benchmarkValues.length < medianYears * 4 &&
+    medianFrequency === "quarterly" && benchmarkValues.length < medianYears * 4 &&
       `${medianLabel} uses ${benchmarkValues.length} available quarters`,
     quarters.some(({ debtEstimate }) => debtEstimate) && "Includes estimated debt",
   ].filter(Boolean);

@@ -19,9 +19,9 @@ import {
 } from "@/lib/stockStore";
 import { canReviewValuation, prepareValuationReview, resolveValuationDisplay } from "@/lib/valuationReview";
 import { loadAdjustedPe } from "@/lib/adjustedPe";
-import { loadLatestDailyValuation } from "@/lib/dailyValuation";
+import { loadDailyValuation } from "@/lib/dailyValuation";
 import { sanitizeHistory, stockSignal } from "@/lib/stockSignal";
-import { overallValuationFromSeries } from "@/lib/valuationSignal";
+import { currentOverallValuation } from "@/lib/valuationSignal";
 
 const EPS_SPLIT_CHECK_EXEMPT_TICKERS = new Set(["ASML", "CCEP", "FER", "NBIS", "PDD"]);
 const SUPPORTED_EPS_SPLIT_BASIS_VERSIONS = new Set([EPS_SPLIT_BASIS_VERSION, 4, 5]);
@@ -129,7 +129,9 @@ function valuationFields(
   current: CurrentValuation | null,
   price: number | null,
 ) {
-  const valuationReview = process.env.INTRISAL_VALUATION_VERSION !== "legacy" && canReviewValuation(ticker, edgar);
+  const valuationReview = edgar.periodFrequency !== "annual"
+    && process.env.INTRISAL_VALUATION_VERSION !== "legacy"
+    && canReviewValuation(ticker, edgar);
   if (!valuationReview || (edgar.reportingCurrency ?? "USD") !== "USD") {
     return {
       valuationReview: false,
@@ -255,35 +257,14 @@ export async function loadWatchlistSnapshots(symbols: string[], strongBuysOnly =
 
     const review = reviews[ticker] ?? { points: [] as ValuationPoint[], current: null as CurrentValuation | null };
     const valuation = valuationFields(ticker, edgar, review.points, review.current, price);
-    // Match the Valuation tab: if EV/NOPAT cannot be calculated for the current
-    // financials (including negative trailing operating income), do not let a
-    // previously stored daily point produce a stale blended watchlist signal.
-    const canUseOverallValuation = !valuation.valuationHidden && !valuation.valuationHasNegativeOperatingIncome;
-    const [peDays, latestDaily] = await Promise.all([
+    const [peDays, dailyEv] = await Promise.all([
       loadAdjustedPe(ticker).catch(() => [] as Awaited<ReturnType<typeof loadAdjustedPe>>),
-      // Same current EV/NOPAT the Valuation tab badge uses (daily series), not stored current_point.
-      canUseOverallValuation
-        ? loadLatestDailyValuation(ticker).catch(() => null)
-        : Promise.resolve(null),
+      valuation.valuationReview
+        ? loadDailyValuation(ticker).catch(() => [])
+        : Promise.resolve([]),
     ]);
     const latestAdjustedPe = peDays.at(-1)?.pe ?? null;
-    const evCurrent = latestDaily?.multiple
-      ?? (valuation.latestDailyValuation && canUseOverallValuation
-        ? valuation.latestDailyValuation.multiple
-        : null);
-    // Same display-filtered EV quarters Graph Analysis uses (valuationPoints),
-    // not raw review.points — raw quarters can leave Google Undervalued/Buy
-    // after Graph has already flipped to Fair/Hold.
-    const overall = canUseOverallValuation
-      ? overallValuationFromSeries({
-        evCurrent,
-        evQuarters: valuation.valuationPoints.map((point) => ({
-          date: point.quarter,
-          value: point.ev_nopat,
-        })),
-        peDays,
-      })
-      : null;
+    const overall = currentOverallValuation(dailyEv, valuation.valuationPoints, peDays);
     const signal = stockSignal(
       revenueGrowth,
       signalHistory,

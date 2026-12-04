@@ -82,6 +82,36 @@ export function overallValuationSide(evNopatGap: number | null, adjustedPeGap: n
   return overallValuationGap(evNopatGap, adjustedPeGap).side;
 }
 
+export function evNopatBenchmark(
+  daily: { date: string; value: number }[],
+  quarters: { date: string; value: number }[],
+) {
+  const eligibleQuarters = quarters.filter(({ date }) =>
+    date >= (daily[0]?.date ?? "") && date <= (daily.at(-1)?.date ?? ""));
+  return eligibleQuarters.length >= 2
+    ? { points: eligibleQuarters, frequency: "quarterly" as const }
+    : { points: daily, frequency: "daily" as const };
+}
+
+/** Blend valuation using the same qualified daily history and benchmark as the chart. */
+export function currentOverallValuation(
+  daily: { date: string; point: { ev_nopat: number } | null }[],
+  quarters: { quarter: string; ev_nopat: number }[],
+  peDays: { date: string; pe: number | null | undefined }[],
+) {
+  const latest = daily.at(-1)?.point;
+  if (!latest) return null;
+  const benchmark = evNopatBenchmark(
+    daily.flatMap(({ date, point }) => point ? [{ date, value: point.ev_nopat }] : []),
+    quarters.map(({ quarter, ev_nopat }) => ({ date: quarter, value: ev_nopat })),
+  );
+  return overallValuationFromSeries({
+    evCurrent: latest.ev_nopat,
+    evQuarters: benchmark.points,
+    peDays,
+  });
+}
+
 /**
  * Same blended signal as the Valuation tab overall banner:
  * EV/NOPAT gap vs quarterly median (exclusive window start) + adjusted P/E gap vs daily median.

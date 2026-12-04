@@ -50,9 +50,3 @@ export const loadDailyValuation = unstable_cache(async (ticker: string) => {
   const daily = prepareValuationReview(ticker, edgar, history).dailyHistory(filings, true);
   return continuousDailyHistory(daily, history.asOf, market?.dates ?? []);
 }, ["daily-valuation-v2"], { revalidate: 300, tags: ["stock-valuations"] });
-
-export const loadLatestDailyValuation = unstable_cache(async (ticker: string) => {
-  const latest = (await loadDailyValuation(ticker)).findLast(({ point }) => point !== null);
-  if (!latest?.point) return null;
-  return { date: latest.date, multiple: latest.point.ev_nopat };
-}, ["latest-daily-valuation-v2"], { revalidate: 300, tags: ["stock-valuations"] });

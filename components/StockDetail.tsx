@@ -14,7 +14,7 @@ import { recentSignalChanges, stockSignalAsOf, type SignalChange } from "@/lib/s
 import { recentTrendChanges, trendClass, type TrendChange } from "@/lib/trendHistory";
 import type { HistoryState } from "@/lib/useMarketData";
 import {
-  overallValuationFromSeries,
+  currentOverallValuation,
   type ValuationOverallSide,
 } from "@/lib/valuationSignal";
 import type { DailyValuation } from "@/lib/valuationReview";
@@ -612,16 +612,12 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
     dailyEv: DailyValuation[];
     /** Snapshot had finished loading when this result was built. */
     snapshotReady: boolean;
-    /** Valuation inputs were available and used for the blended side. */
-    valuationApplied: boolean;
   } | null>(null);
   const signalHistoryRef = useRef<HTMLDivElement | null>(null);
   const trendHistoryRef = useRef<HTMLDivElement | null>(null);
   const settledSignalRef = useRef<{ ticker: string; signal: StockSignal | null }>({ ticker: "", signal: null });
   const { history, loading, error } = priceHistory;
-  const valuationSnapshot = snapshot && !snapshot.isFund && !snapshot.valuationHidden &&
-    !snapshot.valuationHasNegativeOperatingIncome ? snapshot : null;
-  const valuationSide = valuationSnapshot && valuationSeries?.ticker === ticker ? valuationSeries.side : null;
+  const valuationSide = valuationSeries?.ticker === ticker ? valuationSeries.side : null;
 
   useEffect(() => {
     setHistoryOpen(false);
@@ -663,17 +659,12 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
         peDays: [],
         dailyEv: [],
         snapshotReady: true,
-        valuationApplied: false,
       });
       return;
     }
 
-    const active = valuationSnapshot;
-    const canLoadEv = Boolean(
-      active?.valuationReview === true
-      && active.valuationAverageYears != null
-      && active.evNopatAvg != null,
-    );
+    const canLoadEv = snapshot.valuationReview === true;
+    const valuationPoints = snapshot.valuationPoints ?? [];
     const controller = new AbortController();
     async function loadValuationSide() {
       try {
@@ -686,25 +677,9 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
         if (controller.signal.aborted) return;
         if ((dailyRes && !dailyRes.ok) || !peRes.ok) throw new Error("Valuation inputs could not be refreshed");
 
-        let dailyEv: DailyValuation[] = [];
-        let evCurrent = active?.evNopat ?? null;
-        if (dailyRes?.ok) {
-          const { daily } = await dailyRes.json() as { daily: DailyValuation[] };
-          dailyEv = daily;
-          evCurrent = [...daily].reverse().find(({ point }) => point)?.point?.ev_nopat ?? evCurrent;
-        }
-        const peDays = peRes.ok
-          ? (await peRes.json() as { daily: AdjustedPeDay[] }).daily
-          : [];
-        const overall = active
-          ? overallValuationFromSeries({
-            evCurrent,
-            evQuarters: (active.valuationPoints ?? []).map(({ quarter, ev_nopat }) => ({
-              date: quarter, value: ev_nopat,
-            })),
-            peDays,
-          })
-          : null;
+        const dailyEv = dailyRes ? (await dailyRes.json() as { daily: DailyValuation[] }).daily : [];
+        const { daily: peDays } = await peRes.json() as { daily: AdjustedPeDay[] };
+        const overall = currentOverallValuation(dailyEv, valuationPoints, peDays);
         if (!controller.signal.aborted) {
           setValuationSeries({
             ticker,
@@ -712,7 +687,6 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
             peDays,
             dailyEv,
             snapshotReady: true,
-            valuationApplied: Boolean(active),
           });
         }
       } catch {
@@ -724,14 +698,13 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
             peDays: [],
             dailyEv: [],
             snapshotReady: true,
-            valuationApplied: Boolean(active),
           });
         }
       }
     }
     void loadValuationSide();
     return () => controller.abort();
-  }, [ticker, snapshot, snapshotLoading, valuationSnapshot]);
+  }, [ticker, snapshot, snapshotLoading]);
 
   const chart = useMemo(() => {
     const closes = history?.closes ?? [];
@@ -789,8 +762,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
     loading
     || snapshotLoading
     || !snapshot
-    || !seriesReady
-    || (Boolean(valuationSnapshot) && !valuationSeries.valuationApplied);
+    || !seriesReady;
   // Caution whenever revenue growth and/or valuation side could not be factored in —
   // including stocks with no valuation review (valuationSide stays null).
   const showSignalWarning = !signalLoading && signal !== null &&
