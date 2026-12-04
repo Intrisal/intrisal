@@ -861,7 +861,7 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       ends.push(revenue.ends[i]);
       values.push(amounts.reduce((sum, value) => sum + value, 0) / sales * 100);
     }
-    return { ends: ends.slice(-68), values: values.slice(-68) };
+    return { ends, values };
   }
 
   return { profitMargin: trailingRatio(income), capexIntensity: trailingRatio(capex) };
