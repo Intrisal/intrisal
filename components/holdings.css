@@ -5,9 +5,14 @@
 .hold-main-head { flex-wrap: wrap; }
 .hold-title-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .hold-head label, .hold-form label, .holdings-panel small { color: var(--ink-2); font-size: 12px; }
-.holdings-panel :is(input, select, button):where(:not(.stock-watchlist-button)) { font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); padding: 8px 12px; }
+.holdings-panel :is(input, select, button):where(:not(.stock-watchlist-button, .hold-password-toggle)) { font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); padding: 8px 12px; }
 .holdings-panel button:where(:not(.stock-watchlist-button)) { cursor: pointer; font-size: 13px; }
-.holdings-panel button:where(:not(.stock-watchlist-button)):hover { border-color: var(--ink-3); }
+.holdings-panel button:where(:not(.stock-watchlist-button)):hover:not(:disabled) { border-color: var(--ink-3); }
+.holdings-panel button:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+  border-color: var(--line);
+}
 .holdings-panel .hold-head .hold-control {
   margin-left: 5px;
   padding-inline: 10px 26px;
@@ -70,8 +75,56 @@
 .hold-storage-choices { display: grid; gap: 12px; margin-top: 16px; }
 .hold-storage-choices > button { display: grid; gap: 5px; text-align: left; }
 .hold-storage-choices label { display: grid; gap: 5px; }
+.hold-password-field {
+  position: relative;
+  display: block;
+}
+.hold-password-field input {
+  display: block;
+  width: 100%;
+  padding-inline-end: 44px;
+}
+.hold-storage-dialog .hold-password-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-width: 40px;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 9px 9px 0;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  line-height: 0;
+  cursor: pointer;
+}
+.hold-storage-dialog .hold-password-toggle svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: auto;
+  pointer-events: none;
+}
+.hold-storage-dialog .hold-password-toggle:hover,
+.hold-storage-dialog .hold-password-toggle[aria-pressed="true"] { color: var(--ink); }
 .hold-storage-choices .hold-key-confirm { display: flex; align-items: center; gap: 8px; }
 .hold-storage-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.hold-storage-dialog .hold-add-button:disabled {
+  opacity: .4;
+  color: var(--ink-3);
+  background: color-mix(in srgb, var(--panel) 70%, var(--line));
+  border-color: transparent;
+  cursor: not-allowed;
+}
 .hold-recovery-key { padding: 10px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; user-select: all; }
 .hold-storage-dialog [role="alert"] { margin-top: 12px; }
 .hold-allocation-current, .hold-allocation-target { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
