@@ -15,7 +15,7 @@
 | `valuation_history` | 176 |
 | `valuation_history_review` | 542 |
 | `user_watchlists` | 2 |
-| `company_kpi_history` | 4448 |
+| `company_kpi_history` | 11467 |
 | `edgar_filings` | 31098 |
 | `dividend_payment_history` | 352 |
 | `strong_buys_cache` | 1 |
@@ -79,8 +79,8 @@ Backfill scan completed across 890 tracked tickers. Supabase held 352 verified p
 
 ## Company KPIs (`company_kpi_history`)
 
-- `4,448` rows across **24 tickers** and **126 metrics**, period ends 2010-03-31 → 2026-11-01.
-- **49 of 126 metrics span the full 10y (≥40 quarters)**; 13 of 24 tickers have at least one full-10y metric (AAPL, AMZN, COST, CRM, FTNT, ISRG, MA, META, MSFT, NVDA, ORCL, TSLA, V).
+- `11,467` rows across **240 tickers** and **396 ticker-metric series**, period ends 2008-06-30 → 2026-11-01.
+- **Dec 3, 2026 SEC backfill:** Added 6,950 observations, giving 214 stocks their first KPI history. 350 SEC-identified stocks still have no stored KPI series. See [the backfill report](KPI_BACKFILL.md) and [per-series coverage](KPI_BACKFILL_COVERAGE.csv).
 - **Built Nov 30, 2026** from SEC EDGAR filings only (segment/revenue notes + earnings-release text), so quarterly updates cost nothing extra. Full per-ticker/per-metric coverage, exclusions and fix-up passes: `kpi_build_2026-11-30.md`; load SQL: `kpi_load.sql`.
 - **Schema:** PK `(ticker, metric_name, period_end)`; unit in ('billions', 'peopleBillions', 'units', 'countBillions', 'percent'). The multi-metric migration (`supabase/migrations/20261130221500_company_kpi_history_multi_metric.sql`) was applied by Neil in the SQL editor Nov 30, 2026 — confirmed by the successful load (the upsert's ON CONFLICT target resolves). GOOG only, never GOOGL.
 - **589 staged rows were excluded at assembly** (bad data found by fundamentals reconciliation: COST Q4 Net Sales, TSLA revenue series, ORCL Hardware, CAT/JPM/NEE wholesale, JNJ/LLY sub-metrics, AMT U.S. & Canada). They are excluded, not deleted — fix-up passes are listed in `kpi_build_2026-11-30.md`.

@@ -11,6 +11,10 @@ const preferredMetric: Record<string, string> = {
   GOOG: "Google Cloud Revenue",
   AMZN: "AWS Revenue",
   META: "Family Daily Active People",
+  NOW: "Subscription Revenue",
+  ADBE: "Subscription Revenue",
+  SHOP: "Monthly Recurring Revenue",
+  SPOT: "Monthly Active Users",
 };
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const ranges = ["1Y", "5Y", "10Y", "MAX"] as const;
