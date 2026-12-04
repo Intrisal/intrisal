@@ -887,6 +887,11 @@ def main():
         lines.append(f"- `{counts['fundamentals_quarterly']:,}` rows across "
                      f"**{len(fund_tickers)} tickers**, quarters "
                      f"{fund_q_min} → {fund_q_max}.")
+    lines.append("- Direct edits to quarterly financial values sync to the ticker's existing "
+                 "`edgar_snapshot`. The `manual_overrides` column records which fields remain "
+                 "protected during EDGAR imports. Remove a field from that array in a separate "
+                 "edit to let future imports refresh it. Protection starts with edits made "
+                 "after the migration.")
     lines.append("- **6-K tickers now covered** in the adjusted-EPS build "
                  "(Nov 28, 2026, 6-K path — EDGAR companyfacts has no XBRL "
                  "quarterly tags for them): ASML 42 rows (pre-existing, "

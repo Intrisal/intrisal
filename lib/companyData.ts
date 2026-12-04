@@ -45,6 +45,8 @@ export type CompanySnapshot = {
   change: number | null;
   priceAsOf?: string;
   reportingCurrency?: ReportingCurrency;
+  fundamentalFrequency?: "annual" | "quarterly";
+  fundamentalEpsShareBasis?: string;
   usdFundamentals?: {
     revenue: QuarterlySeries; operatingIncome: QuarterlySeries; eps: QuarterlySeries; fcf: QuarterlySeries;
     epsPerAdr: boolean; estimatedEpsEnds: string[];
@@ -255,22 +257,24 @@ async function buildFromEdgar(
   reportedQuarterEps?: QuarterlySeries,
   storedName?: string | null,
 ): Promise<CompanySnapshot> {
-  const requireConsecutive = QUARTERLY_FILING_BACKFILLS.has(ticker);
+  const annual = edgar.periodFrequency === "annual";
+  const reportedPeriods = annual ? "annual" : ticker === "SKHY" && edgar.periodFrequency === "quarterly" ? "quarterly" : undefined;
+  const requireConsecutive = Boolean(reportedPeriods) || QUARTERLY_FILING_BACKFILLS.has(ticker);
   const eps = canUseDilutedEps(ticker, edgar) ? edgar.dilutedEps : null;
   const asmlEpsIsTtm = ticker === "ASML" && edgar.source === "edgar-6k";
-  const revenueHistory = rollingTtm(edgar.revenue, requireConsecutive);
-  const operatingHistory = rollingTtm(edgar.operatingIncome, requireConsecutive);
+  const revenueHistory = annual ? edgar.revenue : rollingTtm(edgar.revenue, requireConsecutive);
+  const operatingHistory = annual ? edgar.operatingIncome : rollingTtm(edgar.operatingIncome, requireConsecutive);
   let epsHistory: QuarterlySeries = { ends: [], values: [] };
   if (eps) {
     // The existing ASML 6-K backfill stores a trailing 12-month figure at each quarter end.
-    epsHistory = asmlEpsIsTtm
+    epsHistory = annual || asmlEpsIsTtm
       ? { ends: eps.ends.slice(-68), values: eps.values.slice(-68) }
       : rollingTtm(eps, requireConsecutive);
   }
   let fundamentalEpsRaw = eps;
-  let fundamentalEpsHistory = epsHistory;
+  let fundamentalEpsHistory = reportedPeriods && eps ? eps : epsHistory;
   let fundamentalEpsBasis: CompanySnapshot["fundamentalEpsBasis"] = epsHistory.values.length ? "diluted" : undefined;
-  if (!fundamentalEpsHistory.values.length && reportedQuarterEps?.values.length) {
+  if (!reportedPeriods && !fundamentalEpsHistory.values.length && reportedQuarterEps?.values.length) {
     const reportedTtm = rollingTtm(reportedQuarterEps, true);
     if (reportedTtm.values.length) {
       fundamentalEpsRaw = reportedQuarterEps;
@@ -278,7 +282,7 @@ async function buildFromEdgar(
       fundamentalEpsBasis = "diluted";
     }
   }
-  if (!fundamentalEpsHistory.values.length && edgar.basicEps?.values.length) {
+  if (!reportedPeriods && !fundamentalEpsHistory.values.length && edgar.basicEps?.values.length) {
     const basicTtm = rollingTtm(edgar.basicEps, requireConsecutive);
     if (basicTtm.values.length) {
       fundamentalEpsRaw = edgar.basicEps;
@@ -286,14 +290,14 @@ async function buildFromEdgar(
       fundamentalEpsBasis = "basic";
     }
   }
-  const cashFlowHistory = rollingTtm(edgar.freeCashFlow, requireConsecutive);
-  const revTtm = requireConsecutive ? revenueHistory.values.at(-1) ?? null : ttm(edgar.revenue);
-  const opTtm = requireConsecutive ? operatingHistory.values.at(-1) ?? null : ttm(edgar.operatingIncome);
+  const cashFlowHistory = annual ? edgar.freeCashFlow : rollingTtm(edgar.freeCashFlow, requireConsecutive);
+  const revTtm = annual || requireConsecutive ? revenueHistory.values.at(-1) ?? null : ttm(edgar.revenue);
+  const opTtm = annual || requireConsecutive ? operatingHistory.values.at(-1) ?? null : ttm(edgar.operatingIncome);
   const epsTtm = epsHistory.values.at(-1) ?? null;
   const reportingCurrency = edgar.reportingCurrency ?? "USD";
   const compatiblePriceCurrency = priceSource === "marketstack" && reportingCurrency === "USD";
-  const fcfTtm = requireConsecutive ? cashFlowHistory.values.at(-1) ?? null : ttm(edgar.freeCashFlow);
-  const growthYoY = yoyGrowth(edgar.revenue);
+  const fcfTtm = annual || requireConsecutive ? cashFlowHistory.values.at(-1) ?? null : ttm(edgar.freeCashFlow);
+  const growthYoY = reportedPeriods ? null : yoyGrowth(edgar.revenue);
 
   const marketCapBillions =
     price != null && edgar.sharesOutstandingBillions != null ? price * edgar.sharesOutstandingBillions : null;
@@ -354,7 +358,7 @@ async function buildFromEdgar(
   const dividendYieldPercent = dividendPerShare === 0
     ? 0
     : compatiblePriceCurrency && price != null && price > 0 && dividendPerShare != null ? (dividendPerShare / price) * 100 : null;
-  const converted = await translateFundamentalsToUsd(edgar, fundamentalEpsRaw, asmlEpsIsTtm);
+  const converted = reportedPeriods ? null : await translateFundamentalsToUsd(edgar, fundamentalEpsRaw, asmlEpsIsTtm);
   let usdFundamentals: CompanySnapshot["usdFundamentals"];
   if (converted) {
     const usdEps = asmlEpsIsTtm ? converted.eps : rollingTtm(converted.eps, true);
@@ -373,6 +377,8 @@ async function buildFromEdgar(
     ticker: ticker.toUpperCase(),
     name: displayCompanyName(ticker, storedName || edgar.entityName),
     reportingCurrency,
+    fundamentalFrequency: reportedPeriods,
+    fundamentalEpsShareBasis: edgar.epsSplitBasis?.startsWith("Listed ADS") || (ticker === "BABA" && annual) ? "per ADS" : undefined,
     usdFundamentals,
     price,
     change,
@@ -404,16 +410,16 @@ async function buildFromEdgar(
         : null,
     marketCapBillions,
     dividendYieldPercent,
-    revenueHistory: revenueHistory.values,
-    operatingIncomeHistory: operatingHistory.values,
+    revenueHistory: (reportedPeriods ? edgar.revenue : revenueHistory).values,
+    operatingIncomeHistory: (reportedPeriods ? edgar.operatingIncome : operatingHistory).values,
     epsHistory: epsHistory.values,
     fundamentalEpsHistory: fundamentalEpsHistory.values,
-    fcfHistory: cashFlowHistory.values,
+    fcfHistory: (reportedPeriods ? edgar.freeCashFlow : cashFlowHistory).values,
     filingDates: {
-      revenue: revenueHistory.ends,
-      operatingIncome: operatingHistory.ends,
+      revenue: (reportedPeriods ? edgar.revenue : revenueHistory).ends,
+      operatingIncome: (reportedPeriods ? edgar.operatingIncome : operatingHistory).ends,
       eps: epsHistory.ends,
-      fcf: cashFlowHistory.ends,
+      fcf: (reportedPeriods ? edgar.freeCashFlow : cashFlowHistory).ends,
     },
     fundamentalEpsDates: fundamentalEpsHistory.ends,
     evNopatHistory,
@@ -468,7 +474,7 @@ async function loadSnapshot(id: string, knownFund: boolean): Promise<CompanySnap
   }
 
   let reportedQuarterEps: QuarterlySeries | undefined;
-  if (!useStage && !isFund && edgar && !dilutedEpsTtm(id, edgar).values.length) {
+  if (!useStage && !isFund && edgar && edgar.periodFrequency !== "annual" && !dilutedEpsTtm(id, edgar).values.length) {
     try {
       const records = await readAdjustedEps(id);
       const reported = records.flatMap(({ source_quarter, reported_quarter_eps }) =>
@@ -498,7 +504,7 @@ async function loadSnapshot(id: string, knownFund: boolean): Promise<CompanySnap
     }
   }
 
-  const valuationReview = process.env.INTRISAL_VALUATION_VERSION !== "legacy" && canReviewValuation(id, edgar);
+  const valuationReview = edgar?.periodFrequency !== "annual" && process.env.INTRISAL_VALUATION_VERSION !== "legacy" && canReviewValuation(id, edgar);
   const revised = valuationReview
     ? useStage ? { points: stage?.points ?? [], current: stage?.current ?? null }
       : refreshedValuation ?? await readValuationReview(id).catch(() => null)
@@ -550,7 +556,7 @@ export async function refreshCompanyFilings(ticker: string) {
   if (isKnownFund(ticker) || isStoredFund(stored)) return "excluded";
   const previous = stored?.edgar_snapshot;
   const exhibitBackfill = QUARTERLY_FILING_BACKFILLS.has(ticker) && ticker !== "CP" && ticker !== "ENB";
-  if (ticker === "TEST" || exhibitBackfill || EPS_SPLIT_CHECK_EXEMPT_TICKERS.has(ticker) || previous?.source === "edgar-6k") {
+  if (ticker === "TEST" || exhibitBackfill || EPS_SPLIT_CHECK_EXEMPT_TICKERS.has(ticker) || previous?.source === "edgar-6k" || previous?.periodFrequency === "annual") {
     if (stored) await markFilingsChecked(ticker);
     return "excluded";
   }

@@ -56,6 +56,8 @@ export type EdgarFundamentals = {
   epsSplitBasisVersion?: number;
   epsSplitBasis?: string;
   reportingCurrency?: ReportingCurrency;
+  /** Duration of directly reported observations in a manually loaded snapshot. */
+  periodFrequency?: "quarterly" | "annual";
   /** Quarterly revenue, USD billions */
   revenue: QuarterlySeries;
   /** Quarterly operating income, USD billions */
@@ -794,11 +796,42 @@ function cashFlowQuarters(points: FactPoint[]) {
   return [...quarters.values()].sort((a, b) => a.end.localeCompare(b.end));
 }
 
-export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean) {
+export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean, annual = false) {
   const empty = { ends: [], values: [] } satisfies QuarterlySeries;
   const cik = await resolveCik(ticker);
   if (cik == null) return { profitMargin: empty, capexIntensity: empty };
   const facts = await loadCompanyFacts(cik);
+  if (annual) {
+    const annualAmounts = (concepts: string[]) => {
+      const result = new Map<string, FactPoint>();
+      for (const concept of concepts) {
+        const records = pickUnit(facts, [concept], [currency])
+          .filter(({ start, end, form, val }) => start && Number.isFinite(val)
+            && /^(20-F|40-F|10-K)(\/A)?$/.test(form ?? "")
+            && (daysBetween(start, end) ?? 0) >= 345 && (daysBetween(start, end) ?? 0) <= 380)
+          .sort((a, b) => (b.filed ?? "").localeCompare(a.filed ?? ""));
+        for (const record of records) if (!result.has(record.end)) result.set(record.end, record);
+      }
+      return result;
+    };
+    const revenue = annualAmounts(["Revenues", "Revenue", "SalesRevenueNet", "RevenueFromContractWithCustomerExcludingAssessedTax"]);
+    function annualRatio(numerator: Map<string, FactPoint>, absolute = false): QuarterlySeries {
+      const ends: string[] = [];
+      const values: number[] = [];
+      for (const end of [...revenue.keys()].sort()) {
+        const sales = revenue.get(end)!;
+        const value = numerator.get(end);
+        if (sales.val <= 0 || !value || sales.start !== value.start) continue;
+        ends.push(end);
+        values.push((absolute ? Math.abs(value.val) : value.val) / sales.val * 100);
+      }
+      return { ends, values };
+    }
+    return {
+      profitMargin: annualRatio(annualAmounts(["NetIncomeLoss", "ProfitLossAttributableToOwnersOfParent", "ProfitLoss"])),
+      capexIntensity: includeCapex ? annualRatio(annualAmounts(CAPEX_CONCEPTS), true) : empty,
+    };
+  }
   const revenue = revenueSeries(facts, currency, ticker);
   const income = consolidatedQuarters(facts, [
     "NetIncomeLoss", "ProfitLossAttributableToOwnersOfParent", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic",

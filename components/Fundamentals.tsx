@@ -182,9 +182,9 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
   );
 }
 
-function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBasis, estimatedEnds, missingUsd, unavailableMessage }: {
+function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBasis, estimatedEnds, missingUsd, unavailableMessage, frequency }: {
   label: string; values: number[]; dates: string[]; unit: Unit; currency: ReportingCurrency; sourceNote: string;
-  shareBasis?: string; estimatedEnds?: string[]; missingUsd?: boolean; unavailableMessage?: string;
+  shareBasis?: string; estimatedEnds?: string[]; missingUsd?: boolean; unavailableMessage?: string; frequency?: CompanySnapshot["fundamentalFrequency"];
 }) {
   const dialogId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -207,7 +207,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
   const displayedDates = dates.slice(start);
   const selectedIndex = selected == null ? -1 : displayedDates.indexOf(selected);
   const activeIndex = Math.min(preview ?? (selectedIndex < 0 ? last : selectedIndex), last);
-  const annual = isAnnualSeries(dates);
+  const annual = frequency ? frequency === "annual" : isAnnualSeries(dates);
   const quarter = displayedDates[activeIndex] ? chartPeriodLabel(displayedDates[activeIndex], annual) : null;
   const periodName = annual ? "Annual" : "Quarterly";
   const title = label.replace(/^TTM\s+/, "");
@@ -352,11 +352,14 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, activ
   active?: boolean;
 }) {
   const localCurrency = snapshot?.reportingCurrency ?? "USD";
-  const ratiosUrl = snapshot?.ticker === ticker && snapshot.sources.fundamentals === "edgar"
-    ? `/api/stock/${encodeURIComponent(ticker)}/fundamental-ratios?currency=${localCurrency}`
+  const annual = snapshot?.fundamentalFrequency === "annual";
+  const reportedPeriods = snapshot?.fundamentalFrequency;
+  const prefix = reportedPeriods ? "" : "TTM ";
+  const ratiosUrl = snapshot?.ticker === ticker && snapshot.sources.fundamentals === "edgar" && reportedPeriods !== "quarterly"
+    ? `/api/stock/${encodeURIComponent(ticker)}/fundamental-ratios?currency=${localCurrency}${annual ? "&frequency=annual" : ""}`
     : null;
   const [ratioResult, setRatioResult] = useState<{ url: string; data: Ratios | null } | null>(null);
-  const ratiosLoaded = ratioResult?.url === ratiosUrl;
+  const ratiosLoaded = ratiosUrl === null || ratioResult?.url === ratiosUrl;
   useEffect(() => {
     if (!active || !ratiosUrl || ratiosLoaded) return;
     const controller = new AbortController();
@@ -375,8 +378,8 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, activ
   }, [active, ratiosUrl, ratiosLoaded]);
 
   if (loading && !snapshot) return <p className="panel" role="status">Loading quarterly filings…</p>;
-  if (snapshot?.sources.fundamentals !== "edgar") return <p className="panel">Data unavailable. No quarterly filings for {ticker}.</p>;
-  const isUsdView = showUsd && localCurrency !== "USD";
+  if (snapshot?.sources.fundamentals !== "edgar") return <p className="panel">Data unavailable. No fundamental filings for {ticker}.</p>;
+  const isUsdView = showUsd && localCurrency !== "USD" && !reportedPeriods;
   const usd = isUsdView ? snapshot.usdFundamentals : undefined;
   const currency = isUsdView ? "USD" : localCurrency;
   const dates = snapshot.filingDates;
@@ -404,25 +407,25 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, activ
   }
 
   const metrics = [
-    monetaryMetric("TTM Revenue", "revenue", snapshot.revenueHistory, "billions"),
+    monetaryMetric(prefix + "Revenue", "revenue", snapshot.revenueHistory, "billions"),
     {
-      ...monetaryMetric(snapshot.fundamentalEpsBasis === "basic" ? "TTM Basic EPS" : "TTM Diluted EPS", "eps", snapshot.fundamentalEpsHistory ?? snapshot.epsHistory, "perShare"),
-      shareBasis: usd?.epsPerAdr ? "per ADR" : ticker === "TSM" ? "per ordinary share" : undefined,
+      ...monetaryMetric(prefix + (snapshot.fundamentalEpsBasis === "basic" ? "Basic EPS" : "Diluted EPS"), "eps", snapshot.fundamentalEpsHistory ?? snapshot.epsHistory, "perShare"),
+      shareBasis: snapshot.fundamentalEpsShareBasis ?? (usd?.epsPerAdr ? "per ADR" : ticker === "TSM" ? "per ordinary share" : undefined),
       estimatedEnds: usd?.estimatedEpsEnds,
       sourceNote: snapshot.fundamentalEpsBasis === "basic" ? "SEC filings · basic EPS fallback" : usd?.epsPerAdr ? "SEC filings · reported ADR EPS where available" : isUsdView ? "SEC filings · historical FX" : "SEC filings",
       // A basic-series fallback can have a different coverage window than diluted EPS.
       dates: isUsdView ? usd?.eps.ends ?? [] : snapshot.fundamentalEpsDates ?? dates?.eps ?? [],
     },
-    monetaryMetric("TTM Free Cash Flow", "fcf", snapshot.fcfHistory, "billions"),
-    ratioMetric("TTM Profit Margin", "profitMargin", "Net income ÷ revenue"),
-    ratioMetric("TTM Capex Intensity", "capexIntensity", "Capital expenditures ÷ revenue"),
-    monetaryMetric("TTM Operating Income", "operatingIncome", snapshot.operatingIncomeHistory, "billions"),
+    monetaryMetric(prefix + "Free Cash Flow", "fcf", snapshot.fcfHistory, "billions"),
+    ratioMetric(prefix + "Profit Margin", "profitMargin", "Net income ÷ revenue"),
+    ratioMetric(prefix + "Capex Intensity", "capexIntensity", "Capital expenditures ÷ revenue"),
+    monetaryMetric(prefix + "Operating Income", "operatingIncome", snapshot.operatingIncomeHistory, "billions"),
   ];
 
   return (
     <div className="fundamental-grid">
       {metrics.map((metric) => (
-        <MetricCard key={metric.label} {...metric} />
+        <MetricCard key={metric.label} {...metric} frequency={reportedPeriods} />
       ))}
     </div>
   );

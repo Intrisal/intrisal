@@ -15,7 +15,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     return NextResponse.json({ error: "Invalid ticker or currency" }, { status: 400 });
   }
   try {
-    const ratios = await readRatios(ticker, currency, true);
+    const annual = new URL(request.url).searchParams.get("frequency") === "annual";
+    const ratios = await readRatios(ticker, currency, true, annual);
     return NextResponse.json(ratios);
   } catch {
     return NextResponse.json({ error: "Filing data unavailable" }, { status: 503 });

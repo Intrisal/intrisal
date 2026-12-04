@@ -751,7 +751,8 @@ export function Dashboard() {
   // Start the request while the chart's JavaScript chunk is still downloading.
   const graphHistory = useStockHistory(isStock && stockAnalysis === "graph" ? selected : "");
   const fundamentalsCurrency = selectedSnapshot?.reportingCurrency;
-  const showCurrencySwitch = stockAnalysis === "fundamental" && fundamentalsCurrency && fundamentalsCurrency !== "USD";
+  const showCurrencySwitch = stockAnalysis === "fundamental" && !selectedSnapshot?.fundamentalFrequency
+    && fundamentalsCurrency && fundamentalsCurrency !== "USD";
   const wordmark = (
     <h1 className="wordmark" data-home-reveal={revealHomeWordmark}>
       <button ref={wordmarkRef} type="button" onClick={goHome} aria-label="Intrisal home">

@@ -10,7 +10,7 @@
 |---|---|
 | `tickers` | 889 |
 | `price_history` | 2170026 |
-| `fundamentals_quarterly` | 34520 |
+| `fundamentals_quarterly` | 35151 (verified Dec 3, 2026) |
 | `adjusted_eps_history` | 24297 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 542 |
@@ -33,7 +33,7 @@ Backfill scan completed across 890 tracked tickers. Supabase held 352 verified p
 
 ## Company descriptions
 
-- **889 of 889 tickers** have a saved plain-language description (0 blank). All 889 are stored as generated business summaries on the ticker record. Summaries use company or fund context and are written in third person; generated descriptions are not presented as direct SEC quotations.
+- **889 of 890 ticker records** have a saved description. Supabase records 888 as generated business summaries. ISRG has a plain-language business overview based on Intuitive Surgical's 2025 Form 10-K, filed February 3, 2026.
 
 ## Per-ticker coverage
 
@@ -59,7 +59,12 @@ Backfill scan completed across 890 tracked tickers. Supabase held 352 verified p
 
 ## Fundamentals coverage
 
-- `34,520` rows across **550 tickers**, quarters 2007-09-30 → 2026-11-01.
+- `35,151` rows across **590 tickers**, periods 2007-09-30 → 2026-11-01, verified Dec 3, 2026.
+- **Foreign issuer EDGAR backfill:** Added 506 period rows and filled blank values in 149 existing rows. The [coverage report](FOREIGN_FUNDAMENTALS_BACKFILL.md) has the reporting currency and actual filing frequency for each target.
+- **GOOG and GOOGL:** Backfilled 27 revenue and 30 diluted EPS quarters per ticker from Google and Alphabet SEC filings. Both snapshots match the quarterly table for all 75 quarters from March 2008 through September 2026. Historical EPS reflects the 2014 and 2022 splits, including distinct Q2 2015 values of $0.3215 for GOOG and $0.2465 for GOOGL.
+- **NOW diluted EPS:** Backfilled 19 missing GAAP quarterly values from SEC Company Facts and earnings exhibits on the existing 5-for-1 split basis. Verified 62 consecutive quarters from June 2011 to September 2026 and exact agreement with the snapshot. Q4 2019 is $0.606 per share after adjustment.
+- **NOW EPS audit:** Checked the 62 quarters against SEC Company Facts and quarterly earnings exhibits. Corrected four pre-existing split-adjusted Q4 values to −$0.016 (2012), $0.016 (2020), $0.026 (2021), and $0.286 (2023). Verified the quarterly table and snapshot still match for all 62 quarters.
+- Direct edits to quarterly financial values sync to the ticker's existing `edgar_snapshot`. The `manual_overrides` column records which fields remain protected during EDGAR imports. Remove a field from that array in a separate edit to let future imports refresh it. Protection starts with edits made after the migration.
 - **6-K tickers now covered** in the adjusted-EPS build (Nov 28, 2026, 6-K path — EDGAR companyfacts has no XBRL quarterly tags for them): ASML 42 rows (pre-existing, verified), CCEP 26, PDD 34, FER 9, NBIS 8. See `eps_6k_2026-11-28.md`.
 - **SPGI (resolved):** operating income is in the DB — 73 quarters in `fundamentals_quarterly` — and the review table holds a full 40-point EV/NOPAT history through 2026-09-30. The Nov 25 'comes back blank' finding is superseded. (Ticker table counts 10/40 computable: STI missing ×30.)
 - **XEL (resolved):** revenue runs through 2026-09-30 in the DB (73 quarters with revenue) and the review table holds a full 40-point history through 2026-09-30. The 'stops in 2019' line is superseded.
