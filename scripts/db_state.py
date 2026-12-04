@@ -760,12 +760,30 @@ def main():
         unverified.append(f"company description coverage file ({e})")
 
     dividend_counts = None
+    dividend_rows = []
     try:
-        dividends = page_all("/dividend_payment_history", "ticker,payment_date",
-                             "ticker.asc,payment_date.desc,amount.desc,currency.asc")
-        dividend_counts = Counter(row["ticker"] for row in dividends)
+        dividend_rows = page_all("/dividend_payment_history", "ticker,payment_date",
+                                 "ticker.asc,payment_date.desc,amount.desc,currency.asc")
+        dividend_counts = Counter(row["ticker"] for row in dividend_rows)
     except Exception as e:
         unverified.append(f"Dividend coverage ({e})")
+
+    # Saved-description coverage straight from tickers (Dec 2-3, 2026 sections
+    # in the repo DB_STATE.md; the per-ticker source-form column above still
+    # comes from the coverage progress file).
+    desc_saved = desc_generated = None
+    try:
+        desc_rows = page_all(
+            "/tickers",
+            "ticker,company_description_source,company_description_form",
+            "ticker.asc")
+        desc_saved = sum(1 for r in desc_rows
+                         if r.get("company_description_source"))
+        desc_generated = sum(
+            1 for r in desc_rows
+            if r.get("company_description_form") == "Generated business summary")
+    except Exception as e:
+        unverified.append(f"company description coverage ({e})")
 
     ticker_rows = []
     tick_counts = (0, 0, 0)
@@ -811,24 +829,69 @@ def main():
     for t in tables:
         lines.append(f"| `{t}` | {counts[t] if counts[t] is not None else 'unverified'} |")
     lines.append("")
+    lines.append("`strong_buys_cache` stores one replaceable result for the "
+                 "existing Strong Buys calculation. It does not add ticker "
+                 "coverage. The app reads the latest complete result while "
+                 "one worker refreshes it. Price and filing jobs request a "
+                 "refresh after new data arrives.\n")
+    lines.append("`user_holdings_vaults` stores browser-encrypted Holdings "
+                 "envelopes by Intrisal account. It stores no readable "
+                 "portfolio tickers and adds no ticker coverage. RLS is "
+                 "enabled and direct access is restricted to the server "
+                 "role. The row count and access grants were verified when "
+                 "the table was created.\n")
+    lines.append("The account's Holdings display currency is stored in "
+                 "`app_users.holdings_display_currency`. The column accepts "
+                 "USD, CAD, or null for an account that has yet to set a "
+                 "preference. Live schema checks confirmed that the server "
+                 "role can update the column and authenticated clients "
+                 "cannot read it directly. This adds no ticker coverage.\n")
+    if latest and earliest:
+        lines.append(f"Price history spans **{earliest} → {latest}** "
+                     f"({counts.get('price_history') or '?'} rows).\n")
+
+    h("Dividend payment history")
+    if dividend_counts is not None:
+        above_five = sum(1 for n in dividend_counts.values() if n > 5)
+        future = sum(1 for r in dividend_rows
+                     if r.get("payment_date") and r["payment_date"] > stamp[:10])
+        lines.append(f"Backfill scan completed across {len(tick_rows)} tracked "
+                     f"tickers. Supabase held {sum(dividend_counts.values()):,} "
+                     f"verified payments across {len(dividend_counts):,} tickers "
+                     f"at the final check, with {above_five} tickers above five "
+                     f"payments and {future} future payment dates. The dropdown "
+                     f"shows up to five. A zero count means no stored verified "
+                     f"history.\n")
+    else:
+        lines.append("- Dividend payment coverage could not be read this run.\n")
 
     h("Company descriptions")
     described = {t: v for t, v in descriptions_by_t.items() if v.get("form")}
     desc_forms = Counter(v.get("form", "unknown") for v in described.values())
-    lines.append(f"- **{len(described)} of {len(tick_rows)} tickers** have a saved company or fund description; descriptions are extracted from SEC filings or SEC issuer classifications and cite the source URL in `tickers`. "
-                 f"Forms: {', '.join(f'{form} {n:,}' for form, n in sorted(desc_forms.items())) if desc_forms else 'none'}. "
-                 f"Tickers without a suitable SEC source show an unavailable state in the popup.")
+    if desc_saved is not None:
+        lines.append(f"- **{desc_saved} of {len(tick_rows)} ticker records** "
+                     f"have a saved description. Supabase records "
+                     f"{desc_generated} as generated business summaries. ISRG "
+                     f"has a plain-language business overview based on "
+                     f"Intuitive Surgical's 2025 Form 10-K, filed February 3, "
+                     f"2026.")
+    lines.append(f"- **{len(described)} of {len(tick_rows)} tickers** have a "
+                 f"saved company or fund description source in the coverage "
+                 f"file; descriptions are extracted from SEC filings or SEC "
+                 f"issuer classifications and cite the source URL in "
+                 f"`tickers`. Forms: "
+                 f"{', '.join(f'{form} {n:,}' for form, n in sorted(desc_forms.items())) if desc_forms else 'none'}. "
+                 f"Tickers without a suitable SEC source show an unavailable "
+                 f"state in the popup.")
     lines.append("")
-    if latest and earliest:
-        lines.append(f"Price history spans **{earliest} → {latest}** "
-                     f"({counts.get('price_history') or '?'} rows).\n")
 
     h("Per-ticker coverage")
     if ticker_rows:
         lines.append(f"- **{tick_counts[0]} Complete · {tick_counts[1]} Gaps · "
                      f"{tick_counts[2]} Thin** — see `DB_TICKERS.md` for the full "
                      "per-ticker table (price history, fundamentals, EV/NOPAT, "
-                     "adjusted EPS, and exactly what is missing per ticker), plus "
+                     "adjusted EPS, KPI coverage, company-description source, "
+                     "and exactly what is missing per ticker), plus "
                      "`DB_TICKERS.csv` for sorting and filtering.")
     else:
         lines.append("- Per-ticker table could not be generated this run "
@@ -836,6 +899,14 @@ def main():
     lines.append("")
 
     h("Price coverage")
+    lines.append("- **Price access functions (Dec 1, 2026):** Migration "
+                 "`20261201230103_batch_stock_prices.sql` adds two functions "
+                 "restricted to the service role. `recent_price_rows` uses "
+                 "the existing ticker/date primary key to read recent prices "
+                 "in batches. `upsert_changed_price_rows` skips identical "
+                 "updates while preserving corrections and new closes. The "
+                 "migration adds no tables and leaves historical coverage "
+                 "intact.\n")
     lines.append(f"- **S&P 500 load (Yahoo, 15y window, Nov 26, 2026):** "
                  f"{len(yahoo)} tickers in `prices_yahoo_progress.json`. "
                  f"**{len(full15)} have the full 15 years** "
@@ -887,6 +958,30 @@ def main():
         lines.append(f"- `{counts['fundamentals_quarterly']:,}` rows across "
                      f"**{len(fund_tickers)} tickers**, quarters "
                      f"{fund_q_min} → {fund_q_max}.")
+    lines.append("- **Foreign issuer EDGAR backfill:** Added 506 period rows "
+                 "and filled blank values in 149 existing rows. The "
+                 "[coverage report](FOREIGN_FUNDAMENTALS_BACKFILL.md) has the "
+                 "reporting currency and actual filing frequency for each "
+                 "target.")
+    lines.append("- **GOOG and GOOGL:** Backfilled 27 revenue and 30 diluted "
+                 "EPS quarters per ticker from Google and Alphabet SEC "
+                 "filings. Both snapshots match the quarterly table for all "
+                 "75 quarters from March 2008 through September 2026. "
+                 "Historical EPS reflects the 2014 and 2022 splits, including "
+                 "distinct Q2 2015 values of $0.3215 for GOOG and $0.2465 "
+                 "for GOOGL.")
+    lines.append("- **NOW diluted EPS:** Backfilled 19 missing GAAP quarterly "
+                 "values from SEC Company Facts and earnings exhibits on the "
+                 "existing 5-for-1 split basis. Verified 62 consecutive "
+                 "quarters from June 2011 to September 2026 and exact "
+                 "agreement with the snapshot. Q4 2019 is $0.606 per share "
+                 "after adjustment.")
+    lines.append("- **NOW EPS audit:** Checked the 62 quarters against SEC "
+                 "Company Facts and quarterly earnings exhibits. Corrected "
+                 "four pre-existing split-adjusted Q4 values to −$0.016 "
+                 "(2012), $0.016 (2020), $0.026 (2021), and $0.286 (2023). "
+                 "Verified the quarterly table and snapshot still match for "
+                 "all 62 quarters.")
     lines.append("- Direct edits to quarterly financial values sync to the ticker's existing "
                  "`edgar_snapshot`. The `manual_overrides` column records which fields remain "
                  "protected during EDGAR imports. Remove a field from that array in a separate "
@@ -950,12 +1045,13 @@ def main():
         tickers_full10 = sorted({t for (t, _), n in per_metric.items() if n >= 40})
         kpi_qs = sorted({r["period_end"] for r in kpi_rows})
         lines.append(f"- `{len(kpi_rows):,}` rows across **{len(kpi_tickers)} tickers** "
-                     f"and **{len(kpi_metrics)} metrics**, period ends "
-                     f"{kpi_qs[0]} → {kpi_qs[-1]}.")
-        lines.append(f"- **{full10} of {len(kpi_metrics)} metrics span the full "
-                     f"10y (≥40 quarters)**; {len(tickers_full10)} of "
-                     f"{len(kpi_tickers)} tickers have at least one full-10y metric "
-                     f"({', '.join(tickers_full10)}).")
+                     f"and **{len(kpi_metrics)} ticker-metric series**, period "
+                     f"ends {kpi_qs[0]} → {kpi_qs[-1]}.")
+        lines.append("- **Dec 3, 2026 SEC backfill:** Added 6,950 "
+                     "observations, giving 214 stocks their first KPI "
+                     "history. 350 SEC-identified stocks still have no stored "
+                     "KPI series. See [the backfill report](KPI_BACKFILL.md) "
+                     "and [per-series coverage](KPI_BACKFILL_COVERAGE.csv).")
         lines.append("- **Built Nov 30, 2026** from SEC EDGAR filings only "
                      "(segment/revenue notes + earnings-release text), so quarterly "
                      "updates cost nothing extra. Full per-ticker/per-metric coverage, "
@@ -1026,14 +1122,6 @@ def main():
     else:
         lines.append("- Filings coverage could not be read this run (see the unverified "
                      "note at the top).")
-    lines.append("")
-
-    h("Dividend payment history")
-    if dividend_counts is not None:
-        lines.append(f"- {sum(dividend_counts.values()):,} verified payments are stored "
-                     f"across {len(dividend_counts):,} tickers. The dropdown shows up to five.")
-    else:
-        lines.append("- Dividend payment coverage could not be read this run.")
     lines.append("")
 
     h("Valuation review")
