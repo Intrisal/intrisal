@@ -61,23 +61,21 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   const [hovered, setHovered] = useState<string | null>(null);
   const [rangeSelection, setRangeSelection] = useState<{ ticker: string; range: ChartRange }>({ ticker, range: DEFAULT_CHART_RANGE });
   const [medianSelection, setMedianSelection] = useState<{ ticker: string; years: MedianYears }>({ ticker, years: 5 });
-  const [dailyData, setDailyData] = useState<{ ticker: string; daily: DailyValuation[] } | null>(null);
+  const [dailyData, setDailyData] = useState<{ ticker: string; daily: DailyValuation[] | null } | null>(null);
   const [peData, setPeData] = useState<{ ticker: string; daily: AdjustedPeDay[] | null } | null>(null);
   const metric = adjustedPe ? "Adjusted TTM P/E" : "EV/NOPAT";
-  const loadDaily = !adjustedPe && !loading && snapshot?.ticker === ticker && snapshot.valuationReview === true &&
-    snapshot.valuationAverageYears != null && snapshot.evNopatAvg != null &&
-    !snapshot.valuationHidden && !snapshot.valuationHasNegativeOperatingIncome;
+  const loadDaily = !adjustedPe && !loading && snapshot?.ticker === ticker && snapshot.valuationReview === true;
   useEffect(() => {
     if (!loadDaily) return;
     const controller = new AbortController();
-    fetch(`/api/stock/${encodeURIComponent(ticker)}/valuation-daily`, { signal: controller.signal })
+    fetch(`/api/stock/${encodeURIComponent(ticker)}/valuation-daily`, { signal: controller.signal, cache: "no-cache" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Daily valuation unavailable");
         const { daily } = await response.json() as { daily: DailyValuation[] };
         if (!controller.signal.aborted) setDailyData({ ticker, daily });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setDailyData({ ticker, daily: [] });
+        if (!controller.signal.aborted) setDailyData({ ticker, daily: null });
       });
     return () => controller.abort();
   }, [loadDaily, ticker]);
@@ -97,30 +95,23 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
     return () => controller.abort();
   }, [adjustedPe, loadAdjustedHistory, ticker]);
 
-  if (!adjustedPe && !loading && snapshot?.valuationHasNegativeOperatingIncome) {
+  if (!adjustedPe && (!loadDaily || dailyData?.ticker !== ticker || !dailyData.daily?.length)) {
     return (
       <article className={panelClass} aria-labelledby={id + "-title"}>
         <GapReporter gap={null} onGapChange={onGapChange} />
-        <h3 id={id + "-title"}>EV/NOPAT</h3>
+        <h3 id={id + "-title"}>{metric}</h3>
         <p className="valuation-caption" role="status">
-          Can’t calculate data for this stock because trailing 12-month operating income was negative.
+          {loading || (loadDaily && dailyData?.ticker !== ticker) ? "Loading valuation history…"
+            : loadDaily && dailyData?.daily === null ? "Daily EV/NOPAT history couldn’t load."
+            : loadDaily ? "EV/NOPAT requires at least five uninterrupted years of daily values."
+            : "EV/NOPAT history is unavailable for this stock."}
         </p>
       </article>
     );
   }
 
-  if (!adjustedPe && !loading && snapshot?.valuationHidden) {
-    return (
-      <article className={panelClass} aria-labelledby={id + "-title"}>
-        <GapReporter gap={null} onGapChange={onGapChange} />
-        <h3 id={id + "-title"}>{metric}</h3>
-        <p className="valuation-caption" role="status">EV/NOPAT history is unavailable for this stock.</p>
-      </article>
-    );
-  }
-
   const quarterly = adjustedPe ? [] : snapshot?.valuationPoints ?? [];
-  const daily = loadDaily && dailyData?.ticker === ticker ? dailyData.daily : [];
+  const daily = loadDaily && dailyData?.ticker === ticker ? dailyData.daily ?? [] : [];
   const peDays = adjustedPe && peData?.ticker === ticker ? peData.daily ?? [] : [];
   const dailyPoints = adjustedPe ? peDays.map(({ date, quarter, close, adjustedEps, pe }) => ({
     date, point: pe == null ? null : { quarter, close, value: pe, adjustedEps },
@@ -150,11 +141,16 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
     debtEstimate: "debtEstimate" in point ? point.debtEstimate : undefined,
   }));
   const count = quarters.length;
-  const tenYearMedianAvailable = adjustedPe || snapshot?.valuationAverageYears === 10;
+  const tenYearMedianAvailable = adjustedPe || Date.parse(series[0]?.date ?? "") <=
+    monthsBefore(new Date(series.at(-1)?.date ?? ""), 120).getTime();
   const medianYears = medianSelection.ticker === ticker && tenYearMedianAvailable ? medianSelection.years : 5;
   const medianLabel = `${medianYears}Y median`;
+  const eligibleQuarters = quarterly.filter(({ quarter }) => quarter >= (series[0]?.date ?? "")
+    && quarter <= (series.at(-1)?.date ?? ""));
+  const dailyMedian = adjustedPe || eligibleQuarters.length < 2;
+  const medianFrequency = dailyMedian ? "daily" : "quarterly";
   const benchmarkPoints = adjustedPe ? peDays.map(({ date, pe }) => ({ date, value: pe }))
-    : quarterly.map(({ quarter, ev_nopat }) => ({ date: quarter, value: ev_nopat }));
+    : dailyMedian ? series : eligibleQuarters.map(({ quarter, ev_nopat }) => ({ date: quarter, value: ev_nopat }));
   const benchmarkEnd = Date.parse(benchmarkPoints.at(-1)?.date ?? "");
   const benchmarkStart = monthsBefore(new Date(benchmarkEnd), medianYears * 12).getTime();
   const benchmarkSample = benchmarkPoints.filter(({ date }) =>
@@ -284,9 +280,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
       `${medianLabel} uses data from ${VALUATION_MONTH_FORMAT.format(Date.parse(firstBenchmarkPeDate))}`,
   ].filter(Boolean) : [
     currentComparison == null && !currentCannotCalculate && "Badge uses latest quarter-end EV/NOPAT",
-    !dailyAvailable && (loadDaily && dailyData?.ticker !== ticker
-      ? "Loading daily valuation history…" : loadDaily ? "Daily history unavailable · Showing quarterly history" : "Quarterly history"),
-    benchmarkValues.length < medianYears * 4 &&
+    !dailyMedian && benchmarkValues.length < medianYears * 4 &&
       `${medianLabel} uses ${benchmarkValues.length} available quarters`,
     quarters.some(({ debtEstimate }) => debtEstimate) && "Includes estimated debt",
   ].filter(Boolean);
@@ -341,7 +335,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
         className="valuation-plot"
         viewBox={`0 0 ${PLOT_WIDTH} ${height}`}
         role="img"
-        aria-label={`${ticker} ${metric} over ${count} ${dailyAvailable ? "trading days" : "quarters"} with a dashed ${medianYears}-year ${adjustedPe ? "daily" : "quarterly"} median`}
+        aria-label={`${ticker} ${metric} over ${count} ${dailyAvailable ? "trading days" : "quarters"} with a dashed ${medianYears}-year ${medianFrequency} median`}
         onPointerLeave={() => setHovered(null)}
       >
         <defs>
@@ -422,7 +416,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
 
       <div className="valuation-legend">
         <span>{metric} by {dailyAvailable ? "trading day" : "quarter"}</span>
-        <span>{medianYears}Y {adjustedPe ? "daily" : "quarterly"} median · {multiple(median)}</span>
+        <span>{medianYears}Y {medianFrequency} median · {multiple(median)}</span>
       </div>
       <dl className="valuation-summary valuation-details" data-adjusted-pe={adjustedPe || undefined}>
         <div>
