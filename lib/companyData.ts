@@ -200,8 +200,8 @@ function rollingTtm(series: QuarterlySeries, requireConsecutive = false): Quarte
       values.push(picked.reduce((total, value) => total + value, 0));
     }
   }
-  // Keep ~17Y so 15Y anniversary points remain available after TTM lag.
-  return { ends: ends.slice(-68), values: values.slice(-68) };
+  // Full TTM history, uncapped, so MAX shows every stored quarter.
+  return { ends, values };
 }
 
 function nopatFromOpinc(opincBillions: number, taxRate = 0.21) {
@@ -264,7 +264,7 @@ async function buildFromEdgar(
   if (eps) {
     // The existing ASML 6-K backfill stores a trailing 12-month figure at each quarter end.
     epsHistory = asmlEpsIsTtm
-      ? { ends: eps.ends.slice(-68), values: eps.values.slice(-68) }
+      ? { ends: eps.ends.slice(), values: eps.values.slice() }
       : rollingTtm(eps, requireConsecutive);
   }
   let fundamentalEpsRaw = eps;
