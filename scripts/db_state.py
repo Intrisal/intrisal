@@ -101,7 +101,8 @@ PRICE_PROGRESS_FILES = ("prices_yahoo_progress.json", "prices_tiingo_progress.js
                         "prices_holdings_progress.json")
 TICKER_COLUMNS = ["Ticker", "Name", "Type", "Price history", "Fundamentals",
                   "EV/NOPAT", "EV/NOPAT latest", "Adj. EPS", "Adj. EPS latest",
-                  "KPI", "Filings", "Company description", "Missing data", "Status"]
+                  "KPI", "Filings", "Company description", "Missing data", "Status",
+                  "Dividend payments"]
 
 
 def _tau_at(tax, pre, window):
@@ -614,7 +615,8 @@ def main():
     tables = ["tickers", "price_history", "fundamentals_quarterly",
               "adjusted_eps_history", "valuation_history",
               "valuation_history_review", "user_watchlists",
-              "company_kpi_history", "edgar_filings", "strong_buys_cache", "user_holdings_vaults"]
+              "company_kpi_history", "edgar_filings", "dividend_payment_history",
+              "strong_buys_cache", "user_holdings_vaults"]
     counts = {}
     for t in tables:
         counts[t] = sb_count(t)
@@ -757,6 +759,14 @@ def main():
     except Exception as e:
         unverified.append(f"company description coverage file ({e})")
 
+    dividend_counts = None
+    try:
+        dividends = page_all("/dividend_payment_history", "ticker,payment_date",
+                             "ticker.asc,payment_date.desc,amount.desc,currency.asc")
+        dividend_counts = Counter(row["ticker"] for row in dividends)
+    except Exception as e:
+        unverified.append(f"Dividend coverage ({e})")
+
     ticker_rows = []
     tick_counts = (0, 0, 0)
     try:
@@ -768,6 +778,10 @@ def main():
             fund_rows, eps_rows, tick_rows, etf_set, latest, kpi_by_t,
             filings_by_t, descriptions_by_t)
         unverified.extend(tick_unverified)
+        for row in ticker_rows:
+            row["Dividend payments"] = (
+                "unverified" if dividend_counts is None else dividend_counts.get(row["Ticker"], 0)
+            )
         tick_counts = write_ticker_files(ticker_rows, stamp)
         print(f"Wrote {OUT_TICKERS_MD} + {OUT_TICKERS_CSV} "
               f"({len(ticker_rows)} tickers)")
@@ -1007,6 +1021,14 @@ def main():
     else:
         lines.append("- Filings coverage could not be read this run (see the unverified "
                      "note at the top).")
+    lines.append("")
+
+    h("Dividend payment history")
+    if dividend_counts is not None:
+        lines.append(f"- {sum(dividend_counts.values()):,} verified payments are stored "
+                     f"across {len(dividend_counts):,} tickers. The dropdown shows up to five.")
+    else:
+        lines.append("- Dividend payment coverage could not be read this run.")
     lines.append("")
 
     h("Valuation review")

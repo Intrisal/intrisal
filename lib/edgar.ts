@@ -270,7 +270,7 @@ export async function loadCompanyFacts(cik: number, refresh = false): Promise<Co
   return body;
 }
 
-export type FinancialFiling = { accession: string; date: string; document: string; filed?: string; amendment?: boolean };
+export type FinancialFiling = { accession: string; date: string; document: string; filed?: string; amendment?: boolean; earningsRelease?: boolean };
 const PERIODIC_FORMS = /^(10-K|10-Q|20-F|40-F)(\/A)?$/;
 export const ASML_CIK = 937966;
 const DAILY_INDEX_ROOT = "https://www.sec.gov/Archives/edgar/daily-index/";
@@ -308,6 +308,7 @@ type SubmissionRows = {
   form: string[]; accessionNumber: string[]; reportDate: string[]; primaryDocument: string[];
   filingDate?: string[];
   isXBRL?: (number | boolean)[];
+  items?: string[];
 };
 
 export async function listAsmlEarningsFilings(since: string): Promise<FinancialFiling[]> {
@@ -325,7 +326,7 @@ export async function listAsmlEarningsFilings(since: string): Promise<FinancialF
 }
 
 export async function listFinancialFilings(cik: number, since: string, includeAmendments = false, options: {
-  includeForeignAnnual?: boolean; recentOnly?: boolean; includeSixK?: boolean;
+  includeForeignAnnual?: boolean; recentOnly?: boolean; includeSixK?: boolean; includeEarningsReleases?: boolean;
 } = {}): Promise<FinancialFiling[]> {
   const root = "https://data.sec.gov/submissions/";
   const response = await secFetch(root + "CIK" + String(cik).padStart(10, "0") + ".json");
@@ -341,12 +342,15 @@ export async function listFinancialFilings(cik: number, since: string, includeAm
   return pages.flatMap((page) => page.form.flatMap((form, index) => {
     const date = page.reportDate[index];
     const amendment = form.endsWith("/A");
+    const earningsRelease = Boolean(options.includeEarningsReleases && form === "8-K" &&
+      (/\b2\.02\b/.test(page.items?.[index] ?? "") || /dividend/i.test(page.primaryDocument[index])));
     const periodic = (PERIODIC_FORMS.test(form) && (options.includeForeignAnnual || form.startsWith("10-")) ||
-      options.includeSixK && form === "6-K") &&
+      options.includeSixK && form === "6-K" ||
+      earningsRelease) &&
       (!amendment || (includeAmendments && page.isXBRL?.[index] !== 0 && page.isXBRL?.[index] !== false));
     return periodic && date >= since && page.primaryDocument[index]
       ? [{ accession: page.accessionNumber[index], date, document: page.primaryDocument[index],
-        filed: page.filingDate?.[index], amendment }] : [];
+        filed: page.filingDate?.[index], amendment, ...(earningsRelease ? { earningsRelease } : {}) }] : [];
   }));
 }
 

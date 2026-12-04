@@ -19,6 +19,7 @@ import {
 } from "@/lib/valuationSignal";
 import type { DailyValuation } from "@/lib/valuationReview";
 import type { AdjustedPeDay } from "@/lib/adjustedPe";
+import type { DividendPayment } from "@/lib/dividendHistory";
 
 const TICK_MONTHS = { "6M": 1, "1Y": 2, "5Y": 12, "10Y": 24, YTD: 2 };
 const CLOSE_DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
@@ -92,6 +93,38 @@ function SignalHistoryChevron({ open }: { open: boolean }) {
   );
 }
 
+function useSignalHistoryPlacement(open: boolean) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [placement, setPlacement] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    const updatePlacement = () => {
+      const menu = menuRef.current;
+      if (!menu) return;
+      const anchor = menu.parentElement?.getBoundingClientRect();
+      if (!anchor) return;
+      const alignEnd = anchor.left + menu.offsetWidth > document.documentElement.clientWidth - 12;
+      const openAbove = anchor.bottom + 10 + menu.offsetHeight > window.innerHeight - 12
+        && anchor.top - 10 >= menu.offsetHeight + 12;
+      setPlacement(`${alignEnd ? "is-end" : ""} ${openAbove ? "is-above" : ""}`.trim());
+    };
+
+    updatePlacement();
+    const observer = new ResizeObserver(updatePlacement);
+    if (menuRef.current) observer.observe(menuRef.current);
+    window.addEventListener("resize", updatePlacement);
+    window.addEventListener("scroll", updatePlacement, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updatePlacement);
+      window.removeEventListener("scroll", updatePlacement, true);
+    };
+  }, [open]);
+
+  return { menuRef, placement };
+}
+
 function SignalHistoryMenu({
   changes,
   open,
@@ -104,6 +137,7 @@ function SignalHistoryMenu({
   onToggle: () => void;
 }) {
   const menuId = useId();
+  const { menuRef, placement } = useSignalHistoryPlacement(open);
 
   return (
     <div className="signal-history">
@@ -121,7 +155,7 @@ function SignalHistoryMenu({
         <SignalHistoryChevron open={open} />
       </button>
       {open ? (
-        <div className="signal-history-menu" id={menuId} role="region" aria-label="Signal history">
+        <div ref={menuRef} className={`signal-history-menu ${placement}`} id={menuId} role="region" aria-label="Signal history">
           <p className="signal-history-heading">Signal history</p>
           {loading ? (
             <p className="signal-history-empty" role="status" aria-label="Loading signal history">
@@ -161,6 +195,7 @@ function TrendHistoryMenu({
   onToggle: () => void;
 }) {
   const menuId = useId();
+  const { menuRef, placement } = useSignalHistoryPlacement(open);
 
   return (
     <div className="signal-history">
@@ -178,7 +213,7 @@ function TrendHistoryMenu({
         <SignalHistoryChevron open={open} />
       </button>
       {open ? (
-        <div className="signal-history-menu" id={menuId} role="region" aria-label="Market trend history">
+        <div ref={menuRef} className={`signal-history-menu ${placement}`} id={menuId} role="region" aria-label="Market trend history">
           <p className="signal-history-heading">Trend history</p>
           {changes.length ? (
             <ul>
@@ -204,6 +239,79 @@ function TrendHistoryMenu({
   );
 }
 
+function DividendHistoryMenu({ ticker, isFund }: { ticker: string; isFund: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [payments, setPayments] = useState<DividendPayment[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  const { menuRef, placement } = useSignalHistoryPlacement(open);
+  const heading = isFund ? "Distribution history" : "Dividend history";
+
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        if (root.current?.contains(document.activeElement)) toggle.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || payments !== null || failed) return;
+    const controller = new AbortController();
+    void fetch(`/api/stock/${encodeURIComponent(ticker)}/dividends`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Dividend history unavailable");
+        return (await response.json() as { payments: DividendPayment[] }).payments;
+      })
+      .then((rows) => { if (!controller.signal.aborted) setPayments(rows); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [open, ticker, payments, failed]);
+
+  return (
+    <div className="signal-history" ref={root}>
+      <button ref={toggle} type="button" className="signal-history-toggle" aria-expanded={open}
+        aria-controls={menuId} aria-label={heading} onClick={() => {
+          if (!open) setFailed(false);
+          setOpen(!open);
+        }}>
+        <SignalHistoryChevron open={open} />
+      </button>
+      {open && (
+        <div ref={menuRef} className={`signal-history-menu ${placement}`} id={menuId} role="region" aria-label={heading}>
+          <p className="signal-history-heading">{heading}</p>
+          {payments?.length ? <ul>
+            {payments.map(({ date, amount, currency }) => (
+              <li key={`${date}-${amount}-${currency}`}>
+                <span className="signal-history-transition">
+                  {new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 6 }).format(amount)}
+                  {" per "}{isFund ? "unit" : "share"}
+                </span>
+                <time dateTime={date}>{CLOSE_DATE_FORMAT.format(new Date(date + "T00:00:00Z"))}</time>
+              </li>
+            ))}
+          </ul> : <p className="signal-history-empty" role="status">
+            {failed ? "Couldn’t load payment history" : payments ? "No verified payments found" : "Loading payments…"}
+          </p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PriceChart({
   ticker,
   lines,
@@ -224,6 +332,8 @@ function PriceChart({
   onScrub?: (index: number | null) => void;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ pointerId: number; start: number; clientX: number } | null>(null);
+  const [comparison, setComparison] = useState<{ start: number; end: number; complete: boolean } | null>(null);
   const right = 704;
   const top = 14;
   const bottom = 344;
@@ -286,16 +396,62 @@ function PriceChart({
     return best;
   }, [first, left, right, span, timestamps]);
 
+  function onPointerDown(ev: ReactPointerEvent<SVGSVGElement>) {
+    if (!ev.isPrimary || ev.button !== 0 || drag.current) return;
+    if (!(ev.target instanceof Element) || !ev.target.classList.contains("stock-chart-hit")) {
+      setComparison(null);
+      return;
+    }
+    const index = indexFromClientX(ev.clientX);
+    if (index === null) return;
+    setComparison(null);
+    setScrub(index);
+    if (ev.pointerType === "touch") return;
+    drag.current = { pointerId: ev.pointerId, start: index, clientX: ev.clientX };
+    ev.currentTarget.setPointerCapture(ev.pointerId);
+  }
+
   function onPointerMove(ev: ReactPointerEvent<SVGSVGElement>) {
     const index = indexFromClientX(ev.clientX);
-    if (index !== null) setScrub(index);
+    if (index === null) return;
+    const active = drag.current;
+    if (active) {
+      if (active.pointerId !== ev.pointerId) return;
+      if (comparison || Math.abs(ev.clientX - active.clientX) >= 4) {
+        setComparison({ start: active.start, end: index, complete: false });
+        setScrub(null);
+      }
+    } else if (!comparison) {
+      setScrub(index);
+    }
+  }
+
+  function onPointerUp(ev: ReactPointerEvent<SVGSVGElement>) {
+    const active = drag.current;
+    if (!active || active.pointerId !== ev.pointerId) return;
+    drag.current = null;
+    const end = indexFromClientX(ev.clientX);
+    if (end !== null && end !== active.start && (comparison || Math.abs(ev.clientX - active.clientX) >= 4)) {
+      setComparison({ start: active.start, end, complete: true });
+      setScrub(null);
+    } else {
+      setComparison(null);
+      setScrub(end);
+    }
+  }
+
+  function onPointerCancel(ev: ReactPointerEvent<SVGSVGElement>) {
+    if (drag.current?.pointerId !== ev.pointerId) return;
+    drag.current = null;
+    setComparison(null);
+    setScrub(null);
   }
 
   function onPointerLeave() {
     setScrub(null);
   }
 
-  const scrub = hoverIndex !== null && closes[hoverIndex] != null ? {
+  const scrub = !comparison && hoverIndex !== null && closes[hoverIndex] != null ? {
     index: hoverIndex,
     x: xAt(timestamps[hoverIndex]!),
     y: yAt(closes[hoverIndex]!),
@@ -304,6 +460,11 @@ function PriceChart({
     signal: hoverSignal,
   } : null;
   const tipLeft = scrub ? `${(scrub.x / 720) * 100}%` : "0%";
+  const startPrice = comparison ? closes[comparison.start] : undefined;
+  const endPrice = comparison ? closes[comparison.end] : undefined;
+  const selectedReturn = startPrice != null && endPrice != null && startPrice > 0 && endPrice > 0
+    && Number.isFinite(startPrice) && Number.isFinite(endPrice) ? (endPrice / startPrice - 1) * 100 : null;
+  const formatComparisonDate = (index: number) => CLOSE_DATE_FORMAT.format(new Date(timestamps[index]!));
 
   return (
     <div className={"stock-chart-wrap" + (scrub ? " is-scrubbing" : "")}>
@@ -312,10 +473,13 @@ function PriceChart({
         className="stock-chart"
         viewBox="0 0 720 378"
         role="img"
-        aria-label={ticker + " closing prices with 50-day and 200-day moving averages. Hover or drag to read a price and signal."}
+        aria-label={ticker + " closing prices with 50-day and 200-day moving averages. Hover for price and signal, or drag between dates to measure the return."}
         onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
-        onPointerDown={onPointerMove}
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+        onLostPointerCapture={onPointerCancel}
       >
         <defs>
           <linearGradient id={gradientId} x1="0%" y1="0%" x2="0%" y2="100%">
@@ -349,6 +513,16 @@ function PriceChart({
             />
           ))}
         </ChartReveal>
+        {comparison && timestamps[comparison.start] != null && timestamps[comparison.end] != null && (
+          <rect
+            className="stock-chart-selection"
+            x={Math.min(xAt(timestamps[comparison.start]!), xAt(timestamps[comparison.end]!))}
+            y={top}
+            width={Math.abs(xAt(timestamps[comparison.end]!) - xAt(timestamps[comparison.start]!))}
+            height={bottom - top}
+            aria-hidden="true"
+          />
+        )}
         {dateTicks.map((date) => {
           const x = xAt(date.getTime());
           return (
@@ -362,6 +536,17 @@ function PriceChart({
             </text>
           );
         })}
+        {comparison && timestamps[comparison.start] != null && timestamps[comparison.end] != null && (
+          <g className="stock-chart-scrub" aria-hidden="true">
+            {[comparison.start, comparison.end].map((index, endpoint) => {
+              const x = xAt(timestamps[index]!);
+              return <g key={endpoint}>
+                <line className="stock-chart-crosshair" x1={x} x2={x} y1={top} y2={bottom} />
+                <circle className="stock-chart-dot" cx={x} cy={yAt(closes[index]!)} r="5.5" />
+              </g>;
+            })}
+          </g>
+        )}
         {/* Invisible hit target over the plot so scrubbing works over empty space too. */}
         <rect
           className="stock-chart-hit"
@@ -378,6 +563,15 @@ function PriceChart({
           </g>
         ) : null}
       </svg>
+      {comparison && selectedReturn !== null && (
+        <div className="stock-chart-tip stock-chart-comparison">
+          <div role={comparison.complete ? "status" : undefined}>
+            <strong className={selectedReturn >= 0 ? "stock-positive" : "stock-negative"}>{formatReturn(selectedReturn)}</strong>
+            <span>{formatComparisonDate(comparison.start)} → {formatComparisonDate(comparison.end)}</span>
+          </div>
+          {comparison.complete && <button type="button" aria-label="Clear chart comparison" onClick={() => setComparison(null)}>×</button>}
+        </div>
+      )}
       {scrub ? (
         <div
           className={"stock-chart-tip" + (scrub.x > (left + right) / 2 ? " is-left" : "")}
@@ -868,7 +1062,10 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
           </div>
           <div>
             <dt>Dividend Yield</dt>
-            <dd>{dividendYieldPercent == null ? graphDataLoading ? loadingPlaceholder : "Data unavailable" : fmt(dividendYieldPercent, 2) + "%"}</dd>
+            <dd className="stock-trend-row">
+              {dividendYieldPercent == null ? graphDataLoading ? loadingPlaceholder : "Data unavailable" : fmt(dividendYieldPercent, 2) + "%"}
+              <DividendHistoryMenu key={ticker} ticker={ticker} isFund={snapshot?.isFund ?? false} />
+            </dd>
           </div>
           <div>
             <dt>Latest earnings</dt>

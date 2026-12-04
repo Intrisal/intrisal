@@ -380,7 +380,7 @@ function Portfolio({ ownerId, currency, setCurrency, storageKey, watchlist, onSe
         <div><b>{row.value === null ? "—" : money(row.value, currency)}</b><small>{row.shares.toLocaleString("en-US", {maximumFractionDigits:4})} shares</small></div>
         <div className="hold-weight"><span>{weight === null ? "—" : percent(weight) + "%"} <small>/ {percent(row.target)}% target</small></span>
           <div className="hold-track"><i style={{width: (weight ?? 0) + "%"}}/><em style={{left: row.target + "%"}}/></div></div>
-        <div><b>{drift === null ? "—" : (drift > 0 ? "+" : "") + percent(drift) + " pts"}</b><small>{drift === null ? "Drift unavailable" : Math.abs(drift) < 0.005 ? "On target" : drift > 0 ? "Over target" : "Under target"}</small></div>
+        <div><b>{drift === null ? "—" : (drift > 0 ? "+" : "") + percent(drift) + "%"}</b><small>{drift === null ? "Drift unavailable" : Math.abs(drift) < 0.005 ? "On target" : drift > 0 ? "Over target" : "Under target"}</small></div>
         <button disabled={!canEdit} aria-label={(editor === row.ticker && !editorClosing ? "Close edit for " : "Edit ") + row.ticker}
           aria-expanded={editor === row.ticker && !editorClosing}
           onClick={() => editor === row.ticker && !editorClosing ? closeEditor() : open(row)}>Edit</button>

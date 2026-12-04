@@ -1021,7 +1021,7 @@ export function Dashboard() {
                 <div className="stock-analysis-switch" role="group" aria-label="Stock analysis"
                   data-analysis={stockAnalysis} data-advanced={showAdvanced}
                   data-graph-only={!canUseCompanyAnalysis && !analysisUnavailableReason}>
-                  <button type="button" aria-pressed={stockAnalysis === "graph"} onClick={() => selectAnalysis("graph")}>Graph</button>
+                  <button type="button" aria-pressed={stockAnalysis === "graph"} onClick={() => selectAnalysis("graph")}>Graph Analysis</button>
                   {(canUseCompanyAnalysis || analysisUnavailableReason) && <>
                     <button type="button" aria-pressed={stockAnalysis === "valuation"}
                       aria-disabled={Boolean(analysisUnavailableReason) || undefined}

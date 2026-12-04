@@ -17,6 +17,7 @@
 | `user_watchlists` | 2 |
 | `company_kpi_history` | 4448 |
 | `edgar_filings` | 31098 |
+| `dividend_payment_history` | 352 |
 | `strong_buys_cache` | 1 |
 | `user_holdings_vaults` | 0 |
 
@@ -25,6 +26,10 @@
 `user_holdings_vaults` stores browser-encrypted Holdings envelopes by Intrisal account. It stores no readable portfolio tickers and adds no ticker coverage. RLS is enabled and direct access is restricted to the server role. The row count and access grants were verified when the table was created.
 
 Price history spans **2015-11-30 → 2026-11-30** (2170026 rows).
+
+## Dividend payment history
+
+Backfill scan completed across 890 tracked tickers. Supabase held 352 verified payments across 85 tickers at the final check, with zero tickers above five payments and no future payment dates. A zero count means no stored verified history.
 
 ## Company descriptions
 
