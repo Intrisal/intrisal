@@ -4,17 +4,15 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { LandingClose, LandingDemos } from "@/components/landing/LandingDemos";
 import { LandingHeroActions } from "@/components/landing/LandingHeroActions";
 import { LandingTopbar } from "@/components/landing/LandingTopbar";
-import { LandingShooters } from "@/components/landing/LandingShooters";
 import { decideLandingSky, LANDING_INTRO_MS, SKY_PAN_MS } from "@/components/landing/intro";
 import { WordmarkIntro } from "@/components/landing/WordmarkIntro";
-import { Stars } from "@/components/Stars";
 import "@/components/landing/landing.css";
 import "@/components/landing/pricing.css";
 
 type SkyMode = "pending" | "intro" | "pan-left";
 
 /**
- * Public Intrisal landing — the product's night sky, a brand-first hero, then
+ * Public Intrisal landing — a brand-first hero, then
  * demos sampled from the platform. Product dashboard files stay untouched; app lives at /home.
  */
 export function LandingPage() {
@@ -44,19 +42,14 @@ export function LandingPage() {
   return (
     <div
       className={
-        "landing" +
+        "landing landing-home" +
         (skyMode === "pending" ? " is-sky-hold" : "") +
         (skyMode === "pan-left" ? " is-sky-pan-left" : "") +
         (ready ? " is-ready" : "")
       }
       data-theme="dark"
     >
-      <div className="landing-cosmos" aria-hidden="true" key={skyMode}>
-        <Stars />
-        <div className="aurora" />
-        <div className="landing-sky" />
-      </div>
-      {skyMode === "intro" ? <LandingShooters /> : null}
+      <div className="landing-blue-backdrop" aria-hidden="true" />
       <LandingTopbar />
       <div className="landing-scroll">
         <main>
