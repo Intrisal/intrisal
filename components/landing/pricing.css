@@ -13,6 +13,23 @@
   padding: max(22px, env(safe-area-inset-top)) 0 64px;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .pricing-inner {
+    animation: pricing-enter 180ms ease-out;
+  }
+}
+
+@keyframes pricing-enter {
+  from {
+    opacity: 0.88;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .pricing-topbar {
   display: flex;
   align-items: center;
