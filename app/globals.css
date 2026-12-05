@@ -3393,16 +3393,35 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .valuation-overall .stock-status-glow {
         --status-glow-delay: 80ms;
+        position: relative;
+        display: inline-block;
         color: var(--valuation-side);
+      }
+      .valuation-overall .stock-status-shimmer {
+        display: none;
       }
       @media (prefers-reduced-motion: no-preference) {
         .valuation-overall .stock-status-glow {
           animation: valuation-overall-halo 4s ease-in-out var(--status-glow-delay) infinite;
         }
         .valuation-overall .stock-status-shimmer {
+          display: block;
+          position: absolute;
+          inset: -8px;
+          padding: 8px;
+          pointer-events: none;
           color: color-mix(in srgb, var(--valuation-side) 78%, white);
           text-shadow: 0 0 3px var(--valuation-side), 0 0 9px var(--valuation-side);
+          mask-image: linear-gradient(90deg, transparent 28%, #000 50%, transparent 72%);
+          mask-size: 280% 100%;
+          mask-repeat: no-repeat;
+          animation: valuation-overall-sweep 4s ease-in-out var(--status-glow-delay) infinite both;
         }
+      }
+      @keyframes valuation-overall-sweep {
+        0% { mask-position: 100% 0; opacity: 0; }
+        7%, 22% { opacity: 1; }
+        30%, 100% { mask-position: 0 0; opacity: 0; }
       }
       @keyframes valuation-overall-halo {
         0%, 34%, 100% { text-shadow: 0 0 2px transparent, 0 0 9px transparent; }
@@ -4034,34 +4053,6 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .stock-positive { color: var(--stock-green); }
       .stock-status-glow { position: relative; display: inline-block; }
-      .stock-status-shimmer { display: none; }
-      @media (prefers-reduced-motion: no-preference) {
-        .stock-status-glow {
-          --status-glow-delay: 120ms;
-          animation: stock-status-halo 4s ease-in-out var(--status-glow-delay) infinite;
-        }
-        .stock-status-shimmer {
-          display: block; position: absolute; inset: -8px; padding: 8px; pointer-events: none;
-          color: color-mix(in srgb, var(--stock-green) 78%, white);
-          text-shadow: 0 0 3px var(--stock-green), 0 0 9px var(--stock-green);
-          mask-image: linear-gradient(90deg, transparent 28%, #000 50%, transparent 72%);
-          mask-size: 280% 100%; mask-repeat: no-repeat;
-          animation: stock-status-sweep 4s ease-in-out var(--status-glow-delay) infinite both;
-        }
-        .stock-snapshot dl > div:nth-child(2) .stock-status-glow { --status-glow-delay: 450ms; }
-      }
-      @keyframes stock-status-sweep {
-        0% { mask-position: 100% 0; opacity: 0; }
-        7%, 22% { opacity: 1; }
-        30%, 100% { mask-position: 0 0; opacity: 0; }
-      }
-      @keyframes stock-status-halo {
-        0%, 34%, 100% { text-shadow: 0 0 2px transparent, 0 0 9px transparent; }
-        15% {
-          text-shadow: 0 0 3px color-mix(in srgb, var(--stock-green) 55%, transparent),
-                       0 0 10px color-mix(in srgb, var(--stock-green) 30%, transparent);
-        }
-      }
       .stock-negative { color: var(--stock-red); }
       .stock-neutral { color: var(--stock-neutral); }
       .stock-range { font-size: 12px; }
@@ -4214,15 +4205,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
 .stock-detail .stock-snapshot dl > div:has(.stock-signal-warning:is(:hover, :focus)),
 .stock-detail .stock-snapshot dl > div:has(.signal-history-toggle[aria-expanded="true"]) { z-index: 5; }
 .stock-detail .stock-snapshot .stock-signal-row { font-size: clamp(1.4rem, 2.2vw, 2rem); line-height: 1.15; flex-wrap: wrap; }
-@media (prefers-reduced-motion: no-preference) {
-  .stock-detail .stock-snapshot dl > div:first-child:has(> .stock-signal-row.is-ready)::after {
-    animation: signal-card-color-fade 640ms cubic-bezier(.2, .75, .25, 1) both;
-  }
-  @keyframes signal-card-color-fade { from { opacity: 0; } to { opacity: 1; } }
-}
-@media (prefers-reduced-motion: reduce) {
-  .stock-detail .stock-snapshot dl > div:first-child:has(> .stock-signal-row.is-ready)::after { opacity: 1; }
-}
+.stock-detail .stock-snapshot dl > div:first-child:has(> .stock-signal-row.is-ready)::after { opacity: 1; }
 @media (min-width: 901px) { .panel.stock-detail { grid-template-columns: minmax(0, 1fr) minmax(220px, 24%); } }
 @media (max-width: 700px) {
   .stock-detail .stock-snapshot dl { grid-template-columns: repeat(2,minmax(0,1fr)); }

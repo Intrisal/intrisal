@@ -70,12 +70,7 @@ function chartDateTicks(range: ChartRange, first: Date, last: Date) {
 }
 
 function SnapshotGlow({ label }: { label: string }) {
-  return (
-    <span className="stock-status-glow">
-      {label}
-      <span className="stock-status-shimmer" aria-hidden="true">{label}</span>
-    </span>
-  );
+  return <span className="stock-status-glow">{label}</span>;
 }
 
 function SignalHistoryChevron({ open }: { open: boolean }) {

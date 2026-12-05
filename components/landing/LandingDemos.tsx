@@ -466,7 +466,6 @@ function WatchDemo() {
               <Coin ticker={stock.ticker} />
               <span className="landing-row-name">
                 <strong>{stock.ticker}</strong>
-                <span>{stock.name}</span>
               </span>
               <Sparkline values={sparks[index]} />
               <span className="landing-row-price">${formatPrice(stock.price)}</span>
@@ -643,11 +642,11 @@ function SimulationDemo() {
             <polyline className="landing-sim-spy" points={chart.spy} />
             <polyline className={"landing-draw landing-sim-port" + (inView ? " is-draw" : "")} points={chart.portfolio} pathLength={1} />
           </svg>
-          <ul className="landing-sim-legend" aria-label="Chart legend">
-            <li className="is-port">Your simulation</li>
-            <li className="is-spy">SPY benchmark</li>
-          </ul>
         </div>
+        <ul className="landing-sim-legend" aria-label="Chart legend">
+          <li className="is-port">Your simulation</li>
+          <li className="is-spy">SPY benchmark</li>
+        </ul>
 
         <ul className="landing-sim-weights" aria-label="Sample allocation">
           {SIM_WEIGHTS.map((row) => (
@@ -730,7 +729,7 @@ export function LandingDemos() {
           title="Follow names. Track what you own."
           callout={{
             title: "Encrypted holdings, private by default",
-            body: "Your positions lock with your own passphrase before syncing, or stay local on your device. Nobody else can read what you hold.",
+            body: "Your positions lock with your own password before syncing, or stay local on your device. Nobody else can read what you hold.",
           }}
         >
           A dock for the stocks you watch, and a clean portfolio view for holdings, target weights, and unrealized gains.
