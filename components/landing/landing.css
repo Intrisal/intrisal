@@ -67,6 +67,46 @@ html:has(.landing) {
 
 /* ---------- Sky ---------- */
 
+.landing-home {
+  --landing-void: #03060e;
+  --landing-panel: linear-gradient(155deg, #0c1627, #070e1c 72%);
+  --landing-stroke: #202d43;
+  --landing-focus: #96b8ed;
+}
+
+.landing-blue-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 105% 85% at 50% 0%, #0c172e, transparent 82%),
+    linear-gradient(180deg, #070e20, transparent),
+    var(--landing-void);
+}
+
+.landing-home .landing-btn-primary {
+  background: linear-gradient(135deg, #e6eefb, #b3c7e9);
+}
+
+.landing-home .landing-topbar::before {
+  background: linear-gradient(#050a17f5, #050a17b3 55%, transparent);
+}
+
+.landing-home :is(.landing-sim-card, .landing-screen) {
+  background: var(--landing-panel);
+}
+
+.landing-home .landing-horizon {
+  background:
+    radial-gradient(ellipse 24% 150px at 50% 0%, #49b6ff80, transparent 100%),
+    linear-gradient(180deg, #1849aa, #102453 100px, var(--landing-void) 225px);
+  box-shadow:
+    0 -2px 0 #83d5ff,
+    0 -4px 16px #439dffbf,
+    0 -12px 50px #2b6ff2a6,
+    0 -24px 100px #214fcd55;
+}
+
 /* Oversized so the spin never shows empty corners; settles when .is-ready.
    The rotated box has to cover the viewport's long side, so the overscan
    grows on the short axis: taller on wide screens, wider on phones. */
