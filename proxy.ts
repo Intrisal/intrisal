@@ -3,7 +3,8 @@ import { getSessionFromCookieHeader } from "@/lib/authSession";
 
 /**
  * Gate the product surface and its data APIs.
- * Signed-in users may still visit the landing page; login/signup redirect home.
+ * Signed-in users may still visit the landing page; auth pages send them to pricing
+ * (pricing sends people with access into the platform).
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -16,10 +17,10 @@ export async function proxy(request: NextRequest) {
       pathname === "/forgot-password" ||
       pathname === "/reset-password")
   ) {
-    const home = request.nextUrl.clone();
-    home.pathname = "/home";
-    home.search = "";
-    return NextResponse.redirect(home);
+    const pricing = request.nextUrl.clone();
+    pricing.pathname = "/pricing";
+    pricing.search = "";
+    return NextResponse.redirect(pricing);
   }
 
   const needsAuth =

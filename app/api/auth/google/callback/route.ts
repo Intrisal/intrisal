@@ -6,7 +6,7 @@ import {
   upsertGoogleUser,
 } from "@/lib/auth";
 import { checkRateLimit, clientIp } from "@/lib/authRateLimit";
-import { applyReferralOnSignup, REFERRAL_COOKIE } from "@/lib/billing";
+import { applyReferralOnSignup, getBillingStatusForUser, REFERRAL_COOKIE } from "@/lib/billing";
 import {
   appOrigin,
   exchangeGoogleCode,
@@ -58,7 +58,14 @@ export async function GET(request: Request) {
       await applyReferralOnSignup(user.id, refCode);
     }
     const base = appOrigin() || url.origin;
-    const response = NextResponse.redirect(new URL("/home", base));
+    let nextPath = "/pricing";
+    try {
+      const billing = await getBillingStatusForUser(user.id);
+      if (billing.hasAccess) nextPath = "/home";
+    } catch {
+      nextPath = "/pricing";
+    }
+    const response = NextResponse.redirect(new URL(nextPath, base));
     response.cookies.set(SESSION_COOKIE, await createSessionValue(user), sessionCookieOptions());
     response.cookies.set(GOOGLE_OAUTH_STATE_COOKIE, "", { ...oauthStateCookieOptions(0), maxAge: 0 });
     if (refCode) {

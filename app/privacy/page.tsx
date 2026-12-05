@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPageShell } from "@/components/landing/LegalPageShell";
+import { LEGAL_CONTACT_EMAIL, LEGAL_SITE } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Privacy Policy · Intrisal",
@@ -8,26 +9,28 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPageShell title="Privacy Policy" updated="November 26, 2026">
+    <LegalPageShell title="Privacy Policy" updated="December 5, 2026">
       <p>
         This Privacy Policy explains how Intrisal (“Intrisal,” “we,” “us,” or “our”) collects, uses,
         discloses, and protects information when you visit{" "}
-        <a href="https://www.intrisal.com">www.intrisal.com</a>, create an account, sign in, or use
-        our stock research and analysis tools (collectively, the “Service”).
+        <a href={LEGAL_SITE}>{LEGAL_SITE.replace("https://", "")}</a>, create an account, sign in,
+        start a trial, subscribe, or use our stock research and analysis tools (collectively, the
+        “Service”).
       </p>
       <p>
-        By using the Service, you agree to this Policy. If you do not agree, do not use the Service.
+        By using the Service, you acknowledge this Policy. If you do not agree, do not use the
+        Service. The operator of the Service under the Intrisal brand is reachable at{" "}
+        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>.
       </p>
 
       <h2>1. Who we are</h2>
       <p>
         Intrisal provides informational tools that help users explore market data, company
-        fundamentals, valuation context, and related research signals. Intrisal is not a broker,
-        dealer, investment adviser, or fiduciary.
+        fundamentals, valuation context, filing-derived information, and related research signals.
+        Intrisal is not a broker, dealer, investment adviser, or fiduciary.
       </p>
       <p>
-        Contact for privacy questions:{" "}
-        <a href="mailto:contact@intrisal.com">contact@intrisal.com</a>.
+        Privacy contact: <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>.
       </p>
 
       <h2>2. Information we collect</h2>
@@ -42,60 +45,109 @@ export default function PrivacyPage() {
           provide)
         </li>
         <li>
-          Google account identifiers if you choose “Continue with Google” (such as your Google user
-          ID, verified email, and display name provided by Google)
+          Google account identifiers if you choose Google sign-in (such as your Google user ID,
+          verified email, and display name provided by Google)
         </li>
+        <li>Terms acceptance timestamp and Terms version recorded at account creation</li>
       </ul>
 
-      <h3>2.2 Usage and technical data</h3>
-      <p>We may automatically collect:</p>
+      <h3>2.2 Billing and referrals</h3>
+      <ul>
+        <li>
+          Stripe customer and subscription identifiers, plan selection (monthly or yearly),
+          subscription status, current period end, cancellation-at-period-end flags, and related
+          billing metadata needed to provide paid access
+        </li>
+        <li>Trial start/end markers and whether a free trial has been used</li>
+        <li>
+          Referral codes, referrer/referee relationships, pending referral status, and referral
+          reward counts
+        </li>
+        <li>Bonus access dates granted through referrals</li>
+      </ul>
+      <p>
+        Card numbers and full payment credentials are processed by Stripe and are not stored on
+        Intrisal servers.
+      </p>
+
+      <h3>2.3 Product data you create</h3>
+      <ul>
+        <li>Server-synced watchlists associated with your account</li>
+        <li>
+          Encrypted holdings vault ciphertext, related vault metadata, and holdings display-currency
+          preference when you enable encrypted sync (Intrisal does not hold your holdings decryption
+          password or recovery key)
+        </li>
+        <li>Tickers and research queries you submit while using the Service</li>
+      </ul>
+
+      <h3>2.4 Usage and technical data</h3>
       <ul>
         <li>IP address, approximate location derived from IP, browser type, and device information</li>
         <li>Pages viewed, features used, referral URLs, and timestamps</li>
         <li>Diagnostic logs needed to operate, secure, and improve the Service</li>
       </ul>
 
-      <h3>2.3 Market and product data</h3>
+      <h3>2.5 Browser/local storage</h3>
       <p>
-        When you use the platform, we process tickers and research queries you submit, and we may
-        retrieve market and company data from third-party providers (for example, market data and
-        public regulatory filings sources). That product activity may be associated with your
-        account for service delivery, caching, rate limiting, and abuse prevention.
+        The Service may store preferences and local product state in your browser, such as theme,
+        onboarding progress, local (non-synced) holdings, simulation presets, and similar settings.
+        Local holdings that never use encrypted sync remain on your device unless you choose sync.
       </p>
 
       <h2>3. How we use information</h2>
       <p>We use information to:</p>
       <ul>
         <li>Create and authenticate accounts, including Google sign-in</li>
+        <li>Provide trials, subscriptions, billing, cancellations, and referral rewards</li>
         <li>Provide, maintain, personalize, and improve the Service</li>
+        <li>Sync watchlists and encrypted holdings vaults you choose to store with us</li>
         <li>Secure the Service, prevent fraud and abuse, and enforce our Terms</li>
-        <li>Communicate about the Service, security notices, and material policy changes</li>
+        <li>Send transactional messages (for example password reset and security notices)</li>
+        <li>Communicate about the Service and material policy or billing changes</li>
         <li>Understand product usage and improve reliability and performance</li>
         <li>Comply with law and respond to lawful requests</li>
       </ul>
       <p>We do not sell your personal information.</p>
 
-      <h2>4. Cookies and session technology</h2>
+      <h2>4. Cookies and similar technologies</h2>
+      <p>We use cookies and similar technologies, including:</p>
+      <ul>
+        <li>
+          <strong>Essential session cookie</strong> — keeps you signed in and protects account
+          security
+        </li>
+        <li>
+          <strong>OAuth state cookie</strong> — protects Google sign-in flows
+        </li>
+        <li>
+          <strong>Referral cookie (intrisal_ref)</strong> — stores a referral code for up to about
+          30 days so we can attribute a signup to a referrer; this is promotional/attribution, not
+          required for authentication
+        </li>
+      </ul>
       <p>
-        We use essential cookies and similar technologies to keep you signed in (for example, a
-        signed session cookie) and to protect account security during sign-in flows such as Google
-        OAuth. These are required for core authentication. Disabling them may prevent sign-in.
+        Disabling essential cookies may prevent sign-in. You can clear the referral cookie through
+        your browser controls.
       </p>
 
       <h2>5. How we share information</h2>
       <p>We may share information with:</p>
       <ul>
         <li>
-          <strong>Service providers</strong> that host infrastructure, databases, email, analytics,
-          or security tooling under contractual confidentiality and purpose limits
+          <strong>Service providers</strong> that host infrastructure and databases (including
+          Supabase), deliver email, or provide security tooling under contractual purpose limits
+        </li>
+        <li>
+          <strong>Stripe</strong> for payment processing, customer portal, invoices, and subscription
+          management
         </li>
         <li>
           <strong>Identity providers</strong> such as Google when you choose Google sign-in
-          (subject to Google’s terms and privacy policy)
         </li>
         <li>
           <strong>Data and market providers</strong> as needed to fulfill your requests within the
-          Service
+          Service (subject to their licenses)
         </li>
         <li>
           <strong>Authorities or counterparties</strong> when required by law, legal process, or to
@@ -109,72 +161,83 @@ export default function PrivacyPage() {
 
       <h2>6. Retention</h2>
       <p>
-        We retain account and related records for as long as your account remains active and as
-        needed to provide the Service, resolve disputes, enforce agreements, and meet legal,
-        tax, and security requirements. You may request account deletion by contacting{" "}
-        <a href="mailto:contact@intrisal.com">contact@intrisal.com</a>. We may retain limited
-        residual records where legally required or for legitimate security and audit purposes.
+        We retain account records while your account remains active. After deletion requests, we
+        aim to remove or de-identify account profile data within a reasonable period, typically
+        within 30 days, except where we must keep limited records longer for billing, tax, fraud
+        prevention, dispute resolution, or legal compliance (for example Stripe invoices and
+        security logs, which may be retained for up to several years as required).
+      </p>
+      <p>
+        Encrypted holdings vaults are deleted when you delete the vault or when your account is
+        deleted, subject to backup rotation. Referral and billing metadata may be retained as needed
+        to administer rewards and financial records. You may request account deletion by contacting{" "}
+        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>.
       </p>
 
       <h2>7. Security</h2>
       <p>
         We use administrative, technical, and organizational measures designed to protect personal
-        information, including hashed passwords, encrypted transport where supported, access
-        controls, and session integrity checks. No method of transmission or storage is completely
-        secure; you use the Service at your own risk.
+        information, including hashed passwords, HTTPS encrypted transport in production, access
+        controls, and session integrity checks. Synced holdings are stored as client-side encrypted
+        ciphertext when you enable that feature; anyone with your password, recovery key, or
+        unlocked device access may still obtain access to that data. No method of transmission or
+        storage is completely secure; you use the Service at your own risk.
       </p>
 
       <h2>8. Children’s privacy</h2>
       <p>
-        The Service is not directed to children under 13 (or the minimum age required in your
-        jurisdiction). We do not knowingly collect personal information from children. If you
-        believe a child has provided information, contact us and we will take appropriate steps to
-        delete it.
+        The Service is not directed to anyone under 18 (or the age of majority in your jurisdiction).
+        We do not knowingly collect personal information from children. If you believe a minor has
+        provided information, contact us and we will take appropriate steps to delete it.
       </p>
 
       <h2>9. International users</h2>
       <p>
-        We may process information in the United States and other countries where we or our
-        providers operate. Those locations may have different data-protection laws than your home
-        country. By using the Service, you acknowledge that cross-border processing may occur as
-        described in this Policy.
+        We may process information in the United States, Canada, and other countries where we or our
+        providers (including Supabase and Stripe) operate. Those locations may have different
+        data-protection laws than your home country. By using the Service, you acknowledge that
+        cross-border processing may occur as described in this Policy.
       </p>
 
-      <h2>10. Your choices</h2>
+      <h2>10. Your choices and rights</h2>
       <ul>
         <li>Update account details where the product allows, or by contacting us</li>
         <li>Sign out to end an active session on that browser</li>
+        <li>Manage or cancel billing through the Stripe customer portal</li>
         <li>Disconnect Google access through your Google account permissions settings</li>
+        <li>Clear referral and local-storage data through your browser</li>
         <li>Request access, correction, or deletion where applicable law provides those rights</li>
       </ul>
       <p>
         Depending on your location, you may have additional rights (for example under GDPR or
-        CCPA/CPRA). To exercise them, email{" "}
-        <a href="mailto:contact@intrisal.com">contact@intrisal.com</a>. We may need to verify your
-        identity before fulfilling a request.
+        CCPA/CPRA, or Canadian privacy law). To exercise them, email{" "}
+        <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>. We may need to verify
+        your identity before fulfilling a request. You may also have the right to complain to a
+        supervisory authority in your jurisdiction.
       </p>
 
       <h2>11. Third-party links and data</h2>
       <p>
-        The Service may reference third-party sites, APIs, or filings. Their privacy practices are
-        governed by their own policies. Intrisal is not responsible for third-party content or
-        practices.
+        The Service may reference third-party sites, APIs, or filings (including SEC EDGAR). Their
+        privacy practices are governed by their own policies. Intrisal is not responsible for
+        third-party content or practices.
       </p>
 
       <h2>12. Changes</h2>
       <p>
         We may update this Policy from time to time. The “Last updated” date will change when we
         do. Material changes may be highlighted in the Service or by email where appropriate.
-        Continued use after an update constitutes acceptance of the revised Policy.
+        Continued use after an update constitutes acceptance of the revised Policy where permitted
+        by law.
       </p>
 
       <h2>13. Contact</h2>
       <p>
         Intrisal Privacy
         <br />
-        Email: <a href="mailto:contact@intrisal.com">contact@intrisal.com</a>
+        Email: <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>
         <br />
-        Web: <a href="https://www.intrisal.com">www.intrisal.com</a>
+        Web: <a href={LEGAL_SITE}>{LEGAL_SITE.replace("https://", "")}</a>
       </p>
     </LegalPageShell>
   );

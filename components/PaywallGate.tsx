@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { BillingAccessStatus } from "@/lib/billing";
 import type { BillingPlan } from "@/lib/stripe";
+import { ResearchDisclaimer } from "@/components/ResearchDisclaimer";
 import { signOutAndReload } from "@/lib/useSessionUser";
 
 export function PaywallGate({
@@ -86,7 +87,9 @@ export function PaywallGate({
               <strong>$5.99</strong>
               <span>USD / month</span>
             </div>
-            <p className="paywall-plan-note">Cancel anytime with one click.</p>
+            <p className="paywall-plan-note">
+              Renews monthly until canceled in the Stripe billing portal. Generally non-refundable except where required by law.
+            </p>
             <button
               type="button"
               className="paywall-btn paywall-btn-secondary"
@@ -107,7 +110,7 @@ export function PaywallGate({
               <span>USD / year</span>
             </div>
             <p className="paywall-plan-note">
-              $4.17/mo billed annually · <s>$71.88</s> Save $21.89/yr
+              $4.17/mo equivalent billed annually · 30% less than paying monthly for 12 months. Renews until canceled.
             </p>
             <button
               type="button"
@@ -119,6 +122,8 @@ export function PaywallGate({
             </button>
           </article>
         </div>
+
+        <ResearchDisclaimer className="paywall-legal-note" compact />
 
         <footer className="paywall-foot">
           <span className="paywall-account">

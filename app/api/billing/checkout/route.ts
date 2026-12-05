@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { getBillingUser, updateUserBillingFields } from "@/lib/billing";
+import { evaluateAccess, getBillingUser, updateUserBillingFields } from "@/lib/billing";
 import {
   createCheckoutSession,
   createStripeCustomer,
@@ -10,6 +10,8 @@ import {
 } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
+
+const STRIPE_MIN_TRIAL_MS = 48 * 60 * 60 * 1000;
 
 function resolveOrigin(request: Request) {
   const configured = process.env.APP_URL?.trim() || process.env.NEXT_PUBLIC_APP_URL?.trim();
@@ -38,6 +40,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Account not found" }, { status: 404 });
     }
 
+    const access = evaluateAccess(user);
+    // Must start the Intrisal free trial before subscribing for the first time.
+    if (!user.trial_used && !user.trial_ends_at && access.reason === "pending") {
+      return NextResponse.json(
+        { error: "Start your free trial before choosing a paid plan." },
+        { status: 400 },
+      );
+    }
+
     let customerId = user.stripe_customer_id;
     if (!customerId) {
       const customer = await createStripeCustomer({
@@ -49,8 +60,17 @@ export async function POST(request: Request) {
       await updateUserBillingFields(user.id, { stripe_customer_id: customerId });
     }
 
+    // Mid-trial subscribe: collect payment method now, first charge when Intrisal trial ends.
+    // Stripe requires trial_end to be at least 48 hours out.
+    const trialEndMs = user.trial_ends_at ? Date.parse(user.trial_ends_at) : NaN;
+    const now = Date.now();
+    let trialEndUnix: number | undefined;
+    if (Number.isFinite(trialEndMs) && trialEndMs > now) {
+      const deferredMs = Math.max(trialEndMs, now + STRIPE_MIN_TRIAL_MS);
+      trialEndUnix = Math.floor(deferredMs / 1000);
+    }
+
     const origin = resolveOrigin(request);
-    // No trial_period_days here: trials are strictly one-time no-card trials handled on signup (7d, or 30d if referred).
     const checkout = await createCheckoutSession({
       customerId,
       priceId: priceIdForPlan(plan),
@@ -58,12 +78,16 @@ export async function POST(request: Request) {
       plan,
       successUrl: `${origin}/home?billing=success`,
       cancelUrl: `${origin}/pricing?billing=cancelled`,
+      trialEndUnix,
     });
 
     if (!checkout.url) {
       return NextResponse.json({ error: "Stripe did not return a checkout URL" }, { status: 502 });
     }
-    return NextResponse.json({ url: checkout.url });
+    return NextResponse.json({
+      url: checkout.url,
+      deferredUntil: trialEndUnix ? new Date(trialEndUnix * 1000).toISOString() : null,
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not start checkout";
     console.error("Stripe checkout error:", error);

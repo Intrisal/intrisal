@@ -9,6 +9,7 @@ import { CompanyDescriptionButton } from "@/components/CompanyDescriptionButton"
 import { BillingModal } from "@/components/BillingModal";
 import { OnboardingModal, type InvestorExperience, type OnboardingPhase } from "@/components/OnboardingModal";
 import { PaywallGate } from "@/components/PaywallGate";
+import { ResearchDisclaimer } from "@/components/ResearchDisclaimer";
 import type { BillingAccessStatus } from "@/lib/billing";
 import type { CompanyKpiHistory } from "@/lib/stockStore";
 import {
@@ -246,7 +247,29 @@ export function Dashboard() {
     fetch("/api/billing/status", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: BillingAccessStatus | null) => {
-        if (!cancelled) setBilling(data);
+        if (cancelled) return;
+        setBilling(data);
+        if (data && !data.hasAccess) {
+          router.replace("/pricing");
+          return;
+        }
+        try {
+          const params = new URLSearchParams(window.location.search);
+          if (params.get("billing") !== "success") return;
+          const days = data?.trialDaysLeft ?? 0;
+          if (data?.reason === "trial" && days > 0) {
+            toast(
+              `Subscribed · ${days} day${days === 1 ? "" : "s"} left in your free trial before billing starts`,
+            );
+          } else {
+            toast("Subscription confirmed");
+          }
+          params.delete("billing");
+          const next = params.toString();
+          window.history.replaceState({}, "", next ? `/home?${next}` : "/home");
+        } catch {
+          /* ignore */
+        }
       })
       .catch(() => {
         if (!cancelled) setBilling(null);
@@ -254,7 +277,7 @@ export function Dashboard() {
     return () => {
       cancelled = true;
     };
-  }, [sessionLoading, user?.id]);
+  }, [sessionLoading, user?.id, router]);
 
   useEffect(() => {
     if (sessionLoading) return;
@@ -1168,6 +1191,7 @@ export function Dashboard() {
                 />
               )}
             </div>
+            {isStock ? <ResearchDisclaimer className="platform-page-disclaimer" compact /> : null}
           </main></div>
       </div>
       {walkthrough.open ? (

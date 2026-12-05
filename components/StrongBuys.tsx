@@ -193,6 +193,9 @@ export function StrongBuysPanel({
               ? `Scanning the market · ${progress}%`
               : `${rows.length} of ${allRows.length} compan${allRows.length === 1 ? "y" : "ies"} · ${sortLabel}`}
           </p>
+          <p className="strong-buys-disclaimer">
+            Educational research signals only. Not investment advice or a recommendation to trade.
+          </p>
         </div>
         <div className="signal-history-controls">
           <div className="signal-history-filter-wrap" ref={filtersRef}>

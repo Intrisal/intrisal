@@ -187,7 +187,7 @@ const DEMO_CAPTIONS: Record<LearnLessonId, readonly [string, string, string]> = 
   "intrisal-signal": [
     "Check price vs. moving averages, revenue growth, and valuation",
     "Each rule evaluates the live company data",
-    "Combined into one clear Buy or Hold signal",
+    "Combined into a rule-based Buy or Hold research signal",
   ],
 };
 

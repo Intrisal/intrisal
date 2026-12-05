@@ -77,6 +77,7 @@ export function LandingTopbar() {
     };
   }, []);
 
+  const hasAccess = billing?.hasAccess === true;
   const showPricing =
     !user ||
     (billing != null &&
@@ -105,17 +106,28 @@ export function LandingTopbar() {
               <p className="landing-profile-kicker">Signed in</p>
               <p className="landing-profile-user">{user.name}</p>
               <p className="landing-profile-email">{user.email}</p>
-              <button
-                type="button"
-                className="landing-profile-link"
-                role="menuitem"
-                onClick={() => {
-                  setOpen(false);
-                  void navigateWithCurtain("/home", "to-platform");
-                }}
-              >
-                Open platform
-              </button>
+              {hasAccess ? (
+                <button
+                  type="button"
+                  className="landing-profile-link"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false);
+                    void navigateWithCurtain("/home", "to-platform");
+                  }}
+                >
+                  Open platform
+                </button>
+              ) : (
+                <Link
+                  className="landing-profile-link"
+                  href="/pricing"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                >
+                  Start free trial
+                </Link>
+              )}
               <div className="landing-profile-signout-block">
                 <button
                   type="button"
@@ -143,18 +155,32 @@ export function LandingTopbar() {
           </Link>
         ) : null}
         {user ? (
-          <button
-            type="button"
-            className="landing-topbar-cta"
-            tabIndex={scrolled ? undefined : -1}
-            aria-hidden={scrolled ? undefined : true}
-            onClick={() => void navigateWithCurtain("/home", "to-platform")}
-          >
-            Open platform
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M3 8h10M9 4l4 4-4 4" />
-            </svg>
-          </button>
+          hasAccess ? (
+            <button
+              type="button"
+              className="landing-topbar-cta"
+              tabIndex={scrolled ? undefined : -1}
+              aria-hidden={scrolled ? undefined : true}
+              onClick={() => void navigateWithCurtain("/home", "to-platform")}
+            >
+              Open platform
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" />
+              </svg>
+            </button>
+          ) : (
+            <Link
+              className="landing-topbar-cta"
+              href="/pricing"
+              tabIndex={scrolled ? undefined : -1}
+              aria-hidden={scrolled ? undefined : true}
+            >
+              Start free trial
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" />
+              </svg>
+            </Link>
+          )
         ) : (
           <Link
             className="landing-topbar-cta"

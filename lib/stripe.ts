@@ -119,6 +119,8 @@ export async function createCheckoutSession(input: {
   plan: BillingPlan;
   successUrl: string;
   cancelUrl: string;
+  /** Unix seconds. When set, Stripe collects a card now but first charge waits until this time. */
+  trialEndUnix?: number;
 }) {
   return stripeRequest<{ id: string; url: string | null }>("/checkout/sessions", "POST", {
     mode: "subscription",
@@ -131,8 +133,14 @@ export async function createCheckoutSession(input: {
     client_reference_id: input.userId,
     "metadata[intrisal_user_id]": input.userId,
     "metadata[intrisal_plan]": input.plan,
+    ...(input.trialEndUnix
+      ? { "metadata[intrisal_defer_until]": String(input.trialEndUnix) }
+      : {}),
     "subscription_data[metadata][intrisal_user_id]": input.userId,
     "subscription_data[metadata][intrisal_plan]": input.plan,
+    ...(input.trialEndUnix
+      ? { "subscription_data[trial_end]": input.trialEndUnix }
+      : {}),
   });
 }
 

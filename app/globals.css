@@ -5095,6 +5095,42 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
 .paywall-btn-secondary:hover:not(:disabled) {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
+.paywall-legal-note,
+.billing-legal-note,
+.platform-page-disclaimer,
+.strong-buys-disclaimer,
+.research-disclaimer {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.paywall-legal-note a,
+.billing-legal-note a,
+.platform-page-disclaimer a,
+.research-disclaimer a {
+  color: var(--ink);
+  font-weight: 620;
+  text-underline-offset: 2px;
+}
+.platform-page-disclaimer {
+  margin: 28px 0 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-weight: 550;
+  text-align: center;
+}
+.strong-buys-disclaimer {
+  margin: 6px 0 0;
+  max-width: 42rem;
+}
+.billing-legal-note {
+  margin-top: 14px;
+}
+.paywall-legal-note {
+  margin-top: 16px;
+}
 .paywall-foot {
   display: flex;
   align-items: center;

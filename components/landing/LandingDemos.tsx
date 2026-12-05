@@ -12,6 +12,7 @@ import {
   type DemoSignal,
   type DemoStock,
 } from "@/components/landing/demoData";
+import type { BillingAccessStatus } from "@/lib/billing";
 import { navigateWithCurtain } from "@/lib/routeTransition";
 import { useSessionUser } from "@/lib/useSessionUser";
 
@@ -717,7 +718,7 @@ export function LandingDemos() {
           <p className="landing-kicker">Graph Analysis</p>
           <h2>See the signal take shape.</h2>
           <p>
-            Closing price, moving averages, fundamentals, and valuation, read together as one clear Buy, Strong Buy, or Hold.
+            Closing price, moving averages, fundamentals, and valuation, combined into a rule-based research signal for your own review.
           </p>
         </header>
         <GraphDemo />
@@ -729,7 +730,7 @@ export function LandingDemos() {
           title="Follow names. Track what you own."
           callout={{
             title: "Encrypted holdings, private by default",
-            body: "Your positions lock with your own password before syncing, or stay local on your device. Nobody else can read what you hold.",
+            body: "Optional sync stores holdings as client-side encrypted ciphertext. Intrisal does not hold your decryption password or recovery key. Anyone with your password, recovery key, or unlocked device may still access that data.",
           }}
         >
           A dock for the stocks you watch, and a clean portfolio view for holdings, target weights, and unrealized gains.
@@ -758,14 +759,36 @@ export function LandingDemos() {
 export function LandingClose() {
   const [ctaRef, ctaInView] = useInView<HTMLDivElement>(0.35);
   const { user, loading } = useSessionUser();
+  const [billing, setBilling] = useState<BillingAccessStatus | null>(null);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setBilling(null);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/billing/status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: BillingAccessStatus | null) => {
+        if (!cancelled) setBilling(data);
+      })
+      .catch(() => {
+        if (!cancelled) setBilling(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  const hasAccess = billing?.hasAccess === true;
 
   return (
     <div className="landing-end">
       <div className="landing-horizon" aria-hidden="true" />
       <section className="landing-cta" aria-label="Enter Intrisal">
         <div className={"landing-cta-inner landing-reveal" + (ctaInView ? " is-inview" : "")} ref={ctaRef}>
-          <h2>{user ? "Back into your platform." : "Look up your first stock."}</h2>
-          {loading ? null : user ? (
+          <h2>{hasAccess ? "Back into your platform." : "Look up your first stock."}</h2>
+          {loading ? null : hasAccess ? (
             <button
               type="button"
               className="landing-btn landing-btn-primary landing-btn-lg"
@@ -775,8 +798,8 @@ export function LandingClose() {
               <ArrowIcon />
             </button>
           ) : (
-            <a href="/signup" className="landing-btn landing-btn-primary landing-btn-lg">
-              Create account
+            <a href="/pricing" className="landing-btn landing-btn-primary landing-btn-lg">
+              Start 7-day free trial
               <ArrowIcon />
             </a>
           )}

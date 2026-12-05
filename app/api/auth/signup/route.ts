@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
-import { createUser, publicUser, type HearAbout } from "@/lib/auth";
+import {
+  createSessionValue,
+  createUser,
+  publicUser,
+  SESSION_COOKIE,
+  sessionCookieOptions,
+  type HearAbout,
+} from "@/lib/auth";
 import { checkRateLimit, clientIp, SIGNUP_LIMIT } from "@/lib/authRateLimit";
 import { applyReferralOnSignup } from "@/lib/billing";
+import { TERMS_VERSION } from "@/lib/legal";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +31,15 @@ export async function POST(request: Request) {
       hearAbout?: HearAbout;
       hearAboutOther?: string;
       referralCode?: string | null;
+      acceptedTermsVersion?: string;
     };
+
+    if (body.acceptedTermsVersion !== TERMS_VERSION) {
+      return NextResponse.json(
+        { error: "Please agree to the current Terms of Service and Privacy Policy." },
+        { status: 400 },
+      );
+    }
 
     const user = await createUser({
       name: body.name ?? "",
@@ -37,8 +53,10 @@ export async function POST(request: Request) {
       await applyReferralOnSignup(user.id, body.referralCode);
     }
 
-    // Account only — user must sign in on /login before entering the platform.
-    return NextResponse.json({ user: publicUser(user) });
+    // Auto sign-in, then client sends them to /pricing to start the free trial.
+    const response = NextResponse.json({ user: publicUser(user) });
+    response.cookies.set(SESSION_COOKIE, await createSessionValue(user), sessionCookieOptions());
+    return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not create account";
     const status = /already exists|registered with Google/i.test(message)

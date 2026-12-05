@@ -235,7 +235,7 @@ function buildSteps(): WalkthroughStep[] {
       chapter: "Stock Page",
       scopes: ["full", "stock"],
       title: "Quick company summary from SEC filings",
-      body: "Click the info (i) button on the left of any stock header to read a plain-English summary of what the business does, sourced directly from SEC filings.",
+      body: "Click the info (i) button on the left of any stock header to read a plain-English company summary automatically generated from SEC filings and structured filing data. Summaries are not prepared or endorsed by the SEC; always review the linked original filing.",
       targets: () => [
         document.querySelector(".stock-overview"),
         document.querySelector(".company-description-popover"),
@@ -291,7 +291,7 @@ function buildSteps(): WalkthroughStep[] {
       chapter: "Graph Tab",
       scopes: ["full", "stock"],
       title: "Current signal & signal history",
-      body: "Every stock gets a simple rating: Strong Buy, Buy, Hold, or Sell. Click the arrow beside it to see the last 5 times that rating changed.",
+      body: "Every stock gets a rule-based research signal: Strong Buy, Buy, Hold, or Sell. These are educational labels for your own review, not personalized investment advice. Click the arrow beside it to see the last 5 times that rating changed.",
       targets: () => [
         document.querySelector("aside.stock-snapshot dl > div:nth-child(1)"),
         document.querySelector(".stock-signal-row .signal-history-menu"),
@@ -406,7 +406,7 @@ function buildSteps(): WalkthroughStep[] {
       chapter: "Graph Tab",
       scopes: ["full", "stock"],
       title: "Recent SEC filings & plain-English summaries",
-      body: "Below the chart, browse recent EDGAR filings filtered by Earnings, Insider trades, Company updates, Proxy statements, or Ownership, with concise summaries and direct SEC.gov links.",
+      body: "Below the chart, browse recent EDGAR filings filtered by Earnings, Insider trades, Company updates, Proxy statements, or Ownership, with automatically generated summaries and direct SEC.gov links. Summaries may omit material context.",
       targets: () => [
         document.querySelector("section.edgar-feed") ?? document.querySelector(".stock-analysis-pane"),
       ],

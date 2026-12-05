@@ -24,8 +24,18 @@ export async function GET(request: Request) {
     );
   }
 
-  const state = createOAuthState();
   const intent = new URL(request.url).searchParams.get("intent");
+  if (intent === "signup") {
+    const cookieHeader = request.headers.get("cookie") ?? "";
+    const termsMatch = cookieHeader.match(/(?:^|;\s*)intrisal_terms_ok=([^;]+)/);
+    if (!termsMatch?.[1]) {
+      return NextResponse.redirect(
+        new URL("/signup?error=Please%20agree%20to%20the%20Terms%20and%20Privacy%20Policy%20first.", request.url),
+      );
+    }
+  }
+
+  const state = createOAuthState();
   // Signup may force the account picker; sign-in reuses prior consent with no prompt.
   const authorizeUrl = googleAuthorizeUrl(
     state,

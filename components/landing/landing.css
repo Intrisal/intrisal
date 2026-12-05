@@ -2541,6 +2541,36 @@ a.landing-auth-switch {
   color: var(--landing-ink);
 }
 
+.landing-auth-terms {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 4px 0 2px;
+  color: var(--landing-ink-dim);
+  font-size: 12.5px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.landing-auth-terms input {
+  margin-top: 3px;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  accent-color: #f6b644;
+}
+
+.landing-auth-terms a {
+  color: var(--landing-ink);
+  font-weight: 650;
+  text-underline-offset: 2px;
+}
+
+.landing-btn.landing-google-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .landing-auth-legal {
   margin: 0;
   text-align: center;

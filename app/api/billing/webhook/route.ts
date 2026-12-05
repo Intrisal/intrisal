@@ -82,10 +82,14 @@ export async function POST(request: Request) {
         const plan: BillingPlan | null = metaPlan === "yearly" || metaPlan === "monthly" ? metaPlan : null;
 
         if (userId) {
+          // Prefer trialing when checkout deferred billing to the Intrisal trial end;
+          // customer.subscription.* webhooks overwrite with the live Stripe status.
+          const deferUntil = (obj.metadata as Record<string, unknown> | undefined)?.intrisal_defer_until;
+          const status = typeof deferUntil === "string" && deferUntil ? "trialing" : "active";
           await updateUserBillingFields(userId, {
             ...(customerId ? { stripe_customer_id: customerId } : {}),
             ...(subId ? { stripe_subscription_id: subId } : {}),
-            subscription_status: "active",
+            subscription_status: status,
             ...(plan ? { subscription_plan: plan } : {}),
           });
         }

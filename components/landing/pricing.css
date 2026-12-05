@@ -69,6 +69,41 @@
   font-weight: 650;
 }
 
+.pricing-trial-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px 24px;
+  max-width: 860px;
+  margin: 0 auto clamp(22px, 3.5vw, 32px);
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px solid rgba(101, 210, 159, 0.28);
+  background:
+    radial-gradient(ellipse at top left, rgba(101, 210, 159, 0.12), transparent 58%),
+    rgba(16, 22, 30, 0.72);
+}
+
+.pricing-trial-banner h2 {
+  margin: 4px 0 6px;
+  font-size: clamp(20px, 2.4vw, 28px);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.pricing-trial-banner p:not(.pricing-perk-kicker) {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--landing-ink-dim);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.pricing-trial-banner .pricing-cta {
+  flex: none;
+  min-width: min(240px, 100%);
+}
+
 .pricing-error {
   max-width: 640px;
   margin: 0 auto 20px;
@@ -300,9 +335,24 @@
   color: #65d29f;
 }
 
+.pricing-legal-note {
+  max-width: 860px;
+  margin: 18px auto 0;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(215, 224, 240, 0.68);
+}
+
+.pricing-legal-note a {
+  color: rgba(246, 182, 68, 0.95);
+  font-weight: 650;
+  text-underline-offset: 2px;
+}
+
 .pricing-perks {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin-top: 22px;
 }
@@ -394,6 +444,16 @@
 }
 
 @media (max-width: 760px) {
+  .pricing-trial-banner {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+
+  .pricing-trial-banner p:not(.pricing-perk-kicker) {
+    max-width: none;
+  }
+
   .pricing-grid,
   .pricing-features,
   .pricing-perks {

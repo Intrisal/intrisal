@@ -14,6 +14,7 @@ import {
   type SessionPayload,
 } from "@/lib/authSession";
 import type { GoogleProfile } from "@/lib/googleOAuth";
+import { TERMS_VERSION } from "@/lib/legal";
 
 export { HEAR_ABOUT_OPTIONS, type HearAbout };
 
@@ -206,6 +207,10 @@ export async function createUser(input: {
       google_sub: null,
       hear_about: input.hearAbout,
       hear_about_other: other,
+      trial_used: false,
+      trial_ends_at: null,
+      terms_accepted_at: new Date().toISOString(),
+      terms_version: TERMS_VERSION,
     },
     "POST",
     "return=representation",
@@ -250,6 +255,10 @@ export async function upsertGoogleUser(profile: GoogleProfile) {
       google_sub: profile.sub,
       hear_about: null,
       hear_about_other: null,
+      trial_used: false,
+      trial_ends_at: null,
+      terms_accepted_at: new Date().toISOString(),
+      terms_version: TERMS_VERSION,
     },
     "POST",
     "return=representation",

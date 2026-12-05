@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ResearchDisclaimer } from "@/components/ResearchDisclaimer";
 import type { BillingAccessStatus } from "@/lib/billing";
 import type { BillingPlan } from "@/lib/stripe";
 
@@ -69,18 +71,33 @@ export function BillingModal({
     }
   }
 
+  const hasScheduledSub = Boolean(
+    billing.subscriptionStatus &&
+      ["trialing", "active", "past_due"].includes(billing.subscriptionStatus),
+  );
+  const planLabel =
+    billing.subscriptionPlan === "yearly" ? "Yearly ($49.99/yr)" : "Monthly ($5.99/mo)";
+  const daysLeftLabel = `${billing.trialDaysLeft} day${billing.trialDaysLeft === 1 ? "" : "s"}`;
+
   const statusLine =
     billing.reason === "subscribed"
-      ? `Active ${billing.subscriptionPlan === "yearly" ? "Yearly ($49.99/yr)" : "Monthly ($5.99/mo)"} plan`
+      ? `Active ${planLabel} plan`
       : billing.reason === "bonus"
         ? "Active via referral free month"
-        : billing.reason === "trial"
-          ? `${billing.isReferred ? "30-day referred trial" : "7-day free trial"} · ${billing.trialDaysLeft} day${billing.trialDaysLeft === 1 ? "" : "s"} left`
-          : billing.reason === "exempt"
-            ? "Complimentary access"
-            : billing.reason === "unconfigured"
-              ? "Billing setup pending"
-              : "Trial ended";
+        : billing.reason === "trial" && hasScheduledSub
+          ? `${planLabel} scheduled · ${daysLeftLabel} left in free trial before billing starts`
+          : billing.reason === "trial"
+            ? `${billing.isReferred ? "30-day referred trial" : "7-day free trial"} · ${daysLeftLabel} left`
+            : billing.reason === "exempt"
+              ? "Complimentary access"
+              : billing.reason === "unconfigured"
+                ? "Billing setup pending"
+                : "Trial ended";
+
+  const showUpgrade =
+    (billing.reason === "trial" && !hasScheduledSub) ||
+    billing.reason === "expired" ||
+    billing.reason === "unconfigured";
 
   return (
     <div
@@ -132,7 +149,13 @@ export function BillingModal({
             ) : null}
           </div>
 
-          {billing.reason !== "subscribed" && billing.reason !== "exempt" ? (
+          {billing.reason === "trial" && !hasScheduledSub ? (
+            <p className="billing-ref-copy">
+              Subscribe now and your card is charged when the free trial ends. The subscription period starts then.
+            </p>
+          ) : null}
+
+          {showUpgrade ? (
             <div className="billing-upgrade-row">
               <button
                 type="button"
@@ -141,7 +164,13 @@ export function BillingModal({
                 onClick={() => void startCheckout("monthly")}
               >
                 <strong>Monthly</strong>
-                <span>{busy === "monthly" ? "Redirecting…" : "$5.99 / mo"}</span>
+                <span>
+                  {busy === "monthly"
+                    ? "Redirecting…"
+                    : billing.reason === "trial"
+                      ? "$5.99 / mo · billed at trial end"
+                      : "$5.99 / mo"}
+                </span>
               </button>
               <button
                 type="button"
@@ -150,7 +179,13 @@ export function BillingModal({
                 onClick={() => void startCheckout("yearly")}
               >
                 <strong>Yearly · Save 30%</strong>
-                <span>{busy === "yearly" ? "Redirecting…" : "$49.99 / yr"}</span>
+                <span>
+                  {busy === "yearly"
+                    ? "Redirecting…"
+                    : billing.reason === "trial"
+                      ? "$49.99 / yr · billed at trial end"
+                      : "$49.99 / yr"}
+                </span>
               </button>
             </div>
           ) : null}
@@ -191,7 +226,16 @@ export function BillingModal({
               {billing.pendingReferrals} referred friend{billing.pendingReferrals === 1 ? "" : "s"} currently in their 30-day trial.
             </p>
           ) : null}
+
+          <p className="billing-ref-muted">
+            If you share your link publicly, disclose that you may receive a benefit when someone subscribes. Rewards relate only to Intrisal subscriptions.{" "}
+            <Link href="/terms">Terms</Link>
+            {" · "}
+            <Link href="/privacy">Privacy</Link>
+          </p>
         </section>
+
+        <ResearchDisclaimer className="billing-legal-note" compact />
       </div>
     </div>
   );

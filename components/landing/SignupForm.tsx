@@ -6,8 +6,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { GoogleAuthButton } from "@/components/landing/GoogleAuthButton";
 import { HEAR_ABOUT_OPTIONS, type HearAbout } from "@/lib/authOptions";
 import { REFERRAL_COOKIE } from "@/lib/billing";
+import { TERMS_VERSION } from "@/lib/legal";
 
-/** Create-account form on /signup. After success, user must sign in on /login. */
+const TERMS_COOKIE = "intrisal_terms_ok";
+
+/** Create-account form on /signup. Auto signs in, then sends the user to pricing. */
 export function SignupForm() {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -16,6 +19,7 @@ export function SignupForm() {
   const [hearAbout, setHearAbout] = useState<HearAbout | "">("");
   const [hearAboutOther, setHearAboutOther] = useState("");
   const [referralCode, setReferralCode] = useState<string | null>(null);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -29,11 +33,25 @@ export function SignupForm() {
       const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${REFERRAL_COOKIE}=([^;]+)`));
       if (match?.[1]) setReferralCode(decodeURIComponent(match[1]));
     }
+    const urlError = params.get("error")?.trim();
+    if (urlError) setError(urlError);
   }, []);
+
+  useEffect(() => {
+    if (agreedToTerms) {
+      document.cookie = `${TERMS_COOKIE}=${encodeURIComponent(TERMS_VERSION)}; Path=/; Max-Age=3600; SameSite=Lax`;
+    } else {
+      document.cookie = `${TERMS_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+    }
+  }, [agreedToTerms]);
 
   async function onSubmit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
     setError(null);
+    if (!agreedToTerms) {
+      setError("Please agree to the Terms of Service and Privacy Policy to continue.");
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch("/api/auth/signup", {
@@ -46,11 +64,12 @@ export function SignupForm() {
           hearAbout,
           hearAboutOther: hearAbout === "other" ? hearAboutOther : null,
           referralCode,
+          acceptedTermsVersion: TERMS_VERSION,
         }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || res.statusText);
-      router.replace("/login?created=1");
+      router.replace("/pricing");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
       setBusy(false);
@@ -62,11 +81,13 @@ export function SignupForm() {
       <form className="landing-auth-card" onSubmit={onSubmit} noValidate>
         {referralCode ? (
           <p className="landing-auth-referral" role="status">
-            Referral code <strong>{referralCode}</strong> applied. Your account will start with a 30-day free trial, no card required.
+            Referral code <strong>{referralCode}</strong> applied. After signup you can start a
+            30-day free trial, no card required. The Intrisal user who shared this link may receive
+            a subscription credit if you later become a paying subscriber.
           </p>
         ) : (
           <p className="landing-auth-trial-note">
-            Starts with a 7-day free trial. No credit card required.
+            After you create an account, choose Start free trial on the pricing page. No credit card required.
           </p>
         )}
         <label className="landing-auth-row">
@@ -113,8 +134,8 @@ export function SignupForm() {
             placeholder="At least 8 characters"
             value={password}
             onChange={(ev) => setPassword(ev.target.value)}
-            minLength={8}
             required
+            minLength={8}
             aria-required="true"
           />
         </label>
@@ -144,7 +165,7 @@ export function SignupForm() {
         {hearAbout === "other" ? (
           <label className="landing-auth-row">
             <span>
-              Please specify<span className="landing-auth-required" aria-hidden="true">*</span>
+              Please tell us more<span className="landing-auth-required" aria-hidden="true">*</span>
             </span>
             <input
               name="hearAboutOther"
@@ -158,13 +179,38 @@ export function SignupForm() {
           </label>
         ) : null}
 
+        <label className="landing-auth-terms">
+          <input
+            type="checkbox"
+            checked={agreedToTerms}
+            onChange={(ev) => setAgreedToTerms(ev.target.checked)}
+            required
+            aria-required="true"
+          />
+          <span>
+            I agree to the{" "}
+            <Link href="/terms" target="_blank" rel="noopener noreferrer">
+              Terms of Service
+            </Link>{" "}
+            and acknowledge the{" "}
+            <Link href="/privacy" target="_blank" rel="noopener noreferrer">
+              Privacy Policy
+            </Link>
+            . I confirm I am at least 18.
+          </span>
+        </label>
+
         {error ? (
           <p className="landing-auth-error" role="alert">
             {error}
           </p>
         ) : null}
 
-        <button type="submit" className="landing-btn landing-btn-primary landing-auth-submit" disabled={busy}>
+        <button
+          type="submit"
+          className="landing-btn landing-btn-primary landing-auth-submit"
+          disabled={busy || !agreedToTerms}
+        >
           {busy ? "Please wait…" : "Create account"}
         </button>
 
@@ -172,7 +218,15 @@ export function SignupForm() {
           <span>or</span>
         </div>
 
-        <GoogleAuthButton label="Create account with Google" intent="signup" />
+        <GoogleAuthButton
+          label="Create account with Google"
+          intent="signup"
+          disabled={!agreedToTerms}
+        />
+        <p className="landing-auth-legal">
+          By selecting Create account or Create account with Google, you agree to our Terms and
+          Privacy Policy.
+        </p>
       </form>
 
       <p className="landing-auth-footnote">
@@ -180,10 +234,6 @@ export function SignupForm() {
         <Link href="/login" className="landing-auth-switch">
           Sign in
         </Link>
-      </p>
-      <p className="landing-auth-legal">
-        By continuing, you agree to our{" "}
-        <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.
       </p>
     </div>
   );

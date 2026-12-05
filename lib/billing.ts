@@ -40,7 +40,7 @@ export type BillingUserRecord = {
 
 export type BillingAccessStatus = {
   hasAccess: boolean;
-  reason: "subscribed" | "trial" | "bonus" | "exempt" | "expired" | "unconfigured";
+  reason: "subscribed" | "trial" | "bonus" | "exempt" | "expired" | "pending" | "unconfigured";
   trialEndsAt: string | null;
   trialDaysLeft: number;
   trialTotalDays: number;
@@ -148,13 +148,13 @@ export function evaluateAccess(
   const now = Date.now();
   const isReferred = Boolean(user.referred_by);
   const trialTotalDays = isReferred ? REFERRED_TRIAL_DAYS : STANDARD_TRIAL_DAYS;
-  const trialEndMs = user.trial_ends_at
-    ? Date.parse(user.trial_ends_at)
-    : Date.parse(user.created_at) + trialTotalDays * DAY_MS;
+  // Trial only counts after the user explicitly starts it (trial_ends_at is set).
+  const trialEndMs = user.trial_ends_at ? Date.parse(user.trial_ends_at) : NaN;
   const trialEndsAt = Number.isFinite(trialEndMs) ? new Date(trialEndMs).toISOString() : null;
   const trialDaysLeft = Number.isFinite(trialEndMs)
     ? Math.max(0, Math.ceil((trialEndMs - now) / DAY_MS))
     : 0;
+  const trialUsed = Boolean(user.trial_used) || Boolean(user.trial_ends_at);
 
   const bonusEndMs = user.bonus_access_until ? Date.parse(user.bonus_access_until) : NaN;
   const hasBonusAccess = Number.isFinite(bonusEndMs) && bonusEndMs > now;
@@ -163,19 +163,24 @@ export function evaluateAccess(
   const hasActiveSub = Boolean(user.subscription_status && activeSubStatuses.has(user.subscription_status));
   const hasTrialAccess = Number.isFinite(trialEndMs) && trialEndMs > now;
 
-  let reason: BillingAccessStatus["reason"] = "expired";
+  let reason: BillingAccessStatus["reason"] = trialUsed ? "expired" : "pending";
   let hasAccess = false;
   if (user.billing_exempt) {
     reason = "exempt";
+    hasAccess = true;
+  } else if (
+    hasTrialAccess &&
+    (!hasActiveSub || user.subscription_status === "trialing")
+  ) {
+    // Prefer Intrisal trial while it is active so mid-trial subscribers still see days left.
+    // Fully paid (active) subscriptions win even if a leftover trial_ends_at remains.
+    reason = "trial";
     hasAccess = true;
   } else if (hasActiveSub) {
     reason = "subscribed";
     hasAccess = true;
   } else if (hasBonusAccess) {
     reason = "bonus";
-    hasAccess = true;
-  } else if (hasTrialAccess) {
-    reason = "trial";
     hasAccess = true;
   }
 
@@ -185,7 +190,7 @@ export function evaluateAccess(
     trialEndsAt,
     trialDaysLeft,
     trialTotalDays,
-    trialUsed: Boolean(user.trial_used),
+    trialUsed,
     isReferred,
     subscriptionStatus: user.subscription_status,
     subscriptionPlan: user.subscription_plan,
@@ -211,24 +216,46 @@ export async function getBillingUser(userId: string): Promise<BillingUserRecord 
   const user = rows[0] ?? null;
   if (!user) return null;
 
-  // Ensure every user has a referral code and a persisted trial_ends_at (7d standard, 30d referred).
-  if (!user.referral_code || !user.trial_ends_at) {
-    const code = user.referral_code ?? generateReferralCode();
-    const days = user.referred_by ? REFERRED_TRIAL_DAYS : STANDARD_TRIAL_DAYS;
-    const trialEndsAt = user.trial_ends_at ?? new Date(Date.parse(user.created_at) + days * DAY_MS).toISOString();
+  // Ensure every user has a referral code. Do not auto-start the free trial.
+  if (!user.referral_code) {
+    const code = generateReferralCode();
     try {
       const updated = await supabaseRest<BillingUserRecord[]>(
         "app_users",
         { id: `eq.${userId}`, select: BILLING_USER_SELECT },
-        { referral_code: code, trial_ends_at: trialEndsAt, trial_used: true },
+        { referral_code: code },
         "PATCH",
       );
-      return updated[0] ?? { ...user, referral_code: code, trial_ends_at: trialEndsAt };
+      return updated[0] ?? { ...user, referral_code: code };
     } catch {
-      return { ...user, referral_code: code, trial_ends_at: trialEndsAt };
+      return { ...user, referral_code: code };
     }
   }
   return user;
+}
+
+/** Explicit opt-in for the no-card free trial (7 days, or 30 days when referred). */
+export async function startFreeTrial(userId: string): Promise<BillingAccessStatus> {
+  const user = await getBillingUser(userId);
+  if (!user) throw new Error("Account not found.");
+
+  const current = evaluateAccess(user);
+  if (current.hasAccess && (current.reason === "subscribed" || current.reason === "exempt" || current.reason === "bonus")) {
+    return current;
+  }
+  if (current.reason === "trial") return current;
+  if (user.trial_used || user.trial_ends_at) {
+    throw new Error("This account has already used its free trial.");
+  }
+
+  const days = user.referred_by ? REFERRED_TRIAL_DAYS : STANDARD_TRIAL_DAYS;
+  const trialEndsAt = new Date(Date.now() + days * DAY_MS).toISOString();
+  await updateUserBillingFields(userId, {
+    trial_ends_at: trialEndsAt,
+    trial_used: true,
+  });
+
+  return getBillingStatusForUser(userId);
 }
 
 export async function getBillingUserByCustomerId(customerId: string): Promise<BillingUserRecord | null> {
@@ -342,6 +369,9 @@ export async function updateUserBillingFields(
     cancel_at_period_end: boolean;
     referral_months_earned: number;
     bonus_access_until: string | null;
+    trial_ends_at: string | null;
+    trial_used: boolean;
+    referred_by: string | null;
   }>,
 ) {
   await supabaseRest<BillingUserRecord[]>(
@@ -355,8 +385,8 @@ export async function updateUserBillingFields(
 
 /**
  * Applies a referral code right after a brand-new user account is created.
- * Gives the referee a 30-day free trial (1 month free) instead of 7 days,
- * provided the referrer has not hit the 12-referral cap.
+ * Marks the account as referred so the later opt-in trial lasts 30 days instead of 7.
+ * Does not start the trial itself.
  */
 export async function applyReferralOnSignup(newUserId: string, rawCode: string | null | undefined) {
   if (!hasSupabaseAdmin()) return false;
@@ -388,18 +418,9 @@ export async function applyReferralOnSignup(newUserId: string, rawCode: string |
       "return=minimal",
     );
 
-    const thirtyDaysOut = new Date(Date.now() + REFERRED_TRIAL_DAYS * DAY_MS).toISOString();
-    await supabaseRest(
-      "app_users",
-      { id: `eq.${newUserId}` },
-      {
-        referred_by: referrer.id,
-        trial_ends_at: thirtyDaysOut,
-        trial_used: true,
-      },
-      "PATCH",
-      "return=minimal",
-    );
+    await updateUserBillingFields(newUserId, {
+      referred_by: referrer.id,
+    });
     return true;
   } catch {
     return false;
