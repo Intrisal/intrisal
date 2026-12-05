@@ -1,13 +1,11 @@
 import { unstable_cache } from "next/cache";
 import { listFinancialFilings } from "@/lib/edgar";
 import { DAY_MS } from "@/lib/fiscalQuarter";
-import { isStoredFund, readPrices, readTicker } from "@/lib/stockStore";
+import { isStoredFund, readCachedPrices, readMarketSessions, readTicker } from "@/lib/stockStore";
+import { cacheStockValuation } from "@/lib/valuationCache";
 import { canReviewValuation, prepareValuationReview, type DailyValuation } from "@/lib/valuationReview";
 
 const cachedFilings = unstable_cache(listFinancialFilings, ["daily-valuation-sec-filings"], { revalidate: 3600 });
-const fullPrices = unstable_cache((ticker: string) => readPrices(ticker, Infinity), ["valuation-full-prices"], {
-  revalidate: 60, tags: ["stock-prices"],
-});
 
 function continuousDailyHistory(daily: DailyValuation[], latest: string, marketDates: string[]) {
   const last = daily.at(-1);
@@ -30,14 +28,14 @@ function continuousDailyHistory(daily: DailyValuation[], latest: string, marketD
   return Date.parse(daily[start].date) <= fiveYearsBefore.getTime() ? daily.slice(start) : [];
 }
 
-export const loadDailyValuation = unstable_cache(async (ticker: string) => {
+export const loadDailyValuation = cacheStockValuation("daily-valuation-v3", async (ticker) => {
   const stored = await readTicker(ticker);
   const edgar = stored?.edgar_snapshot;
   const cik = edgar?.cik ?? stored?.cik;
   if (isStoredFund(stored) || !cik || !edgar || (edgar.reportingCurrency ?? "USD") !== "USD" || !canReviewValuation(ticker, edgar)) {
     return [];
   }
-  const [history, market] = await Promise.all([fullPrices(ticker), fullPrices("SPY")]);
+  const [history, marketDates] = await Promise.all([readCachedPrices(ticker, true), readMarketSessions()]);
   if (!history) return [];
   const start = `${Number(history.dates[0].slice(0, 4)) - 1}-01-01`;
   // Foreign issuers can disclose quarterly financials on 6-Ks rather than 10-Qs.
@@ -48,5 +46,5 @@ export const loadDailyValuation = unstable_cache(async (ticker: string) => {
     includeSixK: true,
   });
   const daily = prepareValuationReview(ticker, edgar, history).dailyHistory(filings, true);
-  return continuousDailyHistory(daily, history.asOf, market?.dates ?? []);
-}, ["daily-valuation-v2"], { revalidate: 300, tags: ["stock-valuations"] });
+  return continuousDailyHistory(daily, history.asOf, marketDates);
+});

@@ -95,7 +95,7 @@ export function loadStrongBuys() {
 export async function getPublishedStrongBuys() {
   const snapshot = await readStrongBuysCache();
   if (!snapshot?.rows || !snapshot.computed_at) return null;
-  const hasCurrentSchema = snapshot.rows.length > 0 && snapshot.rows.every((row) =>
+  const hasCurrentSchema = snapshot.rows.every((row) =>
     row != null && typeof row.signal === "string" && Object.prototype.hasOwnProperty.call(row, "revenueGrowth"));
   if (!hasCurrentSchema) {
     await requestStrongBuysRefresh().catch(() => undefined);

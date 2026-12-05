@@ -11,6 +11,7 @@ import ast
 import bisect
 import csv
 import json
+import os
 import re
 import sys
 import time
@@ -22,16 +23,14 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
-from dynamic_credentials import dynamic_credential_entry  # noqa: E402
-
-BASE = "https://negptdmryuvifqlajqpb.supabase.co/rest/v1"
+BASE = os.environ.get("SUPABASE_URL", "https://negptdmryuvifqlajqpb.supabase.co").rstrip("/") + "/rest/v1"
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "DB_STATE.md"
-DATA_DIR = HERE  # progress/coverage files live beside the script (repo copy: DATA)
-OUT_TICKERS_MD = HERE / "DB_TICKERS.md"
-OUT_TICKERS_CSV = HERE / "DB_TICKERS.csv"
-COMPANY_DESCRIPTION_PROGRESS = HERE / "db_state_data" / "company_descriptions_coverage.json"
+DATA_DIR = HERE / "db_state_data" if (HERE / "db_state_data").is_dir() else HERE
+OUT_DIR = HERE.parent if HERE.name == "scripts" else HERE
+OUT = OUT_DIR / "DB_STATE.md"
+OUT_TICKERS_MD = OUT_DIR / "DB_TICKERS.md"
+OUT_TICKERS_CSV = OUT_DIR / "DB_TICKERS.csv"
+COMPANY_DESCRIPTION_PROGRESS = DATA_DIR / "company_descriptions_coverage.json"
 CUTOFF_15Y = "2011-11-28"  # 15 years before 2026-11-28
 
 _key = None
@@ -40,8 +39,15 @@ _key = None
 def _headers():
     global _key
     if _key is None:
-        _key = str(dynamic_credential_entry("custom.supabase")["surrogate"]).strip()
-    return {"apikey": _key, "Accept": "application/json"}
+        _key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        if not _key:
+            sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
+            from dynamic_credentials import dynamic_credential_entry
+            _key = str(dynamic_credential_entry("custom.supabase")["surrogate"]).strip()
+    headers = {"apikey": _key, "Accept": "application/json"}
+    if _key.count(".") == 2:
+        headers["Authorization"] = f"Bearer {_key}"
+    return headers
 
 
 def sb_get(path, query=None):
@@ -57,7 +63,8 @@ def sb_get(path, query=None):
 def sb_count(table, extra=""):
     """Exact row count via Prefer: count=exact. Returns int or None on error."""
     url = BASE + "/" + table + "?select=*&limit=0" + extra
-    req = urllib.request.Request(url, headers={**_headers(), "Prefer": "count=exact"})
+    req = urllib.request.Request(url, headers={**_headers(), "Prefer": "count=exact"},
+                                 method="HEAD")
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
             cr = r.headers.get("Content-Range", "")
@@ -84,7 +91,11 @@ def page_all(path, select, order):
 
 def parse_override_dict(path, name):
     """Parse a {(ticker, quarter): value} dict literal from a .py file."""
-    src = Path(path).read_text()
+    if not Path(path).exists():
+        path = DATA_DIR / "overrides.py"
+    if not Path(path).exists():
+        return None
+    src = Path(path).read_text(encoding="utf-8")
     m = re.search(re.escape(name) + r" = (\{.*?\n\})", src, re.S)
     if not m:
         m = re.search(re.escape(name) + r" = (\{[^\n]*\})", src)
@@ -118,20 +129,21 @@ def _tau_at(tax, pre, window):
     return max(0.0, min(0.35, t_tax / t_pre))
 
 
-def _price_dates(ticker):
-    """All price dates for one ticker (date column only)."""
-    dates, off = [], 0
-    while True:
-        batch = sb_get("/price_history",
-                       {"select": "date", "ticker": f"eq.{ticker}",
-                        "order": "date.asc", "limit": "1000", "offset": str(off)})
-        if not batch:
-            break
-        dates.extend(r["date"] for r in batch)
-        off += len(batch)
-        if len(batch) < 1000:
-            break
-    return ticker, dates
+def _quarter_end_price_dates(target):
+    """Fetch only dates eligible for the audit's seven-day close check."""
+    ticker, quarters = target
+    dates = sorted({
+        (date.fromisoformat(quarter) - timedelta(days=offset)).isoformat()
+        for quarter in quarters for offset in range(8)
+    })
+    rows = []
+    for start in range(0, len(dates), 120):
+        candidates = ",".join(dates[start:start + 120])
+        rows.extend(sb_get("/price_history", {
+            "select": "date", "ticker": f"eq.{ticker}",
+            "date": f"in.({candidates})",
+        }))
+    return ticker, sorted({row["date"] for row in rows})
 
 
 def _expected_quarters(first, last):
@@ -321,13 +333,13 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
         if res is not None:
             ev_fund[t] = res
 
-    # ---- price dates, in parallel, only where the price check can matter
-    need_prices = [t for t, res in ev_fund.items()
+    # ---- exact quarter-end checks without downloading whole trading histories
+    need_prices = [(t, res["fund_pass"]) for t, res in ev_fund.items()
                    if res["fund_pass"] and cov.get(t, {}).get("rows")]
     pdates = {}
     if need_prices:
         with ThreadPoolExecutor(max_workers=12) as ex:
-            for t, dates in ex.map(_price_dates, need_prices):
+            for t, dates in ex.map(_quarter_end_price_dates, need_prices):
                 pdates[t] = dates
 
     latest_d = date.fromisoformat(global_latest) if global_latest else None
@@ -593,7 +605,7 @@ def write_ticker_files(rows, stamp):
     for r in rows:
         lines.append("| " + " | ".join(_clean_cell(r[c]) for c in TICKER_COLUMNS) + " |")
     lines.append("")
-    OUT_TICKERS_MD.write_text("\n".join(lines))
+    OUT_TICKERS_MD.write_text("\n".join(lines), encoding="utf-8")
     with open(OUT_TICKERS_CSV, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(TICKER_COLUMNS)
@@ -641,7 +653,7 @@ def main():
         unverified.append("price_history date range")
 
     # ------------------------------------------------- S&P price coverage (file)
-    yahoo = json.loads((HERE / "prices_yahoo_progress.json").read_text())
+    yahoo = json.loads((DATA_DIR / "prices_yahoo_progress.json").read_text(encoding="utf-8"))
     full15 = [t for t, v in yahoo.items() if v.get("first") and v["first"] <= CUTOFF_15Y]
     later = sorted((v["first"], t) for t, v in yahoo.items()
                    if v.get("first") and v["first"] > CUTOFF_15Y)
@@ -661,7 +673,7 @@ def main():
 
     # ETF / top-250 / holdings progress files
     def load_progress(name):
-        p = HERE / name
+        p = DATA_DIR / name
         return json.loads(p.read_text()) if p.exists() else None
 
     etf = load_progress("prices_etf_progress.json")
@@ -707,15 +719,22 @@ def main():
 
     # rows beyond the Nov 27 build file (43 from other work + 77 from
     # Muse's Nov 28 6-K build)
+    build_keys = DATA_DIR / "adjusted_eps_build_keys.json"
     build_file = HERE / "adjusted_eps_all_records_2026-11-28.json"
     extra_by_ticker = None
     extra_6k = None
-    if build_file.exists() and eps_rows:
-        recs = json.loads(build_file.read_text())
-        file_keys = {(r["ticker"], r["source_accession"]) for r in recs}
+    if (build_keys.exists() or build_file.exists()) and eps_rows:
+        if build_keys.exists():
+            file_keys = {
+                tuple(key.split("|", 1))
+                for key in json.loads(build_keys.read_text(encoding="utf-8"))["keys"]
+            }
+        else:
+            recs = json.loads(build_file.read_text(encoding="utf-8"))
+            file_keys = {(r["ticker"], r["source_accession"]) for r in recs}
         extra = [r for r in eps_rows if (r["ticker"], r["source_accession"]) not in file_keys]
         extra_by_ticker = dict(Counter(r["ticker"] for r in extra))
-        build_6k = HERE / "adjusted_eps_6k_records_2026-11-28.json"
+        build_6k = DATA_DIR / "adjusted_eps_6k_records_2026-11-28.json"
         if build_6k.exists():
             recs6k = json.loads(build_6k.read_text())
             keys6k = {(r["ticker"], r["source_accession"]) for r in recs6k}
@@ -814,7 +833,7 @@ def main():
     # =================================================================== output
     lines.append("# Intrisal Supabase — database state\n")
     lines.append("> **Auto-generated — do not edit by hand.** Regenerate with "
-                 "`python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.\n")
+                 "`python3 scripts/db_state.py` from the repo root.\n")
     lines.append(f"> Generated: **{stamp}** (America/Toronto). "
                  "The database is the source of truth; this file is a snapshot. "
                  "Anything marked *unverified* could not be read at generation time — "
@@ -926,7 +945,7 @@ def main():
     if top250:
         t250_rows = sum(v.get("rows", 0) for v in top250.values())
         net_new = None
-        md = HERE / "top250_prices_2026-11-27.md"
+        md = DATA_DIR / "top250_prices_2026-11-27.md"
         if md.exists():
             m = re.search(r"Net new rows in `price_history` \| \*\*([\d,]+)\*\*",
                           md.read_text())
@@ -1212,7 +1231,7 @@ def main():
                  "price extension ≈ +120 MB would approach the cap.")
     lines.append("")
 
-    OUT.write_text("\n".join(lines))
+    OUT.write_text("\n".join(lines), encoding="utf-8")
     print(f"Wrote {OUT} ({OUT.stat().st_size} bytes)")
     if unverified:
         print("UNVERIFIED:", "; ".join(unverified))

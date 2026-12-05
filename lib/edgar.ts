@@ -302,8 +302,29 @@ export async function listIndexedEarnings(date: string) {
     const [cik, , form, , file] = line.split("|");
     if (!PERIODIC_FORMS.test(form ?? "") && !(Number(cik) === ASML_CIK && form === "6-K")) return [];
     const accession = file?.match(/(\d{10}-\d{2}-\d{6})\.txt\s*$/)?.[1];
-    return accession && /^\d+$/.test(cik) ? [{ cik: Number(cik), accession }] : [];
+    return accession && /^\d+$/.test(cik) ? [{ cik: Number(cik), accession, form }] : [];
   });
+}
+
+export async function loadRecentEarningsIndexes(startedAt: number) {
+  // Look back far enough to retry filings when Company Facts is slow to catch up.
+  const since = new Date(startedAt - 14 * 86_400_000).toISOString().slice(0, 10);
+  const dates = Array.from({ length: 15 }, (_, index) =>
+    new Date(startedAt - (14 - index) * 86_400_000).toISOString().slice(0, 10));
+  const published = await publishedEarningsIndexDates(dates);
+  const indexes = await Promise.allSettled(published.map(listIndexedEarnings));
+  const filings: (Awaited<ReturnType<typeof listIndexedEarnings>>[number] & { filedOn: string })[] = [];
+  const indexErrors: string[] = [];
+  for (const [index, result] of indexes.entries()) {
+    const filedOn = published[index];
+    if (result.status === "fulfilled") {
+      filings.push(...result.value.map((filing) => ({ ...filing, filedOn })));
+    } else {
+      indexErrors.push(filedOn);
+      console.error("Could not read SEC index for " + filedOn, result.reason);
+    }
+  }
+  return { since, filings, indexErrors };
 }
 
 type SubmissionRows = {

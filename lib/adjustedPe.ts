@@ -1,6 +1,6 @@
-import { unstable_cache } from "next/cache";
+import { cacheStockValuation } from "@/lib/valuationCache";
 import { refreshAsmlAdjustedEps } from "@/lib/asmlAdjustedEps";
-import { listFinancialFilings, listIndexedEarnings, loadCompanyFacts, publishedEarningsIndexDates, splitAdjustedEps, type FactPoint, type FinancialFiling } from "@/lib/edgar";
+import { listFinancialFilings, loadCompanyFacts, loadRecentEarningsIndexes, splitAdjustedEps, type FactPoint, type FinancialFiling } from "@/lib/edgar";
 import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 import { insertAdjustedEps, readAdjustedEps, readAdjustedEpsAccessionsSince, readAdjustedEpsIssuers, readCachedPrices, type AdjustedEpsRecord } from "@/lib/stockStore";
 import { priceSplits } from "@/lib/valuationReview";
@@ -188,16 +188,15 @@ async function refreshAdjustedEps(cik: number, targets: { ticker: string; access
   }));
 }
 
-export async function refreshBackfilledAdjustedEps(startedAt: number) {
-  // Recheck recent indexes so delayed Company Facts and interrupted runs can recover.
-  const dates = Array.from({ length: 14 }, (_, index) =>
-    new Date(startedAt - (14 - index) * DAY_MS).toISOString().slice(0, 10));
-  const [issuers, seen, indexDates] = await Promise.all([
+export async function refreshBackfilledAdjustedEps(
+  startedAt: number,
+  recentIndexes: ReturnType<typeof loadRecentEarningsIndexes>,
+) {
+  const [issuers, { filings, indexErrors }, seen] = await Promise.all([
     readAdjustedEpsIssuers(),
-    readAdjustedEpsAccessionsSince(dates[0]),
-    publishedEarningsIndexDates(dates),
+    recentIndexes,
+    recentIndexes.then(({ since }) => readAdjustedEpsAccessionsSince(since)),
   ]);
-  const indexes = await Promise.allSettled(indexDates.map(listIndexedEarnings));
   const tickersByCik = new Map<number, string[]>();
   for (const { cik, ticker } of issuers) {
     const tickers = tickersByCik.get(cik) ?? [];
@@ -205,22 +204,14 @@ export async function refreshBackfilledAdjustedEps(startedAt: number) {
     tickersByCik.set(cik, tickers);
   }
   const pending = new Map<number, Map<string, Set<string>>>();
-  const indexErrors: string[] = [];
-  for (const [index, result] of indexes.entries()) {
-    if (result.status === "rejected") {
-      indexErrors.push(indexDates[index]);
-      console.error("Adjusted EPS could not read SEC index for " + indexDates[index], result.reason);
-      continue;
-    }
-    for (const { cik, accession } of result.value) {
-      for (const ticker of tickersByCik.get(cik) ?? []) {
-        if (seen.has(ticker + ":" + accession)) continue;
-        const byTicker = pending.get(cik) ?? new Map<string, Set<string>>();
-        const accessions = byTicker.get(ticker) ?? new Set<string>();
-        accessions.add(accession);
-        byTicker.set(ticker, accessions);
-        pending.set(cik, byTicker);
-      }
+  for (const { cik, accession } of filings) {
+    for (const ticker of tickersByCik.get(cik) ?? []) {
+      if (seen.has(ticker + ":" + accession)) continue;
+      const byTicker = pending.get(cik) ?? new Map<string, Set<string>>();
+      const accessions = byTicker.get(ticker) ?? new Set<string>();
+      accessions.add(accession);
+      byTicker.set(ticker, accessions);
+      pending.set(cik, byTicker);
     }
   }
 
@@ -245,7 +236,7 @@ export async function refreshBackfilledAdjustedEps(startedAt: number) {
   return { results, indexErrors, enrolled: issuers.length, deferredIssuers: candidates.length - next };
 }
 
-export const loadAdjustedPe = unstable_cache(async (ticker: string): Promise<AdjustedPeDay[]> => {
+export const loadAdjustedPe = cacheStockValuation("adjusted-pe-stored-eps-v5", async (ticker): Promise<AdjustedPeDay[]> => {
   const [history, periods] = await Promise.all([readCachedPrices(ticker), readAdjustedEps(ticker)]);
   if (!history || !periods.length) return [];
 
@@ -273,4 +264,4 @@ export const loadAdjustedPe = unstable_cache(async (ticker: string): Promise<Adj
       reportedEps: active.reported_ttm_eps,
       pe: pe != null && Number.isFinite(pe) ? pe : null }];
   });
-}, ["adjusted-pe-stored-eps-v4"], { revalidate: 300, tags: ["stock-valuations"] });
+});

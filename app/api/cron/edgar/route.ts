@@ -2,17 +2,19 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { refreshBackfilledAdjustedEps } from "@/lib/adjustedPe";
 import { authorizedCron } from "@/lib/cronAuth";
-import { refreshCompanyFilings } from "@/lib/companyData";
-import { hasStockStore, requestStrongBuysRefresh, trackedTickers } from "@/lib/stockStore";
+import { canRefreshCompanyFilings, refreshCompanyFilings } from "@/lib/companyData";
+import { loadRecentEarningsIndexes } from "@/lib/edgar";
+import { valuationCacheTag } from "@/lib/valuationCache";
+import { hasStockStore, requestStrongBuysRefresh, trackedFilingIssuers, trackedTickers } from "@/lib/stockStore";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const TIME_BUDGET_MS = 48_000;
+const BATCH_LIMIT = 50;
 
 /**
- * Refresh SEC filings for the stalest tracked stocks, bounded by TIME_BUDGET_MS
- * so the full S&P 500 cycles smoothly without hitting serverless timeouts.
+ * Check issuers with newly indexed reports first, then continue the regular rotation.
  */
 export async function GET(request: Request) {
   if (!authorizedCron(request)) {
@@ -21,40 +23,74 @@ export async function GET(request: Request) {
 
   if (!hasStockStore()) return NextResponse.json({ error: "Stock storage unavailable" }, { status: 503 });
   const startedAt = Date.now();
-  const adjustedEpsRefresh = refreshBackfilledAdjustedEps(startedAt).catch((error) => {
+  const indexes = loadRecentEarningsIndexes(startedAt);
+  const adjustedEpsRefresh = refreshBackfilledAdjustedEps(startedAt, indexes).catch((error) => {
     console.error("Cron could not check adjusted EPS filings", error);
     return null;
   });
-  const tickers = await trackedTickers(50).catch(() => null);
-  if (!tickers) {
+  const [rotation, priority] = await Promise.all([
+    trackedTickers(BATCH_LIMIT).catch((error) => {
+      console.error("Cron could not load regular filing rotation", error);
+      return null;
+    }),
+    Promise.all([indexes, trackedFilingIssuers()]).then(([{ filings }, issuers]) => {
+      const latestByCik = new Map<number, string>();
+      // Indexes arrive in date order. The fundamentals importer independently
+      // resolves the latest XBRL filing before writing any snapshot.
+      for (const { cik, accession, form } of filings) {
+        if (form !== "6-K") latestByCik.set(cik, accession);
+      }
+      return issuers.filter(({ ticker, cik, accession, source, frequency }) => {
+        const latest = latestByCik.get(cik);
+        return latest !== undefined && latest !== accession && canRefreshCompanyFilings(ticker, source, frequency);
+      }).map(({ ticker }) => ticker);
+    }).catch((error) => {
+      console.error("Cron could not prioritize recent earnings filings", error);
+      return null;
+    }),
+  ]);
+  if (!rotation && !priority?.length) {
     await adjustedEpsRefresh;
     return NextResponse.json({ error: "Unable to read stock storage" }, { status: 502 });
   }
 
-  const results: Array<{ ticker: string; status: string }> = [];
+  const tickers = [...new Set([...(priority ?? []), ...(rotation ?? [])])].slice(0, BATCH_LIMIT);
+  const priorityTickers = new Set(priority);
+  const results: Array<{ ticker: string; status: string; priority: boolean }> = [];
   for (const ticker of tickers) {
     if (Date.now() - startedAt > TIME_BUDGET_MS) break;
     try {
-      results.push({ ticker, status: await refreshCompanyFilings(ticker) });
+      results.push({ ticker, status: await refreshCompanyFilings(ticker), priority: priorityTickers.has(ticker) });
     } catch (error) {
       console.error("Cron filing refresh failed for " + ticker, error);
-      results.push({ ticker, status: "error" });
+      results.push({ ticker, status: "error", priority: priorityTickers.has(ticker) });
     }
   }
 
   const adjustedEps = await adjustedEpsRefresh;
-  if (results.some(({ status }) => status === "updated") || adjustedEps?.results.some(({ rows }) => rows > 0)) {
+  const changedTickers = new Set([
+    ...results.filter(({ status }) => status === "updated").map(({ ticker }) => ticker),
+    ...(adjustedEps?.results ?? []).filter(({ rows }) => rows > 0).map(({ ticker }) => ticker),
+  ]);
+  if (changedTickers.size) {
     revalidateTag("fundamental-ratios", { expire: 0 });
-    revalidateTag("stock-valuations", { expire: 0 });
+    for (const ticker of changedTickers) revalidateTag(valuationCacheTag(ticker), { expire: 0 });
     await requestStrongBuysRefresh().catch((error) => console.error("Could not mark Strong Buys stale", error));
   }
   const errors = results.filter(({ status }) => status === "error").length +
     (adjustedEps ? adjustedEps.results.filter(({ status }) => status === "error").length + adjustedEps.indexErrors.length : 1);
-  return NextResponse.json({
+  const summary = {
     ranAt: new Date().toISOString(),
     attempted: results.length,
     updated: results.filter((r) => r.status === "updated").length,
-    errors,
+    errors: errors + Number(priority === null) + Number(rotation === null),
+    priorityCandidates: priorityTickers.size,
+    priorityAttempted: results.filter((r) => r.priority).length,
+    priorityUpdated: results.filter((r) => r.priority && r.status === "updated").length,
+  };
+  console.info("EDGAR refresh", summary);
+  return NextResponse.json({
+    ...summary,
     results,
     adjustedEps: adjustedEps?.results ?? [],
     adjustedEpsEnrolled: adjustedEps?.enrolled,

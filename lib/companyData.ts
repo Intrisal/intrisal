@@ -551,12 +551,21 @@ export async function refreshStoredValuations(ticker: string, edgar: EdgarFundam
   return saveValuationReview(ticker, edgar, history);
 }
 
+export function canRefreshCompanyFilings(
+  ticker: string,
+  source?: EdgarFundamentals["source"] | null,
+  frequency?: EdgarFundamentals["periodFrequency"] | null,
+) {
+  const exhibitBackfill = QUARTERLY_FILING_BACKFILLS.has(ticker) && ticker !== "CP" && ticker !== "ENB";
+  return ticker !== "TEST" && !isKnownFund(ticker) && !exhibitBackfill
+    && !EPS_SPLIT_CHECK_EXEMPT_TICKERS.has(ticker) && source !== "edgar-6k" && frequency !== "annual";
+}
+
 export async function refreshCompanyFilings(ticker: string) {
   const stored = await readTicker(ticker);
   if (isKnownFund(ticker) || isStoredFund(stored)) return "excluded";
   const previous = stored?.edgar_snapshot;
-  const exhibitBackfill = QUARTERLY_FILING_BACKFILLS.has(ticker) && ticker !== "CP" && ticker !== "ENB";
-  if (ticker === "TEST" || exhibitBackfill || EPS_SPLIT_CHECK_EXEMPT_TICKERS.has(ticker) || previous?.source === "edgar-6k" || previous?.periodFrequency === "annual") {
+  if (!canRefreshCompanyFilings(ticker, previous?.source, previous?.periodFrequency)) {
     if (stored) await markFilingsChecked(ticker);
     return "excluded";
   }
