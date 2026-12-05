@@ -278,6 +278,7 @@ html:has(.landing) {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  margin-left: auto;
 }
 
 .landing-topbar-pricing {
