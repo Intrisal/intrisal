@@ -170,6 +170,25 @@ function escapeHtml(value: string) {
     .replace(/"/g, "&quot;");
 }
 
+function signalPillStyle(signal: string) {
+  if (signal === "Sell") {
+    return "background:#2a1210;color:#ff8c7c;border:1px solid #5a2a24;";
+  }
+  if (signal === "Hold") {
+    return "background:#1a1a1a;color:#b5b5b5;border:1px solid #333333;";
+  }
+  // Buy / Strong Buy
+  return "background:#0d241c;color:#65d29f;border:1px solid #1f4a38;";
+}
+
+function signalPill(signal: string) {
+  return `<span style="display:inline-block;padding:4px 9px;border-radius:999px;font-size:12px;font-weight:650;letter-spacing:-0.01em;line-height:1.2;white-space:nowrap;${signalPillStyle(signal)}">${escapeHtml(signal)}</span>`;
+}
+
+function stockDeepLink(ticker: string) {
+  return `${emailLinkOrigin()}/home/graph/${encodeURIComponent(ticker)}`;
+}
+
 export function watchlistDigestEmail(input: {
   name: string;
   homeUrl: string;
@@ -177,6 +196,9 @@ export function watchlistDigestEmail(input: {
   digest: WatchlistDigest;
 }) {
   const first = input.name.trim().split(/\s+/)[0] || "there";
+  const origin = emailLinkOrigin();
+  const homeUrl = input.homeUrl || `${origin}/home`;
+  const watchlistUrl = `${origin}/mystocks/watchlist`;
   const changeCount = input.digest.changes.length;
   const quiet = input.digest.quietWeek;
   const subject = quiet
@@ -205,39 +227,66 @@ export function watchlistDigestEmail(input: {
       ? `Quiet week on your Intrisal watchlist (${input.digest.tickerCount} name${input.digest.tickerCount === 1 ? "" : "s"}).\n\n`
       : `Here is what changed on your Intrisal watchlist this week.\n\n`) +
     bodyText +
-    `Open Intrisal: ${input.homeUrl}\n\n` +
+    `Open platform: ${homeUrl}\n` +
+    `Watchlist: ${watchlistUrl}\n\n` +
     `Educational research signals only. Not investment advice.\n` +
     `Unsubscribe: ${input.unsubscribeUrl}\n\n` +
     `- Intrisal`;
 
   const listHtml = quiet
     ? input.digest.currentSignals.length
-      ? `<tr><td style="font-size:14px;line-height:1.55;color:#b5b5b5;padding-bottom:8px;">Current signals</td></tr>
-          <tr><td style="padding-bottom:20px;">
-            <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+      ? `<tr><td style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7d7d7d;padding:4px 0 12px;">Current signals</td></tr>
+          <tr><td style="padding-bottom:8px;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:0 8px;">
               ${input.digest.currentSignals
+                .slice(0, 8)
                 .map(
                   (row) => `<tr>
-                <td style="padding:8px 0;border-top:1px solid #232323;font-size:14px;color:#f5f5f5;">
-                  <strong>${escapeHtml(row.ticker)}</strong>
-                  <span style="color:#7d7d7d;"> · ${escapeHtml(row.name)}</span>
-                  <span style="float:right;color:#b5b5b5;">${escapeHtml(row.signal)}</span>
+                <td style="background:#111111;border:1px solid #232323;border-radius:12px;padding:12px 14px;">
+                  <a href="${escapeHtml(stockDeepLink(row.ticker))}" style="text-decoration:none;color:#f5f5f5;display:block;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td style="vertical-align:middle;">
+                          <div style="font-size:15px;font-weight:700;letter-spacing:-0.02em;">${escapeHtml(row.ticker)}</div>
+                          <div style="font-size:12px;color:#7d7d7d;padding-top:2px;">${escapeHtml(row.name)}</div>
+                        </td>
+                        <td style="vertical-align:middle;text-align:right;">${signalPill(row.signal)}</td>
+                      </tr>
+                    </table>
+                  </a>
                 </td>
               </tr>`,
                 )
                 .join("")}
             </table>
           </td></tr>`
-      : `<tr><td style="font-size:15px;line-height:1.55;color:#b5b5b5;padding-bottom:20px;">No signal changes this week on your watchlist.</td></tr>`
-    : `<tr><td style="padding-bottom:20px;">
-            <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+      : `<tr><td style="font-size:15px;line-height:1.55;color:#b5b5b5;padding:8px 0 20px;">No signal changes this week on your watchlist.</td></tr>`
+    : `<tr><td style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7d7d7d;padding:4px 0 12px;">Signal changes</td></tr>
+          <tr><td style="padding-bottom:8px;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:separate;border-spacing:0 8px;">
               ${input.digest.changes
+                .slice(0, 8)
                 .map(
                   (row) => `<tr>
-                <td style="padding:10px 0;border-top:1px solid #232323;font-size:14px;color:#f5f5f5;">
-                  <strong>${escapeHtml(row.ticker)}</strong>
-                  <span style="color:#7d7d7d;"> · ${escapeHtml(row.name)}</span><br/>
-                  <span style="color:#b5b5b5;">${escapeHtml(row.from)} → ${escapeHtml(row.to)} · ${escapeHtml(formatDigestChangeDate(row.date))}</span>
+                <td style="background:#111111;border:1px solid #232323;border-radius:12px;padding:12px 14px;">
+                  <a href="${escapeHtml(stockDeepLink(row.ticker))}" style="text-decoration:none;color:#f5f5f5;display:block;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td style="vertical-align:middle;padding-bottom:10px;" colspan="2">
+                          <div style="font-size:15px;font-weight:700;letter-spacing:-0.02em;">${escapeHtml(row.ticker)}</div>
+                          <div style="font-size:12px;color:#7d7d7d;padding-top:2px;">${escapeHtml(row.name)} · ${escapeHtml(formatDigestChangeDate(row.date))}</div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="vertical-align:middle;">
+                          ${signalPill(row.from)}
+                          <span style="display:inline-block;padding:0 8px;color:#7d7d7d;font-size:13px;">→</span>
+                          ${signalPill(row.to)}
+                        </td>
+                        <td style="vertical-align:middle;text-align:right;font-size:12px;color:#7d7d7d;white-space:nowrap;">View →</td>
+                      </tr>
+                    </table>
+                  </a>
                 </td>
               </tr>`,
                 )
@@ -251,29 +300,37 @@ export function watchlistDigestEmail(input: {
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#050505;padding:40px 16px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background:#0a0a0a;border:1px solid #232323;border-radius:16px;padding:32px 28px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#0a0a0a;border:1px solid #232323;border-radius:18px;padding:32px 28px;">
           ${brandHeader()}
-          <tr><td style="font-size:22px;font-weight:700;letter-spacing:-0.02em;padding-bottom:12px;">${quiet ? "Quiet week on your watchlist" : "Your watchlist this week"}</td></tr>
-          <tr><td style="font-size:15px;line-height:1.55;color:#b5b5b5;padding-bottom:18px;">
+          <tr><td style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#7d7d7d;padding-bottom:10px;">Weekly Digest</td></tr>
+          <tr><td style="font-size:24px;font-weight:700;letter-spacing:-0.03em;line-height:1.2;padding-bottom:10px;">${
+            quiet ? "Quiet week on your watchlist" : `${changeCount} signal change${changeCount === 1 ? "" : "s"} this week`
+          }</td></tr>
+          <tr><td style="font-size:15px;line-height:1.55;color:#b5b5b5;padding-bottom:22px;">
             Hi ${escapeHtml(first)}, ${
               quiet
-                ? `no rule-based signal changes hit your ${input.digest.tickerCount} watched name${input.digest.tickerCount === 1 ? "" : "s"} in the last 7 days.`
-                : `here are the rule-based signal changes on your watchlist from the last 7 days.`
+                ? `no rule-based flips hit your ${input.digest.tickerCount} watched name${input.digest.tickerCount === 1 ? "" : "s"} in the last 7 days.`
+                : `here are the rule-based flips on names you already watch.`
             }
           </td></tr>
           ${listHtml}
-          <tr><td style="padding-bottom:28px;">
-            <a href="${escapeHtml(input.homeUrl)}" style="display:inline-block;background:#ffffff;color:#000000;text-decoration:none;font-weight:650;font-size:15px;padding:12px 20px;border-radius:999px;">
-              Open Intrisal
+          <tr><td style="padding-top:18px;padding-bottom:12px;">
+            <a href="${escapeHtml(homeUrl)}" style="display:inline-block;background:#ffffff;color:#000000;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:999px;">
+              Open platform
             </a>
           </td></tr>
-          <tr><td style="font-size:12px;line-height:1.5;color:#7d7d7d;padding-top:20px;border-top:1px solid #232323;">
-            Educational research signals only. Not investment advice.
-            <a href="${escapeHtml(emailLinkOrigin())}/terms" style="color:#b5b5b5;">Terms</a>
-            ·
-            <a href="${escapeHtml(emailLinkOrigin())}/privacy" style="color:#b5b5b5;">Privacy</a>
-            ·
-            <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:#b5b5b5;">Unsubscribe</a>
+          <tr><td style="padding-bottom:24px;">
+            <a href="${escapeHtml(watchlistUrl)}" style="display:inline-block;color:#b5b5b5;text-decoration:none;font-size:13px;font-weight:600;">
+              Or jump to your watchlist →
+            </a>
+          </td></tr>
+          <tr><td style="font-size:12px;line-height:1.55;color:#7d7d7d;padding-top:18px;border-top:1px solid #232323;">
+            Educational research signals only. Not investment advice.<br/>
+            <a href="${escapeHtml(origin)}/terms" style="color:#b5b5b5;text-decoration:none;">Terms</a>
+            &nbsp;·&nbsp;
+            <a href="${escapeHtml(origin)}/privacy" style="color:#b5b5b5;text-decoration:none;">Privacy</a>
+            &nbsp;·&nbsp;
+            <a href="${escapeHtml(input.unsubscribeUrl)}" style="color:#b5b5b5;text-decoration:none;">Unsubscribe</a>
           </td></tr>
         </table>
       </td>

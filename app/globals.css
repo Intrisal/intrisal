@@ -5200,6 +5200,8 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   line-height: 1.2;
   cursor: pointer;
   box-shadow: none;
+  opacity: 0;
+  animation: digest-launch-in 1.15s ease 280ms both;
   transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
 }
 .watchlist-digest-launch:hover {
@@ -5445,13 +5447,21 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
+@keyframes digest-launch-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 @media (prefers-reduced-motion: reduce) {
+  .watchlist-digest-launch,
   .watchlist-digest-overlay,
   .watchlist-digest-overlay.is-closing,
   .watchlist-digest-panel,
   .watchlist-digest-overlay.is-closing .watchlist-digest-panel,
   .watchlist-digest-list > li {
     animation: none;
+  }
+  .watchlist-digest-launch {
+    opacity: 1;
   }
 }
 @media (max-width: 640px) {
