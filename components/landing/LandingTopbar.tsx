@@ -147,7 +147,7 @@ export function LandingTopbar() {
       ) : null}
       <div className="landing-topbar-right">
         {showPricing ? (
-          <Link href="/pricing" className="landing-topbar-pricing">
+          <Link href="/pricing" prefetch={true} className="landing-topbar-pricing">
             View pricing
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 8h10M9 4l4 4-4 4" />

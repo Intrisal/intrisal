@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import {
   markComingFromAuth,
   resetLandingSkyDecision,
-  SKY_PAN_MS,
 } from "@/components/landing/intro";
 import { Stars } from "@/components/Stars";
 import type { BillingAccessStatus } from "@/lib/billing";
@@ -28,7 +27,6 @@ const PLAN_FEATURES = [
 export function PricingPage() {
   const router = useRouter();
   const { user, loading: userLoading } = useSessionUser();
-  const [ready, setReady] = useState(false);
   const [billing, setBilling] = useState<BillingAccessStatus | null>(null);
   const [billingLoading, setBillingLoading] = useState(false);
   const [busyPlan, setBusyPlan] = useState<BillingPlan | "portal" | "trial" | null>(null);
@@ -37,13 +35,6 @@ export function PricingPage() {
   useEffect(() => {
     resetLandingSkyDecision();
     markComingFromAuth();
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      setReady(true);
-      return;
-    }
-    const timer = window.setTimeout(() => setReady(true), SKY_PAN_MS);
-    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -210,7 +201,7 @@ export function PricingPage() {
   }
 
   return (
-    <div className={"landing pricing-page is-sky-pan-right" + (ready ? " is-ready" : "")} data-theme="dark">
+    <div className="landing pricing-page is-ready" data-theme="dark">
       <div className="landing-cosmos" aria-hidden="true">
         <Stars />
         <div className="aurora" />
