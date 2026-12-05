@@ -808,7 +808,7 @@ export function LandingClose() {
       <footer className="landing-foot">
         <div className="landing-foot-brand">
           <span className="landing-foot-mark">Intrisal</span>
-          <span>Sample data shown for illustration. Not investment advice.</span>
+          <span>Educational tools only, not investment advice. Sample data shown for illustration.</span>
         </div>
         <nav className="landing-foot-legal" aria-label="Legal">
           <a href="/privacy">Privacy</a>

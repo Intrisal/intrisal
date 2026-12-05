@@ -79,3 +79,22 @@ export async function writeUserWatchlist(userId: string, tickers: string[]): Pro
   );
   return normalized;
 }
+
+/** Page all account watchlists that have at least one ticker (for weekly digest cron). */
+export async function listNonEmptyWatchlists(pageSize = 200): Promise<{ userId: string; tickers: string[] }[]> {
+  const out: { userId: string; tickers: string[] }[] = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const rows = await rest<{ user_id: string; tickers: string[] | null }[]>({
+      select: "user_id,tickers",
+      order: "user_id.asc",
+      offset: String(offset),
+      limit: String(pageSize),
+    });
+    for (const row of rows) {
+      const tickers = normalizeWatchlist(row.tickers ?? []);
+      if (tickers.length) out.push({ userId: row.user_id, tickers });
+    }
+    if (rows.length < pageSize) break;
+  }
+  return out;
+}

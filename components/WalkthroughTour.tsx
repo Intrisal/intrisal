@@ -129,6 +129,11 @@ function closeSignalHistoryFilters() {
   if (toggle) toggle.click();
 }
 
+function closeWatchlistDigest() {
+  const back = document.querySelector<HTMLButtonElement>(".watchlist-digest-back");
+  if (back) back.click();
+}
+
 function clearChartScrub() {
   const svg = document.querySelector("svg.stock-chart");
   if (svg) {
@@ -156,6 +161,7 @@ function buildSteps(): WalkthroughStep[] {
         closeHistoryPopovers();
         closeCompanyDescription();
         closeSignalHistoryFilters();
+        closeWatchlistDigest();
         setNavLabelsForced(false);
         driver.setSearch("", false);
         driver.setWatchlist([]);
@@ -176,6 +182,7 @@ function buildSteps(): WalkthroughStep[] {
       ],
       padding: 14,
       run: async (driver, cursor) => {
+        closeWatchlistDigest();
         driver.setSearch("", false);
         driver.goHome();
         driver.setWatchlist([]);
@@ -193,6 +200,32 @@ function buildSteps(): WalkthroughStep[] {
       },
     },
     {
+      id: "home-weekly-digest",
+      chapter: "Home",
+      scopes: ["full", "home"],
+      title: "Weekly digest",
+      body: "A quiet weekly summary of signal flips on names you already watch. Optional email keeps you in the loop without opening the app.",
+      targets: () => [
+        document.querySelector(".watchlist-digest-panel") ??
+          document.querySelector(".watchlist-digest-launch"),
+      ],
+      padding: 14,
+      run: async (driver, cursor) => {
+        closeWatchlistDigest();
+        driver.setSearch("", false);
+        driver.goHome();
+        driver.setWatchlist([...DEMO_PEER_STOCKS, "AVGO"]);
+        const launch = await cursor.waitFor(".watchlist-digest-launch", 1800);
+        if (!launch || cursor.isCancelled()) return;
+        await cursor.frameNow();
+        await cursor.wait(350);
+        await cursor.click(".watchlist-digest-launch");
+        await cursor.waitFor(".watchlist-digest-panel", 1200);
+        await cursor.frameNow();
+        await cursor.moveTo(".watchlist-digest-panel", { rx: 0.5, ry: 0.42 });
+      },
+    },
+    {
       id: "home-search-demo",
       chapter: "Home",
       scopes: ["full", "home"],
@@ -204,6 +237,7 @@ function buildSteps(): WalkthroughStep[] {
       ],
       padding: 12,
       run: async (driver, cursor) => {
+        closeWatchlistDigest();
         driver.goHome();
         driver.setWatchlist([...DEMO_PEER_STOCKS]);
         driver.setSearch("", false);
@@ -245,6 +279,7 @@ function buildSteps(): WalkthroughStep[] {
         closeOpenRevenueDialog();
         closeHistoryPopovers();
         closeCompanyDescription();
+        closeWatchlistDigest();
         driver.setSearch("", false);
         driver.ensureNvidiaKpis();
         driver.setWatchlist([...DEMO_PEER_STOCKS]);
@@ -1013,6 +1048,7 @@ export function WalkthroughTour({
       closeHistoryPopovers();
       closeCompanyDescription();
       closeSignalHistoryFilters();
+      closeWatchlistDigest();
       clearChartScrub();
       setNavLabelsForced(false);
     };
@@ -1304,7 +1340,8 @@ export function WalkthroughTour({
         </div>
         {allowSkip ? (
           <button type="button" className="walkthrough-topbar-skip" onClick={onClose}>
-            Skip tour ✕
+            <span>Skip tour</span>
+            <span className="walkthrough-topbar-skip-x" aria-hidden="true">✕</span>
           </button>
         ) : (
           <span className="walkthrough-topbar-required">Complete the tour to continue</span>

@@ -66,7 +66,7 @@ export function LandingPage() {
               <div className="landing-hero-rest">
                 <h2 className="landing-headline">Explore rule-based research signals.</h2>
                 <p className="landing-support">
-                  Valuation and trend context, a living watchlist, portfolio tracking, and paper trading, built to stay readable. Educational tools only, not investment advice.
+                  Watchlists, portfolio tracking, and paper trading, kept readable.
                 </p>
                 <LandingHeroActions />
               </div>

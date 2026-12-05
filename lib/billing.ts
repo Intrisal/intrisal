@@ -36,6 +36,8 @@ export type BillingUserRecord = {
   referral_months_earned: number;
   bonus_access_until: string | null;
   billing_exempt: boolean;
+  digest_email_opt_in?: boolean | null;
+  digest_email_last_sent_at?: string | null;
 };
 
 export type BillingAccessStatus = {
@@ -57,6 +59,7 @@ export type BillingAccessStatus = {
   referralLimit: number;
   pendingReferrals: number;
   bonusAccessUntil: string | null;
+  digestEmailOptIn: boolean;
 };
 
 const BILLING_USER_SELECT = [
@@ -77,6 +80,8 @@ const BILLING_USER_SELECT = [
   "referral_months_earned",
   "bonus_access_until",
   "billing_exempt",
+  "digest_email_opt_in",
+  "digest_email_last_sent_at",
 ].join(",");
 
 function hasSupabaseAdmin() {
@@ -203,6 +208,7 @@ export function evaluateAccess(
     referralLimit: MAX_REFERRAL_MONTHS,
     pendingReferrals,
     bonusAccessUntil: user.bonus_access_until,
+    digestEmailOptIn: user.digest_email_opt_in !== false,
   };
 }
 
@@ -289,6 +295,7 @@ export async function getBillingStatusForUser(userId: string): Promise<BillingAc
       referralLimit: MAX_REFERRAL_MONTHS,
       pendingReferrals: 0,
       bonusAccessUntil: null,
+      digestEmailOptIn: true,
     };
   }
 
@@ -314,6 +321,7 @@ export async function getBillingStatusForUser(userId: string): Promise<BillingAc
         referralLimit: MAX_REFERRAL_MONTHS,
         pendingReferrals: 0,
         bonusAccessUntil: null,
+        digestEmailOptIn: true,
       };
     }
 
@@ -352,6 +360,7 @@ export async function getBillingStatusForUser(userId: string): Promise<BillingAc
         referralLimit: MAX_REFERRAL_MONTHS,
         pendingReferrals: 0,
         bonusAccessUntil: null,
+        digestEmailOptIn: true,
       };
     }
     throw err;
@@ -372,6 +381,8 @@ export async function updateUserBillingFields(
     trial_ends_at: string | null;
     trial_used: boolean;
     referred_by: string | null;
+    digest_email_opt_in: boolean;
+    digest_email_last_sent_at: string | null;
   }>,
 ) {
   await supabaseRest<BillingUserRecord[]>(

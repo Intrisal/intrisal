@@ -10,6 +10,7 @@ import { BillingModal } from "@/components/BillingModal";
 import { OnboardingModal, type InvestorExperience, type OnboardingPhase } from "@/components/OnboardingModal";
 import { PaywallGate } from "@/components/PaywallGate";
 import { ResearchDisclaimer } from "@/components/ResearchDisclaimer";
+import { WatchlistDigestCard } from "@/components/WatchlistDigestCard";
 import type { BillingAccessStatus } from "@/lib/billing";
 import type { CompanyKpiHistory } from "@/lib/stockStore";
 import {
@@ -210,6 +211,7 @@ export function Dashboard() {
   const section: Section | "stock" = routeSection === "home" && stockOpen ? "stock" : routeSection;
   const navIndex = Math.max(0, NAV_ITEMS.findIndex((item) => item.id === routeSection));
   const isStock = section === "stock";
+  const isHomeHub = routeSection === "home" && !isStock;
   const compactSectionHeader = usesCompactHeader(section);
 
   const watchlistOwner = useRef<string | null>(null);
@@ -255,18 +257,33 @@ export function Dashboard() {
         }
         try {
           const params = new URLSearchParams(window.location.search);
-          if (params.get("billing") !== "success") return;
-          const days = data?.trialDaysLeft ?? 0;
-          if (data?.reason === "trial" && days > 0) {
-            toast(
-              `Subscribed · ${days} day${days === 1 ? "" : "s"} left in your free trial before billing starts`,
-            );
-          } else {
-            toast("Subscription confirmed");
+          let dirty = false;
+          const digest = params.get("digest");
+          if (digest === "unsubscribed") {
+            toast("Weekly watchlist emails turned off");
+            params.delete("digest");
+            dirty = true;
+          } else if (digest === "invalid" || digest === "error") {
+            toast("Could not update email preference");
+            params.delete("digest");
+            dirty = true;
           }
-          params.delete("billing");
-          const next = params.toString();
-          window.history.replaceState({}, "", next ? `/home?${next}` : "/home");
+          if (params.get("billing") === "success") {
+            const days = data?.trialDaysLeft ?? 0;
+            if (data?.reason === "trial" && days > 0) {
+              toast(
+                `Subscribed · ${days} day${days === 1 ? "" : "s"} left in your free trial before billing starts`,
+              );
+            } else {
+              toast("Subscription confirmed");
+            }
+            params.delete("billing");
+            dirty = true;
+          }
+          if (dirty) {
+            const next = params.toString();
+            window.history.replaceState({}, "", next ? `/home?${next}` : "/home");
+          }
         } catch {
           /* ignore */
         }
@@ -1011,7 +1028,9 @@ export function Dashboard() {
                 ))}
               </ul>
             </div>
-          </nav><main className="center"><div className="search-dock">{!isStock && !compactSectionHeader && wordmark}{hideSearch ? null : <div className="search-wrap" ref={searchRef}>
+          </nav><main className="center">
+            <div className={isHomeHub ? "home-hero" : "home-hero-slot"}>
+            <div className="search-dock">{!isStock && !compactSectionHeader && wordmark}{hideSearch ? null : <div className="search-wrap" ref={searchRef}>
               <div className="search-bar"><SearchIcon /><input
                   ref={inputRef}
                   id="searchInput"
@@ -1063,7 +1082,7 @@ export function Dashboard() {
               </div>
             </div>}</div>
             <div className="watch-dock" ref={watchDockRef}>
-              {(watchlistReady || walkthrough.open) && watchlist.length === 0 && routeSection === "home" && !isStock ? (
+              {(watchlistReady || walkthrough.open) && watchlist.length === 0 && isHomeHub ? (
                 <button type="button" className="watch-create" onClick={createWatchlist}>
                   <WatchlistIcon />
                   <span>Create watchlist</span>
@@ -1094,8 +1113,16 @@ export function Dashboard() {
                       }}
                     ><ListIcon /><span>Watchlist</span></Link>
                   </div>
+                  {isHomeHub ? (
+                    <WatchlistDigestCard
+                      sandbox={walkthrough.open}
+                      onOpenTicker={(tk) => openStock(tk)}
+                      onOpenWatchlist={() => goToSection(NAV_ITEMS.find((item) => item.id === "watchlist")!)}
+                    />
+                  ) : null}
                 </>
               ) : null}
+            </div>
             </div>
             {isStock && selected ? (
               <div className="stock-overview">
@@ -1207,7 +1234,11 @@ export function Dashboard() {
         <PaywallGate billing={billing} userEmail={user?.email} />
       ) : null}
       {billingModalOpen && billing ? (
-        <BillingModal billing={billing} onClose={() => setBillingModalOpen(false)} />
+        <BillingModal
+          billing={billing}
+          onClose={() => setBillingModalOpen(false)}
+          onBillingChange={setBilling}
+        />
       ) : null}
       {!walkthrough.open && onboarding.phase && (!billing || billing.hasAccess) ? (
         <OnboardingModal

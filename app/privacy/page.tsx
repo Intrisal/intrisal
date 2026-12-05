@@ -104,6 +104,10 @@ export default function PrivacyPage() {
         <li>Sync watchlists and encrypted holdings vaults you choose to store with us</li>
         <li>Secure the Service, prevent fraud and abuse, and enforce our Terms</li>
         <li>Send transactional messages (for example password reset and security notices)</li>
+        <li>
+          Send optional weekly watchlist digest emails summarizing signal changes on tickers you
+          watch (you can unsubscribe from the email or turn this off in Billing &amp; Referrals)
+        </li>
         <li>Communicate about the Service and material policy or billing changes</li>
         <li>Understand product usage and improve reliability and performance</li>
         <li>Comply with law and respond to lawful requests</li>

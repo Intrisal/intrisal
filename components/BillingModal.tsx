@@ -9,11 +9,13 @@ import type { BillingPlan } from "@/lib/stripe";
 export function BillingModal({
   billing,
   onClose,
+  onBillingChange,
 }: {
   billing: BillingAccessStatus;
   onClose: () => void;
+  onBillingChange?: (next: BillingAccessStatus) => void;
 }) {
-  const [busy, setBusy] = useState<BillingPlan | "portal" | null>(null);
+  const [busy, setBusy] = useState<BillingPlan | "portal" | "digest" | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,6 +69,25 @@ export function BillingModal({
       window.location.assign(body.url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not open billing portal.");
+      setBusy(null);
+    }
+  }
+
+  async function setDigestOptIn(next: boolean) {
+    setError(null);
+    setBusy("digest");
+    try {
+      const res = await fetch("/api/digest/preferences", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ digestEmailOptIn: next }),
+      });
+      const body = (await res.json().catch(() => ({}))) as BillingAccessStatus & { error?: string };
+      if (!res.ok) throw new Error(body.error || "Could not update email preference.");
+      onBillingChange?.(body);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update email preference.");
+    } finally {
       setBusy(null);
     }
   }
@@ -189,6 +210,19 @@ export function BillingModal({
               </button>
             </div>
           ) : null}
+
+          <label className="billing-digest-toggle">
+            <input
+              type="checkbox"
+              checked={billing.digestEmailOptIn !== false}
+              disabled={busy !== null}
+              onChange={(ev) => void setDigestOptIn(ev.target.checked)}
+            />
+            <span>
+              Weekly watchlist email
+              <small>Sunday summary of signal changes on names you watch. Turn off anytime.</small>
+            </span>
+          </label>
         </section>
 
         <section className="billing-section">
