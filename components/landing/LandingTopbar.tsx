@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ProfileIcon } from "@/components/Icons";
+import type { BillingAccessStatus } from "@/lib/billing";
 import { navigateWithCurtain } from "@/lib/routeTransition";
 import { signOutAndReload, useSessionUser } from "@/lib/useSessionUser";
 
@@ -14,6 +15,26 @@ export function LandingTopbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { user } = useSessionUser();
+  const [billing, setBilling] = useState<BillingAccessStatus | null>(null);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setBilling(null);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/billing/status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: BillingAccessStatus | null) => {
+        if (!cancelled) setBilling(data);
+      })
+      .catch(() => {
+        if (!cancelled) setBilling(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     if (!open) return;
@@ -55,6 +76,12 @@ export function LandingTopbar() {
       window.removeEventListener("resize", onScroll);
     };
   }, []);
+
+  const showPricing =
+    !user ||
+    (billing != null &&
+      billing.reason !== "subscribed" &&
+      billing.reason !== "exempt");
 
   return (
     <header className={"landing-topbar" + (scrolled ? " is-scrolled" : "")}>
@@ -110,6 +137,11 @@ export function LandingTopbar() {
                 <Link className="landing-profile-link" href="/" role="menuitem" aria-current="page" onClick={() => setOpen(false)}>
                   Intrisal
                 </Link>
+                {showPricing ? (
+                  <Link className="landing-profile-link" href="/pricing" role="menuitem" onClick={() => setOpen(false)}>
+                    Pricing
+                  </Link>
+                ) : null}
                 <Link className="landing-profile-link" href="/login" role="menuitem" onClick={() => setOpen(false)}>
                   Sign in
                 </Link>
@@ -121,32 +153,42 @@ export function LandingTopbar() {
           </div>
         ) : null}
       </div>
-      {user ? (
-        <button
-          type="button"
-          className="landing-topbar-cta"
-          tabIndex={scrolled ? undefined : -1}
-          aria-hidden={scrolled ? undefined : true}
-          onClick={() => void navigateWithCurtain("/home", "to-platform")}
-        >
-          Open platform
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 8h10M9 4l4 4-4 4" />
-          </svg>
-        </button>
-      ) : (
-        <Link
-          className="landing-topbar-cta"
-          href="/login"
-          tabIndex={scrolled ? undefined : -1}
-          aria-hidden={scrolled ? undefined : true}
-        >
-          Sign in
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 8h10M9 4l4 4-4 4" />
-          </svg>
-        </Link>
-      )}
+      <div className="landing-topbar-right">
+        {showPricing ? (
+          <Link href="/pricing" className="landing-topbar-pricing">
+            View pricing
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </Link>
+        ) : null}
+        {user ? (
+          <button
+            type="button"
+            className="landing-topbar-cta"
+            tabIndex={scrolled ? undefined : -1}
+            aria-hidden={scrolled ? undefined : true}
+            onClick={() => void navigateWithCurtain("/home", "to-platform")}
+          >
+            Open platform
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </button>
+        ) : (
+          <Link
+            className="landing-topbar-cta"
+            href="/login"
+            tabIndex={scrolled ? undefined : -1}
+            aria-hidden={scrolled ? undefined : true}
+          >
+            Sign in
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </Link>
+        )}
+      </div>
     </header>
   );
 }

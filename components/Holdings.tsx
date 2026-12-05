@@ -95,14 +95,27 @@ const limitShareDecimals = (value: string) => {
   return separator < 0 ? value : value.slice(0, separator + 1) + value.slice(separator + 1).slice(0, 4);
 };
 
-export default function Holdings({ ownerId, ...props }: WatchlistActions & {
-  ownerId: string; onSelect: (ticker: string) => void;
+const SANDBOX_HOLDINGS: Position[] = [
+  { ticker: "NVDA", shares: 35, averagePrice: 112.5, target: 30 },
+  { ticker: "MSFT", shares: 10, averagePrice: 385, target: 25 },
+  { ticker: "GOOG", shares: 18, averagePrice: 158, target: 20 },
+  { ticker: "AAPL", shares: 14, averagePrice: 196, target: 15 },
+  { ticker: "cash:USD", shares: 1250, target: 0 },
+];
+
+export default function Holdings({ ownerId, sandbox = false, ...props }: WatchlistActions & {
+  ownerId: string; onSelect: (ticker: string) => void; sandbox?: boolean;
 }) {
   const [currency, setCurrency] = useState<Currency>("USD");
-  const [currencyPending, setCurrencyPending] = useState(true);
+  const [currencyPending, setCurrencyPending] = useState(!sandbox);
   const [currencyError, setCurrencyError] = useState("");
   const currencyKey = `intrisal.holdings.displayCurrency.v1.${ownerId}`;
   useEffect(() => {
+    if (sandbox) {
+      setCurrencyPending(false);
+      setCurrencyError("");
+      return;
+    }
     const controller = new AbortController();
     async function load() {
       setCurrencyPending(true);
@@ -129,9 +142,13 @@ export default function Holdings({ ownerId, ...props }: WatchlistActions & {
     }
     void load();
     return () => controller.abort();
-  }, [currencyKey]);
+  }, [currencyKey, sandbox]);
 
   async function changeCurrency(next: Currency) {
+    if (sandbox) {
+      setCurrency(next);
+      return;
+    }
     const previous = currency;
     setCurrency(next);
     setCurrencyError("");
@@ -148,9 +165,9 @@ export default function Holdings({ ownerId, ...props }: WatchlistActions & {
     }
   }
 
-  return <Portfolio key={ownerId} ownerId={ownerId} currency={currency} setCurrency={changeCurrency}
+  return <Portfolio key={sandbox ? "sandbox" : ownerId} ownerId={ownerId} currency={currency} setCurrency={changeCurrency}
     currencyPending={currencyPending} currencyError={currencyError}
-    storageKey={`intrisal.holdings.v1.${ownerId}`} {...props} />;
+    storageKey={`intrisal.holdings.v1.${ownerId}`} sandbox={sandbox} {...props} />;
 }
 
 function cacheDisplayCurrency(key: string, currency: Currency) {
@@ -207,23 +224,24 @@ function readLocalHoldings(storageKey: string): Position[] {
   return [...byTicker.values()];
 }
 
-function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyError, storageKey, watchlist, onSelect, watchlistReady }: WatchlistActions & {
+function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyError, storageKey, watchlist, onSelect, watchlistReady, sandbox = false }: WatchlistActions & {
   ownerId: string; currency: Currency; setCurrency: (value: Currency) => void; storageKey: string;
   currencyPending: boolean; currencyError: string;
   onSelect: (ticker: string) => void;
+  sandbox?: boolean;
 }) {
   const { portfolio, setPortfolio, generation } = useHoldingsSession();
-  const unlocked = portfolio?.ownerId === ownerId ? portfolio : null;
+  const unlocked = !sandbox && portfolio?.ownerId === ownerId ? portfolio : null;
   const openedUnlocked = useRef(!!unlocked);
-  const [localPositions, setLocalPositions] = useState<Position[]>([]);
+  const [localPositions, setLocalPositions] = useState<Position[]>(() => (sandbox ? SANDBOX_HOLDINGS : []));
   const positions = unlocked?.positions ?? localPositions;
-  const [mode, setMode] = useState<StorageMode | null>(unlocked ? "encrypted" : null);
+  const [mode, setMode] = useState<StorageMode | null>(sandbox ? "local" : unlocked ? "encrypted" : null);
   const [storageAction, setStorageAction] = useState<StorageAction | null>(null);
   const [savingLocal, setSavingLocal] = useState(false);
   const saving = savingLocal || !!unlocked?.saving;
   const saveInFlight = useRef(false);
   const localUpdatesAllowed = useRef(false);
-  const [ready, setReady] = useState(!!unlocked);
+  const [ready, setReady] = useState(sandbox || !!unlocked);
   const [vaultCheck, setVaultCheck] = useState(0);
   const [loadError, setLoadError] = useState("");
   const [promptVault, setPromptVault] = useState<HoldingsVault | null>(null);
@@ -240,7 +258,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [fxFailed, setFxFailed] = useState(false);
   const [{ quotes, names }, setCatalog] = useState<QuoteCatalog>(emptyCatalog);
   const [loading, setLoading] = useState(true);
-  const locked = mode === "encrypted" && !unlocked;
+  const locked = !sandbox && mode === "encrypted" && !unlocked;
   const modeKey = storageKey + ".mode";
   const canEdit = ready && !locked && !saving;
   const needsFx = positions.some(p => p.shares > 0 && listingCurrency(p.ticker) !== currency);
@@ -248,6 +266,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
   }, []);
   useEffect(() => {
+    if (sandbox) return;
     if (openedUnlocked.current && vaultCheck === 0) return;
     const controller = new AbortController();
     function readLocal() {
@@ -396,6 +415,11 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     }, 180);
   }
   async function save(next: Position[], active = unlocked, successMessage = "") {
+    if (sandbox) {
+      setLocalPositions(next);
+      setMessage(successMessage);
+      return;
+    }
     if (saveInFlight.current || active?.saving) return;
     saveInFlight.current = true;
     if (active) {
@@ -690,7 +714,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     })}
     </section>
     </div>
-    {storageAction && <HoldingsStorageDialog ownerId={ownerId} initialVault={promptVault}
+    {!sandbox && storageAction && <HoldingsStorageDialog ownerId={ownerId} initialVault={promptVault}
       onLocal={() => {
         try {
           const current = readLocalHoldings(storageKey);

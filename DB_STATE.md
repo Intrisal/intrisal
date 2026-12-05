@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.
 
-> Generated: **2026-12-04 02:05 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-05 01:02 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
@@ -19,13 +19,26 @@
 | `edgar_filings` | 31098 |
 | `dividend_payment_history` | 801 |
 | `strong_buys_cache` | 1 |
-| `user_holdings_vaults` | 1 |
+| `user_holdings_vaults` | 2 |
+| `referrals` | 0 |
+| `app_users` | 4 |
 
 `strong_buys_cache` stores one replaceable result for the existing Strong Buys calculation. It does not add ticker coverage. The app reads the latest complete result while one worker refreshes it. Price and filing jobs request a refresh after new data arrives.
 
 `user_holdings_vaults` stores browser-encrypted Holdings envelopes by Intrisal account. It stores no readable portfolio tickers and adds no ticker coverage. RLS is enabled and direct access is restricted to the server role. The row count and access grants were verified when the table was created.
 
 The account's Holdings display currency is stored in `app_users.holdings_display_currency`. The column accepts USD, CAD, or null for an account that has yet to set a preference. Live schema checks confirmed that the server role can update the column and authenticated clients cannot read it directly. This adds no ticker coverage.
+
+## Billing and referrals
+
+Migration `20261205010000_billing_and_referrals.sql` was applied in the Supabase SQL Editor on **Dec 5, 2026**. Live REST checks confirmed:
+
+- `app_users` now has billing columns: `referral_code`, `referred_by`, `trial_ends_at`, `trial_used`, `stripe_customer_id`, `stripe_subscription_id`, `subscription_status`, `subscription_plan`, `current_period_end`, `cancel_at_period_end`, `referral_months_earned`, `bonus_access_until`, `billing_exempt`.
+- All **4** `app_users` rows have a non-null `referral_code` and `trial_ends_at` (0 missing either field). Existing accounts were backfilled to `created_at + 7 days` for `trial_ends_at` and `trial_used = true` (one free trial per account).
+- `referrals` exists with RLS enabled and service-role-only access. **0** referral rows yet. This table tracks referrer → referee pairs and rewards the referrer only after the referee pays for one month after their 30-day referred trial. Cap: 12 referral months earned per account.
+- Live spot check: `ronpatel2005@gmail.com` and `neil143gandhi@gmail.com` currently have `billing_exempt = true`. No Stripe customer IDs or active subscription statuses are stored yet.
+
+This dataset adds no ticker coverage.
 
 Price history spans **2015-11-30 → 2026-12-03** (2170038 rows).
 

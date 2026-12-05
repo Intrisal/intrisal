@@ -6,6 +6,10 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CompanyDescriptionButton } from "@/components/CompanyDescriptionButton";
+import { BillingModal } from "@/components/BillingModal";
+import { OnboardingModal, type InvestorExperience, type OnboardingPhase } from "@/components/OnboardingModal";
+import { PaywallGate } from "@/components/PaywallGate";
+import type { BillingAccessStatus } from "@/lib/billing";
 import type { CompanyKpiHistory } from "@/lib/stockStore";
 import {
   HelpIcon,
@@ -162,10 +166,23 @@ export function Dashboard() {
   const [resultsOpen, setResultsOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(-1);
   const [sim, setSim] = useState<SimState>(SIM_DEFAULT);
-  const [walkthrough, setWalkthrough] = useState<{ open: boolean; scope: WalkthroughScope }>({
+  const [walkthrough, setWalkthrough] = useState<{
+    open: boolean;
+    scope: WalkthroughScope;
+    allowSkip: boolean;
+  }>({
     open: false,
     scope: "full",
+    allowSkip: true,
   });
+  const [onboarding, setOnboarding] = useState<{
+    phase: OnboardingPhase | null;
+    experience: InvestorExperience | null;
+  }>({ phase: null, experience: null });
+  const [billing, setBilling] = useState<BillingAccessStatus | null>(null);
+  const [billingModalOpen, setBillingModalOpen] = useState(false);
+  const onboardingCheckedOwner = useRef<string | null>(null);
+  const pendingWelcomeRef = useRef(false);
   const walkthroughSnapshot = useRef<{
     watchlist: string[];
     selected: string;
@@ -197,6 +214,47 @@ export function Dashboard() {
   const watchlistOwner = useRef<string | null>(null);
   const watchlistSaveTimer = useRef<number | null>(null);
   const skipNextWatchlistSave = useRef(false);
+
+  useEffect(() => {
+    if (sessionLoading) return;
+    if (!user?.id) {
+      onboardingCheckedOwner.current = null;
+      pendingWelcomeRef.current = false;
+      setOnboarding({ phase: null, experience: null });
+      return;
+    }
+    if (onboardingCheckedOwner.current === user.id) return;
+    onboardingCheckedOwner.current = user.id;
+    let seen: string | null = null;
+    try {
+      seen = localStorage.getItem(`intrisal.onboarding.v1.${user.id}`);
+    } catch {
+      seen = "done";
+    }
+    if (!seen) {
+      setOnboarding({ phase: "choose", experience: null });
+    }
+  }, [sessionLoading, user?.id]);
+
+  useEffect(() => {
+    if (sessionLoading) return;
+    if (!user?.id) {
+      setBilling(null);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/billing/status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: BillingAccessStatus | null) => {
+        if (!cancelled) setBilling(data);
+      })
+      .catch(() => {
+        if (!cancelled) setBilling(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionLoading, user?.id]);
 
   useEffect(() => {
     if (sessionLoading) return;
@@ -549,7 +607,7 @@ export function Dashboard() {
     return "home";
   }
 
-  function startWalkthrough(scope: WalkthroughScope = "full") {
+  function startWalkthrough(scope: WalkthroughScope = "full", options?: { allowSkip?: boolean }) {
     if (watchlistSaveTimer.current) {
       window.clearTimeout(watchlistSaveTimer.current);
       watchlistSaveTimer.current = null;
@@ -570,13 +628,29 @@ export function Dashboard() {
     setMenu(null);
     setResultsOpen(false);
     setQuery("");
-    setWalkthrough({ open: true, scope });
+    setWalkthrough({ open: true, scope, allowSkip: options?.allowSkip ?? true });
+  }
+
+  function handleSelectExperience(level: InvestorExperience) {
+    if (user?.id) {
+      try {
+        localStorage.setItem(`intrisal.onboarding.v1.${user.id}`, level);
+      } catch {}
+    }
+    pendingWelcomeRef.current = true;
+    setOnboarding({ phase: null, experience: level });
+    startWalkthrough("full", { allowSkip: level !== "beginner" });
+  }
+
+  function dismissOnboardingWelcome() {
+    pendingWelcomeRef.current = false;
+    setOnboarding((prev) => ({ ...prev, phase: null }));
   }
 
   function stopWalkthrough() {
     const snap = walkthroughSnapshot.current;
     walkthroughSnapshot.current = null;
-    setWalkthrough({ open: false, scope: "full" });
+    setWalkthrough({ open: false, scope: "full", allowSkip: true });
     setResultsOpen(false);
     setQuery("");
     setActiveIdx(-1);
@@ -593,6 +667,10 @@ export function Dashboard() {
       }
     }
     window.scrollTo({ top: 0 });
+    if (pendingWelcomeRef.current) {
+      pendingWelcomeRef.current = false;
+      setOnboarding((prev) => ({ phase: "welcome", experience: prev.experience ?? "beginner" }));
+    }
   }
 
   const walkthroughDriver: WalkthroughDriver = {
@@ -608,6 +686,15 @@ export function Dashboard() {
     goSection: (sec) => {
       const nav = NAV_ITEMS.find((item) => item.id === sec);
       if (nav) goToSection(nav);
+    },
+    openMyStocks: (tab) => {
+      captureSectionMotion("watchlist");
+      setStockOpen(false);
+      setResultsOpen(false);
+      setActiveIdx(-1);
+      setQuery("");
+      const target = tab === "holdings" ? "/mystocks/holdings" : "/mystocks/watchlist";
+      if (pathname !== target) router.push(target);
     },
     openStock: (tk, view = "graph") => {
       const normalized = normalizeTicker(tk);
@@ -702,7 +789,7 @@ export function Dashboard() {
     setQuery("");
     closeResults();
     showStock(tk);
-    toast(tk + " — " + (matches.find(([ticker]) => ticker === tk)?.[1] ?? nameOf(tk)));
+    toast(tk + " · " + (matches.find(([ticker]) => ticker === tk)?.[1] ?? nameOf(tk)));
   }
 
   function addResult(tk: string) {
@@ -830,6 +917,21 @@ export function Dashboard() {
               >
                 Back to Home
               </button>
+              {user && billing ? (
+                <button
+                  type="button"
+                  className="menu-link"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenu(null);
+                    setBillingModalOpen(true);
+                  }}
+                >
+                  {billing.reason === "trial"
+                    ? `Billing & Referrals · ${billing.trialDaysLeft}d left`
+                    : "Billing & Referrals"}
+                </button>
+              ) : null}
               {user ? (
                 <div className="menu-signout-block">
                   <button
@@ -844,39 +946,19 @@ export function Dashboard() {
               ) : null}
             </div>
           </div>{compactSectionHeader && wordmark}<div className="right">
-            <button className="icon-btn" id="helpBtn" aria-label="Help" aria-haspopup="true" aria-expanded={menu === "help"} onClick={(ev) => toggleMenu("help", ev)}>
+            <button
+              type="button"
+              className="icon-btn"
+              id="helpBtn"
+              aria-label="View this page’s walkthrough"
+              title="View this page’s walkthrough"
+              onClick={() => {
+                setMenu(null);
+                startWalkthrough(currentPageScope());
+              }}
+            >
               <HelpIcon />
             </button>
-            <div
-              className={"menu right-menu menu-compact help-dropdown" + (menu === "help" ? " open" : "")}
-              id="helpMenu"
-              role="menu"
-              aria-label="Help menu"
-              onClick={(ev) => ev.stopPropagation()}
-            >
-              <button
-                type="button"
-                className="menu-link help-walkthrough-trigger"
-                role="menuitem"
-                onClick={() => startWalkthrough("full")}
-              >
-                <span className="help-walkthrough-label">
-                  <strong>View Walkthrough</strong>
-                  <small>Interactive guided demo · no account changes</small>
-                </span>
-                <span className="help-walkthrough-arrow" aria-hidden="true">→</span>
-              </button>
-              {currentPageScope() !== "home" ? (
-                <button
-                  type="button"
-                  className="menu-link help-page-walkthrough-trigger"
-                  role="menuitem"
-                  onClick={() => startWalkthrough(currentPageScope())}
-                >
-                  View this page’s walkthrough
-                </button>
-              ) : null}
-            </div>
           </div></header>
 
         <div className={"layout" + (section === "home" || section === "simulation" || isStock ? " " + (isStock ? "stock" : section) : "") + (compactSectionHeader ? " compact-section" : "")} id="layout"><nav className="sidenav" aria-label="Sections">
@@ -971,7 +1053,7 @@ export function Dashboard() {
                       {watchlist.slice(0, 8).map((tk) => (
                         <div key={tk} data-watch-motion={tk} className={"watch-chip" + (tk === selected ? " selected" : "")}>
                           <span className="coin-wrap">
-                            <button type="button" className="coin" aria-label={"View " + tk + " — " + (watchlistNames[tk] ?? nameOf(tk))} onClick={() => openStock(tk)}><BrandLogo tk={tk} /></button>
+                            <button type="button" className="coin" aria-label={"View " + tk + " (" + (watchlistNames[tk] ?? nameOf(tk)) + ")"} onClick={() => openStock(tk)}><BrandLogo tk={tk} /></button>
                             <span className="watch-tooltip" aria-hidden="true">{watchlistNames[tk] ?? nameOf(tk)}</span>
                           </span>
                           <div className="ticker">{tk}</div>
@@ -1093,7 +1175,23 @@ export function Dashboard() {
           open={walkthrough.open}
           scope={walkthrough.scope}
           driver={walkthroughDriver}
+          allowSkip={walkthrough.allowSkip}
           onClose={stopWalkthrough}
+        />
+      ) : null}
+      {billing && !billing.hasAccess ? (
+        <PaywallGate billing={billing} userEmail={user?.email} />
+      ) : null}
+      {billingModalOpen && billing ? (
+        <BillingModal billing={billing} onClose={() => setBillingModalOpen(false)} />
+      ) : null}
+      {!walkthrough.open && onboarding.phase && (!billing || billing.hasAccess) ? (
+        <OnboardingModal
+          phase={onboarding.phase}
+          userName={user?.name}
+          experience={onboarding.experience}
+          onSelectExperience={handleSelectExperience}
+          onDismissWelcome={dismissOnboardingWelcome}
         />
       ) : null}
       <div className={"toast" + (notice?.visible ? " show" : "")} id="toast" role="status">

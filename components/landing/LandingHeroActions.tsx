@@ -30,7 +30,7 @@ export function LandingHeroActions() {
   return (
     <div className="landing-hero-actions">
       <Link href="/signup" className="landing-btn landing-btn-primary">
-        Create account
+        Start 7-day free trial
       </Link>
       <Link href="/login" className="landing-auth-alt">
         Sign in

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createUser, publicUser, type HearAbout } from "@/lib/auth";
 import { checkRateLimit, clientIp, SIGNUP_LIMIT } from "@/lib/authRateLimit";
+import { applyReferralOnSignup } from "@/lib/billing";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
       password?: string;
       hearAbout?: HearAbout;
       hearAboutOther?: string;
+      referralCode?: string | null;
     };
 
     const user = await createUser({
@@ -30,6 +32,10 @@ export async function POST(request: Request) {
       hearAbout: body.hearAbout as HearAbout,
       hearAboutOther: body.hearAboutOther ?? null,
     });
+
+    if (body.referralCode) {
+      await applyReferralOnSignup(user.id, body.referralCode);
+    }
 
     // Account only — user must sign in on /login before entering the platform.
     return NextResponse.json({ user: publicUser(user) });

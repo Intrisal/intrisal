@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { GoogleAuthButton } from "@/components/landing/GoogleAuthButton";
 import { HEAR_ABOUT_OPTIONS, type HearAbout } from "@/lib/authOptions";
+import { REFERRAL_COOKIE } from "@/lib/billing";
 
 /** Create-account form on /signup. After success, user must sign in on /login. */
 export function SignupForm() {
@@ -14,8 +15,21 @@ export function SignupForm() {
   const [password, setPassword] = useState("");
   const [hearAbout, setHearAbout] = useState<HearAbout | "">("");
   const [hearAboutOther, setHearAboutOther] = useState("");
+  const [referralCode, setReferralCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const fromUrl = params.get("ref")?.trim().toUpperCase().replace(/[^A-Z0-9]/g, "") || null;
+    if (fromUrl && fromUrl.length >= 6) {
+      setReferralCode(fromUrl);
+      document.cookie = `${REFERRAL_COOKIE}=${encodeURIComponent(fromUrl)}; Path=/; Max-Age=2592000; SameSite=Lax`;
+    } else {
+      const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${REFERRAL_COOKIE}=([^;]+)`));
+      if (match?.[1]) setReferralCode(decodeURIComponent(match[1]));
+    }
+  }, []);
 
   async function onSubmit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
@@ -31,6 +45,7 @@ export function SignupForm() {
           password,
           hearAbout,
           hearAboutOther: hearAbout === "other" ? hearAboutOther : null,
+          referralCode,
         }),
       });
       const body = await res.json().catch(() => ({}));
@@ -45,6 +60,15 @@ export function SignupForm() {
   return (
     <div className="landing-auth">
       <form className="landing-auth-card" onSubmit={onSubmit} noValidate>
+        {referralCode ? (
+          <p className="landing-auth-referral" role="status">
+            Referral code <strong>{referralCode}</strong> applied. Your account will start with a 30-day free trial, no card required.
+          </p>
+        ) : (
+          <p className="landing-auth-trial-note">
+            Starts with a 7-day free trial. No credit card required.
+          </p>
+        )}
         <label className="landing-auth-row">
           <span>
             Name<span className="landing-auth-required" aria-hidden="true">*</span>

@@ -104,7 +104,12 @@ function useSignalHistoryPlacement(open: boolean) {
       if (!menu) return;
       const anchor = menu.parentElement?.getBoundingClientRect();
       if (!anchor) return;
-      const alignEnd = anchor.left + menu.offsetWidth > document.documentElement.clientWidth - 12;
+      const watchDock = document.querySelector<HTMLElement>(".layout:not(.home) .watch-dock");
+      const dockRect = watchDock?.getBoundingClientRect();
+      const rightEdge = dockRect && dockRect.width > 0 && dockRect.height > dockRect.width && dockRect.left > window.innerWidth * 0.5
+        ? Math.min(document.documentElement.clientWidth - 12, dockRect.left - 12)
+        : document.documentElement.clientWidth - 12;
+      const alignEnd = anchor.left + menu.offsetWidth > rightEdge;
       const openAbove = anchor.bottom + 10 + menu.offsetHeight > window.innerHeight - 12
         && anchor.top - 10 >= menu.offsetHeight + 12;
       setPlacement(`${alignEnd ? "is-end" : ""} ${openAbove ? "is-above" : ""}`.trim());

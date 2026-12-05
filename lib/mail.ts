@@ -88,7 +88,7 @@ export function passwordResetEmail(input: { name: string; resetUrl: string }) {
     `We received a request to reset your Intrisal password.\n\n` +
     `Open this link to choose a new password (expires in 1 hour):\n${input.resetUrl}\n\n` +
     `If you did not ask for this, you can ignore this email.\n\n` +
-    `— Intrisal`;
+    `- Intrisal`;
   const html = `<!DOCTYPE html>
 <html>
 <body style="margin:0;padding:0;background:#050505;color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
@@ -131,7 +131,7 @@ export function googleAccountReminderEmail(input: { name: string; loginUrl: stri
     `Someone requested a password reset for your Intrisal account, but this email signs in with Google.\n\n` +
     `Use Continue with Google here:\n${input.loginUrl}\n\n` +
     `If you did not ask for this, you can ignore this email.\n\n` +
-    `— Intrisal`;
+    `- Intrisal`;
   const html = `<!DOCTYPE html>
 <html>
 <body style="margin:0;padding:0;background:#050505;color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">

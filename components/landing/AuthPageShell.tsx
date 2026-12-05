@@ -9,6 +9,7 @@ import {
 } from "@/components/landing/intro";
 import { Stars } from "@/components/Stars";
 import "@/components/landing/landing.css";
+import "@/components/landing/pricing.css";
 
 /** Shared night-sky shell for /signup and /login — not the product dashboard. */
 export function AuthPageShell({

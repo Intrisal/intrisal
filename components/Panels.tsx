@@ -226,7 +226,7 @@ function WatchPanel({
                     }}><RemoveIcon /></button>
                   </div>
                 </td>
-                <th scope="row"><button className="watch-company" type="button" onClick={() => onSelect(tk)} aria-label={"Open " + name + " — " + tk} aria-current={selected === tk || undefined}>
+                <th scope="row"><button className="watch-company" type="button" onClick={() => onSelect(tk)} aria-label={"Open " + name + " (" + tk + ")"} aria-current={selected === tk || undefined}>
                   <span className="watch-card-logo" aria-hidden="true"><BrandLogo tk={tk} /></span>
                   <span><strong>{tk}</strong><small>{name}</small></span>
                 </button></th>
@@ -256,9 +256,10 @@ function WatchPanel({
   );
 }
 
-function WatchlistViews({ ownerId, watchlistReady, ...props }: Parameters<typeof WatchPanel>[0] & {
+function WatchlistViews({ ownerId, watchlistReady, sandbox = false, ...props }: Parameters<typeof WatchPanel>[0] & {
   ownerId?: string;
   watchlistReady: boolean;
+  sandbox?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -280,8 +281,16 @@ function WatchlistViews({ ownerId, watchlistReady, ...props }: Parameters<typeof
         <WatchPanel {...props} />
       </div>
       <div className="watchlist-view" id="holdings-view" hidden={view !== "holdings"}>
-        {view === "holdings" && ownerId && <Holdings key={ownerId} ownerId={ownerId}
-          watchlist={props.watchlist} onSelect={props.onSelect} watchlistReady={watchlistReady} />}
+        {view === "holdings" && (ownerId || sandbox) && (
+          <Holdings
+            key={sandbox ? "holdings-sandbox" : ownerId}
+            ownerId={ownerId ?? "sandbox"}
+            watchlist={props.watchlist}
+            onSelect={props.onSelect}
+            watchlistReady={watchlistReady}
+            sandbox={sandbox}
+          />
+        )}
       </div>
     </section>
   );
@@ -354,13 +363,13 @@ function ValuationDetailPanel({ selected, watchlist, showStockName = true }: { s
     : s.evn < med ? "Trading below the watchlist median EV/NOPAT." : "Trading above the watchlist median EV/NOPAT.";
   return (
     <article className="panel">
-      <PanelHead title={showStockName ? "Valuation — " + selected : "Valuation"} sub={showStockName ? (snapshot?.name ?? nameOf(selected)) : undefined} />
+      <PanelHead title={showStockName ? "Valuation · " + selected : "Valuation"} sub={showStockName ? (snapshot?.name ?? nameOf(selected)) : undefined} />
       <BarRow label="P/E (TTM)" val={s.fpe} max={50} suffix="x" />
       <BarRow label="EV/NOPAT" val={s.evn} max={55} suffix="x" />
       <BarRow label={(snapshot?.valuationAverageYears ?? 10) + "Y average"} val={s.avg} max={55} suffix="x" />
       <BarRow label="Median" val={med} max={55} suffix="x" />
       <p style={{ fontSize: "14.5px", lineHeight: 1.6, color: "var(--ink-2)", margin: "14px 0 0" }}>
-        {verdict} EV/NOPAT is enterprise value divided by after-tax operating income — the v2 headline multiple.
+        {verdict} EV/NOPAT is enterprise value divided by after-tax operating income, the v2 headline multiple.
       </p>
     </article>
   );
@@ -377,7 +386,7 @@ function FundamentalPanel({ selected }: { selected: string }) {
   const top = 16;
   return (
     <article className="panel">
-      <PanelHead title={"Revenue — " + selected} sub="trailing twelve months, $B" />
+      <PanelHead title={"Revenue · " + selected} sub="trailing twelve months, $B" />
       {vals.length ? <svg viewBox="0 0 480 200" role="img" aria-label="Revenue by period chart" style={{ width: "100%", height: "auto", display: "block" }}>
         {vals.map(function (val, i) {
           const h = (val / max) * (base - top);
@@ -423,7 +432,7 @@ function StatsPanel({ selected }: { selected: string }) {
   const de = snapshot?.de;
   return (
     <article className="panel">
-      <PanelHead title={"Fundamentals — " + selected} sub="TTM" />
+      <PanelHead title={"Fundamentals · " + selected} sub="TTM" />
       <div className="stat-grid">{[
         <Stat key="rev" k="Revenue" v={metric(rev, 1, "B", "$")} d={growth == null ? "" : metric(growth, 1, "% YoY", growth >= 0 ? "+" : "")} />,
         <Stat key="eps" k="EPS" v={metric(eps, 2, "", "$")} d="diluted, TTM" />,
@@ -512,6 +521,7 @@ export function Panels({
         selected={selected}
         onSelect={onSelect}
         onRemove={onRemove}
+        sandbox={sandbox}
       />
     );
   }

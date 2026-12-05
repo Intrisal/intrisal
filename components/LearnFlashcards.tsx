@@ -162,7 +162,7 @@ function LessonViewer({
   }
 
   return (
-    <div className={styles.reader}>
+    <div className={styles.reader + " learn-reader"}>
       <div className={styles.readerTop}>
         <button className={styles.browse} type="button" onClick={onBrowse}>
           <span aria-hidden="true">←</span>

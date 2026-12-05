@@ -88,6 +88,15 @@ function ArrowIcon() {
   );
 }
 
+function LockIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.25" y="7.25" width="9.5" height="6.5" rx="1.75" />
+      <path d="M5.5 7.25V5.25a2.5 2.5 0 0 1 5 0v2" />
+    </svg>
+  );
+}
+
 function Coin({ ticker }: { ticker: string }) {
   return (
     <span className="landing-coin" aria-hidden="true">
@@ -327,6 +336,98 @@ function Sparkline({ values }: { values: number[] }) {
   );
 }
 
+type PortfolioLeg = {
+  ticker: string;
+  shares: number;
+  target: number;
+  averagePrice: number;
+};
+
+const PORTFOLIO_LEGS: readonly PortfolioLeg[] = [
+  { ticker: "NVDA", shares: 48, target: 28, averagePrice: 96.4 },
+  { ticker: "MSFT", shares: 22, target: 26, averagePrice: 372.1 },
+  { ticker: "AMZN", shares: 36, target: 18, averagePrice: 168.5 },
+  { ticker: "GOOG", shares: 40, target: 16, averagePrice: 141.2 },
+];
+
+function PortfolioPreview() {
+  const rows = PORTFOLIO_LEGS.map((leg) => {
+    const stock = demoStock(leg.ticker);
+    const value = stock.price * leg.shares;
+    const cost = leg.averagePrice * leg.shares;
+    const gain = value - cost;
+    return { ...leg, stock, value, cost, gain, gainPct: (gain / cost) * 100 };
+  });
+  const cash = 4200;
+  const invested = rows.reduce((sum, row) => sum + row.value, 0);
+  const total = invested + cash;
+  const gainTotal = rows.reduce((sum, row) => sum + row.gain, 0);
+  const costTotal = rows.reduce((sum, row) => sum + row.cost, 0);
+
+  return (
+    <article className="landing-portfolio" aria-label="Portfolio sample">
+      <header className="landing-portfolio-head">
+        <div>
+          <p className="landing-reading-label">Portfolio</p>
+          <strong className="landing-portfolio-value">${Math.round(total).toLocaleString("en-US")}</strong>
+          <span className="landing-portfolio-gain" data-dir={gainTotal >= 0 ? "up" : "down"}>
+            {formatPercent((gainTotal / costTotal) * 100, 1)} unrealized
+          </span>
+        </div>
+        <div className="landing-portfolio-meta">
+          <span className="landing-privacy-pill">
+            <LockIcon />
+            Encrypted vault
+          </span>
+          <span>{rows.length} positions · USD</span>
+        </div>
+      </header>
+
+      <div className="landing-alloc" aria-hidden="true">
+        {rows.map((row) => (
+          <span
+            key={row.ticker}
+            className="landing-alloc-seg"
+            style={{ width: `${((row.value / total) * 100).toFixed(2)}%` }}
+            title={row.ticker}
+          />
+        ))}
+        <span className="landing-alloc-seg is-cash" style={{ width: `${((cash / total) * 100).toFixed(2)}%` }} />
+      </div>
+      <ul className="landing-alloc-legend" aria-label="Allocation">
+        {rows.map((row) => (
+          <li key={row.ticker}>
+            <Coin ticker={row.ticker} />
+            <span>{row.ticker}</span>
+            <b>{((row.value / total) * 100).toFixed(0)}%</b>
+          </li>
+        ))}
+        <li>
+          <span className="landing-cash-dot" aria-hidden="true">$</span>
+          <span>Cash</span>
+          <b>{((cash / total) * 100).toFixed(0)}%</b>
+        </li>
+      </ul>
+
+      <ul className="landing-hold-rows" aria-label="Sample holdings">
+        {rows.map((row) => (
+          <li key={row.ticker}>
+            <Coin ticker={row.ticker} />
+            <span className="landing-row-name">
+              <strong>{row.ticker}</strong>
+              <span>{row.shares} shares · {row.target}% target</span>
+            </span>
+            <span className="landing-row-price">${Math.round(row.value).toLocaleString("en-US")}</span>
+            <span className="landing-row-chg" data-dir={row.gain >= 0 ? "up" : "down"}>
+              {formatPercent(row.gainPct, 1)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </article>
+  );
+}
+
 function WatchDemo() {
   const [frameRef, inView] = useInView<HTMLDivElement>(0.25);
   const [selected, setSelected] = useState(DEMO_STOCKS[0].ticker);
@@ -379,6 +480,8 @@ function WatchDemo() {
           </li>
         ))}
       </ul>
+
+      <PortfolioPreview />
       <p className="landing-sample-note">Sample data</p>
     </div>
   );
@@ -390,7 +493,7 @@ type FilterSignal = (typeof signals)[number];
 const tour: readonly [FilterSignal, number][] = [["All", 0], ["Strong Buy", 0], ["Strong Buy", 25], ["All", 25], ["Buy", 10]];
 
 function ScreenerDemo() {
-  const [ref, visible] = useInView<HTMLDivElement>(0.35, false);
+  const [frameRef, inView] = useInView<HTMLDivElement>(0.25, false);
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [[signal, minimum], setFilter] = useState(tour[0]);
@@ -398,55 +501,210 @@ function ScreenerDemo() {
     setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
   useEffect(() => {
-    if (!playing || !visible) return;
+    if (!playing || !inView) return;
     const timer = window.setTimeout(() => {
       const next = (step + 1) % tour.length;
       setStep(next);
       setFilter(tour[next]);
     }, 3300);
     return () => window.clearTimeout(timer);
-  }, [playing, visible, step]);
+  }, [playing, inView, step]);
 
   function select(nextSignal: FilterSignal, growth: number) {
     setPlaying(false);
     setFilter([nextSignal, growth]);
   }
-  const matches = DEMO_STOCKS.filter(stock => (signal === "All" || signal === stock.signal) && growthRates[stock.ticker] >= minimum);
+  const matches = DEMO_STOCKS.filter(stock => (signal === "All" || stock.signal === signal) && growthRates[stock.ticker] >= minimum);
   return (
-    <div className="landing-screen" ref={ref}>
-      <header className="screen-toolbar"><span>Sample screener</span>
-        <button type="button" onClick={() => setPlaying(!playing)}>{playing ? "Pause demo" : "Play demo"}</button>
-      </header>
-      <div className="screen-controls">
-        <div role="group" aria-label="Filter by signal" className="screen-pills">
-          {signals.map(item => <button type="button" key={item} aria-pressed={item === signal} onClick={() => select(item, minimum)}>{item}</button>)}
+    <div className={"landing-screen-wrap landing-reveal" + (inView ? " is-inview" : "")} ref={frameRef}>
+      <div className="landing-screen">
+        <header className="screen-toolbar">
+          <span>Sample screener</span>
+          <button type="button" onClick={() => setPlaying(!playing)}>{playing ? "Pause demo" : "Play demo"}</button>
+        </header>
+        <div className="screen-controls">
+          <div role="group" aria-label="Filter by signal" className="screen-pills">
+            {signals.map(item => (
+              <button type="button" key={item} aria-pressed={item === signal} onClick={() => select(item, minimum)}>
+                {item}
+              </button>
+            ))}
+          </div>
+          <label>
+            Minimum TTM revenue growth <strong>{minimum}%</strong>
+            <input type="range" min="0" max="100" value={minimum} onChange={event => select(signal, Number(event.target.value))} />
+          </label>
         </div>
-        <label>Minimum TTM revenue growth <strong>{minimum}%</strong>
-          <input type="range" min="0" max="100" value={minimum} onChange={event => select(signal, Number(event.target.value))} />
-        </label>
+        <div className="screen-results">
+          <header>
+            <span>{matches.length} {matches.length === 1 ? "match" : "matches"}</span>
+            <span>TTM growth</span>
+          </header>
+          {matches.map(stock => (
+            <div className="screen-result" key={stock.ticker}>
+              <div>
+                <Coin ticker={stock.ticker} />
+                <strong>{stock.ticker}</strong>
+                <span className="screen-result-name">{stock.name}</span>
+              </div>
+              <span data-tone={signalTone(stock.signal)}>{stock.signal}</span>
+              <b>+{growthRates[stock.ticker]}%</b>
+            </div>
+          ))}
+          {!matches.length && <p>No matches. Lower the growth minimum or choose another signal.</p>}
+        </div>
       </div>
-      <div className="screen-results">
-        <header><span>{matches.length} {matches.length === 1 ? "match" : "matches"}</span><span>TTM growth</span></header>
-        {matches.map(stock => <div className="screen-result" key={stock.ticker}>
-          <div><Coin ticker={stock.ticker} /><strong>{stock.ticker}</strong></div>
-          <span data-tone={signalTone(stock.signal)}>{stock.signal}</span>
-          <b>+{growthRates[stock.ticker]}%</b>
-        </div>)}
-        {!matches.length && <p>No matches. Lower the growth minimum or choose another signal.</p>}
-      </div>
+      <p className="landing-sample-note">Sample data</p>
+    </div>
+  );
+}
+
+const SIM_WEIGHTS = [
+  { ticker: "NVDA", weight: 35 },
+  { ticker: "MSFT", weight: 30 },
+  { ticker: "AMZN", weight: 20 },
+] as const;
+
+function buildSimSeries(length: number, seed: number, drift: number, vol: number) {
+  const rand = (() => {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  })();
+  const out: number[] = [];
+  let value = 100;
+  for (let i = 0; i < length; i++) {
+    value *= 1 + drift + (rand() + rand() - 1) * vol;
+    out.push(value);
+  }
+  return out;
+}
+
+function SimulationDemo() {
+  const [frameRef, inView] = useInView<HTMLDivElement>(0.25);
+  const [plotRef, size] = useBoxSize<HTMLDivElement>({ w: 640, h: 220 });
+  const portfolio = useMemo(() => buildSimSeries(120, 0x51a7, 0.0018, 0.012), []);
+  const spy = useMemo(() => buildSimSeries(120, 0x82c1, 0.0009, 0.008), []);
+  const capital = 100_000;
+  const portfolioReturn = portfolio[portfolio.length - 1] / portfolio[0] - 1;
+  const spyReturn = spy[spy.length - 1] / spy[0] - 1;
+  const cashWeight = 15;
+
+  const chart = useMemo(() => {
+    const left = 8;
+    const right = size.w - 8;
+    const top = 12;
+    const bottom = size.h - 18;
+    const low = Math.min(...portfolio, ...spy);
+    const high = Math.max(...portfolio, ...spy);
+    const pad = (high - low) * 0.08 || 1;
+    const min = low - pad;
+    const max = high + pad;
+    const xAt = (i: number, len: number) => left + (i / (len - 1)) * (right - left);
+    const yAt = (value: number) => bottom - ((value - min) / (max - min)) * (bottom - top);
+    const toPoints = (line: number[]) =>
+      line.map((value, i) => `${xAt(i, line.length).toFixed(1)},${yAt(value).toFixed(1)}`).join(" ");
+    return {
+      portfolio: toPoints(portfolio),
+      spy: toPoints(spy),
+    };
+  }, [portfolio, spy, size.h, size.w]);
+
+  return (
+    <div className={"landing-sim landing-reveal" + (inView ? " is-inview" : "")} ref={frameRef}>
+      <article className="landing-sim-card" aria-label="Simulation sample">
+        <header className="landing-sim-head">
+          <div>
+            <p className="landing-reading-label">Paper portfolio</p>
+            <strong>${capital.toLocaleString("en-US")}</strong>
+            <span>Starting capital</span>
+          </div>
+          <dl className="landing-sim-metrics">
+            <div>
+              <dt>Portfolio</dt>
+              <dd data-dir={portfolioReturn >= 0 ? "up" : "down"}>{formatPercent(portfolioReturn * 100, 1)}</dd>
+            </div>
+            <div>
+              <dt>vs SPY</dt>
+              <dd data-dir={portfolioReturn - spyReturn >= 0 ? "up" : "down"}>
+                {formatPercent((portfolioReturn - spyReturn) * 100, 1)}
+              </dd>
+            </div>
+          </dl>
+        </header>
+
+        <div className="landing-sim-plot" ref={plotRef}>
+          <svg className="landing-sim-chart" viewBox={`0 0 ${size.w} ${size.h}`} role="img" aria-label="Sample portfolio versus SPY">
+            <polyline className="landing-sim-spy" points={chart.spy} />
+            <polyline className={"landing-draw landing-sim-port" + (inView ? " is-draw" : "")} points={chart.portfolio} pathLength={1} />
+          </svg>
+          <ul className="landing-sim-legend" aria-label="Chart legend">
+            <li className="is-port">Your simulation</li>
+            <li className="is-spy">SPY benchmark</li>
+          </ul>
+        </div>
+
+        <ul className="landing-sim-weights" aria-label="Sample allocation">
+          {SIM_WEIGHTS.map((row) => (
+            <li key={row.ticker}>
+              <Coin ticker={row.ticker} />
+              <span>{row.ticker}</span>
+              <div className="landing-sim-bar" aria-hidden="true">
+                <i style={{ width: `${row.weight}%` }} />
+              </div>
+              <b>{row.weight}%</b>
+            </li>
+          ))}
+          <li>
+            <span className="landing-cash-dot" aria-hidden="true">$</span>
+            <span>Cash</span>
+            <div className="landing-sim-bar" aria-hidden="true">
+              <i className="is-cash" style={{ width: `${cashWeight}%` }} />
+            </div>
+            <b>{cashWeight}%</b>
+          </li>
+        </ul>
+      </article>
+      <p className="landing-sample-note">Sample data</p>
     </div>
   );
 }
 
 /* ---------- Page sections ---------- */
 
-function SectionHead({ kicker, title, children }: { kicker: string; title: string; children: string }) {
+function SectionHead({
+  kicker,
+  title,
+  children,
+  callout,
+}: {
+  kicker: string;
+  title: string;
+  children: string;
+  callout?: { title: string; body: string };
+}) {
   const [ref, inView] = useInView<HTMLElement>(0.35);
   return (
     <header className={"landing-section-head landing-reveal" + (inView ? " is-inview" : "")} ref={ref}>
       <p className="landing-kicker">{kicker}</p>
       <h2>{title}</h2>
       <p className="landing-section-copy">{children}</p>
+      {callout ? (
+        <div className="landing-privacy-callout">
+          <span className="landing-privacy-icon" aria-hidden="true">
+            <LockIcon />
+          </span>
+          <div>
+            <strong>{callout.title}</strong>
+            <p>{callout.body}</p>
+          </div>
+        </div>
+      ) : null}
     </header>
   );
 }
@@ -457,24 +715,41 @@ export function LandingDemos() {
     <div className="landing-demos">
       <section className="landing-section landing-section-graph" id="graph-analysis" aria-label="Graph Analysis">
         <header className="landing-graph-intro">
-          <h2>Graph Analysis</h2>
-          <p>The signal reads the gap between the closing price and its moving averages, along with company fundamentals and valuation.</p>
+          <p className="landing-kicker">Graph Analysis</p>
+          <h2>See the signal take shape.</h2>
+          <p>
+            Closing price, moving averages, fundamentals, and valuation, read together as one clear Buy, Strong Buy, or Hold.
+          </p>
         </header>
         <GraphDemo />
       </section>
 
-      <section className="landing-section landing-section-split" aria-label="Watchlist">
-        <SectionHead kicker="Watchlist" title="Your names, one glance away.">
-          Keep the stocks you follow in a dock. Each one carries its price, its day and its signal.
+      <section className="landing-section landing-section-split" aria-label="Watchlist and Portfolio">
+        <SectionHead
+          kicker="Watchlist & Portfolio"
+          title="Follow names. Track what you own."
+          callout={{
+            title: "Encrypted holdings, private by default",
+            body: "Your positions lock with your own passphrase before syncing, or stay local on your device. Nobody else can read what you hold.",
+          }}
+        >
+          A dock for the stocks you watch, and a clean portfolio view for holdings, target weights, and unrealized gains.
         </SectionHead>
         <WatchDemo />
       </section>
 
       <section className="landing-section landing-section-split landing-section-flip" aria-label="Signal Screener">
-        <SectionHead kicker="Signal Screener" title="Find stocks that fit your criteria.">
-          Choose a signal and set a minimum for revenue growth. Watch the list narrow as you filter.
+        <SectionHead kicker="Signal Screener" title="Narrow the market to your criteria.">
+          Filter by signal and revenue growth. The list tightens as you move the controls.
         </SectionHead>
         <ScreenerDemo />
+      </section>
+
+      <section className="landing-section landing-section-split" aria-label="Simulation">
+        <SectionHead kicker="Simulation" title="Practice the allocation before you commit.">
+          Set capital, weight each name, and compare your paper portfolio against SPY with no real money at risk.
+        </SectionHead>
+        <SimulationDemo />
       </section>
     </div>
   );
@@ -490,7 +765,7 @@ export function LandingClose() {
       <div className="landing-horizon" aria-hidden="true" />
       <section className="landing-cta" aria-label="Enter Intrisal">
         <div className={"landing-cta-inner landing-reveal" + (ctaInView ? " is-inview" : "")} ref={ctaRef}>
-          <h2>{user ? "Back to your watchlist." : "Look up your first stock."}</h2>
+          <h2>{user ? "Back into your platform." : "Look up your first stock."}</h2>
           {loading ? null : user ? (
             <button
               type="button"
