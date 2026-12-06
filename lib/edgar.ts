@@ -721,6 +721,10 @@ function seriesFromQuarterMap(quarters: Map<string, number>): QuarterlySeries {
 }
 
 function revenueSeries(facts: CompanyFacts, currency: ReportingCurrency, ticker: string): QuarterlySeries {
+  // SoFi's contract-revenue tag covers only part of consolidated net revenue.
+  if (ticker === "SOFI") {
+    return seriesFromQuarterMap(consolidatedQuarters(facts, ["RevenuesNetOfInterestExpense"], currency));
+  }
   // Mastercard tags gross revenue separately from consolidated net revenue.
   if (ticker === "MA") {
     const quarters = consolidatedQuarters(facts, ["Revenues", "SalesRevenueNet"], currency);

@@ -10,9 +10,9 @@
 
 | Table | Rows |
 |---|---|
-| `tickers` | 890 |
-| `price_history` | 2172143 |
-| `fundamentals_quarterly` | 53301 |
+| `tickers` | 896 |
+| `price_history` | 2176035 |
+| `fundamentals_quarterly` | 53465 |
 | `adjusted_eps_history` | 24311 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 584 |
@@ -62,6 +62,8 @@ Backfill scan completed across 890 tracked tickers. Supabase held 801 verified p
 ## Price coverage
 
 - **Marketstack nightly coverage (Dec 5, 2026):** The ranked list in `lib/marketstackUniverse.json` covers 350 listed stocks by market cap and 20 ETFs by AUM, including SPY. The initial backfill covers the seven U.S. sessions from Nov 25 through Dec 4. Three incorrect Marketstack closes for GLD and AMX were corrected from published historical closes, and three bars dated on the Thanksgiving exchange closure were removed.
+- **SOFI and NOK:** The nightly list now specifies 352 stocks and 20 ETFs. Marketstack supplied 1,381 SOFI closes from its first Nasdaq trading day (June 1, 2021) and 2,511 NOK closes from December 6, 2016, both through December 4, 2026. Five SOFI sessions and three NOK sessions had no usable close in the requested windows. The ticker, price, and fundamentals table counts above were rechecked after this backfill. The per-ticker inventory was updated for these two symbols.
+- **SOFI and NOK fundamentals:** SEC filings support SOFI consolidated net revenue from Q1 2019 and Nokia IFRS quarterly revenue, operating profit, and operating cash flow less capex from Q1 2016. Both extend through Q3 2026. Nokia figures are in EUR and one NYSE ADS represents one ordinary share. Nokia Q1 2026 diluted EPS is blank because the Q2 report gives both quarterly and cumulative figures but does not substantiate standalone Q1 diluted EPS. SoFi quarterly revenue uses consolidated net revenue and the older SEC prospectus gives the 2019 quarterly figures.
 
 - **Price access functions (Dec 1, 2026):** Migration `20261201230103_batch_stock_prices.sql` adds two functions restricted to the service role. `recent_price_rows` uses the existing ticker/date primary key to read recent prices in batches. `upsert_changed_price_rows` skips identical updates while preserving corrections and new closes. The migration adds no tables and leaves historical coverage intact.
 

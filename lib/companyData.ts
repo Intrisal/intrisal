@@ -259,7 +259,8 @@ async function buildFromEdgar(
 ): Promise<CompanySnapshot> {
   const annual = edgar.periodFrequency === "annual";
   const reportedPeriods = annual ? "annual" : ticker === "SKHY" && edgar.periodFrequency === "quarterly" ? "quarterly" : undefined;
-  const requireConsecutive = Boolean(reportedPeriods) || QUARTERLY_FILING_BACKFILLS.has(ticker);
+  const requireConsecutive = Boolean(reportedPeriods) || QUARTERLY_FILING_BACKFILLS.has(ticker)
+    || ticker === "NOK" || ticker === "SOFI";
   const eps = canUseDilutedEps(ticker, edgar) ? edgar.dilutedEps : null;
   const asmlEpsIsTtm = ticker === "ASML" && edgar.source === "edgar-6k";
   const revenueHistory = annual ? edgar.revenue : rollingTtm(edgar.revenue, requireConsecutive);

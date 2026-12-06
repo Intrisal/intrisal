@@ -352,7 +352,9 @@
     "DHI",
     "WEC",
     "PCG",
-    "CBRE"
+    "CBRE",
+    "SOFI",
+    "NOK"
   ],
   "etfs": [
     "VOO",

@@ -62,6 +62,8 @@ export const CATALOG: readonly CatalogEntry[] = [
   ["UBER", "Uber Technologies", "NYSE"],
   ["PLTR", "Palantir", "NASDAQ"],
   ["COIN", "Coinbase", "NASDAQ"],
+  ["SOFI", "SoFi", "NASDAQ"],
+  ["NOK", "Nokia", "NYSE"],
 ];
 
 export const DEFAULT_WATCHLIST = ["VFV", "META", "GOOG", "MSFT", "AMZN", "NFLX", "NVDA", "ASML"];
