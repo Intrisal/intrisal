@@ -2878,6 +2878,11 @@ a.landing-auth-switch {
     order: 0;
   }
 
+  .landing-section-split {
+    row-gap: clamp(30px, 7vw, 48px);
+    padding-top: clamp(56px, 9vw, 76px);
+  }
+
   .landing-watch,
   .landing-screen-wrap,
   .landing-sim {
@@ -2950,6 +2955,10 @@ a.landing-auth-switch {
 }
 
 @media (max-width: 560px) {
+  .landing-topbar {
+    justify-content: flex-end;
+  }
+
   .landing-topbar-right {
     gap: 8px;
   }
