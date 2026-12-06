@@ -167,12 +167,13 @@ export async function fetchStockHistory(ticker: string, lastDate?: string): Prom
 }
 
 /**
- * Batch EOD fetch: up to 100 symbols per Marketstack call so the full S&P 500
- * refreshes in ~6 requests instead of 500+. Returns bars keyed by Intrisal ticker.
+ * Batch EOD transport to reduce HTTP round trips. Marketstack bills each symbol.
+ * Shrink batches for longer date ranges so their bars fit on one response page.
  */
 export async function fetchBatchLatestEod(
   tickers: string[],
   dateFrom: string,
+  dateTo: string,
 ): Promise<Map<string, EodBar[]>> {
   const byTicker = new Map<string, Map<string, EodBar>>();
   const symbolToTickers = new Map<string, string[]>();
@@ -184,14 +185,20 @@ export async function fetchBatchLatestEod(
     symbolToTickers.set(sym, list);
   }
   const uniqueSymbols = [...symbolToTickers.keys()];
-  for (let offset = 0; offset < uniqueSymbols.length; offset += 100) {
-    const batch = uniqueSymbols.slice(offset, offset + 100);
+  const days = (Date.parse(dateTo) - Date.parse(dateFrom)) / 86_400_000 + 1;
+  const batchSize = Math.min(100, Math.max(1, Math.floor(1000 / days)));
+  for (let offset = 0; offset < uniqueSymbols.length; offset += batchSize) {
+    const batch = uniqueSymbols.slice(offset, offset + batchSize);
     const data = await marketstackGet<EodResponse>("/eod", {
       symbols: batch.join(","),
       date_from: dateFrom,
+      date_to: dateTo,
       sort: "ASC",
       limit: "1000",
     });
+    if ((data.pagination?.total ?? 0) > (data.data?.length ?? 0)) {
+      throw new Error("Marketstack returned an incomplete EOD batch");
+    }
     for (const row of data.data ?? []) {
       if (!isValidClose(row.close) || !row.date || !row.symbol) continue;
       const matched = symbolToTickers.get(row.symbol.toUpperCase());

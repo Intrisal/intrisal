@@ -300,9 +300,11 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
                     and (v.get("rows") or 0) > (cur.get("rows") or 0)):
                 cov[t] = {"first": v["first"], "last": v.get("last"),
                           "rows": v.get("rows"), "source": fname}
-    for t in tickers:
-        if t in cov:
-            continue
+    universe_path = OUT_DIR / "lib" / "marketstackUniverse.json"
+    universe = json.loads(universe_path.read_text(encoding="utf-8")) if universe_path.exists() else {}
+    nightly = set(universe.get("stocks", [])) | set(universe.get("etfs", []))
+
+    def live_price_coverage(t):
         try:
             first = sb_get("/price_history",
                            {"select": "date", "ticker": f"eq.{t}",
@@ -312,10 +314,19 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
                            "limit": "1", "order": "date.desc"})
             n = sb_count("price_history", f"&ticker=eq.{t}")
             if first and last and (n or 0) > 0:
-                cov[t] = {"first": first[0]["date"], "last": last[0]["date"],
-                          "rows": n, "source": "live"}
+                return t, {"first": first[0]["date"], "last": last[0]["date"],
+                           "rows": n, "source": "live"}, None
+            return t, None, None
         except Exception as e:
-            unverified.append(f"price coverage live query for {t} ({e})")
+            return t, None, f"price coverage live query for {t} ({e})"
+
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        for t, live, error in ex.map(live_price_coverage,
+                                     (t for t in tickers if t not in cov or t in nightly)):
+            if error:
+                unverified.append(error)
+            if live:
+                cov[t] = live
 
     # ---- group fundamentals + adjusted EPS by ticker
     fund_by_t = {}
@@ -918,6 +929,13 @@ def main():
     lines.append("")
 
     h("Price coverage")
+    if (OUT_DIR / "lib" / "marketstackUniverse.json").exists():
+        lines.append("- **Marketstack nightly coverage (Dec 5, 2026):** The ranked list in "
+                     "`lib/marketstackUniverse.json` covers 350 listed stocks by market cap and 20 ETFs by "
+                     "AUM, including SPY. The initial backfill covers the seven U.S. sessions from "
+                     "Nov 25 through Dec 4. Three incorrect Marketstack closes for GLD and AMX "
+                     "were corrected from published historical closes, and three bars dated on the "
+                     "Thanksgiving exchange closure were removed.\n")
     lines.append("- **Price access functions (Dec 1, 2026):** Migration "
                  "`20261201230103_batch_stock_prices.sql` adds two functions "
                  "restricted to the service role. `recent_price_rows` uses "

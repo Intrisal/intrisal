@@ -376,13 +376,14 @@ export async function trackedPriceTickers() {
   return rows;
 }
 
-export async function saveBatchPrices(
+export async function saveMissingBatchPrices(
   bars: { ticker: string; date: string; close: number; adjusted_close: number }[],
   touchedTickers: string[],
   fetchedAt: string,
 ) {
-  if (bars.length) {
-    await upsertChangedPrices(bars);
+  for (let offset = 0; offset < bars.length; offset += 500) {
+    await rest("price_history", { on_conflict: "ticker,date" },
+      bars.slice(offset, offset + 500), "POST", "resolution=ignore-duplicates,return=minimal");
   }
   if (touchedTickers.length) {
     await upsert(

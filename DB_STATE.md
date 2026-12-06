@@ -1,19 +1,21 @@
 # Intrisal Supabase — database state
 
-> **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/`.
+> **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-05 01:02 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-05 20:39 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+
+> **Unverified at generation time:** price_history date range.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
 | `tickers` | 890 |
-| `price_history` | 2170038 |
-| `fundamentals_quarterly` | 53300 |
-| `adjusted_eps_history` | 24303 |
+| `price_history` | 2172143 |
+| `fundamentals_quarterly` | 53301 |
+| `adjusted_eps_history` | 24311 |
 | `valuation_history` | 176 |
-| `valuation_history_review` | 542 |
+| `valuation_history_review` | 584 |
 | `user_watchlists` | 2 |
 | `company_kpi_history` | 11467 |
 | `edgar_filings` | 31098 |
@@ -21,7 +23,7 @@
 | `strong_buys_cache` | 1 |
 | `user_holdings_vaults` | 2 |
 | `referrals` | 0 |
-| `app_users` | 4 |
+| `app_users` | 6 |
 
 `strong_buys_cache` stores one replaceable result for the existing Strong Buys calculation. It does not add ticker coverage. The app reads the latest complete result while one worker refreshes it. Price and filing jobs request a refresh after new data arrives.
 
@@ -40,8 +42,6 @@ Migration `20261205010000_billing_and_referrals.sql` was applied in the Supabase
 
 This dataset adds no ticker coverage.
 
-Price history spans **2015-11-30 → 2026-12-03** (2170038 rows).
-
 ## Dividend payment history
 
 Backfill scan completed across 890 tracked tickers. Supabase held 801 verified payments across 196 tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The dropdown shows up to five. A zero count means no stored verified history.
@@ -53,9 +53,11 @@ Backfill scan completed across 890 tracked tickers. Supabase held 801 verified p
 
 ## Per-ticker coverage
 
-- **306 Complete · 528 Gaps · 56 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- **357 Complete · 478 Gaps · 55 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
+
+- **Marketstack nightly coverage (Dec 5, 2026):** The ranked list in `lib/marketstackUniverse.json` covers 350 listed stocks by market cap and 20 ETFs by AUM, including SPY. The initial backfill covers the seven U.S. sessions from Nov 25 through Dec 4. Three incorrect Marketstack closes for GLD and AMX were corrected from published historical closes, and three bars dated on the Thanksgiving exchange closure were removed.
 
 - **Price access functions (Dec 1, 2026):** Migration `20261201230103_batch_stock_prices.sql` adds two functions restricted to the service role. `recent_price_rows` uses the existing ticker/date primary key to read recent prices in batches. `upsert_changed_price_rows` skips identical updates while preserving corrections and new closes. The migration adds no tables and leaves historical coverage intact.
 
@@ -75,7 +77,7 @@ Backfill scan completed across 890 tracked tickers. Supabase held 801 verified p
 
 ## Fundamentals coverage
 
-- `53,300` rows across **590 tickers**, quarters 1992-06-30 → 2026-11-01.
+- `53,301` rows across **590 tickers**, quarters 1992-06-30 → 2026-11-01.
 - **Foreign issuer EDGAR backfill:** Added 506 period rows and filled blank values in 149 existing rows. The [coverage report](FOREIGN_FUNDAMENTALS_BACKFILL.md) has the reporting currency and actual filing frequency for each target.
 - **GOOG and GOOGL:** Backfilled 27 revenue and 30 diluted EPS quarters per ticker from Google and Alphabet SEC filings. Both snapshots match the quarterly table for all 75 quarters from March 2008 through September 2026. Historical EPS reflects the 2014 and 2022 splits, including distinct Q2 2015 values of $0.3215 for GOOG and $0.2465 for GOOGL.
 - **NOW diluted EPS:** Backfilled 19 missing GAAP quarterly values from SEC Company Facts and earnings exhibits on the existing 5-for-1 split basis. Verified 62 consecutive quarters from June 2011 to September 2026 and exact agreement with the snapshot. Q4 2019 is $0.606 per share after adjustment.
@@ -87,10 +89,10 @@ Backfill scan completed across 890 tracked tickers. Supabase held 801 verified p
 
 ## Adjusted EPS (`adjusted_eps_history`)
 
-- `24,303` rows across **515 tickers**.
+- `24,311` rows across **515 tickers**.
 - `3,216` rows have null adjusted TTM EPS, of which `0` have a reported TTM but null adjusted (genuine EDGAR gaps, never guessed); `3,216` are early-window rows with both null.
 - **Rule:** adjusted EPS = reported EPS where there is no equity investment gain/loss tag (Neil's rule, Nov 27, 2026). Scope: all operating companies with EDGAR fundamentals; ETFs excluded; 6-K tickers (ASML, CCEP, PDD, FER, NBIS) covered via the 6-K path since Nov 28, 2026; BRK.B handled manually on a Class B per-share basis.
-- **178 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; ASML 42, BBY 1, BRK.A 51, MDT 1, MRVL 1, NTAP 1, OKTA 1, SPCX 1, TJX 1, WMT 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
+- **186 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; ASML 42, BBY 1, BF.B 1, BRK.A 51, CRM 1, DG 1, HPQ 1, HRL 1, MDT 1, MRVL 1, NTAP 1, OKTA 1, SNOW 1, SPCX 1, TJX 1, ULTA 1, VEEV 1, WMT 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
 - **HON Q2 2026 Quantinuum gain stripped Nov 28, 2026:** adjusted quarter 17.83 → 4.52 (Honeywell's own adjusted EPS), adjusted TTMs 21.81 → 8.50 (Q2 2026) and 21.03 → 7.72 (Q3 2026); reported untouched. See `ADJUSTED_QUARTER_EPS_OVERRIDES` below.
 
 ## Company KPIs (`company_kpi_history`)
@@ -115,7 +117,7 @@ Backfill scan completed across 890 tracked tickers. Supabase held 801 verified p
 
 ## Valuation review
 
-- `valuation_history_review` holds 542 rows.
+- `valuation_history_review` holds 584 rows.
 - **STALE until Codex re-runs the review.** The live review table still shows pre-fix points for every ticker — split-adjusted EPS, the HON/CFG/BF.B corrections, and the adjusted-EPS data only appear once the review computation is re-run (Codex's step).
 - The old calculator still feeds `valuation_history` — live display does not use it. Codex has suggested retiring the legacy table (~0.09 MB); not yet done.
 
