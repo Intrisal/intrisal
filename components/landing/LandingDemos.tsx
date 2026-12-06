@@ -211,6 +211,7 @@ function GraphDemo() {
       className={"landing-graph landing-reveal" + (inView ? " is-inview" : "")}
       ref={frameRef}
       data-redrawn={redrawn ? "true" : undefined}
+      data-nosnippet=""
     >
       <div className="landing-graph-controls">
         <div
@@ -439,7 +440,7 @@ function WatchDemo() {
   );
 
   return (
-    <div className={"landing-watch landing-reveal" + (inView ? " is-inview" : "")} ref={frameRef}>
+    <div className={"landing-watch landing-reveal" + (inView ? " is-inview" : "")} ref={frameRef} data-nosnippet="">
       <div className="landing-dock" role="group" aria-label="Stock shortcuts">
         {DEMO_STOCKS.map((stock, index) => (
           <button
@@ -516,7 +517,7 @@ function ScreenerDemo() {
   }
   const matches = DEMO_STOCKS.filter(stock => (signal === "All" || stock.signal === signal) && growthRates[stock.ticker] >= minimum);
   return (
-    <div className={"landing-screen-wrap landing-reveal" + (inView ? " is-inview" : "")} ref={frameRef}>
+    <div className={"landing-screen-wrap landing-reveal" + (inView ? " is-inview" : "")} ref={frameRef} data-nosnippet="">
       <div className="landing-screen">
         <header className="screen-toolbar">
           <span>Sample screener</span>
@@ -616,7 +617,7 @@ function SimulationDemo() {
   }, [portfolio, spy, size.h, size.w]);
 
   return (
-    <div className={"landing-sim landing-reveal" + (inView ? " is-inview" : "")} ref={frameRef}>
+    <div className={"landing-sim landing-reveal" + (inView ? " is-inview" : "")} ref={frameRef} data-nosnippet="">
       <article className="landing-sim-card" aria-label="Simulation sample">
         <header className="landing-sim-head">
           <div>
