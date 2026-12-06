@@ -60,7 +60,7 @@ export function LandingPage() {
               <div className="landing-hero-rest">
                 <h2 className="landing-headline">Explore rule-based research signals.</h2>
                 <p className="landing-support">
-                  Watchlists, Signal Screener, Portfolio tracking, kept readable.
+                  Watchlists, signal screener, and portfolio tracking, kept readable.
                 </p>
                 <LandingHeroActions />
               </div>

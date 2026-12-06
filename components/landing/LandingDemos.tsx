@@ -303,7 +303,7 @@ function GraphDemo() {
             <dd className="landing-caption">252 sessions</dd>
           </div>
           <div className="landing-strip-range">
-            <dt>52-Week Range</dt>
+            <dt>52-week range</dt>
             <dd>
               <div className="landing-range-track" aria-hidden="true">
                 <span style={{ left: stock.position.toFixed(1) + "%" }} />
