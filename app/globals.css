@@ -1145,7 +1145,13 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .strong-buys-row.is-cached {
         animation: none;
       }
-      .strong-buys-title h2 {
+      .strong-buys-heading-row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+      }
+      .strong-buys-heading-row h2 {
         margin: 0;
         display: inline-flex;
         align-items: center;
@@ -1157,7 +1163,14 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         line-height: 1.2;
         text-transform: uppercase;
       }
-      .strong-buys-title p {
+      .strong-buys-disclaimer {
+        margin: 0;
+        color: color-mix(in srgb, var(--ink-2) 68%, transparent);
+        font-size: 11px;
+        font-weight: 400;
+        line-height: 1.35;
+      }
+      .strong-buys-count {
         margin: 6px 0 0;
         color: var(--ink-3);
         font-size: 13px;
@@ -1338,7 +1351,18 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         .strong-buys-head {
           grid-template-columns: minmax(0, 1fr);
         }
-        .signal-history-controls { flex-wrap: wrap; justify-content: space-between; }
+        .signal-history-controls {
+          position: relative;
+          z-index: 2;
+          flex-wrap: wrap;
+          justify-content: space-between;
+        }
+        .signal-history-filter-wrap { position: static; }
+        .signal-history-filter-menu {
+          left: 0;
+          right: auto;
+          width: min(320px, 100%);
+        }
         .strong-buys-sort {
           grid-column: 1 / -1;
           justify-self: start;
@@ -2475,6 +2499,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         }
         .sim-chart-wrap { min-height: clamp(220px, 42vw, 320px); }
         .sim-side { padding: 12px 0 4px; }
+        .sim-side-fill:not(.is-spy-on) { display: none; }
         .sim-builder-controls {
           grid-template-columns: 1fr 1fr;
         }
@@ -2514,9 +2539,10 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         .sim-holding-cash-pct { grid-area: pct; text-align: left; }
         .sim-remove { grid-area: remove; }
         .sim-holding-cash {
-          grid-template-columns: 1fr auto auto;
-          grid-template-areas: none;
+          grid-template-columns: minmax(0, 1fr) auto auto;
+          grid-template-areas: "identity pct capital";
         }
+        .sim-holding-cash .sim-holding-capital { grid-area: capital; text-align: right; }
         .sim-holding-slider-spacer,
         .sim-holding-spacer { display: none; }
         .sim-metrics { grid-template-columns: 1fr; }
@@ -4218,17 +4244,35 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         .layout { grid-template-columns: 1fr; gap: 8px; margin-top: 0; }
         .layout.home { grid-template-rows: minmax(0, 1fr); }
         .sidenav {
-          inset: auto 0 0;
-          height: var(--mobile-nav-height);
+          inset: auto 0 -1px;
+          height: calc(var(--mobile-nav-height) + 1px);
           transform: none;
           margin: 0;
         }
         .sidenav-dock {
           width: 100%;
           height: 100%;
-          padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom)
+          padding: 0 max(8px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 1px)
             max(8px, env(safe-area-inset-left));
           border-radius: 16px 16px 0 0;
+        }
+        html[data-theme] body:has(.platform-sky) .shell .sidenav-dock {
+          background:
+            radial-gradient(ellipse at 50% 0%, var(--mobile-nav-glint, rgb(186 213 255 / 16%)), transparent 68%),
+            var(--mobile-nav-fill, linear-gradient(to bottom,
+              color-mix(in srgb, var(--panel-2) 74%, transparent),
+              color-mix(in srgb, var(--panel) 94%, transparent)));
+          border: 1px solid color-mix(in srgb, var(--ink) 22%, var(--line));
+          border-bottom: 0;
+          box-shadow: inset 0 1px 0 rgb(224 236 255 / 18%), 0 -6px 24px rgb(0 0 0 / 20%);
+          backdrop-filter: blur(18px) saturate(155%);
+        }
+        html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav-dock {
+          --mobile-nav-glint: rgb(186 213 255 / 7%);
+          --mobile-nav-fill: linear-gradient(to bottom, rgb(10 13 20 / 92%), rgb(5 7 12 / 98%));
+        }
+        [data-theme="dark"] body:has(.platform-sky) .shell .sidenav a:not([aria-current="page"], :hover) {
+          color: var(--ink-2);
         }
         .sidenav ul {
           display: grid;

@@ -142,15 +142,6 @@
 }
 .hold-rebalance-badge[data-status="Over"] { color: var(--stock-red, #ff8f82); }
 .hold-rebalance-badge[data-status="Under"] { color: var(--stock-amber, #f3bb62); }
-@media (max-width: 680px) {
-  .hold-position { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; }
-  .hold-position .hold-position-gain { grid-row: 2; grid-column: 1; }
-  .hold-position .hold-allocation { grid-row: 2; grid-column: 2 / -1; }
-  .hold-position > button:last-child { grid-column: 3; grid-row: 1; }
-  .hold-summary { gap: 14px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .hold-summary > div:first-child { grid-column: 1 / -1; }
-  .hold-summary-allocation { justify-self: start; }
-}
 @media (prefers-reduced-motion: reduce) {
   .hold-editor-motion, .hold-editor-motion.is-closing { animation: none; transition: none; }
   .hold-editor-motion.is-closing { grid-template-rows: 0fr; margin-bottom: 0; opacity: 0; transform: none; }
@@ -162,11 +153,71 @@
   .hold-breakdown { border-top: 0; border-left: 1px solid var(--line); }
   .hold-ring { width: min(65%, 160px); margin: 14px auto; }
 }
-@container (max-width: 560px) {
+@container (max-width: 680px) {
   .hold-overview:has(.hold-breakdown) { display: block; }
-  .hold-breakdown { border-left: 0; border-top: 1px solid var(--line); }
-  .hold-position { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; }
-  .hold-position .hold-position-gain { grid-row: 2; grid-column: 1; }
-  .hold-position .hold-allocation { grid-row: 2; grid-column: 2 / -1; }
-  .hold-position > button:last-child { grid-column: 3; grid-row: 1; }
+  .hold-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .hold-summary > div:first-child {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .hold-summary strong { font-size: clamp(26px, 8cqi, 38px); }
+  .hold-summary-allocation { justify-self: stretch; width: auto; }
+  .hold-breakdown {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    gap: 12px 16px;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .hold-breakdown figcaption { grid-column: 1 / -1; }
+  .hold-ring { width: min(100%, 140px); margin: 0 auto; }
+  .hold-ring strong { font-size: clamp(18px, 7cqi, 30px); }
+  .hold-ring small { font-size: 10px; }
+  .hold-breakdown ul { gap: 6px; }
+  .hold-breakdown li { gap: 5px; font-size: 11px; }
+  .hold-breakdown li i { flex: 0 0 7px; height: 7px; }
+  .hold-positions-head { align-items: stretch; flex-direction: column; }
+  .hold-position-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
+    margin-inline-start: 0;
+  }
+  .hold-position-actions > button { min-height: 44px; padding-inline: 6px; }
+  .hold-position-group {
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--panel-2) 55%, var(--panel));
+  }
+  .hold-position-group + .hold-position-group { margin-top: 8px; }
+  .hold-position {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas:
+      "company company company edit"
+      "value value gain gain"
+      "allocation allocation allocation allocation";
+    gap: 10px;
+    padding: 12px 0;
+    border: 0;
+  }
+  .hold-position .hold-company {
+    grid-area: company;
+    min-width: 0;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+  .hold-company .watch-card-logo { flex: 0 0 34px; width: 34px; height: 34px; }
+  .hold-position-edit { grid-area: edit; justify-self: end; min-width: 48px; min-height: 44px; }
+  .hold-position-value { grid-area: value; overflow-wrap: anywhere; }
+  .hold-position-gain { grid-area: gain; text-align: end; overflow-wrap: anywhere; }
+  .hold-allocation {
+    grid-area: allocation;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .hold-allocation-target > span { white-space: normal; }
 }

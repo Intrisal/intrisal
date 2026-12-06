@@ -187,8 +187,13 @@ export function StrongBuysPanel({
     <article className="panel strong-buys-panel">
       <header className="strong-buys-head">
         <div className="strong-buys-title">
-          <h2>Signal History</h2>
-          <p>
+          <div className="strong-buys-heading-row">
+            <h2>Signal History</h2>
+            <p className="strong-buys-disclaimer">
+              Educational research signals only. Not investment advice.
+            </p>
+          </div>
+          <p className="strong-buys-count">
             {stillBootstrapping
               ? `Scanning the market · ${progress}%`
               : `${rows.length} of ${allRows.length} compan${allRows.length === 1 ? "y" : "ies"} · ${sortLabel}`}

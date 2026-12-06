@@ -657,7 +657,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         <section className="hold-position">
         {unlocked || row.cash ? <span className="hold-company">{company}</span> :
           <button className="hold-company" onClick={() => onSelect(row.ticker)}>{company}</button>}
-        <div><b>{row.value === null ? "—" : money(row.value, currency)}</b>
+        <div className="hold-position-value"><b>{row.value === null ? "—" : money(row.value, currency)}</b>
           {row.cash ? row.cash !== currency && <small>{money(row.shares, row.cash)} {row.cash}</small>
             : <small>{row.shares.toLocaleString("en-US", { maximumFractionDigits: 4 })} shares</small>}
         </div>
@@ -681,7 +681,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
             </small>}
           </>}
         </div>
-        <button className="hold-control" disabled={!canEdit} aria-label={(editor === row.ticker && !editorClosing ? "Close edit for " : "Edit ") + positionName}
+        <button className="hold-control hold-position-edit" disabled={!canEdit} aria-label={(editor === row.ticker && !editorClosing ? "Close edit for " : "Edit ") + positionName}
           aria-expanded={editor === row.ticker && !editorClosing}
           onClick={() => editor === row.ticker && !editorClosing ? closeEditor() : open(row)}>Edit</button>
         </section>
