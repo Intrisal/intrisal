@@ -933,7 +933,7 @@ def main():
     if (OUT_DIR / "lib" / "marketstackUniverse.json").exists():
         lines.append("- **Marketstack nightly coverage (Dec 5, 2026):** The ranked list in "
                      "`lib/marketstackUniverse.json` covers 350 listed stocks by market cap and 20 ETFs by "
-                     "AUM, including SPY. SOFI and NOK were added separately for a total of 352 stocks. "
+                     "AUM, including SPY. SOFI, NOK, RGTI, IONQ, IREN, and T.TO bring the configured total to 356 stocks. "
                      "The initial backfill covers the seven U.S. sessions from "
                      "Nov 25 through Dec 4. Three incorrect Marketstack closes for GLD and AMX "
                      "were corrected from published historical closes, and three bars dated on the "

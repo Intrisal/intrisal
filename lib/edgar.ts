@@ -249,6 +249,7 @@ export async function searchEdgarTickers(query: string) {
 
 export async function resolveCik(ticker: string): Promise<number | null> {
   const id = normalizeTicker(ticker);
+  if (id === "T.TO") return 868675;
   // ETFs / funds are not in company_tickers the same way for XBRL facts we need.
   if (isKnownFund(id)) return null;
   const map = await loadCikMap();

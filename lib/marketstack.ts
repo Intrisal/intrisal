@@ -47,6 +47,7 @@ export function marketstackRequestsPaused() {
 
 export function marketstackSymbol(ticker: string) {
   const id = normalizeTicker(ticker);
+  if (id.endsWith(".TO")) return id;
   const symbol = id.replace(/\./g, "-");
   return isCanadianFund(id) ? symbol + ".TO" : symbol;
 }
@@ -92,6 +93,7 @@ type EodResponse = {
   pagination?: { total?: number; count?: number; limit?: number; offset?: number };
   data?: Array<{
     symbol?: string;
+    exchange?: string;
     date?: string;
     open?: number;
     high?: number;
@@ -147,8 +149,9 @@ function buildHistory(ticker: string, bars: EodBar[]): StockHistory {
 export async function fetchStockHistory(ticker: string, lastDate?: string): Promise<StockHistory | null> {
   const earliest = yearsAgoIso(1);
   const dateFrom = lastDate && lastDate > earliest ? lastDate : earliest;
+  const symbol = marketstackSymbol(ticker);
   const data = await marketstackGet<EodResponse>("/eod", {
-    symbols: marketstackSymbol(ticker),
+    symbols: symbol,
     date_from: dateFrom,
     sort: "ASC",
     limit: "1000",
@@ -156,6 +159,7 @@ export async function fetchStockHistory(ticker: string, lastDate?: string): Prom
   const bars = new Map<string, EodBar>();
   for (const row of data.data ?? []) {
     if (!isValidClose(row.close) || !row.date) continue;
+    if (symbol.endsWith(".TO") && row.exchange !== "XTSE") continue;
     const date = toDay(row.date);
     const close = isValidClose(row.adj_close) ? row.adj_close : row.close;
     bars.set(date, {
@@ -203,6 +207,7 @@ export async function fetchBatchLatestEod(
       if (!isValidClose(row.close) || !row.date || !row.symbol) continue;
       const matched = symbolToTickers.get(row.symbol.toUpperCase());
       if (!matched) continue;
+      if (row.symbol.toUpperCase().endsWith(".TO") && row.exchange !== "XTSE") continue;
       const date = toDay(row.date);
       const close = isValidClose(row.adj_close) ? row.adj_close : row.close;
       const bar: EodBar = {
