@@ -1037,7 +1037,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
             <dt>Market cap</dt>
             <dd>
               {marketCapBillions == null && graphDataLoading ? loadingPlaceholder : marketCapBillions == null
-                ? "Data unavailable"
+                ? <span className="stock-stat-unavailable">Data unavailable</span>
                 : marketCapBillions >= 1000
                   ? "$" + fmt(marketCapBillions / 1000, 2) + "T"
                   : "$" + fmt(marketCapBillions, 2) + "B"}
@@ -1046,7 +1046,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
           <div>
             <dt>Dividend Yield</dt>
             <dd className="stock-trend-row">
-              {dividendYieldPercent == null ? graphDataLoading ? loadingPlaceholder : "Data unavailable" : fmt(dividendYieldPercent, 2) + "%"}
+              {dividendYieldPercent == null ? graphDataLoading ? loadingPlaceholder : <span className="stock-stat-unavailable">Data unavailable</span> : fmt(dividendYieldPercent, 2) + "%"}
               {!snapshotLoading && (
                 <DividendHistoryMenu key={ticker} ticker={ticker} isFund={snapshot?.isFund ?? false}
                   allowDiscovery={dividendYieldPercent != null && dividendYieldPercent > 0} />
@@ -1057,7 +1057,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
             <dt>Latest earnings</dt>
             <dd>{latestEarningsPeriod
               ? CLOSE_DATE_FORMAT.format(new Date(latestEarningsPeriod + "T00:00:00Z"))
-              : graphDataLoading ? loadingPlaceholder : "Data unavailable"}</dd>
+              : graphDataLoading ? loadingPlaceholder : <span className="stock-stat-unavailable">Data unavailable</span>}</dd>
           </div>
           <div>
             <dt>52-Week Range</dt>

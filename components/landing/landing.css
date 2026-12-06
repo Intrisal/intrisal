@@ -2364,6 +2364,11 @@ a.landing-auth-switch {
     order: 0;
   }
 
+  .landing-section-split {
+    row-gap: clamp(30px, 7vw, 48px);
+    padding-top: clamp(56px, 9vw, 76px);
+  }
+
   .landing-watch {
     max-width: 620px;
     margin-inline: auto;

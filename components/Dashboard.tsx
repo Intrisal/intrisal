@@ -968,8 +968,8 @@ export function Dashboard() {
                 <>
                   <div className="watch-strip" data-watch-motion="strip" role="group" aria-label="Stock shortcuts">
                     <div className="watch-row" id="watchRow">
-                      {watchlist.slice(0, 8).map((tk) => (
-                        <div key={tk} data-watch-motion={tk} className={"watch-chip" + (tk === selected ? " selected" : "")}>
+                      {watchlist.slice(0, 8).map((tk, index) => (
+                        <div key={tk} data-watch-motion={tk} className={"watch-chip" + (tk === selected ? " selected" : "") + (index > 5 ? " mobile-watch-overflow" : "")}>
                           <span className="coin-wrap">
                             <button type="button" className="coin" aria-label={"View " + tk + " — " + (watchlistNames[tk] ?? nameOf(tk))} onClick={() => openStock(tk)}><BrandLogo tk={tk} /></button>
                             <span className="watch-tooltip" aria-hidden="true">{watchlistNames[tk] ?? nameOf(tk)}</span>
@@ -994,16 +994,18 @@ export function Dashboard() {
             </div>
             {isStock && selected ? (
               <div className="stock-overview">
-                <div className="stock-overview-side stock-overview-info">
-                  <CompanyDescriptionButton key={selected} ticker={selected} />
+                <div className="stock-overview-identity">
+                  <div className="stock-overview-side stock-overview-info">
+                    <CompanyDescriptionButton key={selected} ticker={selected} />
+                  </div>
+                  <h2 className="stock-identity">
+                    <span className="stock-identity-logo" aria-hidden="true"><BrandLogo tk={selected} /></span>
+                    <span className="stock-identity-text">
+                      <strong>{selectedCompanyName}</strong>
+                      <span>{[selected, exchangeOf(selected) ?? (isCanadianFund(selected) ? "Canada" : undefined)].filter(Boolean).join(" | ")}</span>
+                    </span>
+                  </h2>
                 </div>
-                <h2 className="stock-identity">
-                  <span className="stock-identity-logo" aria-hidden="true"><BrandLogo tk={selected} /></span>
-                  <span className="stock-identity-text">
-                    <strong>{selectedCompanyName}</strong>
-                    <span>{[selected, exchangeOf(selected) ?? (isCanadianFund(selected) ? "Canada" : undefined)].filter(Boolean).join(" | ")}</span>
-                  </span>
-                </h2>
                 <StockWatchlistButton
                   key={selected}
                   added={selectedIsWatched}

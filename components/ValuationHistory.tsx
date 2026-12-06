@@ -287,43 +287,45 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   return (
     <article className={panelClass} aria-labelledby={id + "-title"}>
       <GapReporter gap={showsBadge ? difference : null} onGapChange={onGapChange} />
-      <div className="valuation-header">
-        <div>
-          <h3 id={id + "-title"}>{metric}</h3>
-          {showsBadge && <div className="valuation-status-row" data-side={valuationSide}>
-            <div className="valuation-status">{VALUATION_STATUS[valuationSide]}</div>
-            <span className="valuation-badge">
-              {difference > 0 ? "+" : ""}
-              {fmt(difference, 1)}% vs {medianLabel}
-            </span>
-          </div>}
+      <div className="valuation-chart-controls">
+        <div className="valuation-header">
+          <div>
+            <h3 id={id + "-title"}>{metric}</h3>
+            {showsBadge && <div className="valuation-status-row" data-side={valuationSide}>
+              <div className="valuation-status">{VALUATION_STATUS[valuationSide]}</div>
+              <span className="valuation-badge">
+                {difference > 0 ? "+" : ""}
+                {fmt(difference, 1)}% vs {medianLabel}
+              </span>
+            </div>}
+          </div>
+          <ChartRangeControl range={range} options={ranges.map(({ range }) => range)} label={metric + " chart range"} onChange={(item) => {
+            setHovered(null);
+            setRangeSelection({ ticker, range: item });
+          }} />
         </div>
-        <ChartRangeControl range={range} options={ranges.map(({ range }) => range)} label={metric + " chart range"} onChange={(item) => {
-          setHovered(null);
-          setRangeSelection({ ticker, range: item });
-        }} />
-      </div>
-      <div className="valuation-meta">
-        {adjustedPe && currentComparison == null ? <p className="valuation-caption">
-          Current adjusted P/E unavailable.
-        </p> : dailyAvailable ? (
-          <p className="valuation-caption">
-            Latest {metric} <strong>{multiple(latest.value)}</strong>
-            {" · Close as of "}
-            <time dateTime={latest.quarter}>{VALUATION_CLOSE_FORMAT.format(Date.parse(latest.quarter))}</time>
-          </p>
-        ) : currentMultiple}
-        <div className="valuation-median">
-          <span>Median</span>
-          <div className="valuation-median-control" data-window={medianYears} role="group" aria-label={metric + " median window"}>
-            {MEDIAN_WINDOWS.map((years) => (
-              <button type="button" key={years} aria-pressed={medianYears === years}
-                disabled={years === 10 && !tenYearMedianAvailable}
-                title={years === 10 && !tenYearMedianAvailable ? "10-year EV/NOPAT history unavailable" : undefined}
-                onClick={() => setMedianSelection({ ticker, years })}>
-                {years}Y
-              </button>
-            ))}
+        <div className="valuation-meta">
+          {adjustedPe && currentComparison == null ? <p className="valuation-caption">
+            Current adjusted P/E unavailable.
+          </p> : dailyAvailable ? (
+            <p className={adjustedPe ? "valuation-caption" : "valuation-caption valuation-latest-close"}>
+              Latest {metric} <strong>{multiple(latest.value)}</strong>
+              {" · Close as of "}
+              <time dateTime={latest.quarter}>{VALUATION_CLOSE_FORMAT.format(Date.parse(latest.quarter))}</time>
+            </p>
+          ) : currentMultiple}
+          <div className="valuation-median">
+            <span>Median</span>
+            <div className="valuation-median-control" data-window={medianYears} role="group" aria-label={metric + " median window"}>
+              {MEDIAN_WINDOWS.map((years) => (
+                <button type="button" key={years} aria-pressed={medianYears === years}
+                  disabled={years === 10 && !tenYearMedianAvailable}
+                  title={years === 10 && !tenYearMedianAvailable ? "10-year EV/NOPAT history unavailable" : undefined}
+                  onClick={() => setMedianSelection({ ticker, years })}>
+                  {years}Y
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
