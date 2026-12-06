@@ -74,6 +74,7 @@ html:has(.landing) {
   --landing-ink-dim: #c6d1e6;
   --landing-ink-mute: #a9b8cf;
   --landing-focus: #96b8ed;
+  --landing-rim-width: 2px;
 }
 
 .landing-blue-backdrop {
@@ -88,6 +89,7 @@ html:has(.landing) {
 
 .landing-home .landing-hero {
   --landing-planet-radius: max(145vw, 560px);
+  --landing-rim-feather: 1px;
   isolation: isolate;
 }
 
@@ -106,9 +108,10 @@ html:has(.landing) {
     circle var(--landing-planet-radius) at 50% calc(81% - var(--landing-planet-radius)),
     #040611 calc(100% - 300px),
     #181632 calc(100% - 85px),
-    #403568 calc(100% - 12px),
-    #b9adf2 calc(100% - 1px),
+    #403568 calc(100% - var(--landing-rim-width) - var(--landing-rim-feather)),
+    #b9adf2 calc(100% - var(--landing-rim-width)),
     #b9adf2 100%,
+    #7366bc99 calc(100% + var(--landing-rim-feather)),
     #7366bc80 calc(100% + 5px),
     #54428c38 calc(100% + 20px),
     transparent calc(100% + 64px)
@@ -120,9 +123,10 @@ html:has(.landing) {
   background: radial-gradient(
     circle var(--landing-planet-radius) at 50% calc(26% + var(--landing-planet-radius)),
     #070d25 calc(100% - 180px),
-    #1a3b85 calc(100% - 12px),
-    #a1bcff calc(100% - 1px),
+    #1a3b85 calc(100% - var(--landing-rim-width) - var(--landing-rim-feather)),
+    #a1bcff calc(100% - var(--landing-rim-width)),
     #a1bcff 100%,
+    #5c83efa0 calc(100% + var(--landing-rim-feather)),
     #5c83ef88 calc(100% + 6px),
     #304caa40 calc(100% + 22px),
     transparent calc(100% + 62px)
@@ -170,7 +174,7 @@ html:has(.landing) {
     radial-gradient(ellipse 24% 150px at 50% 0%, #49b6ff80, transparent 100%),
     linear-gradient(180deg, #1849aa, #102453 100px, var(--landing-void) 225px);
   box-shadow:
-    0 -2px 0 #83d5ff,
+    0 calc(-1 * var(--landing-rim-width)) 0 #83d5ff,
     0 -4px 16px #439dffbf,
     0 -12px 50px #2b6ff2a6,
     0 -24px 100px #214fcd55;
