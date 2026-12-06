@@ -236,7 +236,7 @@ export async function refreshBackfilledAdjustedEps(
   return { results, indexErrors, enrolled: issuers.length, deferredIssuers: candidates.length - next };
 }
 
-export const loadAdjustedPe = cacheStockValuation("adjusted-pe-stored-eps-v5", async (ticker): Promise<AdjustedPeDay[]> => {
+export const loadAdjustedPe = cacheStockValuation("adjusted-pe-stored-eps-v6", async (ticker): Promise<AdjustedPeDay[]> => {
   const [history, periods] = await Promise.all([readCachedPrices(ticker), readAdjustedEps(ticker)]);
   if (!history || !periods.length) return [];
 

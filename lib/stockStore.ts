@@ -522,10 +522,31 @@ export async function readPrices(ticker: string, maxRows = 3000): Promise<StockH
   return historyFromRows(ticker, rows);
 }
 
-const cachedPrices = unstable_cache(
-  (ticker: string, fullHistory: boolean) => readPrices(ticker, fullHistory ? Infinity : 3000),
-  ["stock-price-history-v2"],
-  { revalidate: 3600, tags: ["stock-prices"] },
+class PriceHistoryMissing extends Error {}
+
+function cacheAvailablePriceHistory(
+  key: string,
+  load: (ticker: string, fullHistory: boolean) => Promise<StockHistory | null>,
+) {
+  const cached = unstable_cache(async (ticker: string, fullHistory: boolean) => {
+    const history = await load(ticker, fullHistory);
+    // An empty lookup must be retried after the first historical import.
+    if (!history) throw new PriceHistoryMissing();
+    return history;
+  }, [key], { revalidate: 3600, tags: ["stock-prices"] });
+
+  return async (ticker: string, fullHistory = false) => {
+    try {
+      return await cached(ticker, fullHistory);
+    } catch (error) {
+      if (error instanceof PriceHistoryMissing) return null;
+      throw error;
+    }
+  };
+}
+
+const cachedPrices = cacheAvailablePriceHistory("stock-price-history-v4",
+  (ticker, fullHistory) => readPrices(ticker, fullHistory ? Infinity : 3000),
 );
 
 const pendingPrices = new Map<string, ReturnType<typeof cachedPrices>>();

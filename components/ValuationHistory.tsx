@@ -65,6 +65,8 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   const [dailyData, setDailyData] = useState<{ ticker: string; daily: DailyValuation[] | null } | null>(null);
   const [peData, setPeData] = useState<{ ticker: string; daily: AdjustedPeDay[] | null } | null>(null);
   const metric = adjustedPe ? "Adjusted TTM P/E" : "EV/NOPAT";
+  const reportingCurrency = snapshot?.ticker === ticker ? snapshot.reportingCurrency : undefined;
+  const unsupportedCurrency = reportingCurrency && reportingCurrency !== "USD";
   const loadDaily = !adjustedPe && !loading && snapshot?.ticker === ticker && snapshot.valuationReview === true;
   useEffect(() => {
     if (!loadDaily) return;
@@ -104,6 +106,9 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
         <p className="valuation-caption" role="status">
           {loading || (loadDaily && dailyData?.ticker !== ticker) ? "Loading valuation history…"
             : loadDaily && dailyData?.daily === null ? "Daily EV/NOPAT history couldn’t load."
+            : unsupportedCurrency ? `EV/NOPAT history currently supports USD financial statements. This company reports in ${reportingCurrency}.`
+            : loadDaily && snapshot?.currentValuationUnavailable?.kind === "nonpositive-nopat"
+              ? "Current EV/NOPAT requires positive trailing 12-month operating profit after tax."
             : loadDaily ? "EV/NOPAT requires at least five uninterrupted years of daily values."
             : "EV/NOPAT history is unavailable for this stock."}
         </p>
@@ -187,6 +192,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
       <p className="valuation-caption" role="status">
         {adjustedPe ? peData?.ticker !== ticker ? "Loading adjusted P/E history…"
           : peData.daily == null ? "Adjusted P/E history couldn’t load."
+          : unsupportedCurrency ? `Adjusted P/E history currently supports USD financial statements. This company reports in ${reportingCurrency}.`
           : currentAdjustedEps != null && currentAdjustedEps <= 0
             ? "P/E is unavailable because trailing 12-month adjusted EPS is zero or negative."
           : "Insufficient price or adjusted EPS history for this stock."
