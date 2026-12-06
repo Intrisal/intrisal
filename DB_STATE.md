@@ -13,7 +13,7 @@
 | `tickers` | 897 |
 | `price_history` | 2182252 |
 | `fundamentals_quarterly` | 53508 |
-| `adjusted_eps_history` | 24311 |
+| `adjusted_eps_history` | 24385 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 584 |
 | `user_watchlists` | 2 |
@@ -96,6 +96,8 @@ Backfill scan completed across 890 tracked tickers. Supabase held 801 verified p
 - **XEL (resolved):** revenue runs through 2026-09-30 in the DB (73 quarters with revenue) and the review table holds a full 40-point history through 2026-09-30. The 'stops in 2019' line is superseded.
 
 ## Adjusted EPS (`adjusted_eps_history`)
+
+- **SOFI, IONQ, IREN, and RGTI:** Added 74 SEC filing-date records using the existing adjusted EPS calculation. Verified historical P/E for SOFI, IONQ, and IREN. RGTI has no positive adjusted TTM EPS periods. IREN’s latest adjusted TTM EPS is negative. NOK and T.TO have EUR and CAD financials, respectively, outside the current USD valuation paths.
 
 - `24,311` rows across **515 tickers**.
 - `3,216` rows have null adjusted TTM EPS, of which `0` have a reported TTM but null adjusted (genuine EDGAR gaps, never guessed); `3,216` are early-window rows with both null.
