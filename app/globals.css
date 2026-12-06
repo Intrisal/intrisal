@@ -4310,7 +4310,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         .sidenav a::before { display: none; }
         .sidenav a[aria-current="page"] { color: var(--ink); }
         .sidenav a .nav-label,
-        [data-theme="dark"] .sidenav a .nav-label {
+        html[data-theme] body:has(.platform-sky) .shell .sidenav a .nav-label {
           position: static;
           transform: none;
           opacity: 1;
@@ -4322,6 +4322,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
           border: 0;
           padding: 0;
           box-shadow: none;
+          backdrop-filter: none;
         }
         .layout > .center { order: 2; grid-column: 1; }
         .layout.compact-section > .center { display: contents; }
