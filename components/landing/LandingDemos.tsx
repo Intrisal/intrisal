@@ -201,6 +201,7 @@ function GraphDemo() {
       className={"landing-graph landing-reveal" + (inView ? " is-inview" : "")}
       ref={frameRef}
       data-redrawn={redrawn ? "true" : undefined}
+      data-nosnippet=""
     >
       <div className="landing-graph-controls">
         <div
@@ -337,7 +338,7 @@ function WatchDemo() {
   );
 
   return (
-    <div className={"landing-watch landing-reveal" + (inView ? " is-inview" : "")} ref={frameRef}>
+    <div className={"landing-watch landing-reveal" + (inView ? " is-inview" : "")} ref={frameRef} data-nosnippet="">
       <div className="landing-dock" role="group" aria-label="Stock shortcuts">
         {DEMO_STOCKS.map((stock, index) => (
           <button
@@ -413,7 +414,7 @@ function ScreenerDemo() {
   }
   const matches = DEMO_STOCKS.filter(stock => (signal === "All" || signal === stock.signal) && growthRates[stock.ticker] >= minimum);
   return (
-    <div className="landing-screen" ref={ref}>
+    <div className="landing-screen" ref={ref} data-nosnippet="">
       <header className="screen-toolbar"><span>Sample screener</span>
         <button type="button" onClick={() => setPlaying(!playing)}>{playing ? "Pause demo" : "Play demo"}</button>
       </header>
