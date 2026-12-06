@@ -639,7 +639,8 @@ def main():
               "adjusted_eps_history", "valuation_history",
               "valuation_history_review", "user_watchlists",
               "company_kpi_history", "edgar_filings", "dividend_payment_history",
-              "strong_buys_cache", "user_holdings_vaults"]
+              "strong_buys_cache", "user_holdings_vaults", "auth_rate_buckets",
+              "edgar_refresh_jobs"]
     counts = {}
     for t in tables:
         counts[t] = sb_count(t)

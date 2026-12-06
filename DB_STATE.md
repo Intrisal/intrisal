@@ -24,6 +24,10 @@
 | `user_holdings_vaults` | 2 |
 | `referrals` | 0 |
 | `app_users` | 6 |
+| `auth_rate_buckets` | 0 |
+| `edgar_refresh_jobs` | 0 |
+
+Migration `20261206034206_runtime_work_coordination.sql` adds shared sign-in rate counters and a resumable EDGAR job queue. The counts above were verified when the migration was applied. Both tables have row-level security enabled, and all three functions are restricted to the service role. These operational tables add no ticker coverage.
 
 `strong_buys_cache` stores one replaceable result for the existing Strong Buys calculation. It does not add ticker coverage. The app reads the latest complete result while one worker refreshes it. Price and filing jobs request a refresh after new data arrives.
 
