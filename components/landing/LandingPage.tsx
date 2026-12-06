@@ -44,6 +44,7 @@ export function LandingPage() {
       className={
         "landing landing-home" +
         (skyMode === "pending" ? " is-sky-hold" : "") +
+        (skyMode === "intro" ? " is-sky-intro" : "") +
         (skyMode === "pan-left" ? " is-sky-pan-left" : "") +
         (ready ? " is-ready" : "")
       }
@@ -59,7 +60,7 @@ export function LandingPage() {
               <div className="landing-hero-rest">
                 <h2 className="landing-headline">Explore rule-based research signals.</h2>
                 <p className="landing-support">
-                  Watchlists, portfolio tracking, and paper trading, kept readable.
+                  Watchlists, Signal Screener, Portfolio tracking, kept readable.
                 </p>
                 <LandingHeroActions />
               </div>

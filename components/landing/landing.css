@@ -68,9 +68,11 @@ html:has(.landing) {
 /* ---------- Sky ---------- */
 
 .landing-home {
-  --landing-void: #03060e;
-  --landing-panel: linear-gradient(155deg, #0c1627, #070e1c 72%);
-  --landing-stroke: #202d43;
+  --landing-void: #02040b;
+  --landing-panel: linear-gradient(155deg, #101c32, #070c18 72%);
+  --landing-stroke: #2c3953;
+  --landing-ink-dim: #c6d1e6;
+  --landing-ink-mute: #a9b8cf;
   --landing-focus: #96b8ed;
 }
 
@@ -79,9 +81,76 @@ html:has(.landing) {
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 105% 85% at 50% 0%, #0c172e, transparent 82%),
-    linear-gradient(180deg, #070e20, transparent),
+    radial-gradient(ellipse 42% 82% at 0% 75%, #0c1837, transparent),
+    radial-gradient(ellipse 46% 76% at 100% 24%, #111731, transparent),
     var(--landing-void);
+}
+
+.landing-home .landing-hero {
+  --landing-planet-radius: max(145vw, 560px);
+  isolation: isolate;
+}
+
+/* Let the lower planet fade into the first demo beyond the hero's edge. */
+.landing-home .landing-hero::before,
+.landing-home .landing-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.landing-home .landing-hero::before {
+  inset: 0;
+  background: radial-gradient(
+    circle var(--landing-planet-radius) at 50% calc(81% - var(--landing-planet-radius)),
+    #040611 calc(100% - 300px),
+    #181632 calc(100% - 85px),
+    #403568 calc(100% - 12px),
+    #b9adf2 calc(100% - 1px),
+    #b9adf2 100%,
+    #7366bc80 calc(100% + 5px),
+    #54428c38 calc(100% + 20px),
+    transparent calc(100% + 64px)
+  );
+}
+
+.landing-home .landing-hero::after {
+  inset: 74% 0 calc(-1 * clamp(120px, 18svh, 220px));
+  background: radial-gradient(
+    circle var(--landing-planet-radius) at 50% calc(26% + var(--landing-planet-radius)),
+    #070d25 calc(100% - 180px),
+    #1a3b85 calc(100% - 12px),
+    #a1bcff calc(100% - 1px),
+    #a1bcff 100%,
+    #5c83ef88 calc(100% + 6px),
+    #304caa40 calc(100% + 22px),
+    transparent calc(100% + 62px)
+  );
+  mask-image: linear-gradient(to bottom, transparent, #000 20% 44%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-home.is-sky-hold .landing-hero::before {
+    opacity: 0.2;
+    transform: translateY(-15%);
+  }
+
+  .landing-home.is-sky-intro .landing-hero::before {
+    animation: landing-planet-enter 1.55s var(--landing-ease) both;
+  }
+}
+
+@keyframes landing-planet-enter {
+  from {
+    opacity: 0.2;
+    transform: translateY(-15%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .landing-home .landing-btn-primary {
