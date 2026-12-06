@@ -1,0 +1,10 @@
+<svg viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
+  <title>Intrisal ascending signal emblem</title>
+  <g id="ascending-signal">
+    <path id="cream-signal" fill="#F8EEDC" d="M93 887V812C93 702 182 613 292 613C310 613 326 615 343 620L365 942H148C118 942 93 917 93 887Z" />
+    <path id="peach-signal" fill="#FFB18A" d="M337 942V668C337 558 426 469 536 469C555 469 574 472 592 477L615 942H337Z" />
+    <path id="coral-signal" fill="#FF8866" d="M587 942V514C587 389 682 289 798 289C821 289 842 294 859 308V852C859 902 819 942 769 942H587Z" />
+    <path id="gold-ascent" fill="#DCA510" d="M93 883C447 818 786 614 862 269C850 606 506 837 93 893V883Z" />
+    <path id="gold-spark" fill="#DCA510" d="M862 78C871 139 898 166 959 175C898 184 871 211 862 272C853 211 826 184 765 175C826 166 853 139 862 78Z" />
+  </g>
+</svg>

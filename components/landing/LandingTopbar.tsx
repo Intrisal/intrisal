@@ -3,17 +3,38 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ProfileIcon } from "@/components/Icons";
+import type { BillingAccessStatus } from "@/lib/billing";
 import { navigateWithCurtain } from "@/lib/routeTransition";
 import { signOutAndReload, useSessionUser } from "@/lib/useSessionUser";
 
 /**
- * Landing top bar: the profile control mirrors the platform person menu for page
- * switching, and a way into the platform appears once the hero has scrolled away.
+ * Landing top bar: signed-in users get a profile menu; guests only see pricing / sign-in.
  */
 export function LandingTopbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { user } = useSessionUser();
+  const { user, loading } = useSessionUser();
+  const [billing, setBilling] = useState<BillingAccessStatus | null>(null);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setBilling(null);
+      setOpen(false);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/billing/status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: BillingAccessStatus | null) => {
+        if (!cancelled) setBilling(data);
+      })
+      .catch(() => {
+        if (!cancelled) setBilling(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     if (!open) return;
@@ -56,29 +77,36 @@ export function LandingTopbar() {
     };
   }, []);
 
+  const hasAccess = billing?.hasAccess === true;
+  const showPricing =
+    !user ||
+    (billing != null &&
+      billing.reason !== "subscribed" &&
+      billing.reason !== "exempt");
+
   return (
     <header className={"landing-topbar" + (scrolled ? " is-scrolled" : "")}>
-      <div className="landing-topbar-menu">
-        <button
-          type="button"
-          className="landing-profile-btn"
-          aria-label="Profile"
-          aria-haspopup="true"
-          aria-expanded={open}
-          onClick={(ev) => {
-            ev.stopPropagation();
-            setOpen((value) => !value);
-          }}
-        >
-          <ProfileIcon />
-        </button>
-        {open ? (
-          <div className="landing-profile-menu" role="menu" aria-label="Profile menu" onClick={(ev) => ev.stopPropagation()}>
-            {user ? (
-              <>
-                <p className="landing-profile-kicker">Signed in</p>
-                <p className="landing-profile-user">{user.name}</p>
-                <p className="landing-profile-email">{user.email}</p>
+      {!loading && user ? (
+        <div className="landing-topbar-menu">
+          <button
+            type="button"
+            className="landing-profile-btn"
+            aria-label="Profile"
+            aria-haspopup="true"
+            aria-expanded={open}
+            onClick={(ev) => {
+              ev.stopPropagation();
+              setOpen((value) => !value);
+            }}
+          >
+            <ProfileIcon />
+          </button>
+          {open ? (
+            <div className="landing-profile-menu" role="menu" aria-label="Profile menu" onClick={(ev) => ev.stopPropagation()}>
+              <p className="landing-profile-kicker">Signed in</p>
+              <p className="landing-profile-user">{user.name}</p>
+              <p className="landing-profile-email">{user.email}</p>
+              {hasAccess ? (
                 <button
                   type="button"
                   className="landing-profile-link"
@@ -90,63 +118,83 @@ export function LandingTopbar() {
                 >
                   Open platform
                 </button>
-                <div className="landing-profile-signout-block">
-                  <button
-                    type="button"
-                    className="landing-profile-signout"
-                    role="menuitem"
-                    onClick={() => {
-                      setOpen(false);
-                      void signOutAndReload();
-                    }}
-                  >
-                    Sign out
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <p className="landing-profile-kicker">Pages</p>
-                <Link className="landing-profile-link" href="/" role="menuitem" aria-current="page" onClick={() => setOpen(false)}>
-                  Intrisal
+              ) : (
+                <Link
+                  className="landing-profile-link"
+                  href="/pricing"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                >
+                  Start free trial
                 </Link>
-                <Link className="landing-profile-link" href="/login" role="menuitem" onClick={() => setOpen(false)}>
-                  Sign in
-                </Link>
-                <Link className="landing-profile-link" href="/signup" role="menuitem" onClick={() => setOpen(false)}>
-                  Create account
-                </Link>
-              </>
-            )}
-          </div>
+              )}
+              <div className="landing-profile-signout-block">
+                <button
+                  type="button"
+                  className="landing-profile-signout"
+                  role="menuitem"
+                  onClick={() => {
+                    setOpen(false);
+                    void signOutAndReload();
+                  }}
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="landing-topbar-right">
+        {showPricing ? (
+          <Link href="/pricing" prefetch={true} className="landing-topbar-pricing">
+            View pricing
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </Link>
         ) : null}
+        {user ? (
+          hasAccess ? (
+            <button
+              type="button"
+              className="landing-topbar-cta"
+              tabIndex={scrolled ? undefined : -1}
+              aria-hidden={scrolled ? undefined : true}
+              onClick={() => void navigateWithCurtain("/home", "to-platform")}
+            >
+              Open platform
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" />
+              </svg>
+            </button>
+          ) : (
+            <Link
+              className="landing-topbar-cta"
+              href="/pricing"
+              tabIndex={scrolled ? undefined : -1}
+              aria-hidden={scrolled ? undefined : true}
+            >
+              Start free trial
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 8h10M9 4l4 4-4 4" />
+              </svg>
+            </Link>
+          )
+        ) : (
+          <Link
+            className="landing-topbar-cta"
+            href="/login"
+            tabIndex={scrolled ? undefined : -1}
+            aria-hidden={scrolled ? undefined : true}
+          >
+            Sign in
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4" />
+            </svg>
+          </Link>
+        )}
       </div>
-      {user ? (
-        <button
-          type="button"
-          className="landing-topbar-cta"
-          tabIndex={scrolled ? undefined : -1}
-          aria-hidden={scrolled ? undefined : true}
-          onClick={() => void navigateWithCurtain("/home", "to-platform")}
-        >
-          Open platform
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 8h10M9 4l4 4-4 4" />
-          </svg>
-        </button>
-      ) : (
-        <Link
-          className="landing-topbar-cta"
-          href="/login"
-          tabIndex={scrolled ? undefined : -1}
-          aria-hidden={scrolled ? undefined : true}
-        >
-          Sign in
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 8h10M9 4l4 4-4 4" />
-          </svg>
-        </Link>
-      )}
     </header>
   );
 }

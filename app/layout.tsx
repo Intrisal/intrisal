@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
 import Script from "next/script";
+import { Analytics } from "@vercel/analytics/next";
 import { HoldingsSessionProvider } from "@/components/HoldingsSession";
 import "./globals.css";
 
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
         <HoldingsSessionProvider>{children}</HoldingsSessionProvider>
+        <Analytics />
       </body>
     </html>
   );

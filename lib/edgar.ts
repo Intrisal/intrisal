@@ -249,6 +249,7 @@ export async function searchEdgarTickers(query: string) {
 
 export async function resolveCik(ticker: string): Promise<number | null> {
   const id = normalizeTicker(ticker);
+  if (id === "T.TO") return 868675;
   // ETFs / funds are not in company_tickers the same way for XBRL facts we need.
   if (isKnownFund(id)) return null;
   const map = await loadCikMap();
@@ -302,8 +303,29 @@ export async function listIndexedEarnings(date: string) {
     const [cik, , form, , file] = line.split("|");
     if (!PERIODIC_FORMS.test(form ?? "") && !(Number(cik) === ASML_CIK && form === "6-K")) return [];
     const accession = file?.match(/(\d{10}-\d{2}-\d{6})\.txt\s*$/)?.[1];
-    return accession && /^\d+$/.test(cik) ? [{ cik: Number(cik), accession }] : [];
+    return accession && /^\d+$/.test(cik) ? [{ cik: Number(cik), accession, form }] : [];
   });
+}
+
+export async function loadRecentEarningsIndexes(startedAt: number) {
+  // Look back far enough to retry filings when Company Facts is slow to catch up.
+  const since = new Date(startedAt - 14 * 86_400_000).toISOString().slice(0, 10);
+  const dates = Array.from({ length: 15 }, (_, index) =>
+    new Date(startedAt - (14 - index) * 86_400_000).toISOString().slice(0, 10));
+  const published = await publishedEarningsIndexDates(dates);
+  const indexes = await Promise.allSettled(published.map(listIndexedEarnings));
+  const filings: (Awaited<ReturnType<typeof listIndexedEarnings>>[number] & { filedOn: string })[] = [];
+  const indexErrors: string[] = [];
+  for (const [index, result] of indexes.entries()) {
+    const filedOn = published[index];
+    if (result.status === "fulfilled") {
+      filings.push(...result.value.map((filing) => ({ ...filing, filedOn })));
+    } else {
+      indexErrors.push(filedOn);
+      console.error("Could not read SEC index for " + filedOn, result.reason);
+    }
+  }
+  return { since, filings, indexErrors };
 }
 
 type SubmissionRows = {
@@ -700,6 +722,10 @@ function seriesFromQuarterMap(quarters: Map<string, number>): QuarterlySeries {
 }
 
 function revenueSeries(facts: CompanyFacts, currency: ReportingCurrency, ticker: string): QuarterlySeries {
+  // SoFi's contract-revenue tag covers only part of consolidated net revenue.
+  if (ticker === "SOFI") {
+    return seriesFromQuarterMap(consolidatedQuarters(facts, ["RevenuesNetOfInterestExpense"], currency));
+  }
   // Mastercard tags gross revenue separately from consolidated net revenue.
   if (ticker === "MA") {
     const quarters = consolidatedQuarters(facts, ["Revenues", "SalesRevenueNet"], currency);

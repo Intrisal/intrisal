@@ -84,12 +84,20 @@ export function requestStrongBuysRefresh() {
   return rest("strong_buys_cache", { id: "eq.true" }, { refresh_at: new Date().toISOString() }, "PATCH", "return=minimal");
 }
 
-export function publishStrongBuysCache(lease: string, snapshot: {
+export async function publishStrongBuysCache(lease: string, snapshot: {
   rows: StoredStrongBuys["rows"]; tickerCount: number; computedAt: string;
 }) {
-  return rest("strong_buys_cache", { id: "eq.true", lease_until: "eq." + lease },
-    { lease_until: null, rows: snapshot.rows, ticker_count: snapshot.tickerCount, computed_at: snapshot.computedAt },
-    "PATCH", "return=minimal");
+  const leaseFilter = { id: "eq.true", lease_until: "eq." + lease };
+  const values = {
+    lease_until: null, rows: snapshot.rows, ticker_count: snapshot.tickerCount, computed_at: snapshot.computedAt,
+  };
+  const retryAt = new Date(Date.parse(lease) - 15_000).toISOString();
+  const nextRefresh = new Date(Date.now() + 86_400_000).toISOString();
+  const published = await rest<{ id: boolean }[]>("strong_buys_cache",
+    { ...leaseFilter, refresh_at: "eq." + retryAt, select: "id" },
+    { ...values, refresh_at: nextRefresh }, "PATCH", "return=representation");
+  // Leave a newer refresh request due if prices or earnings changed during the scan.
+  if (!published.length) await rest("strong_buys_cache", leaseFilter, values, "PATCH", "return=minimal");
 }
 
 export function releaseStrongBuysLease(lease: string) {
@@ -331,6 +339,27 @@ export async function trackedTickers(limit = 50) {
   return rows.map(({ ticker }) => ticker);
 }
 
+export async function trackedFilingIssuers() {
+  const issuers: {
+    ticker: string;
+    cik: number;
+    accession: string | null;
+    source: EdgarFundamentals["source"] | null;
+    frequency: EdgarFundamentals["periodFrequency"] | null;
+  }[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const page = await rest<typeof issuers>("tickers", {
+      select: "ticker,cik,accession:edgar_snapshot->>filingAccession,source:edgar_snapshot->>source,frequency:edgar_snapshot->>periodFrequency",
+      cik: "not.is.null",
+      order: "edgar_fetched_at.asc.nullsfirst,ticker.asc",
+      limit: "500",
+      offset: String(offset),
+    });
+    issuers.push(...page);
+    if (page.length < 500) return issuers;
+  }
+}
+
 export async function trackedPriceTickers() {
   const rows: { ticker: string; prices_fetched_at: string | null }[] = [];
   for (let offset = 0; ; offset += 500) {
@@ -347,13 +376,14 @@ export async function trackedPriceTickers() {
   return rows;
 }
 
-export async function saveBatchPrices(
+export async function saveMissingBatchPrices(
   bars: { ticker: string; date: string; close: number; adjusted_close: number }[],
   touchedTickers: string[],
   fetchedAt: string,
 ) {
-  if (bars.length) {
-    await upsertChangedPrices(bars);
+  for (let offset = 0; offset < bars.length; offset += 500) {
+    await rest("price_history", { on_conflict: "ticker,date" },
+      bars.slice(offset, offset + 500), "POST", "resolution=ignore-duplicates,return=minimal");
   }
   if (touchedTickers.length) {
     await upsert(
@@ -381,7 +411,10 @@ function priceRows(ticker: string, limit: number, before?: string) {
 }
 
 export async function readLatestPriceDate(ticker: string) {
-  return (await priceRows(ticker, 1))[0]?.date;
+  const [row] = await rest<{ date: string }[]>("price_history", {
+    ticker: "eq." + ticker, select: "date", order: "date.desc", limit: "1",
+  });
+  return row?.date;
 }
 
 function tickerInFilter(tickers: string[]) {
@@ -489,19 +522,63 @@ export async function readPrices(ticker: string, maxRows = 3000): Promise<StockH
   return historyFromRows(ticker, rows);
 }
 
-const cachedPrices = unstable_cache(
-  (ticker: string) => readPrices(ticker), ["stock-price-history-v1"],
-  { revalidate: 60, tags: ["stock-prices"] },
+class PriceHistoryMissing extends Error {}
+
+function cacheAvailablePriceHistory(
+  key: string,
+  load: (ticker: string, fullHistory: boolean) => Promise<StockHistory | null>,
+) {
+  const cached = unstable_cache(async (ticker: string, fullHistory: boolean) => {
+    const history = await load(ticker, fullHistory);
+    // An empty lookup must be retried after the first historical import.
+    if (!history) throw new PriceHistoryMissing();
+    return history;
+  }, [key], { revalidate: 3600, tags: ["stock-prices"] });
+
+  return async (ticker: string, fullHistory = false) => {
+    try {
+      return await cached(ticker, fullHistory);
+    } catch (error) {
+      if (error instanceof PriceHistoryMissing) return null;
+      throw error;
+    }
+  };
+}
+
+const cachedPrices = cacheAvailablePriceHistory("stock-price-history-v4",
+  (ticker, fullHistory) => readPrices(ticker, fullHistory ? Infinity : 3000),
 );
 
 const pendingPrices = new Map<string, ReturnType<typeof cachedPrices>>();
 
-export function readCachedPrices(ticker: string) {
-  const current = pendingPrices.get(ticker);
+export function readCachedPrices(ticker: string, fullHistory = false) {
+  const key = `${ticker}:${fullHistory}`;
+  const current = pendingPrices.get(key);
   if (current) return current;
-  const request = cachedPrices(ticker).finally(() => pendingPrices.delete(ticker));
-  pendingPrices.set(ticker, request);
+  const request = cachedPrices(ticker, fullHistory).finally(() => pendingPrices.delete(key));
+  pendingPrices.set(key, request);
   return request;
+}
+
+const cachedMarketSessions = unstable_cache(async () => {
+  const dates: string[] = [];
+  let before: string | undefined;
+  for (;;) {
+    const page = await rest<{ date: string }[]>("price_history", {
+      ticker: "eq.SPY", select: "date", order: "date.desc", limit: "1000",
+      ...(before ? { date: "lt." + before } : {}),
+    });
+    dates.push(...page.map(({ date }) => date));
+    if (page.length < 1000) return dates.reverse();
+    before = page.at(-1)?.date;
+  }
+}, ["market-sessions-v1"], { revalidate: 86400, tags: ["stock-prices"] });
+
+let pendingMarketSessions: ReturnType<typeof cachedMarketSessions> | undefined;
+
+export function readMarketSessions() {
+  pendingMarketSessions ??= cachedMarketSessions().finally(() => { pendingMarketSessions = undefined; });
+  return pendingMarketSessions;
 }
 
 function historyFromRows(ticker: string, rows: PriceRow[]): StockHistory | null {

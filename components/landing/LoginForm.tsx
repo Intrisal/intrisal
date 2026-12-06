@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { GoogleAuthButton } from "@/components/landing/GoogleAuthButton";
 
-/** Sign-in form on /login. Sets the session cookie, then opens /home. */
+/** Sign-in form on /login. Sets the session cookie, then opens home or pricing. */
 export function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -14,9 +14,7 @@ export function LoginForm() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("created") === "1") {
-      setNotice("Account created. Sign in to open Intrisal.");
-    } else if (params.get("auth") === "required") {
+    if (params.get("auth") === "required") {
       setNotice("Sign in to open the Intrisal platform.");
     }
     const oauthError = params.get("error");
@@ -35,7 +33,9 @@ export function LoginForm() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || res.statusText);
-      window.location.assign("/home");
+      const statusRes = await fetch("/api/billing/status", { cache: "no-store" });
+      const status = statusRes.ok ? await statusRes.json().catch(() => null) : null;
+      window.location.assign(status?.hasAccess ? "/home" : "/pricing");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
       setBusy(false);
@@ -102,8 +102,8 @@ export function LoginForm() {
         </Link>
       </p>
       <p className="landing-auth-legal">
-        By continuing, you agree to our{" "}
-        <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.
+        See our <Link href="/terms">Terms</Link> and{" "}
+        <Link href="/privacy">Privacy Policy</Link>.
       </p>
     </div>
   );

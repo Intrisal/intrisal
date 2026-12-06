@@ -6,6 +6,7 @@ import {
   upsertGoogleUser,
 } from "@/lib/auth";
 import { checkRateLimit, clientIp } from "@/lib/authRateLimit";
+import { applyReferralOnSignup, getBillingStatusForUser, REFERRAL_COOKIE } from "@/lib/billing";
 import {
   appOrigin,
   exchangeGoogleCode,
@@ -50,10 +51,26 @@ export async function GET(request: Request) {
   try {
     const profile = await exchangeGoogleCode(code);
     const user = await upsertGoogleUser(profile);
+    const refMatch = cookieHeader.match(new RegExp(`(?:^|;\\s*)${REFERRAL_COOKIE}=([^;]+)`));
+    const refCode = refMatch?.[1] ? decodeURIComponent(refMatch[1]) : null;
+    const isFreshAccount = Date.now() - Date.parse(user.created_at) < 120_000;
+    if (refCode && isFreshAccount) {
+      await applyReferralOnSignup(user.id, refCode);
+    }
     const base = appOrigin() || url.origin;
-    const response = NextResponse.redirect(new URL("/home", base));
+    let nextPath = "/pricing";
+    try {
+      const billing = await getBillingStatusForUser(user.id);
+      if (billing.hasAccess) nextPath = "/home";
+    } catch {
+      nextPath = "/pricing";
+    }
+    const response = NextResponse.redirect(new URL(nextPath, base));
     response.cookies.set(SESSION_COOKIE, await createSessionValue(user), sessionCookieOptions());
     response.cookies.set(GOOGLE_OAUTH_STATE_COOKIE, "", { ...oauthStateCookieOptions(0), maxAge: 0 });
+    if (refCode) {
+      response.cookies.set(REFERRAL_COOKIE, "", { path: "/", maxAge: 0 });
+    }
     return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Google sign-in failed.";

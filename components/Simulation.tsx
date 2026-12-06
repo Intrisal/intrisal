@@ -757,7 +757,7 @@ export function SimulationPanels({
                   const preview = holdings.length
                     ? holdings.slice(0, 3).map((row) => row.ticker).join(" · ")
                       + (holdings.length > 3 ? " +" + (holdings.length - 3) : "")
-                    : "Empty — no holdings";
+                    : "Empty (no holdings)";
                   return (
                     <button
                       key={slot}

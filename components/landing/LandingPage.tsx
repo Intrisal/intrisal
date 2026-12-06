@@ -7,6 +7,7 @@ import { LandingTopbar } from "@/components/landing/LandingTopbar";
 import { decideLandingSky, LANDING_INTRO_MS, SKY_PAN_MS } from "@/components/landing/intro";
 import { WordmarkIntro } from "@/components/landing/WordmarkIntro";
 import "@/components/landing/landing.css";
+import "@/components/landing/pricing.css";
 
 type SkyMode = "pending" | "intro" | "pan-left";
 
@@ -56,9 +57,9 @@ export function LandingPage() {
             <div className="landing-hero-inner">
               <WordmarkIntro ready={ready} skipIntro={skipIntro} />
               <div className="landing-hero-rest">
-                <h2 className="landing-headline">Know if a stock is worth buying.</h2>
+                <h2 className="landing-headline">Explore rule-based research signals.</h2>
                 <p className="landing-support">
-                  One clear signal for every stock, with the trend, fundamentals and valuation behind it.
+                  Watchlists, portfolio tracking, and paper trading, kept readable.
                 </p>
                 <LandingHeroActions />
               </div>

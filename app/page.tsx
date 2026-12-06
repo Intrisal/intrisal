@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { LandingPage } from "@/components/landing/LandingPage";
-import { SITE_ORIGIN } from "@/lib/site";
+import { LEGAL_SITE } from "@/lib/legal";
 
-const homepage = `${SITE_ORIGIN}/`;
+const homepage = `${LEGAL_SITE}/`;
 
 export const metadata: Metadata = {
   title: "Intrisal | Stock Research & Portfolio Tracking",
