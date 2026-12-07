@@ -639,8 +639,8 @@ def main():
               "adjusted_eps_history", "valuation_history",
               "valuation_history_review", "user_watchlists",
               "company_kpi_history", "edgar_filings", "dividend_payment_history",
-              "strong_buys_cache", "user_holdings_vaults", "auth_rate_buckets",
-              "edgar_refresh_jobs"]
+              "strong_buys_cache", "user_holdings_vaults", "referrals",
+              "app_users", "auth_rate_buckets", "edgar_refresh_jobs"]
     counts = {}
     for t in tables:
         counts[t] = sb_count(t)
@@ -877,9 +877,50 @@ def main():
                  "preference. Live schema checks confirmed that the server "
                  "role can update the column and authenticated clients "
                  "cannot read it directly. This adds no ticker coverage.\n")
+    lines.append("Migration `20261206034206_runtime_work_coordination.sql` adds "
+                 "shared sign-in rate counters (`auth_rate_buckets`) and a "
+                 "resumable EDGAR job queue (`edgar_refresh_jobs`). Both tables "
+                 "have row-level security enabled, and all three functions are "
+                 "restricted to the service role. These operational tables add "
+                 "no ticker coverage.\n")
     if latest and earliest:
         lines.append(f"Price history spans **{earliest} → {latest}** "
                      f"({counts.get('price_history') or '?'} rows).\n")
+
+    # ---------------------------------------------------- billing (app_users)
+    exempt_n = sb_count("app_users", "&billing_exempt=is.true")
+    trial_used_n = sb_count("app_users", "&trial_used=is.true")
+    subbed_n = sb_count("app_users", "&subscription_status=in.(active,trialing)")
+    if None in (exempt_n, trial_used_n, subbed_n):
+        unverified.append("billing account counts")
+    h("Billing and referrals")
+    lines.append("Billing migration `20261205010000_billing_and_referrals.sql` "
+                 "was applied in the Supabase SQL Editor on **Dec 5, 2026**. "
+                 "`app_users` carries the billing columns: `referral_code`, "
+                 "`referred_by`, `trial_ends_at`, `trial_used`, "
+                 "`stripe_customer_id`, `stripe_subscription_id`, "
+                 "`subscription_status`, `subscription_plan`, "
+                 "`current_period_end`, `cancel_at_period_end`, "
+                 "`referral_months_earned`, `bonus_access_until`, and "
+                 "`billing_exempt`. `referrals` has RLS enabled and is "
+                 "service-role only. It tracks referrer → referee pairs and "
+                 "rewards the referrer only after the referee pays for one "
+                 "month after their 30-day referred trial. Cap: 12 referral "
+                 "months earned per account.\n")
+    lines.append("- Accounts with `billing_exempt = true`: "
+                 f"**{exempt_n if exempt_n is not None else 'unverified'}**. "
+                 "Exempt accounts skip the paywall (`lib/billing.ts` "
+                 "`evaluateAccess`, reason `exempt`). Setting "
+                 "`bonus_access_until` to a future time grants temporary "
+                 "access (reason `bonus`).")
+    lines.append("- Accounts that have used their one free trial "
+                 "(`trial_used = true`): "
+                 f"**{trial_used_n if trial_used_n is not None else 'unverified'}**.")
+    lines.append("- Accounts with `subscription_status` of `active` or "
+                 "`trialing`: "
+                 f"**{subbed_n if subbed_n is not None else 'unverified'}**.")
+    lines.append("- Billing account names and emails are not listed in this "
+                 "file. Query `app_users` in Supabase for them.\n")
 
     h("Dividend payment history")
     if dividend_counts is not None:
