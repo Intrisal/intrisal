@@ -8,8 +8,8 @@ import { fmt } from "@/lib/market";
 import type { CompanySnapshot } from "@/lib/companyData";
 import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 import { quarterLabelFromEnd } from "@/components/Fundamentals";
-import type { DailyValuation } from "@/lib/valuationReview";
-import type { AdjustedPeDay } from "@/lib/adjustedPe";
+import type { DailyValuationHistory } from "@/lib/dailyValuation";
+import type { AdjustedPeHistory } from "@/lib/adjustedPe";
 import { evNopatBenchmark } from "@/lib/valuationSignal";
 
 const VALUATION_MONTH_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -62,63 +62,67 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   const [hovered, setHovered] = useState<string | null>(null);
   const [rangeSelection, setRangeSelection] = useState<{ ticker: string; range: ChartRange }>({ ticker, range: DEFAULT_CHART_RANGE });
   const [medianSelection, setMedianSelection] = useState<{ ticker: string; years: MedianYears }>({ ticker, years: 5 });
-  const [dailyData, setDailyData] = useState<{ ticker: string; daily: DailyValuation[] | null } | null>(null);
-  const [peData, setPeData] = useState<{ ticker: string; daily: AdjustedPeDay[] | null } | null>(null);
+  const [dailyData, setDailyData] = useState<{ ticker: string; history: DailyValuationHistory | null } | null>(null);
+  const [peData, setPeData] = useState<{ ticker: string; history: AdjustedPeHistory | null } | null>(null);
   const metric = adjustedPe ? "Adjusted TTM P/E" : "EV/NOPAT";
   const reportingCurrency = snapshot?.ticker === ticker ? snapshot.reportingCurrency : undefined;
   const unsupportedCurrency = reportingCurrency && reportingCurrency !== "USD";
-  const loadDaily = !adjustedPe && !loading && snapshot?.ticker === ticker && snapshot.valuationReview === true;
+  const requestDaily = !adjustedPe;
   useEffect(() => {
-    if (!loadDaily) return;
+    if (!requestDaily) return;
     const controller = new AbortController();
-    fetch(`/api/stock/${encodeURIComponent(ticker)}/valuation-daily`, { signal: controller.signal, cache: "no-cache" })
+    // Older cached responses can contain an empty series without a reason.
+    fetch(`/api/stock/${encodeURIComponent(ticker)}/valuation-daily?details=1`, { signal: controller.signal, cache: "no-cache" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Daily valuation unavailable");
-        const { daily } = await response.json() as { daily: DailyValuation[] };
-        if (!controller.signal.aborted) setDailyData({ ticker, daily });
+        const history = await response.json() as DailyValuationHistory;
+        if (!controller.signal.aborted) setDailyData({ ticker, history });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setDailyData({ ticker, daily: null });
+        if (!controller.signal.aborted) setDailyData({ ticker, history: null });
       });
     return () => controller.abort();
-  }, [loadDaily, ticker]);
+  }, [requestDaily, ticker]);
 
   useEffect(() => {
     if (!adjustedPe || !loadAdjustedHistory) return;
     const controller = new AbortController();
-    fetch(`/api/stock/${encodeURIComponent(ticker)}/adjusted-pe`, { signal: controller.signal, cache: "no-cache" })
+    fetch(`/api/stock/${encodeURIComponent(ticker)}/adjusted-pe?details=1`, { signal: controller.signal, cache: "no-cache" })
       .then(async (response) => {
         if (!response.ok) throw new Error("Adjusted P/E unavailable");
-        const { daily } = await response.json() as { daily: AdjustedPeDay[] };
-        if (!controller.signal.aborted) setPeData({ ticker, daily });
+        const history = await response.json() as AdjustedPeHistory;
+        if (!controller.signal.aborted) setPeData({ ticker, history });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setPeData({ ticker, daily: null });
+        if (!controller.signal.aborted) setPeData({ ticker, history: null });
       });
     return () => controller.abort();
   }, [adjustedPe, loadAdjustedHistory, ticker]);
 
-  if (!adjustedPe && (!loadDaily || dailyData?.ticker !== ticker || !dailyData.daily?.length)) {
+  const dailyHistory = dailyData?.ticker === ticker ? dailyData.history : undefined;
+  if (!adjustedPe && !dailyHistory?.daily.length) {
+    const unavailable = dailyHistory?.unavailable;
     return (
       <article className={panelClass} aria-labelledby={id + "-title"}>
         <GapReporter gap={null} onGapChange={onGapChange} />
         <h3 id={id + "-title"}>{metric}</h3>
         <p className="valuation-caption" role="status">
-          {loading || (loadDaily && dailyData?.ticker !== ticker) ? "Loading valuation history…"
-            : loadDaily && dailyData?.daily === null ? "Daily EV/NOPAT history couldn’t load."
+          {unavailable ? unavailable.reason
             : unsupportedCurrency ? `EV/NOPAT history currently supports USD financial statements. This company reports in ${reportingCurrency}.`
-            : loadDaily && snapshot?.currentValuationUnavailable?.kind === "nonpositive-nopat"
-              ? "Current EV/NOPAT requires positive trailing 12-month operating profit after tax."
-            : loadDaily ? "EV/NOPAT requires at least five uninterrupted years of daily values."
-            : "EV/NOPAT history is unavailable for this stock."}
+            : dailyHistory === undefined ? "Loading valuation history…"
+            : dailyHistory === null ? "Daily EV/NOPAT history couldn’t load."
+            : "The server returned no EV/NOPAT history or explanation. Reload to try again."}
+          {unavailable?.breakDate && ` This affected the ${VALUATION_CLOSE_FORMAT.format(new Date(unavailable.breakDate))} trading session.`}
+          {unavailable?.availableSince && ` Uninterrupted history starts on ${VALUATION_CLOSE_FORMAT.format(new Date(unavailable.availableSince))}. The chart requires five years.`}
         </p>
       </article>
     );
   }
 
   const quarterly = adjustedPe ? [] : snapshot?.valuationPoints ?? [];
-  const daily = loadDaily && dailyData?.ticker === ticker ? dailyData.daily ?? [] : [];
-  const peDays = adjustedPe && peData?.ticker === ticker ? peData.daily ?? [] : [];
+  const daily = adjustedPe ? [] : dailyHistory?.daily ?? [];
+  const peHistory = adjustedPe && peData?.ticker === ticker ? peData.history : undefined;
+  const peDays = peHistory?.daily ?? [];
   const dailyPoints = adjustedPe ? peDays.map(({ date, quarter, close, adjustedEps, pe }) => ({
     date, point: pe == null ? null : { quarter, close, value: pe, adjustedEps },
   })) : daily.map(({ date, point }) => ({
@@ -184,18 +188,15 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
       {snapshot.valuationDebtEstimate && " · Estimated debt"}
     </p>
   );
-  const currentAdjustedEps = peDays.at(-1)?.adjustedEps;
   if (!range || count < 2 || median == null) return (
     <article className={panelClass} aria-labelledby={id + "-title"}>
       <GapReporter gap={null} onGapChange={onGapChange} />
       <h3 id={id + "-title"}>{metric}</h3>
       <p className="valuation-caption" role="status">
-        {adjustedPe ? peData?.ticker !== ticker ? "Loading adjusted P/E history…"
-          : peData.daily == null ? "Adjusted P/E history couldn’t load."
+        {adjustedPe ? peHistory === undefined ? "Loading adjusted P/E history…"
+          : peHistory === null ? "Adjusted P/E history couldn’t load."
           : unsupportedCurrency ? `Adjusted P/E history currently supports USD financial statements. This company reports in ${reportingCurrency}.`
-          : currentAdjustedEps != null && currentAdjustedEps <= 0
-            ? "P/E is unavailable because trailing 12-month adjusted EPS is zero or negative."
-          : "Insufficient price or adjusted EPS history for this stock."
+          : peHistory.latestUnavailable ?? "Fewer than two usable daily adjusted P/E values are available in the latest stretch."
           : loading ? "Loading valuation history…" : "EV/NOPAT history is unavailable for this stock."}
       </p>
     </article>
@@ -209,7 +210,8 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   const latest = quarters[count - 1];
   const latestQuarter = quarterly.at(-1);
   const current = quarters[active];
-  const currentComparison = adjustedPe ? peDays.at(-1)?.pe : dailyAvailable ? latest.value : review ? snapshot?.evNopat : null;
+  const currentComparison = adjustedPe ? (peHistory?.latestUnavailable ? null : peDays.at(-1)?.pe)
+    : dailyAvailable ? latest.value : review ? snapshot?.evNopat : null;
   const comparison = currentComparison ?? latestQuarter?.ev_nopat;
   const difference = comparison == null ? 0 : (comparison / median - 1) * 100;
   // Keep the exact boundaries inclusive despite floating-point noise.
@@ -312,7 +314,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
         </div>
         <div className="valuation-meta">
           {adjustedPe && currentComparison == null ? <p className="valuation-caption">
-            Current adjusted P/E unavailable.
+            Current adjusted P/E unavailable. {peHistory?.latestUnavailable}
           </p> : dailyAvailable ? (
             <p className={adjustedPe ? "valuation-caption" : "valuation-caption valuation-latest-close"}>
               Latest {metric} <strong>{multiple(latest.value)}</strong>

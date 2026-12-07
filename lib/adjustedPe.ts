@@ -20,6 +20,8 @@ export type AdjustedPeDay = {
   pe: number | null;
 };
 
+export type AdjustedPeHistory = { daily: AdjustedPeDay[]; latestUnavailable?: string };
+
 type EpsPeriod = {
   quarter: string;
   reported: number | null;
@@ -236,9 +238,13 @@ export async function refreshBackfilledAdjustedEps(
   return { results, indexErrors, enrolled: issuers.length, deferredIssuers: candidates.length - next };
 }
 
-export const loadAdjustedPe = cacheStockValuation("adjusted-pe-stored-eps-v6", async (ticker): Promise<AdjustedPeDay[]> => {
+export const loadAdjustedPeHistory = cacheStockValuation<AdjustedPeHistory>("adjusted-pe-stored-eps-v7", async (ticker) => {
   const [history, periods] = await Promise.all([readCachedPrices(ticker), readAdjustedEps(ticker)]);
-  if (!history || !periods.length) return [];
+  if (!history?.dates.length) return {
+    daily: [],
+    latestUnavailable: periods.length ? "Daily closing prices are missing." : "Daily closing prices and adjusted EPS records are missing.",
+  };
+  if (!periods.length) return { daily: [], latestUnavailable: "No adjusted EPS records are available for this stock." };
 
   // Stored EPS is on the latest share basis. Only adjust closes for splits
   // that are still present in the raw price series, excluding dividends.
@@ -249,7 +255,7 @@ export const loadAdjustedPe = cacheStockValuation("adjusted-pe-stored-eps-v6", a
 
   let active: typeof periods[number] | undefined;
   let next = 0;
-  return history.dates.flatMap((date, index) => {
+  const daily = history.dates.flatMap<AdjustedPeDay>((date, index) => {
     if (date < startDate) return [];
     // Use the next trading close so after-hours filings never change an earlier close.
     while (periods[next] && periods[next].filed_on < date) active = periods[next++];
@@ -264,4 +270,18 @@ export const loadAdjustedPe = cacheStockValuation("adjusted-pe-stored-eps-v6", a
       reportedEps: active.reported_ttm_eps,
       pe: pe != null && Number.isFinite(pe) ? pe : null }];
   });
+  const latest = daily.at(-1);
+  if (latest?.date === history.asOf && latest.pe != null) return { daily };
+  if (!active) return { daily, latestUnavailable: "No adjusted EPS filing predates the available trading dates." };
+  if (latest?.date !== history.asOf) return { daily, latestUnavailable: "A usable closing price is missing for the latest trading date." };
+  if (day(history.asOf) - day(active.ttm_quarter) > 225) {
+    return { daily, latestUnavailable: "The latest earnings period is too old to calculate a current trailing P/E." };
+  }
+  if (latest.adjustedEps == null) return { daily, latestUnavailable: "Adjusted EPS is missing for the latest trailing 12-month period." };
+  if (latest.adjustedEps <= 0) return { daily, latestUnavailable: "Trailing 12-month adjusted EPS is zero or negative." };
+  return { daily, latestUnavailable: "Adjusted P/E could not be calculated from the latest price and EPS." };
 });
+
+export async function loadAdjustedPe(ticker: string) {
+  return (await loadAdjustedPeHistory(ticker)).daily;
+}

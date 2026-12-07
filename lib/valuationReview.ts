@@ -11,7 +11,7 @@ const SPLIT_RATIOS = [1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10, 12, 15, 16, 20, 25, 30,
 // still take precedence over the zero assumption.
 const META_FIRST_BOND_MONTH = "2022-08-01";
 const MAX_DAILY_FINANCIAL_AGE = 185 * DAY_MS;
-export type DailyValuation = { date: string; filed: string; point: ValuationPoint | null };
+export type DailyValuation = { date: string; filed: string; point: ValuationPoint | null; reason?: string };
 
 export function priceSplits(history: StockHistory) {
   const splits: { date: string; factor: number }[] = [];
@@ -197,7 +197,7 @@ export function prepareValuationReview(ticker: string, edgar: EdgarFundamentals,
       let next = 0;
       let period: typeof disclosures[number] | undefined;
       const quarterInputs = ends.map((_, index) => fundamentalsAt(index));
-      return history.dates.flatMap((date, priceIndex) => {
+      return history.dates.flatMap<DailyValuation>((date, priceIndex) => {
         if (start && date < start) return [];
         // Start at the next trading close so an after-hours filing never affects an earlier close.
         while (disclosures[next] && disclosures[next].filed < date) {
@@ -206,13 +206,13 @@ export function prepareValuationReview(ticker: string, edgar: EdgarFundamentals,
         }
         if (!period) return [];
         if (Date.parse(date) - Date.parse(period.filed) > MAX_DAILY_FINANCIAL_AGE) {
-          return [{ date, filed: period.filed, point: null }];
+          return [{ date, filed: period.filed, point: null, reason: "outdated financial filing" }];
         }
         const reportedShares = basis.shares.get(period.quarter);
         const shares = reportedShares == null ? undefined
           : reportedShares * basis.factorAfter(period.quarter) / basis.factorAfter(date);
         const result = asOf(period.index, history.rawCloses?.[priceIndex], shares, quarterInputs[period.index]);
-        return [{ date, filed: period.filed, point: result.point ?? null }];
+        return [{ date, filed: period.filed, point: result.point ?? null, ...(result.reason ? { reason: result.reason } : {}) }];
       });
     },
     history(): ValuationPoint[] {
