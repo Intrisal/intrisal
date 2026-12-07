@@ -599,7 +599,7 @@ function buildSteps(): WalkthroughStep[] {
       chapter: "Navigation",
       scopes: ["full", "home"],
       title: "Switch sections from the left bar",
-      body: "Back on Home, your saved stocks stay in your watchlist. Use the left bar anytime to jump to Learn, Simulation, Signal History, or My Stocks.",
+      body: "Back on Home, your saved stocks stay in your watchlist. Use the left bar anytime to jump to Learn, Simulation, Signal Screener, or My Stocks.",
       targets: () => [
         document.querySelector("#navDock"),
         ...Array.from(document.querySelectorAll("#navList .nav-label")),
@@ -622,10 +622,10 @@ function buildSteps(): WalkthroughStep[] {
     },
     {
       id: "home-strong-buys",
-      chapter: "Signal History",
+      chapter: "Signal Screener",
       scopes: ["full", "strong-buys"],
-      title: "Scan the market in Signal History",
-      body: "Open Signal History from the left navigation to browse current ratings across the market, filter by signal or minimum TTM revenue growth, and sort by market cap or how undervalued a stock looks.",
+      title: "Scan the market in Signal Screener",
+      body: "Open Signal Screener from the left navigation to browse current ratings across the market, filter by signal or minimum TTM revenue growth, and sort by market cap or how undervalued a stock looks.",
       targets: () => [
         document.querySelector("article.strong-buys-panel") ?? document.querySelector('#navList a[data-section="strong-buys"]'),
         document.querySelector("#signalHistoryFilters"),

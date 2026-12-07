@@ -188,7 +188,7 @@ export function StrongBuysPanel({
       <header className="strong-buys-head">
         <div className="strong-buys-title">
           <div className="strong-buys-heading-row">
-            <h2>Signal History</h2>
+            <h2>Signal Screener</h2>
             <p className="strong-buys-disclaimer">
               Educational research signals only. Not investment advice.
             </p>
@@ -214,7 +214,7 @@ export function StrongBuysPanel({
               {activeFilterCount ? <small>{activeFilterCount}</small> : null}
             </button>
             {filtersOpen ? (
-              <div className="signal-history-filter-menu" id="signalHistoryFilters" role="dialog" aria-label="Signal history filters">
+              <div className="signal-history-filter-menu" id="signalHistoryFilters" role="dialog" aria-label="Signal screener filters">
                 <div className="signal-history-filter-section">
                   <span className="signal-history-filter-label">SIGNAL</span>
                   <div className="signal-history-signal-options">

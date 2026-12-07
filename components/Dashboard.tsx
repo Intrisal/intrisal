@@ -112,7 +112,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "home", href: "/home", label: "Home", icon: <HomeIcon /> },
   { id: "learn", href: "/learn", label: "Learn", icon: <LearnIcon /> },
   { id: "simulation", href: "/simulation", label: "Simulation", icon: <SimulationIcon /> },
-  { id: "strong-buys", href: "/strong-buys", label: "Signal History", icon: <SignalHistoryIcon /> },
+  { id: "strong-buys", href: "/strong-buys", label: "Signal Screener", icon: <SignalHistoryIcon /> },
   { id: "watchlist", href: "/mystocks/watchlist", label: "My Stocks", icon: <WatchlistIcon /> },
 ];
 
