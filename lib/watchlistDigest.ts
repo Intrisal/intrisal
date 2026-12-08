@@ -3,14 +3,19 @@
  */
 
 import { createHmac, timingSafeEqual } from "crypto";
+import { rebuildSignalHistory } from "@/lib/buildSignalHistory";
 import { displayCompanyName } from "@/lib/market";
 import type { SignalChange } from "@/lib/signalHistory";
 import type { StockSignal } from "@/lib/stockSignal";
-import { hasStockStore, readSignalHistories, readTickerNames } from "@/lib/stockStore";
+import {
+  hasStockStore, readSignalHistories, readSignalHistoryRows, readTickerNames,
+} from "@/lib/stockStore";
 
 export const DIGEST_WINDOW_DAYS = 7;
 export const DIGEST_MAX_CHANGES = 20;
 export const DIGEST_SEND_COOLDOWN_DAYS = 5;
+/** Rebuild watchlist histories older than this before assembling the digest. */
+const HISTORY_STALE_MS = 18 * 60 * 60 * 1000;
 
 export type DigestChangeRow = {
   ticker: string;
@@ -48,6 +53,32 @@ function daysAgoDateOnly(days: number) {
   return toDateOnly(new Date(Date.now() - days * 86_400_000));
 }
 
+/** Rebuild signal_history for watchlist names that are missing or older than 18h. */
+async function refreshStaleWatchlistHistories(tickers: string[]) {
+  if (!tickers.length) return;
+  const rows = await readSignalHistoryRows(tickers).catch(() => []);
+  const computedAt = new Map(rows.map((row) => [row.ticker, row.computed_at ?? null]));
+  const stale = tickers.filter((ticker) => {
+    const stamp = computedAt.get(ticker);
+    if (!stamp) return true;
+    const age = Date.now() - Date.parse(stamp);
+    return !Number.isFinite(age) || age > HISTORY_STALE_MS;
+  });
+  if (!stale.length) return;
+
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(3, stale.length) }, async () => {
+    while (cursor < stale.length) {
+      const ticker = stale[cursor++]!;
+      try {
+        await rebuildSignalHistory(ticker, 5);
+      } catch (error) {
+        console.error("Watchlist digest history refresh failed for " + ticker, error);
+      }
+    }
+  }));
+}
+
 /** Build digest payload for a set of watchlist tickers. */
 export async function buildWatchlistDigest(
   tickers: string[],
@@ -67,6 +98,10 @@ export async function buildWatchlistDigest(
       quietWeek: true,
     };
   }
+
+  // Weekly Digest reads signal_history. Refresh stale rows so recent Graph Analysis
+  // flips (e.g. META Strong Buy → Buy) show up without waiting for a manual backfill.
+  await refreshStaleWatchlistHistories(unique);
 
   const [histories, names] = await Promise.all([
     readSignalHistories(unique),

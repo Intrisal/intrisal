@@ -45,6 +45,26 @@ export function WatchlistDigestCard({
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
 
+  function loadDigest(showSpinner: boolean) {
+    if (sandbox) {
+      setDigest(DEMO_DIGEST);
+      setLoading(false);
+      return;
+    }
+    if (showSpinner) setLoading(true);
+    return fetch("/api/digest/watchlist", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: WatchlistDigest | null) => {
+        setDigest(data);
+      })
+      .catch(() => {
+        if (showSpinner) setDigest(null);
+      })
+      .finally(() => {
+        if (showSpinner) setLoading(false);
+      });
+  }
+
   useEffect(() => {
     if (sandbox) {
       setDigest(DEMO_DIGEST);
@@ -67,6 +87,15 @@ export function WatchlistDigestCard({
     return () => {
       cancelled = true;
     };
+  }, [sandbox]);
+
+  useEffect(() => {
+    if (sandbox) return;
+    function onSynced() {
+      void loadDigest(false);
+    }
+    window.addEventListener("intrisal:strong-buys-sync", onSynced);
+    return () => window.removeEventListener("intrisal:strong-buys-sync", onSynced);
   }, [sandbox]);
 
   useEffect(() => {
@@ -99,6 +128,8 @@ export function WatchlistDigestCard({
   function openPanel() {
     setClosing(false);
     setOpen(true);
+    // Pull a fresh window so Graph Analysis flips land in the panel immediately.
+    void loadDigest(false);
   }
 
   if (loading || !digest || digest.tickerCount === 0) return null;

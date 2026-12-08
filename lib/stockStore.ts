@@ -749,11 +749,16 @@ export async function readSignalHistory(ticker: string) {
 
 export async function readSignalHistories(tickers: string[]) {
   if (!tickers.length) return {} as Record<string, StoredSignalHistory["changes"]>;
-  const rows = await rest<StoredSignalHistory[]>(
-    "signal_history",
-    { select: "ticker,changes", ticker: tickerInFilter(tickers) },
-  );
+  const rows = await readSignalHistoryRows(tickers);
   return Object.fromEntries(rows.map((row) => [row.ticker, row.changes ?? []]));
+}
+
+export async function readSignalHistoryRows(tickers: string[]) {
+  if (!tickers.length) return [] as StoredSignalHistory[];
+  return rest<StoredSignalHistory[]>(
+    "signal_history",
+    { select: "ticker,changes,computed_at", ticker: tickerInFilter(tickers) },
+  );
 }
 
 export function saveSignalHistory(ticker: string, changes: StoredSignalHistory["changes"]) {
@@ -762,6 +767,24 @@ export function saveSignalHistory(ticker: string, changes: StoredSignalHistory["
     changes: changes.slice(0, 5),
     computed_at: new Date().toISOString(),
   }]);
+}
+
+/** Persist a live Graph Analysis flip immediately so Weekly Digest can see it. */
+export async function prependSignalHistoryChange(
+  ticker: string,
+  change: StoredSignalHistory["changes"][number],
+) {
+  const existing = await readSignalHistory(ticker);
+  const top = existing[0];
+  if (top && top.date === change.date && top.from === change.from && top.to === change.to) {
+    return existing;
+  }
+  const next = [
+    change,
+    ...existing.filter((row) => !(row.date === change.date && row.from === change.from && row.to === change.to)),
+  ].slice(0, 5);
+  await saveSignalHistory(ticker, next);
+  return next;
 }
 
 /** All listed tickers for signal-history backfill (skips TEST). */

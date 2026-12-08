@@ -861,17 +861,25 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
   }, [ticker, signal, signalLoading, priceDate, history]);
 
   // Chain reaction: once Graph Analysis settles a Current signal, patch that ticker
-  // into Signal Screener immediately instead of waiting for the next universe rescan.
+  // into Signal Screener + Weekly Digest immediately instead of waiting for a backfill.
   useEffect(() => {
     if (signalLoading || snapshot?.isFund) return;
     const settled = signal ?? null;
-    if (syncedScreenerRef.current.ticker === ticker && syncedScreenerRef.current.signal === settled) return;
+    const previous = syncedScreenerRef.current;
+    if (previous.ticker === ticker && previous.signal === settled) return;
+
+    let liveChange: SignalChange | null = null;
+    if (previous.ticker === ticker && previous.signal && settled && previous.signal !== settled) {
+      const date = (priceDate || history?.asOf || history?.dates.at(-1) || "").slice(0, 10);
+      if (date) liveChange = { date, from: previous.signal, to: settled };
+    }
     syncedScreenerRef.current = { ticker, signal: settled };
+
     // Fire-and-forget: do not abort on unmount so a remount cannot strand the patch.
     void fetch("/api/signals/strong-buys/sync", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ticker, signal: settled }),
+      body: JSON.stringify({ ticker, signal: settled, change: liveChange }),
       cache: "no-store",
     })
       .then(async (response) => {
@@ -891,13 +899,14 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
             caution: boolean;
           } | null;
           updated?: boolean;
+          change?: SignalChange | null;
         };
         window.dispatchEvent(new CustomEvent("intrisal:strong-buys-sync", { detail: data }));
       })
       .catch(() => {
-        // Screener stays on its last published cache if the sync fails.
+        // Screener / digest stay on their last published cache if the sync fails.
       });
-  }, [ticker, signal, signalLoading, snapshot?.isFund]);
+  }, [ticker, signal, signalLoading, snapshot?.isFund, priceDate, history]);
   const graphDataLoading = loading || snapshotLoading;
   const loadingPlaceholder = <span className="stock-detail-loading" role="status" aria-label="Loading data"><span /><span /><span /></span>;
 
