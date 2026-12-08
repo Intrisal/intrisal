@@ -616,6 +616,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
   const signalHistoryRef = useRef<HTMLDivElement | null>(null);
   const trendHistoryRef = useRef<HTMLDivElement | null>(null);
   const settledSignalRef = useRef<{ ticker: string; signal: StockSignal | null }>({ ticker: "", signal: null });
+  const syncedScreenerRef = useRef<{ ticker: string; signal: StockSignal | null }>({ ticker: "", signal: null });
   const { history, loading, error } = priceHistory;
   const valuationSide = valuationSeries?.ticker === ticker ? valuationSeries.side : null;
 
@@ -858,6 +859,45 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
     }
     settledSignalRef.current = { ticker, signal: signal ?? null };
   }, [ticker, signal, signalLoading, priceDate, history]);
+
+  // Chain reaction: once Graph Analysis settles a Current signal, patch that ticker
+  // into Signal Screener immediately instead of waiting for the next universe rescan.
+  useEffect(() => {
+    if (signalLoading || snapshot?.isFund) return;
+    const settled = signal ?? null;
+    if (syncedScreenerRef.current.ticker === ticker && syncedScreenerRef.current.signal === settled) return;
+    syncedScreenerRef.current = { ticker, signal: settled };
+    // Fire-and-forget: do not abort on unmount so a remount cannot strand the patch.
+    void fetch("/api/signals/strong-buys/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ticker, signal: settled }),
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const data = await response.json() as {
+          ticker: string;
+          row: {
+            ticker: string;
+            name: string;
+            signal: StockSignal;
+            revenueGrowth: number | null;
+            price: number | null;
+            change: number | null;
+            gap: number | null;
+            label: string | null;
+            marketCapBillions: number | null;
+            caution: boolean;
+          } | null;
+          updated?: boolean;
+        };
+        window.dispatchEvent(new CustomEvent("intrisal:strong-buys-sync", { detail: data }));
+      })
+      .catch(() => {
+        // Screener stays on its last published cache if the sync fails.
+      });
+  }, [ticker, signal, signalLoading, snapshot?.isFund]);
   const graphDataLoading = loading || snapshotLoading;
   const loadingPlaceholder = <span className="stock-detail-loading" role="status" aria-label="Loading data"><span /><span /><span /></span>;
 

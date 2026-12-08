@@ -84,6 +84,32 @@ export function requestStrongBuysRefresh() {
   return rest("strong_buys_cache", { id: "eq.true" }, { refresh_at: new Date().toISOString() }, "PATCH", "return=minimal");
 }
 
+/** Replace one ticker in the published Strong Buys cache without starting a full universe rescan. */
+export async function upsertStrongBuysCacheTicker(
+  ticker: string,
+  row: NonNullable<StoredStrongBuys["rows"]>[number] | null,
+) {
+  const snapshot = await readStrongBuysCache();
+  if (!snapshot?.rows || !snapshot.computed_at) return { updated: false as const, reason: "empty" as const };
+  const previous = snapshot.rows.find((entry) => entry.ticker === ticker) ?? null;
+  const same = previous && row
+    && previous.signal === row.signal
+    && previous.revenueGrowth === row.revenueGrowth
+    && previous.gap === row.gap
+    && previous.label === row.label
+    && previous.caution === row.caution
+    && previous.marketCapBillions === row.marketCapBillions
+    && previous.price === row.price
+    && previous.change === row.change
+    && previous.name === row.name;
+  if (same) return { updated: false as const, reason: "unchanged" as const };
+  if (!previous && !row) return { updated: false as const, reason: "unchanged" as const };
+  const rows = snapshot.rows.filter((entry) => entry.ticker !== ticker);
+  if (row) rows.push(row);
+  await rest("strong_buys_cache", { id: "eq.true" }, { rows }, "PATCH", "return=minimal");
+  return { updated: true as const, reason: "patched" as const };
+}
+
 export async function publishStrongBuysCache(lease: string, snapshot: {
   rows: StoredStrongBuys["rows"]; tickerCount: number; computedAt: string;
 }) {

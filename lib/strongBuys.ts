@@ -1,11 +1,15 @@
 import type { CompanySnapshot } from "@/lib/companyData";
 import { trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isKnownFund } from "@/lib/market";
+import type { StockSignal } from "@/lib/stockSignal";
 import {
   claimStrongBuysRefresh, listSignalHistoryTickers, publishStrongBuysCache, readStoredQuotes,
   readStrongBuysCache, releaseStrongBuysLease, requestStrongBuysRefresh,
+  upsertStrongBuysCacheTicker,
 } from "@/lib/stockStore";
 import { loadWatchlistSnapshots } from "@/lib/watchlistMetrics";
+
+const LIVE_SIGNALS = new Set<StockSignal>(["Strong Buy", "Buy", "Hold", "Sell"]);
 
 export function strongBuyRow(snap: CompanySnapshot) {
   if (!snap.signal || snap.isFund) return null;
@@ -141,4 +145,24 @@ export function subscribeStrongBuys(listener: (progress: ScanProgress) => void) 
   scanListeners.add(listener);
   if (scanProgress) listener(scanProgress);
   return () => { scanListeners.delete(listener); };
+}
+
+/**
+ * After Graph Analysis settles a Current signal for one ticker, recompute that
+ * ticker with the same snapshot path the screener uses and patch the published
+ * cache immediately so Signal Screener shows the new value without waiting for
+ * the next 24h universe rescan.
+ */
+export async function syncStrongBuyTicker(ticker: string, liveSignal?: StockSignal | null) {
+  const snapshots = await loadWatchlistSnapshots([ticker]);
+  const snapshot = snapshots[ticker];
+  // Prefer the Graph Analysis Current signal when the client just settled it.
+  const preferred = liveSignal && LIVE_SIGNALS.has(liveSignal) ? liveSignal : null;
+  const forRow = snapshot && preferred ? { ...snapshot, signal: preferred } : snapshot;
+  const row = forRow ? strongBuyRow(forRow) : null;
+  const patch = await upsertStrongBuysCacheTicker(ticker, row);
+  if (patch.reason === "empty") {
+    await requestStrongBuysRefresh().catch(() => undefined);
+  }
+  return { ticker, row, ...patch };
 }
