@@ -14,8 +14,10 @@ import {
   cloneSimState,
   evenCapitalAmounts,
   hasTenYearPriceHistory,
+  isSimEntryDate,
   niceAxisTicks,
   readSimPresets,
+  resolveEntrySession,
   simStateFromPreset,
   statsFromScaledPath,
   writeSimPresets,
@@ -27,6 +29,7 @@ import {
   type SimState,
 } from "@/lib/portfolioSim";
 import { fmt, normalizeTicker } from "@/lib/market";
+import type { SignalChange } from "@/lib/signalHistory";
 import type { StockHistory } from "@/lib/useMarketData";
 
 const PRESET_LABELS = ["I", "II", "III"] as const;
@@ -190,7 +193,11 @@ function PortfolioChart({
     return (
       <div className="sim-chart-wrap">
         <div className="sim-chart-empty">
-          <p>Add tickers and capital below to simulate a portfolio.</p>
+          <p>
+            {dates.length === 1
+              ? `Entry is the latest close (${CLOSE_DATE_FORMAT.format(new Date(dates[0]! + "T00:00:00Z"))}). Returns appear after the next session.`
+              : "Add tickers and capital below to simulate a portfolio."}
+          </p>
         </div>
       </div>
     );
@@ -605,6 +612,17 @@ export function SimulationPanels({
     });
   }
 
+  function updateEntryDate(ticker: string, entryDate: string | null) {
+    onSim({
+      ...sim,
+      holdings: sim.holdings.map((row) => {
+        if (row.ticker !== ticker) return row;
+        if (!entryDate) return { ticker: row.ticker, amount: row.amount };
+        return { ticker: row.ticker, amount: row.amount, entryDate };
+      }),
+    });
+  }
+
   function removeHolding(ticker: string) {
     onSim({ ...sim, holdings: sim.holdings.filter((row) => row.ticker !== ticker) });
   }
@@ -736,7 +754,7 @@ export function SimulationPanels({
   const chartRevealKey = [
     sim.range,
     String(sim.capital),
-    sim.holdings.map((row) => row.ticker + ":" + row.amount).join(","),
+    sim.holdings.map((row) => row.ticker + ":" + row.amount + ":" + (row.entryDate ?? "")).join(","),
   ].join("|");
 
   const canSave = canSaveSimPreset(sim);
@@ -1001,7 +1019,7 @@ export function SimulationPanels({
                 : showSpyUi
                   ? "SPY benchmark prices are loading… "
                   : ""}
-              Historical closes · cash earns 0% · not advice
+              Optional entry dates buy that close · cash earns 0% · not advice
             </p>
           </aside>
         </div>
@@ -1081,7 +1099,7 @@ export function SimulationPanels({
 
           <ul className="sim-holdings">
             {sim.holdings.length === 0 ? (
-              <li className="sim-holdings-empty">Add a ticker, then set how much capital it gets. Leftover stays cash.</li>
+              <li className="sim-holdings-empty">Add a ticker, set its capital, and optionally pick an entry date. Leftover stays cash.</li>
             ) : (
               sim.holdings.map((row) => (
                 <HoldingRow
@@ -1089,8 +1107,11 @@ export function SimulationPanels({
                   row={row}
                   max={sim.capital - (invested - row.amount)}
                   capital={sim.capital}
+                  series={series[row.ticker]}
+                  range={sim.range}
                   error={errors[row.ticker]}
                   onAmount={(amount) => updateAmount(row.ticker, amount)}
+                  onEntryDate={(entryDate) => updateEntryDate(row.ticker, entryDate)}
                   onRemove={() => removeHolding(row.ticker)}
                 />
               ))
@@ -1116,15 +1137,21 @@ function HoldingRow({
   row,
   max,
   capital,
+  series,
+  range,
   error,
   onAmount,
+  onEntryDate,
   onRemove,
 }: {
   row: SimHolding;
   max: number;
   capital: number;
+  series?: PriceSeries | null;
+  range: SimRange;
   error?: string;
   onAmount: (amount: number) => void;
+  onEntryDate: (entryDate: string | null) => void;
   onRemove: () => void;
 }) {
   const amount = Number.isFinite(row.amount) ? row.amount : 0;
@@ -1132,6 +1159,60 @@ function HoldingRow({
   // Room left for this row = its current % + unallocated cash %.
   const maxPct = capital > 0 ? (Math.max(0, max) / capital) * 100 : 0;
   const shownPct = Math.round(Math.min(Math.max(pct, 0), 100) * 10) / 10;
+  const [entryOpen, setEntryOpen] = useState(false);
+  const [signals, setSignals] = useState<SignalChange[] | null>(null);
+  const [signalsLoading, setSignalsLoading] = useState(false);
+  const entryWrapRef = useRef<HTMLDivElement>(null);
+
+  const latestClose = series?.dates.at(-1) ?? null;
+  const resolvedEntry = resolveEntrySession(series, row.entryDate);
+  const entryLabel = resolvedEntry
+    ? CLOSE_DATE_FORMAT.format(new Date(resolvedEntry + "T00:00:00Z"))
+    : null;
+  const earliest = series?.dates[0] ?? undefined;
+  const customDraft = row.entryDate && isSimEntryDate(row.entryDate) ? row.entryDate : (latestClose ?? "");
+
+  useEffect(() => {
+    if (!entryOpen) return;
+    function onPointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && !entryWrapRef.current?.contains(event.target)) {
+        setEntryOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setEntryOpen(false);
+    }
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [entryOpen]);
+
+  useEffect(() => {
+    if (!entryOpen || signals != null || signalsLoading) return;
+    let cancelled = false;
+    setSignalsLoading(true);
+    void fetch("/api/stock/" + encodeURIComponent(row.ticker) + "/signal-history", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) return [] as SignalChange[];
+        const body = await res.json() as { changes?: SignalChange[] };
+        return Array.isArray(body.changes) ? body.changes : [];
+      })
+      .then((changes) => {
+        if (!cancelled) setSignals(changes.slice(0, 5));
+      })
+      .catch(() => {
+        if (!cancelled) setSignals([]);
+      })
+      .finally(() => {
+        if (!cancelled) setSignalsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [entryOpen, row.ticker, signals, signalsLoading]);
 
   function setPercent(nextPct: number) {
     if (!(capital > 0)) {
@@ -1142,8 +1223,13 @@ function HoldingRow({
     onAmount(clampAmount((clamped / 100) * capital, max));
   }
 
+  function chooseEntry(next: string | null) {
+    onEntryDate(next);
+    setEntryOpen(false);
+  }
+
   return (
-    <li className="sim-holding">
+    <li className={"sim-holding" + (row.entryDate ? " has-entry" : "")}>
       <span className="sim-holding-identity">
         <span className="sim-holding-logo" aria-hidden="true">
           <BrandLogo tk={row.ticker} />
@@ -1189,7 +1275,82 @@ function HoldingRow({
       <button type="button" className="sim-remove" onClick={onRemove} aria-label={"Remove " + row.ticker}>
         ×
       </button>
+
+      <div className="sim-holding-entry" ref={entryWrapRef}>
+        <button
+          type="button"
+          className="sim-entry-toggle"
+          aria-expanded={entryOpen}
+          aria-controls={"sim-entry-" + row.ticker}
+          onClick={() => setEntryOpen((open) => !open)}
+        >
+          {entryLabel ? "Entry " + entryLabel : "Entry date (optional)"}
+        </button>
+        {row.entryDate ? (
+          <button
+            type="button"
+            className="sim-entry-clear"
+            aria-label={"Clear entry date for " + row.ticker}
+            onClick={() => chooseEntry(null)}
+          >
+            Clear
+          </button>
+        ) : null}
+        {entryOpen ? (
+          <div className="sim-entry-menu" id={"sim-entry-" + row.ticker} role="dialog" aria-label={row.ticker + " entry date"}>
+            <p className="sim-entry-hint">
+              Leave unset to buy at the {range} start. Or buy on a signal date / close.
+            </p>
+            <button type="button" className="sim-entry-option" onClick={() => chooseEntry(null)}>
+              <strong>Range start</strong>
+              <small>Normal {range} buy-and-hold</small>
+            </button>
+            <label className="sim-entry-custom">
+              <span>Custom close</span>
+              <input
+                type="date"
+                value={customDraft}
+                min={earliest}
+                max={latestClose ?? undefined}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (!isSimEntryDate(value)) return;
+                  chooseEntry(value);
+                }}
+              />
+            </label>
+            <div className="sim-entry-signals">
+              <span className="sim-entry-signals-label">From signal history</span>
+              {signalsLoading ? <p className="sim-entry-muted">Loading signals…</p> : null}
+              {!signalsLoading && signals && !signals.length ? (
+                <p className="sim-entry-muted">No stored signal flips yet.</p>
+              ) : null}
+              {signals?.map((change) => (
+                <button
+                  key={change.date + change.from + change.to}
+                  type="button"
+                  className="sim-entry-option"
+                  onClick={() => chooseEntry(change.date)}
+                >
+                  <strong>{change.to}</strong>
+                  <small>
+                    {CLOSE_DATE_FORMAT.format(new Date(change.date + "T00:00:00Z"))}
+                    {" · from "}
+                    {change.from}
+                  </small>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
       {error ? <div className="sim-error sim-holding-error" role="alert">{error}</div> : null}
+      {row.entryDate && series && !resolvedEntry ? (
+        <div className="sim-error sim-holding-error" role="alert">
+          No close on or after that entry date.
+        </div>
+      ) : null}
     </li>
   );
 }

@@ -2219,6 +2219,128 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         grid-column: 1 / -1;
         margin-top: 2px;
       }
+      .sim-holding-entry {
+        grid-column: 1 / -1;
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 2px;
+      }
+      .sim-entry-toggle {
+        border: 0;
+        background: transparent;
+        color: var(--ink-3);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 650;
+        padding: 0;
+        cursor: pointer;
+      }
+      .sim-holding.has-entry .sim-entry-toggle { color: var(--ink-2); }
+      .sim-entry-toggle:hover,
+      .sim-entry-toggle[aria-expanded="true"] { color: var(--ink); }
+      .sim-entry-clear {
+        border: 0;
+        background: transparent;
+        color: var(--ink-3);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 650;
+        padding: 0;
+        cursor: pointer;
+      }
+      .sim-entry-clear:hover { color: var(--ink); text-decoration: underline; }
+      .sim-entry-menu {
+        position: absolute;
+        left: 0;
+        top: calc(100% + 6px);
+        z-index: 5;
+        width: min(320px, 92vw);
+        display: grid;
+        gap: 8px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+      }
+      [data-theme="dark"] .sim-entry-menu {
+        background: #141821;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      }
+      .sim-entry-hint {
+        margin: 0;
+        color: var(--ink-3);
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      .sim-entry-option {
+        display: grid;
+        gap: 2px;
+        width: 100%;
+        text-align: left;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        padding: 8px 10px;
+        cursor: pointer;
+      }
+      .sim-entry-option:hover {
+        border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
+        background: color-mix(in srgb, var(--panel-2) 70%, transparent);
+      }
+      .sim-entry-option strong {
+        font-size: 13px;
+        font-weight: 750;
+      }
+      .sim-entry-option small {
+        color: var(--ink-3);
+        font-size: 11.5px;
+      }
+      .sim-entry-custom {
+        display: grid;
+        gap: 4px;
+        color: var(--ink-3);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .sim-entry-custom input {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 650;
+        letter-spacing: 0;
+        text-transform: none;
+        padding: 8px 10px;
+      }
+      .sim-entry-signals {
+        display: grid;
+        gap: 6px;
+        padding-top: 4px;
+        border-top: 1px solid var(--line);
+      }
+      .sim-entry-signals-label {
+        color: var(--ink-3);
+        font-size: 10px;
+        font-weight: 750;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      .sim-entry-muted {
+        margin: 0;
+        color: var(--ink-3);
+        font-size: 12px;
+      }
 
       .sim-alloc-meter {
         height: 5px;
@@ -2552,7 +2674,8 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
           grid-template-areas:
             "identity amount remove"
             "slider slider slider"
-            "pct pct pct";
+            "pct pct pct"
+            "entry entry entry";
           gap: 6px 8px;
         }
         .sim-holding-identity { grid-area: identity; }
@@ -2561,6 +2684,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         .sim-holding-capital,
         .sim-holding-cash-pct { grid-area: pct; text-align: left; }
         .sim-remove { grid-area: remove; }
+        .sim-holding-entry { grid-area: entry; }
         .sim-holding-cash {
           grid-template-columns: minmax(0, 1fr) auto auto;
           grid-template-areas: "identity pct capital";

@@ -6,6 +6,12 @@ export type SimHolding = {
   ticker: string;
   /** Dollars of starting capital assigned to this ticker. */
   amount: number;
+  /**
+   * Optional buy date (YYYY-MM-DD). When set, that allocation stays cash until the
+   * first session on or after this date, then buys the close. Omit for the normal
+   * range-start buy-and-hold behavior.
+   */
+  entryDate?: string | null;
 };
 
 export type SimState = {
@@ -67,8 +73,31 @@ export function cloneSimState(state: SimState): SimState {
     capital: state.capital,
     range: state.range,
     showSpy: state.showSpy,
-    holdings: state.holdings.map((row) => ({ ticker: row.ticker, amount: row.amount })),
+    holdings: state.holdings.map((row) => ({
+      ticker: row.ticker,
+      amount: row.amount,
+      ...(row.entryDate ? { entryDate: row.entryDate } : {}),
+    })),
   };
+}
+
+export function isSimEntryDate(value: unknown): value is string {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+/** First session on or after `entryDate` that has a usable close. */
+export function resolveEntrySession(
+  series: PriceSeries | null | undefined,
+  entryDate: string | null | undefined,
+): string | null {
+  if (!series?.dates.length || !isSimEntryDate(entryDate)) return null;
+  for (let i = 0; i < series.dates.length; i++) {
+    const date = series.dates[i]!;
+    if (date < entryDate) continue;
+    const close = series.closes[i];
+    if (typeof close === "number" && Number.isFinite(close) && close > 0) return date;
+  }
+  return null;
 }
 
 /** Presets with no holdings are treated as empty slots. */
@@ -84,7 +113,12 @@ function parseSimHoldings(value: unknown): SimHolding[] {
       const amount = Number(row?.amount);
       if (!/^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/.test(ticker)) return null;
       if (!Number.isFinite(amount) || amount < 0) return null;
-      return { ticker, amount: Math.round(amount * 100) / 100 };
+      const entryDate = isSimEntryDate(row?.entryDate) ? row.entryDate : null;
+      return {
+        ticker,
+        amount: Math.round(amount * 100) / 100,
+        ...(entryDate ? { entryDate } : {}),
+      };
     })
     .filter((row): row is SimHolding => row != null);
 }
@@ -297,7 +331,10 @@ export function statsFromScaledPath(
 
 /**
  * Build a $100 buy-and-hold path. Unallocated capital stays in cash (0% return).
- * Paths start on the first date every equity holding has a price in-range.
+ *
+ * Holdings without `entryDate` buy at the range window start (existing behavior).
+ * Holdings with `entryDate` stay cash until the first session on/after that date,
+ * then buy that close — so a Strong Buy date or yesterday's close can be the entry.
  */
 export function buildPortfolioPath(
   capital: number,
@@ -321,7 +358,15 @@ export function buildPortfolioPath(
     };
   }
 
-  const prepared: { weight: number; map: Map<string, number>; dates: string[] }[] = [];
+  type Prepared = {
+    weight: number;
+    map: Map<string, number>;
+    dates: string[];
+    buyDate: string;
+    buyPrice: number;
+  };
+
+  const prepared: Prepared[] = [];
   let latest = "";
   for (const row of active) {
     const series = seriesByTicker[row.ticker];
@@ -332,19 +377,74 @@ export function buildPortfolioPath(
   if (!latest) return null;
 
   const from = cutoffDate(latest, SIM_RANGE_YEARS[range]);
-  let start = from;
+  const allCustomEntries = active.every((row) => isSimEntryDate(row.entryDate));
+
+  type Draft = {
+    row: SimHolding;
+    weight: number;
+    map: Map<string, number>;
+    dates: string[];
+    customBuy: string | null;
+    firstInRange: string;
+  };
+  const drafts: Draft[] = [];
 
   for (const row of active) {
     const series = seriesByTicker[row.ticker]!;
     const map = forwardFillMap(series.dates, series.closes);
-    const inRange = series.dates.filter((date) => date >= from);
-    if (inRange.length < 2) return null;
-    const first = inRange[0]!;
-    if (first > start) start = first;
-    prepared.push({
+    const inRange = series.dates.filter((date) => date >= from && map.has(date));
+    if (!inRange.length) return null;
+
+    let customBuy: string | null = null;
+    if (isSimEntryDate(row.entryDate)) {
+      customBuy = resolveEntrySession(series, row.entryDate);
+      if (!customBuy) return null;
+    }
+
+    drafts.push({
+      row,
       weight: holdingWeight(row.amount, total),
       map,
-      dates: inRange,
+      dates: series.dates.filter((date) => map.has(date)),
+      customBuy,
+      firstInRange: inRange[0]!,
+    });
+  }
+
+  // Keep the selected range axis unless every holding uses a custom entry date —
+  // then start at the earliest buy so a recent Strong Buy test is not years of cash.
+  let start: string;
+  if (allCustomEntries) {
+    start = drafts.reduce((min, item) => {
+      const buy = item.customBuy!;
+      return buy < min ? buy : min;
+    }, drafts[0]!.customBuy!);
+  } else {
+    start = from;
+    for (const item of drafts) {
+      if (item.customBuy) continue;
+      if (item.firstInRange > start) start = item.firstInRange;
+    }
+  }
+
+  for (const item of drafts) {
+    const buyDate = item.customBuy ?? start;
+    // Forward-fill onto the buy session when the name skipped that exact calendar day.
+    let buyPrice = item.map.get(buyDate) ?? null;
+    if (buyPrice == null) {
+      for (const date of item.dates) {
+        if (date > buyDate) break;
+        buyPrice = item.map.get(date) ?? buyPrice;
+      }
+    }
+    if (buyPrice == null || !(buyPrice > 0)) return null;
+    const keepFrom = [from, buyDate, start].sort()[0]!;
+    prepared.push({
+      weight: item.weight,
+      map: item.map,
+      dates: item.dates.filter((date) => date >= keepFrom),
+      buyDate,
+      buyPrice,
     });
   }
 
@@ -355,18 +455,38 @@ export function buildPortfolioPath(
     }
   }
   const dates = [...dateSet].sort();
-  if (dates.length < 2) return null;
+  if (!dates.length) return null;
 
-  const lastPrice = prepared.map(() => 0);
+  // Latest-close entry: only one session exists after the buy. Keep a flat path so
+  // presets/metrics still work; the chart explains that the next session adds a return.
+  if (dates.length === 1) {
+    return {
+      dates,
+      values: [100],
+      endValue: 100,
+      difference: 0,
+      cagr: 0,
+      years: 1 / 365,
+    };
+  }
+
+  // Seed each sleeve with the buy close so a shared range-start that is not that
+  // ticker's session still has a usable mark.
+  const lastPrice = prepared.map((item) => item.buyPrice);
   const values: number[] = [];
   for (const date of dates) {
     let totalValue = cashWeight;
     for (let i = 0; i < prepared.length; i++) {
-      const px = prepared[i]!.map.get(date);
+      const item = prepared[i]!;
+      const px = item.map.get(date);
       if (px != null) lastPrice[i] = px;
-      const base = prepared[i]!.map.get(start) ?? lastPrice[i];
-      if (!base || !lastPrice[i]) return null;
-      totalValue += prepared[i]!.weight * (lastPrice[i]! / base);
+      if (date < item.buyDate) {
+        // Not bought yet — this sleeve sits in cash.
+        totalValue += item.weight;
+        continue;
+      }
+      if (!item.buyPrice || !lastPrice[i]) return null;
+      totalValue += item.weight * (lastPrice[i]! / item.buyPrice);
     }
     values.push(totalValue);
   }
