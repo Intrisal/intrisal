@@ -315,6 +315,7 @@ const PRICE_CHART_HEIGHT = 378;
 function usePriceChartHeight(hasEarningsDates: boolean) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(PRICE_CHART_HEIGHT);
+  const [targetIntervals, setTargetIntervals] = useState(4);
 
   useLayoutEffect(() => {
     const wrap = wrapRef.current;
@@ -327,22 +328,21 @@ function usePriceChartHeight(hasEarningsDates: boolean) {
 
     function fit() {
       if (!wrap || !panel) return;
-      if (!desktop.matches) {
+      if (desktop.matches) {
+        const top = wrap.getBoundingClientRect().top + window.scrollY;
+        const belowChart = footer.reduce((sum, element) => {
+          const style = getComputedStyle(element);
+          return sum + element.offsetHeight + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+        }, parseFloat(getComputedStyle(panel).paddingBottom));
+        const room = Math.max(220, Math.floor(window.innerHeight - top - belowChart - 16));
+        wrap.style.setProperty("--stock-chart-height-limit", `${room}px`);
+      } else {
         wrap.style.removeProperty("--stock-chart-height-limit");
-        setHeight(PRICE_CHART_HEIGHT);
-        return;
       }
-      const top = wrap.getBoundingClientRect().top + window.scrollY;
-      const belowChart = footer.reduce((sum, element) => {
-        const style = getComputedStyle(element);
-        return sum + element.offsetHeight + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
-      }, parseFloat(getComputedStyle(panel).paddingBottom));
-      const room = Math.max(220, Math.floor(window.innerHeight - top - belowChart - 16));
-      wrap.style.setProperty("--stock-chart-height-limit", `${room}px`);
       const bounds = wrap.getBoundingClientRect();
-      if (bounds.width > 0 && bounds.height > 0) {
-        setHeight(PRICE_CHART_WIDTH * bounds.height / bounds.width);
-      }
+      if (bounds.width <= 0 || bounds.height <= 0) return;
+      setHeight(desktop.matches ? PRICE_CHART_WIDTH * bounds.height / bounds.width : PRICE_CHART_HEIGHT);
+      setTargetIntervals(bounds.height < 210 ? 2 : bounds.height < 300 ? 3 : 4);
     }
 
     fit();
@@ -357,7 +357,7 @@ function usePriceChartHeight(hasEarningsDates: boolean) {
     };
   }, [hasEarningsDates]);
 
-  return { wrapRef, height };
+  return { wrapRef, height, targetIntervals };
 }
 
 function PriceChart({
@@ -390,7 +390,7 @@ function PriceChart({
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ pointerId: number; start: number; clientX: number } | null>(null);
   const [comparison, setComparison] = useState<{ start: number; end: number; complete: boolean } | null>(null);
-  const { wrapRef, height } = usePriceChartHeight(earningsDates.length > 0);
+  const { wrapRef, height, targetIntervals } = usePriceChartHeight(earningsDates.length > 0);
   const right = 704;
   const top = 14;
   const bottom = height - 34;
@@ -401,8 +401,8 @@ function PriceChart({
     .filter(({ index }) => index === 0 || (index === 1 ? showShortSma : showLongSma)), [lines, showShortSma, showLongSma]);
   const { min, max, edgeStep, ticks: priceTicks } = useMemo(() => {
     const values = visibleSeries.flatMap(({ line }) => line).filter((value) => Number.isFinite(value) && value > 0);
-    return priceChartAxis(values.length ? Math.min(...values) : 0, values.length ? Math.max(...values) : 1);
-  }, [visibleSeries]);
+    return priceChartAxis(values.length ? Math.min(...values) : 0, values.length ? Math.max(...values) : 1, targetIntervals);
+  }, [visibleSeries, targetIntervals]);
   const priceDecimals = edgeStep.toFixed(12).replace(/0+$/, "").split(".")[1]?.length ?? 0;
   const gradientId = useId();
   const strokeGradientId = gradientId + "-stroke";
@@ -417,7 +417,7 @@ function PriceChart({
     : timestamps[0];
   const span = Math.max(1, last - first);
   const xAt = useCallback((time: number) => left + ((time - first) / span) * (right - left), [first, left, span]);
-  const yAt = useCallback((value: number) => bottom - ((value - min) / (max - min)) * (bottom - top), [min, max]);
+  const yAt = useCallback((value: number) => bottom - ((value - min) / (max - min)) * (bottom - top), [bottom, max, min, top]);
   const baselinePrice = closes[0]!;
   const baselineY = yAt(baselinePrice);
   const baselineOffset = Math.min(1, Math.max(0, (baselineY - top) / (bottom - top)));

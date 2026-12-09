@@ -1,13 +1,13 @@
 const NICE_STEP_MULTIPLIERS = [1, 2, 2.5, 5, 10];
 
 /** Fit prices closely while keeping gridline labels at round values inside the plot. */
-export function priceChartAxis(low: number, high: number) {
+export function priceChartAxis(low: number, high: number, targetIntervals = 4) {
   const priceSpan = high - low;
   const span = Math.max(priceSpan, high * 0.04, 1e-9);
   const padding = (span - priceSpan) / 2 + span * 0.04;
   const paddedLow = Math.max(0, low - padding);
   const paddedHigh = high + padding;
-  const roughStep = (paddedHigh - paddedLow) / 4;
+  const roughStep = (paddedHigh - paddedLow) / targetIntervals;
   const magnitude = 10 ** Math.floor(Math.log10(roughStep));
   const candidates = NICE_STEP_MULTIPLIERS.map(multiplier => multiplier * magnitude);
   const step = candidates.reduce((closest, candidate) =>
