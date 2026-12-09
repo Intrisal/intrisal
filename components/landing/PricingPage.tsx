@@ -314,13 +314,15 @@ export function PricingPage() {
             </div>
             <div className="pricing-price-row">
               <span className="pricing-currency">$</span>
-              <span className="pricing-amount">49.99</span>
-              <span className="pricing-period">USD / year</span>
+              <span className="pricing-amount">4.17</span>
+              <span className="pricing-period">
+                USD / month equivalent<br />
+                Billed $49.99 USD yearly
+              </span>
             </div>
             <p className="pricing-card-note">
-              Same access for <strong>$4.17/mo</strong> equivalent when billed annually.{" "}
               <span className="pricing-compare">
-                vs $71.88 if paying monthly for 12 months
+                Save $21.89 USD a year compared to monthly billing
               </span>
               . Renews automatically until canceled.
             </p>

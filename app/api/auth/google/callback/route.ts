@@ -29,8 +29,9 @@ function failRedirect(message: string) {
 
 export async function GET(request: Request) {
   const ip = clientIp(request);
-  const limited = checkRateLimit(`google:callback:${ip}`, 30, 15 * 60 * 1000);
-  if (!limited.ok) return failRedirect("Too many attempts. Try again later.");
+  const limited = await checkRateLimit(`google:callback:${ip}`, 30, 15 * 60 * 1000);
+  if (!limited.ok) return failRedirect(limited.status === 503
+    ? "Authentication temporarily unavailable." : "Too many attempts. Try again later.");
 
   if (!googleOAuthConfigured()) return failRedirect("Google sign-in is not configured yet.");
 
@@ -50,7 +51,7 @@ export async function GET(request: Request) {
 
   try {
     const profile = await exchangeGoogleCode(code);
-    const user = await upsertGoogleUser(profile);
+    const { user, created } = await upsertGoogleUser(profile);
     const refMatch = cookieHeader.match(new RegExp(`(?:^|;\\s*)${REFERRAL_COOKIE}=([^;]+)`));
     const refCode = refMatch?.[1] ? decodeURIComponent(refMatch[1]) : null;
     const isFreshAccount = Date.now() - Date.parse(user.created_at) < 120_000;
@@ -66,7 +67,7 @@ export async function GET(request: Request) {
       nextPath = "/pricing";
     }
     const response = NextResponse.redirect(new URL(nextPath, base));
-    response.cookies.set(SESSION_COOKIE, await createSessionValue(user), sessionCookieOptions());
+    response.cookies.set(SESSION_COOKIE, await createSessionValue(user, created), sessionCookieOptions());
     response.cookies.set(GOOGLE_OAUTH_STATE_COOKIE, "", { ...oauthStateCookieOptions(0), maxAge: 0 });
     if (refCode) {
       response.cookies.set(REFERRAL_COOKIE, "", { path: "/", maxAge: 0 });

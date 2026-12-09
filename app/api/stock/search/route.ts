@@ -1,12 +1,15 @@
+import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
 import { searchEdgarTickers } from "@/lib/edgar";
 import { displayCompanyName, isCanadianFund, isSearchableTicker, searchMatchScore } from "@/lib/market";
 import { readStoredTickerDirectory } from "@/lib/stockStore";
 
+const readSearchDirectory = unstable_cache(readStoredTickerDirectory, ["stock-search-directory"], { revalidate: 300 });
+
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams.get("q")?.trim() ?? "";
   if (query.length < 2 || query.length > 80) return NextResponse.json([]);
-  const [stored, edgar] = await Promise.allSettled([readStoredTickerDirectory(), searchEdgarTickers(query)]);
+  const [stored, edgar] = await Promise.allSettled([readSearchDirectory(), searchEdgarTickers(query)]);
   if (stored.status === "rejected" && edgar.status === "rejected") {
     return NextResponse.json([], { status: 503 });
   }

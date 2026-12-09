@@ -14,6 +14,8 @@ export type StockHistory = {
   high52: number;
   low52: number;
   asOf?: string;
+  earliestDate?: string;
+  hasOlder?: boolean;
   source: "marketstack" | "unavailable";
 };
 
@@ -30,6 +32,8 @@ export type HistoryState = {
   history: StockHistory | null;
   loading: boolean;
   error: string | null;
+  loadOlder: () => void;
+  loadingOlder: boolean;
 };
 
 type QuotesState = {
@@ -42,6 +46,16 @@ type QuotesState = {
 /** Session cache so reopening / switching tickers can paint the chart immediately. */
 const stockHistoryCache = new Map<string, { history: StockHistory; fetchedAt: number }>();
 const HISTORY_FRESH_MS = 60_000;
+const HISTORY_CACHE_LIMIT = 48;
+
+function cacheHistory(id: string, history: StockHistory) {
+  stockHistoryCache.delete(id);
+  stockHistoryCache.set(id, { history, fetchedAt: Date.now() });
+  if (stockHistoryCache.size > HISTORY_CACHE_LIMIT) {
+    const oldest = stockHistoryCache.keys().next().value;
+    if (oldest) stockHistoryCache.delete(oldest);
+  }
+}
 
 /** Live daily history for one ticker (charts, SMAs, 52-week range). */
 export function useStockHistory(ticker: string): HistoryState {
@@ -51,6 +65,8 @@ export function useStockHistory(ticker: string): HistoryState {
   const [loading, setLoading] = useState(Boolean(id) && !cached);
   const [error, setError] = useState<string | null>(null);
   const [activeId, setActiveId] = useState(id);
+  const [olderRequest, setOlderRequest] = useState<{ id: string } | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
 
   // Swap to the warm cache during render so ticker changes do not paint one empty frame.
   if (id !== activeId) {
@@ -58,6 +74,8 @@ export function useStockHistory(ticker: string): HistoryState {
     setHistory(cached);
     setLoading(Boolean(id) && !cached);
     setError(null);
+    setOlderRequest(null);
+    setLoadingOlder(false);
   }
 
   useEffect(() => {
@@ -82,9 +100,8 @@ export function useStockHistory(ticker: string): HistoryState {
     setError(null);
     if (entry && Date.now() - entry.fetchedAt < HISTORY_FRESH_MS) return;
 
-    // cache: 'no-store' avoids serving a poisoned browser HTTP cache after upstream glitches.
-    // We still keep an in-memory session cache above for instant paints.
-    fetch("/api/market/history?symbol=" + encodeURIComponent(nextId), { cache: "no-store", signal: controller.signal })
+    const view = warm && warm.earliestDate === undefined ? "" : "&view=chart";
+    fetch("/api/market/history?symbol=" + encodeURIComponent(nextId) + view, { signal: controller.signal })
       .then(async (res) => {
         const body = await res.json();
         if (!res.ok) throw new Error(body.error || res.statusText);
@@ -92,7 +109,13 @@ export function useStockHistory(ticker: string): HistoryState {
       })
       .then((data) => {
         if (cancelled) return;
-        stockHistoryCache.set(nextId, { history: data, fetchedAt: Date.now() });
+        const current = stockHistoryCache.get(nextId)?.history;
+        if (data.hasOlder && current && current.earliestDate === undefined) {
+          setHistory(current);
+          setLoading(false);
+          return;
+        }
+        cacheHistory(nextId, data);
         setHistory(data);
         setLoading(false);
       })
@@ -109,7 +132,36 @@ export function useStockHistory(ticker: string): HistoryState {
     };
   }, [ticker]);
 
-  return { history, loading, error };
+  useEffect(() => {
+    if (!id || olderRequest?.id !== id || !history?.hasOlder) return;
+    const controller = new AbortController();
+    setLoadingOlder(true);
+    setError(null);
+    fetch("/api/market/history?symbol=" + encodeURIComponent(id), { signal: controller.signal })
+      .then(async (res) => {
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error || res.statusText);
+        return sanitizeHistory(body as StockHistory);
+      })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        cacheHistory(id, data);
+        setLoadingOlder(false);
+        setHistory(data);
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        setLoadingOlder(false);
+        setError(err instanceof Error ? err.message : "Could not load older prices");
+      });
+    return () => controller.abort();
+  }, [id, olderRequest, history?.hasOlder]);
+
+  function loadOlder() {
+    if (history?.hasOlder && !loadingOlder) setOlderRequest({ id });
+  }
+
+  return { history, loading, error, loadOlder, loadingOlder };
 }
 
 /** Live quotes for a watchlist / panel of tickers. */

@@ -11,6 +11,7 @@ export async function GET() {
       id: session.sub,
       email: session.email,
       name: session.name,
+      newAccount: session.newAccount === true,
     },
   });
 }

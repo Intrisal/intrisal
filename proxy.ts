@@ -1,5 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionFromCookieHeader } from "@/lib/authSession";
+import { hasProductEntitlement } from "@/lib/billing";
+
+const paidDataRoute = /^\/api\/(?:stock(?:\/|$)|market(?:\/|$)|fundamentals(?:\/|$)|signals(?:\/|$))/;
+const pendingAccess = new Map<string, Promise<boolean>>();
+
+function checkAccess(userId: string) {
+  const pending = pendingAccess.get(userId);
+  if (pending) return pending;
+  const request = hasProductEntitlement(userId).finally(() => pendingAccess.delete(userId));
+  pendingAccess.set(userId, request);
+  return request;
+}
 
 /**
  * Gate the product surface and its data APIs.
@@ -37,6 +49,16 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/api/watchlist") ||
     pathname.startsWith("/api/holdings/");
 
+  if (session && paidDataRoute.test(pathname)) {
+    const headers = { "Cache-Control": "private, no-store" };
+    try {
+      if (!await checkAccess(session.sub)) {
+        return NextResponse.json({ error: "Platform access required" }, { status: 403, headers });
+      }
+    } catch {
+      return NextResponse.json({ error: "Unable to verify platform access" }, { status: 503, headers });
+    }
+  }
   if (!needsAuth || session) return NextResponse.next();
 
   if (pathname.startsWith("/api/")) {

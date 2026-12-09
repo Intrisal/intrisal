@@ -44,24 +44,28 @@ export function EdgarFilings({ ticker }: { ticker: string }) {
     const controller = new AbortController();
     const endpoint = `/api/stock/${encodeURIComponent(ticker)}/filings`;
     let refreshing = false;
+    let summaryKey = "";
+    let retrySummariesAt = 0;
     async function refreshSummaries() {
       setCheckingSummaries(true);
       try {
         const response = await fetch(`${endpoint}?summaries=1`, { cache: "no-store", signal: controller.signal });
-        if (!response.ok) return;
+        if (!response.ok) return false;
         const result: { summaries: FilingSummaries } = await response.json();
         if (!controller.signal.aborted) {
           setSummaries(previous => Object.fromEntries(Object.entries(result.summaries)
             .map(([accession, summary]) => [accession, summary ?? previous[accession] ?? null])));
         }
+        return Object.values(result.summaries).every((summary) => summary !== null);
       } catch {
         // Keep the filings and any summaries already shown when EDGAR is temporarily unavailable.
+        return false;
       } finally {
         if (!controller.signal.aborted) setCheckingSummaries(false);
       }
     }
     async function refresh() {
-      if (refreshing) return;
+      if (refreshing || document.hidden) return;
       refreshing = true;
       try {
         const response = await fetch(endpoint, {
@@ -72,8 +76,14 @@ export function EdgarFilings({ ticker }: { ticker: string }) {
         if (!controller.signal.aborted) {
           setFeed(next);
           setFailed(false);
-          if (next.categories && (next.categories.earnings.length || next.categories.insider.length)) {
-            await refreshSummaries();
+          if (next.categories) {
+            const accessions = new Set([...next.categories.earnings, ...next.categories.insider,
+              ...next.categories.updates.filter(({ earningsRelease }) => earningsRelease)].map(({ accession }) => accession));
+            const key = [...accessions].sort().join(",");
+            if (key && (key !== summaryKey || Date.now() >= retrySummariesAt)) {
+              summaryKey = key;
+              retrySummariesAt = await refreshSummaries() ? Infinity : Date.now() + 300_000;
+            }
           }
         }
       } catch {
@@ -84,9 +94,11 @@ export function EdgarFilings({ ticker }: { ticker: string }) {
     }
     void refresh();
     const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       controller.abort();
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [ticker]);
 

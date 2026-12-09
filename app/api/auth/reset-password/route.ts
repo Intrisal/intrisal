@@ -14,11 +14,11 @@ const RESET_IP_LIMIT = { limit: 12, windowMs: 60 * 60 * 1000 } as const;
 
 export async function POST(request: Request) {
   const ip = clientIp(request);
-  const ipLimit = checkRateLimit(`reset:ip:${ip}`, RESET_IP_LIMIT.limit, RESET_IP_LIMIT.windowMs);
+  const ipLimit = await checkRateLimit(`reset:ip:${ip}`, RESET_IP_LIMIT.limit, RESET_IP_LIMIT.windowMs);
   if (!ipLimit.ok) {
     return NextResponse.json(
-      { error: "Too many reset attempts. Try again later." },
-      { status: 429, headers: { "Retry-After": String(ipLimit.retryAfterSec) } },
+      { error: ipLimit.status === 503 ? "Authentication temporarily unavailable." : "Too many reset attempts. Try again later." },
+      { status: ipLimit.status, headers: { "Retry-After": String(ipLimit.retryAfterSec) } },
     );
   }
 

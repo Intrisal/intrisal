@@ -339,6 +339,18 @@ export async function trackedTickers(limit = 50) {
   return rows.map(({ ticker }) => ticker);
 }
 
+export function claimEdgarRefreshJobs(priority: string[], rotation: string[], lease: string, limit: number) {
+  return rest<{ ticker: string; priority: boolean }[]>("rpc/claim_edgar_refresh_jobs", {}, {
+    p_priority: priority, p_rotation: rotation, p_lease: lease, p_limit: limit,
+  }, "POST", "return=representation");
+}
+
+export function finishEdgarRefreshJobs(lease: string, done: string[], retry: string[]) {
+  return rest("rpc/finish_edgar_refresh_jobs", {}, {
+    p_lease: lease, p_done: done, p_retry: retry,
+  }, "POST", "return=minimal");
+}
+
 export async function trackedFilingIssuers() {
   const issuers: {
     ticker: string;
@@ -511,15 +523,21 @@ export async function claimPriceRefresh(ticker: string, now: Date) {
   return rows.length > 0;
 }
 
-export async function readPrices(ticker: string, maxRows = 3000): Promise<StockHistory | null> {
+const RECENT_PRICE_LIMIT = 3000;
+
+async function readPriceRows(ticker: string, maxRows: number, before?: string) {
   const rows: PriceRow[] = [];
   while (rows.length < maxRows) {
     const limit = Math.min(1000, maxRows - rows.length);
-    const page = await priceRows(ticker, limit, rows.at(-1)?.date);
+    const page = await priceRows(ticker, limit, rows.at(-1)?.date ?? before);
     rows.push(...page);
     if (page.length < limit) break;
   }
-  return historyFromRows(ticker, rows);
+  return rows;
+}
+
+export async function readPrices(ticker: string, maxRows = RECENT_PRICE_LIMIT): Promise<StockHistory | null> {
+  return historyFromRows(ticker, await readPriceRows(ticker, maxRows));
 }
 
 class PriceHistoryMissing extends Error {}
@@ -546,12 +564,24 @@ function cacheAvailablePriceHistory(
 }
 
 const cachedPrices = cacheAvailablePriceHistory("stock-price-history-v4",
-  (ticker, fullHistory) => readPrices(ticker, fullHistory ? Infinity : 3000),
+  async (ticker: string, fullHistory: boolean) => {
+    if (!fullHistory) return readPrices(ticker);
+    const recent = await readCachedPrices(ticker);
+    if (!recent || recent.dates.length < RECENT_PRICE_LIMIT) return recent;
+    const older = historyFromRows(ticker, await readPriceRows(ticker, Infinity, recent.dates[0]));
+    if (!older) return recent;
+    return {
+      ...recent,
+      dates: [...older.dates, ...recent.dates],
+      closes: [...older.closes, ...recent.closes],
+      rawCloses: [...(older.rawCloses ?? []), ...(recent.rawCloses ?? [])],
+    };
+  },
 );
 
-const pendingPrices = new Map<string, ReturnType<typeof cachedPrices>>();
+const pendingPrices = new Map<string, Promise<StockHistory | null>>();
 
-export function readCachedPrices(ticker: string, fullHistory = false) {
+export function readCachedPrices(ticker: string, fullHistory = false): Promise<StockHistory | null> {
   const key = `${ticker}:${fullHistory}`;
   const current = pendingPrices.get(key);
   if (current) return current;
@@ -559,6 +589,21 @@ export function readCachedPrices(ticker: string, fullHistory = false) {
   pendingPrices.set(key, request);
   return request;
 }
+
+/** Enough sessions for the default one-year graph and the 200-day SMA warm-up. */
+export const readChartPrices = cacheAvailablePriceHistory("stock-price-chart-v2", async (ticker) => {
+  const [rows, [first]] = await Promise.all([
+    priceRows(ticker, 512),
+    rest<{ date: string }[]>("price_history", {
+      ticker: "eq." + ticker, select: "date", order: "date.asc", limit: "1",
+    }),
+  ]);
+  const history = historyFromRows(ticker, rows);
+  if (!history) return null;
+  return first && first.date < history.dates[0]!
+    ? { ...history, earliestDate: first.date, hasOlder: true }
+    : history;
+});
 
 const cachedMarketSessions = unstable_cache(async () => {
   const dates: string[] = [];

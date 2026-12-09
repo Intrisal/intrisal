@@ -1,11 +1,13 @@
 "use client";
 
+import Lenis from "lenis";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { LandingClose, LandingDemos } from "@/components/landing/LandingDemos";
 import { LandingHeroActions } from "@/components/landing/LandingHeroActions";
 import { LandingTopbar } from "@/components/landing/LandingTopbar";
 import { decideLandingSky, LANDING_INTRO_MS, SKY_PAN_MS } from "@/components/landing/intro";
 import { WordmarkIntro } from "@/components/landing/WordmarkIntro";
+import "lenis/dist/lenis.css";
 import "@/components/landing/landing.css";
 import "@/components/landing/pricing.css";
 
@@ -18,6 +20,16 @@ type SkyMode = "pending" | "intro" | "pan-left";
 export function LandingPage() {
   const [ready, setReady] = useState(false);
   const [skyMode, setSkyMode] = useState<SkyMode>("pending");
+
+  useEffect(() => {
+    const lenis = new Lenis({
+      autoRaf: true,
+      anchors: true,
+      stopInertiaOnNavigate: true,
+    });
+
+    return () => lenis.destroy();
+  }, []);
 
   useLayoutEffect(() => {
     // Cached decision survives Strict Mode remount — prevents back→twirl.

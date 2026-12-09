@@ -2,10 +2,11 @@ import type { CompanySnapshot } from "@/lib/companyData";
 import { trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isKnownFund } from "@/lib/market";
 import {
-  claimStrongBuysRefresh, listSignalHistoryTickers, publishStrongBuysCache, readStoredQuotes,
+  claimStrongBuysRefresh, listSignalHistoryTickers, publishStrongBuysCache,
   readStrongBuysCache, releaseStrongBuysLease, requestStrongBuysRefresh,
 } from "@/lib/stockStore";
 import { loadWatchlistSnapshots } from "@/lib/watchlistMetrics";
+import { readQuoteCatalog } from "@/lib/quoteCatalog";
 
 export function strongBuyRow(snap: CompanySnapshot) {
   if (!snap.signal || snap.isFund) return null;
@@ -25,17 +26,12 @@ export function strongBuyRow(snap: CompanySnapshot) {
     caution: revenueGrowth === null || overall === null,
   };
 }
-
 export type StrongBuyRow = NonNullable<ReturnType<typeof strongBuyRow>>;
-type ScanProgress = { rows: StrongBuyRow[]; tickerCount: number; scanned: number };
-const scanListeners = new Set<(progress: ScanProgress) => void>();
-let scanProgress: ScanProgress | null = null;
 
 /** Overlay latest closes from price_history onto cached rows (no Marketstack calls). */
 async function withLiveQuotes(rows: StrongBuyRow[]): Promise<StrongBuyRow[]> {
   if (!rows.length) return rows;
-  const tickers = [...new Set(rows.map((row) => row.ticker))];
-  const { quotes } = await readStoredQuotes(tickers);
+  const { quotes } = await readQuoteCatalog().catch(() => ({ quotes: {} as Awaited<ReturnType<typeof readQuoteCatalog>>["quotes"] }));
   return rows.map((row) => {
     const quote = quotes[row.ticker];
     if (!quote || !Number.isFinite(quote.price)) return row;
@@ -76,7 +72,6 @@ async function buildStrongBuys() {
   for (let i = 0; i < tickerList.length; i += 20) batches.push(tickerList.slice(i, i + 20));
   const rows: StrongBuyRow[] = [];
   let cursor = 0;
-  let scanned = 0;
   const workers = await Promise.allSettled(Array.from({ length: Math.min(2, batches.length) }, async () => {
     while (cursor < batches.length) {
       const batch = batches[cursor++]!;
@@ -84,11 +79,6 @@ async function buildStrongBuys() {
       for (const snapshot of Object.values(snapshots)) {
         const row = strongBuyRow(snapshot);
         if (row) rows.push(row);
-      }
-      scanned += batch.length;
-      if (scanListeners.size) {
-        scanProgress = { rows: rows.slice(), tickerCount: tickerList.length, scanned };
-        for (const listener of scanListeners) listener(scanProgress);
       }
     }
   }));
@@ -103,8 +93,7 @@ async function refreshStrongBuys() {
   try {
     const snapshot = await buildStrongBuys();
     await publishStrongBuysCache(lease, snapshot);
-    // Serve the same DB-cached closes Graph Analysis uses, even right after a scan.
-    return { ...snapshot, rows: await withLiveQuotes(snapshot.rows) };
+    return snapshot;
   } catch (error) {
     await releaseStrongBuysLease(lease).catch(() => {});
     throw error;
@@ -116,7 +105,6 @@ let pending: ReturnType<typeof refreshStrongBuys> | undefined;
 export function loadStrongBuys() {
   pending ??= refreshStrongBuys().finally(() => {
     pending = undefined;
-    scanProgress = null;
   });
   return pending;
 }
@@ -135,10 +123,4 @@ export async function getPublishedStrongBuys() {
     rows, tickerCount: snapshot.ticker_count, computedAt: snapshot.computed_at,
     stale: Date.parse(snapshot.refresh_at) <= Date.now(),
   };
-}
-
-export function subscribeStrongBuys(listener: (progress: ScanProgress) => void) {
-  scanListeners.add(listener);
-  if (scanProgress) listener(scanProgress);
-  return () => { scanListeners.delete(listener); };
 }

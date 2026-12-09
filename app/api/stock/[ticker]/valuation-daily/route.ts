@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { loadDailyValuation } from "@/lib/dailyValuation";
+import { loadDailyValuationHistory } from "@/lib/dailyValuation";
 import { normalizeTicker } from "@/lib/market";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ ticker: string }> }) {
@@ -8,8 +8,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
     return NextResponse.json({ error: "Invalid ticker" }, { status: 400 });
   }
   try {
-    const daily = await loadDailyValuation(ticker);
-    return NextResponse.json({ daily }, { headers: { "Cache-Control": "private, max-age=300" } });
+    const history = await loadDailyValuationHistory(ticker);
+    return NextResponse.json(history, { headers: { "Cache-Control": "private, max-age=300" } });
   } catch (error) {
     console.error("Could not load daily EV/NOPAT for " + ticker, error);
     return NextResponse.json({ error: "Daily valuation unavailable" }, { status: 503 });

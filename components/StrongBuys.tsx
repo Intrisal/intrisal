@@ -111,6 +111,7 @@ export function StrongBuysPanel({
     const controller = new AbortController();
     let pending = false;
     let retryTimer: number | undefined;
+    let retryDelay = 5000;
     async function refresh() {
       if (pending || document.hidden || controller.signal.aborted) return;
       pending = true;
@@ -135,10 +136,12 @@ export function StrongBuysPanel({
               if (data.retry) {
                 complete = true;
                 window.clearTimeout(retryTimer);
-                retryTimer = window.setTimeout(refresh, 3000);
+                retryTimer = window.setTimeout(refresh, retryDelay);
+                retryDelay = Math.min(30_000, retryDelay * 2);
               }
               if (data.computedAt) {
                 complete = true;
+                retryDelay = 5000;
                 cachedRows = data.rows;
                 setResult(data.rows);
                 setError(null);
@@ -195,7 +198,7 @@ export function StrongBuysPanel({
           </div>
           <p className="strong-buys-count">
             {stillBootstrapping
-              ? `Scanning the market · ${progress}%`
+              ? progress > 0 ? `Scanning the market · ${progress}%` : "Preparing signal history…"
               : `${rows.length} of ${allRows.length} compan${allRows.length === 1 ? "y" : "ies"} · ${sortLabel}`}
           </p>
         </div>

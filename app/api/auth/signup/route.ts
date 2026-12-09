@@ -15,11 +15,11 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const ip = clientIp(request);
-  const limited = checkRateLimit(`signup:ip:${ip}`, SIGNUP_LIMIT.limit, SIGNUP_LIMIT.windowMs);
+  const limited = await checkRateLimit(`signup:ip:${ip}`, SIGNUP_LIMIT.limit, SIGNUP_LIMIT.windowMs);
   if (!limited.ok) {
     return NextResponse.json(
-      { error: "Too many signup attempts. Try again later." },
-      { status: 429, headers: { "Retry-After": String(limited.retryAfterSec) } },
+      { error: limited.status === 503 ? "Authentication temporarily unavailable." : "Too many signup attempts. Try again later." },
+      { status: limited.status, headers: { "Retry-After": String(limited.retryAfterSec) } },
     );
   }
 
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
 
     // Auto sign-in, then client sends them to /pricing to start the free trial.
     const response = NextResponse.json({ user: publicUser(user) });
-    response.cookies.set(SESSION_COOKIE, await createSessionValue(user), sessionCookieOptions());
+    response.cookies.set(SESSION_COOKIE, await createSessionValue(user, true), sessionCookieOptions());
     return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not create account";

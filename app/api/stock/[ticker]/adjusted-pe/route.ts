@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { loadAdjustedPe } from "@/lib/adjustedPe";
+import { loadAdjustedPeHistory } from "@/lib/adjustedPe";
 import { normalizeTicker } from "@/lib/market";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ ticker: string }> }) {
@@ -8,7 +8,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
     return NextResponse.json({ error: "Invalid ticker" }, { status: 400 });
   }
   try {
-    return NextResponse.json({ daily: await loadAdjustedPe(ticker) }, {
+    return NextResponse.json(await loadAdjustedPeHistory(ticker), {
       headers: { "Cache-Control": "private, max-age=300" },
     });
   } catch (error) {

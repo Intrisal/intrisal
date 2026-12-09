@@ -7,6 +7,7 @@ export type SessionPayload = {
   email: string;
   name: string;
   exp: number;
+  newAccount?: true;
 };
 
 export const SESSION_COOKIE = "intrisal_session";
@@ -47,7 +48,7 @@ async function signBody(body: string, secret: string) {
   return bytesToBase64Url(sig);
 }
 
-export async function createSessionToken(user: { id: string; email: string; name: string }) {
+export async function createSessionToken(user: { id: string; email: string; name: string }, newAccount = false) {
   const secret = authSecret();
   if (!secret) throw new Error("AUTH_SECRET (or CRON_SECRET) is required for sessions");
   const payload: SessionPayload = {
@@ -55,6 +56,7 @@ export async function createSessionToken(user: { id: string; email: string; name
     email: user.email,
     name: user.name,
     exp: Math.floor(Date.now() / 1000) + SESSION_DAYS * 24 * 60 * 60,
+    ...(newAccount && { newAccount: true }),
   };
   const body = bytesToBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
   const sig = await signBody(body, secret);

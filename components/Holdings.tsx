@@ -365,12 +365,15 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   useEffect(() => {
     let request: AbortController | undefined;
     async function refresh() {
+      if (document.hidden) return;
       request?.abort();
       const controller = new AbortController();
       request = controller;
       try {
         const response = await fetch("/api/market/holdings-quotes", { signal: controller.signal });
-        if (response.ok && !controller.signal.aborted) setCatalog(await response.json());
+        if (!response.ok) return;
+        const nextCatalog = await response.json();
+        if (!controller.signal.aborted) setCatalog(nextCatalog);
       } catch {
         // Keep the last complete catalog when refreshing fails.
       } finally {
@@ -379,7 +382,12 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     }
     void refresh();
     const timer = window.setInterval(refresh, 300_000);
-    return () => { request?.abort(); window.clearInterval(timer); };
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      request?.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
   const visiblePositions = locked ? [] : positions;
   const rows = visiblePositions.map(p => {

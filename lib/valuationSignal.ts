@@ -2,7 +2,7 @@
 
 export const VALUATION_FAIR_BAND = 10;
 
-function monthsBefore(date: Date, months: number) {
+export function monthsBefore(date: Date, months: number) {
   const target = new Date(date);
   target.setUTCDate(1);
   target.setUTCMonth(target.getUTCMonth() - months);

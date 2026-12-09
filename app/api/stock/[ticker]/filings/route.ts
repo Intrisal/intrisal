@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
 import { resolveCik, secFetch } from "@/lib/edgar";
 import { normalizeTicker } from "@/lib/market";
@@ -40,7 +41,7 @@ async function loadFeed(cik: number): Promise<Feed> {
   }).sort((a, b) => b.filing.date.localeCompare(a.filing.date) || b.acceptedAt.localeCompare(a.acceptedAt));
   const latestMatching = (predicate: (row: typeof ranked[number]) => boolean) =>
     ranked.filter(predicate).slice(0, 5).map(row => row.filing);
-  const feed: Feed = {
+  return {
     checkedAt: new Date().toISOString(),
     filings: ranked.slice(0, 5).map(row => row.filing),
     categories: {
@@ -52,6 +53,11 @@ async function loadFeed(cik: number): Promise<Feed> {
       ownership: latestMatching(({ base }) => /^(?:SC )?13[DG]$/.test(base) || base === "3" || base === "144"),
     },
   };
+}
+
+const readSharedFeed = unstable_cache(loadFeed, ["edgar-filing-feed-v1"], { revalidate: 60 });
+
+function rememberFeed(cik: number, feed: Feed) {
   cached.delete(cik);
   cached.set(cik, feed);
   if (cached.size > maxCacheEntries) {
@@ -89,7 +95,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     if (previous && Date.now() - Date.parse(previous.checkedAt) < 55_000) return await respond(previous);
     let refresh = pending.get(cik);
     if (!refresh) {
-      refresh = loadFeed(cik).finally(() => pending.delete(cik));
+      refresh = readSharedFeed(cik).then((feed) => rememberFeed(cik, feed)).finally(() => pending.delete(cik));
       pending.set(cik, refresh);
     }
     try {

@@ -3,7 +3,8 @@
  * Uses the existing Supabase service role; does not touch platform UI files.
  */
 
-import { randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { randomBytes, scrypt, timingSafeEqual } from "crypto";
+import { promisify } from "node:util";
 import { cookies } from "next/headers";
 import { HEAR_ABOUT_OPTIONS, type HearAbout } from "@/lib/authOptions";
 import {
@@ -63,7 +64,7 @@ async function rest<T>(
     method,
     headers: {
       apikey: key,
-      Authorization: "Bearer " + key,
+      ...(key.startsWith("sb_secret_") ? {} : { Authorization: "Bearer " + key }),
       "User-Agent": "Intrisal-server/1.0",
       ...(rows ? { "Content-Type": "application/json", Prefer: prefer } : {}),
     },
@@ -102,28 +103,36 @@ function toAppUser(user: StoredUser): AppUser {
   };
 }
 
+export function consumeAuthRateBucket(bucketKey: string, limit: number, windowSeconds: number) {
+  return rest<number>("rpc/consume_auth_rate_bucket", {}, {
+    p_key: bucketKey, p_limit: limit, p_window_seconds: windowSeconds,
+  });
+}
+
 export function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
-export function hashPassword(password: string) {
+const derivePasswordKey = promisify(scrypt);
+
+export async function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
-  const hash = scryptSync(password, salt, SCRYPT_KEYLEN).toString("hex");
+  const hash = (await derivePasswordKey(password, salt, SCRYPT_KEYLEN) as Buffer).toString("hex");
   return `scrypt$${salt}$${hash}`;
 }
 
-export function verifyPassword(password: string, stored: string | null | undefined) {
+export async function verifyPassword(password: string, stored: string | null | undefined) {
   if (!stored) return false;
   const [algo, salt, hash] = stored.split("$");
   if (algo !== "scrypt" || !salt || !hash) return false;
-  const next = scryptSync(password, salt, SCRYPT_KEYLEN);
   const prev = Buffer.from(hash, "hex");
-  if (prev.length !== next.length) return false;
+  if (prev.length !== SCRYPT_KEYLEN) return false;
+  const next = await derivePasswordKey(password, salt, SCRYPT_KEYLEN) as Buffer;
   return timingSafeEqual(prev, next);
 }
 
-export async function createSessionValue(user: Pick<AppUser, "id" | "email" | "name">) {
-  return createSessionToken(user);
+export async function createSessionValue(user: Pick<AppUser, "id" | "email" | "name">, newAccount = false) {
+  return createSessionToken(user, newAccount);
 }
 
 export { SESSION_COOKIE, sessionCookieOptions };
@@ -203,7 +212,7 @@ export async function createUser(input: {
       name,
       email,
       auth_provider: "password",
-      password_hash: hashPassword(input.password),
+      password_hash: await hashPassword(input.password),
       google_sub: null,
       hear_about: input.hearAbout,
       hear_about_other: other,
@@ -234,14 +243,14 @@ export async function upsertGoogleUser(profile: GoogleProfile) {
   if (!email) throw new Error("Google did not return an email.");
 
   const bySub = await findUserByGoogleSub(profile.sub);
-  if (bySub) return toAppUser(bySub);
+  if (bySub) return { user: toAppUser(bySub), created: false };
 
   const existing = await findUserByEmail(email);
   if (existing) {
     if (existing.auth_provider === "password") {
       throw new Error("An account with that email already exists. Sign in with your password.");
     }
-    return toAppUser(existing);
+    return { user: toAppUser(existing), created: false };
   }
 
   const rows = await rest<StoredUser[]>(
@@ -265,7 +274,7 @@ export async function upsertGoogleUser(profile: GoogleProfile) {
   );
   const user = Array.isArray(rows) ? rows[0] : rows;
   if (!user?.id) throw new Error("Could not create Google account");
-  return toAppUser(user);
+  return { user: toAppUser(user), created: true };
 }
 
 export async function authenticateUser(email: string, password: string) {
@@ -276,7 +285,7 @@ export async function authenticateUser(email: string, password: string) {
   if (user.auth_provider === "google") {
     throw new Error("This email uses Google sign-in. Continue with Google instead.");
   }
-  if (!verifyPassword(password, user.password_hash)) {
+  if (!await verifyPassword(password, user.password_hash)) {
     throw new Error("Invalid email or password");
   }
   return toAppUser(user);

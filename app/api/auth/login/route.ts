@@ -18,26 +18,26 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const ip = clientIp(request);
-  const ipLimit = checkRateLimit(`login:ip:${ip}`, LOGIN_IP_LIMIT.limit, LOGIN_IP_LIMIT.windowMs);
+  const ipLimit = await checkRateLimit(`login:ip:${ip}`, LOGIN_IP_LIMIT.limit, LOGIN_IP_LIMIT.windowMs);
   if (!ipLimit.ok) {
     return NextResponse.json(
-      { error: "Too many sign-in attempts. Try again later." },
-      { status: 429, headers: { "Retry-After": String(ipLimit.retryAfterSec) } },
+      { error: ipLimit.status === 503 ? "Authentication temporarily unavailable." : "Too many sign-in attempts. Try again later." },
+      { status: ipLimit.status, headers: { "Retry-After": String(ipLimit.retryAfterSec) } },
     );
   }
 
   try {
     const body = (await request.json()) as { email?: string; password?: string };
     const emailKey = normalizeEmail(body.email ?? "") || "missing";
-    const emailLimit = checkRateLimit(
+    const emailLimit = await checkRateLimit(
       `login:email:${emailKey}`,
       LOGIN_EMAIL_LIMIT.limit,
       LOGIN_EMAIL_LIMIT.windowMs,
     );
     if (!emailLimit.ok) {
       return NextResponse.json(
-        { error: "Too many sign-in attempts for this email. Try again later." },
-        { status: 429, headers: { "Retry-After": String(emailLimit.retryAfterSec) } },
+        { error: emailLimit.status === 503 ? "Authentication temporarily unavailable." : "Too many sign-in attempts for this email. Try again later." },
+        { status: emailLimit.status, headers: { "Retry-After": String(emailLimit.retryAfterSec) } },
       );
     }
 

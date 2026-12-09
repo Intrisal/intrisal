@@ -185,7 +185,7 @@ export async function resetPasswordWithToken(token: string, password: string): P
     throw new Error("This reset link is invalid or has already been used");
   }
 
-  await updatePasswordHash(row.user_id, hashPassword(password));
+  await updatePasswordHash(row.user_id, await hashPassword(password));
   await rest(
     "password_reset_tokens",
     { id: "eq." + row.id },
