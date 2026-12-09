@@ -205,6 +205,9 @@ export function Dashboard() {
   const watchDockStart = useRef<Map<string, DOMRect> | null>(null);
   const simHydrated = useRef(false);
   const prevRouteSection = useRef(routeSection);
+  /** Where stock Back should return (e.g. /simulation with portfolio intact). */
+  const [stockReturnPath, setStockReturnPath] = useState("/home");
+  const stockReturnScroll = useRef<{ path: string; top: number } | null>(null);
   const { names: watchlistNames } = useQuotes(watchlist);
   const { user, loading: sessionLoading } = useSessionUser();
 
@@ -510,6 +513,15 @@ export function Dashboard() {
       setResultsOpen(false);
       setActiveIdx(-1);
       setQuery("");
+      const saved = stockReturnScroll.current;
+      if (saved?.path === "/simulation") {
+        const top = saved.top;
+        stockReturnScroll.current = null;
+        window.requestAnimationFrame(() => {
+          const main = document.querySelector("main.center");
+          if (main instanceof HTMLElement) main.scrollTop = top;
+        });
+      }
     }
     // Only replay the home wordmark when actually arriving on Home from another section.
     if (routeSection === "home" && prevRouteSection.current !== "home") {
@@ -586,6 +598,20 @@ export function Dashboard() {
   }
 
   function showStock(tk: string) {
+    // Remember the section we left so stock Back restores it (Simulation portfolio, etc.).
+    if (!(routeSection === "home" && stockOpen)) {
+      const main = document.querySelector("main.center");
+      if (routeSection === "simulation" && main instanceof HTMLElement) {
+        stockReturnScroll.current = { path: "/simulation", top: main.scrollTop };
+      } else {
+        stockReturnScroll.current = null;
+      }
+      setStockReturnPath(
+        routeSection === "home"
+          ? "/home"
+          : (pathname && !pathname.startsWith("/home/") ? pathname : "/home"),
+      );
+    }
     setAnalysis("graph");
     setSelected(tk);
     captureSectionMotion("stock");
@@ -595,6 +621,19 @@ export function Dashboard() {
     if (pathname === next) return;
     if (routeSection === "home") window.history.pushState(null, "", next);
     else router.push(next);
+  }
+
+  function leaveStock() {
+    const target = stockReturnPath || "/home";
+    captureSectionMotion(target === "/home" ? "home" : sectionFromPath(target));
+    setRevealHomeWordmark(target === "/home");
+    if (target === "/home") {
+      setStockOpen(false);
+      if (pathname !== "/home") router.push("/home");
+      return;
+    }
+    // Keep stockOpen until route leaves /home so we don't flash the home hub.
+    if (pathname !== target) router.push(target);
   }
 
   function selectAnalysis(view: StockView) {
@@ -927,6 +966,29 @@ export function Dashboard() {
         }
       >
         <header className={isStock ? "topbar stock-topbar" : compactSectionHeader ? "topbar section-topbar" : "topbar"}><div className="left">
+            {isStock ? (
+              <button
+                type="button"
+                className="icon-btn stock-back-btn"
+                aria-label={
+                  stockReturnPath === "/simulation"
+                    ? "Back to Simulation"
+                    : stockReturnPath === "/strong-buys"
+                      ? "Back to Signal Screener"
+                      : stockReturnPath?.includes("watchlist") || stockReturnPath?.includes("mystocks")
+                        ? "Back to My Stocks"
+                        : stockReturnPath === "/learn"
+                          ? "Back to Learn"
+                          : "Back"
+                }
+                title="Back"
+                onClick={leaveStock}
+              >
+                <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+                  <path d="M12.5 4.5 7 10l5.5 5.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            ) : null}
             <button
               className="icon-btn"
               id="profileBtn"
@@ -1216,6 +1278,7 @@ export function Dashboard() {
                   watchlistReady={watchlistReady}
                   sim={sim}
                   onSim={setSim}
+                  onOpenSimTicker={(tk) => openStock(tk)}
                   sandbox={walkthrough.open}
                 />
               )}

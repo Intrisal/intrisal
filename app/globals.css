@@ -235,7 +235,12 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         display: flex; align-items: center; justify-content: space-between;
         padding: max(var(--chrome-top), env(safe-area-inset-top)) 0 4px;
       }
-      .topbar .left { position: relative; }
+      .topbar .left {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
       .topbar .right { position: relative; }
       .section-topbar {
         display: grid;
@@ -303,6 +308,11 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
           0 0 0 4px var(--focus);
       }
       .icon-btn svg { width: 21px; height: 21px; }
+      .stock-back-btn svg {
+        width: 18px;
+        height: 18px;
+        margin-right: 1px;
+      }
 
       .menu {
         position: absolute; top: 54px; min-width: 230px; z-index: 40;
@@ -2303,14 +2313,22 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .sim-entry-custom {
         display: grid;
-        gap: 4px;
+        gap: 8px;
+      }
+      .sim-entry-custom-label {
         color: var(--ink-3);
         font-size: 11px;
         font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
       }
-      .sim-entry-custom input {
+      .sim-entry-browse {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) 34px;
+        gap: 6px;
+        align-items: center;
+      }
+      .sim-entry-browse input {
         width: 100%;
         border: 1px solid var(--line);
         border-radius: 10px;
@@ -2319,9 +2337,66 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         font: inherit;
         font-size: 13px;
         font-weight: 650;
-        letter-spacing: 0;
-        text-transform: none;
         padding: 8px 10px;
+      }
+      .sim-entry-step {
+        height: 36px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--ink-2);
+        font: inherit;
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .sim-entry-step:hover:not(:disabled) {
+        color: var(--ink);
+        border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
+      }
+      .sim-entry-step:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      .sim-entry-browse-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 24px;
+      }
+      .sim-entry-browse-date {
+        color: var(--ink-2);
+        font-size: 12.5px;
+        font-weight: 650;
+      }
+      .sim-entry-browse-signal {
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+      }
+      .sim-entry-browse-signal.is-unknown {
+        color: var(--ink-3);
+        font-weight: 650;
+      }
+      .sim-entry-use {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--panel-2) 80%, transparent);
+        color: var(--ink);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 750;
+        padding: 8px 10px;
+        cursor: pointer;
+      }
+      .sim-entry-use:hover:not(:disabled) {
+        border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
+      }
+      .sim-entry-use:disabled {
+        opacity: 0.4;
+        cursor: default;
       }
       .sim-entry-signals {
         display: grid;
@@ -2341,6 +2416,15 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         color: var(--ink-3);
         font-size: 12px;
       }
+      .sim-entry-option strong.stock-positive,
+      .sim-entry-option span.stock-positive,
+      .sim-entry-browse-signal.stock-positive { color: var(--stock-green); }
+      .sim-entry-option strong.stock-negative,
+      .sim-entry-option span.stock-negative,
+      .sim-entry-browse-signal.stock-negative { color: var(--stock-red); }
+      .sim-entry-option strong.stock-neutral,
+      .sim-entry-option span.stock-neutral,
+      .sim-entry-browse-signal.stock-neutral { color: var(--stock-neutral); }
 
       .sim-alloc-meter {
         height: 5px;
@@ -2419,6 +2503,26 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         align-items: center;
         gap: 10px;
         min-width: 0;
+      }
+      button.sim-holding-open {
+        margin: 0;
+        padding: 4px 8px 4px 4px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      button.sim-holding-open:hover {
+        background: color-mix(in srgb, var(--panel-2) 82%, transparent);
+        color: var(--ink);
+      }
+      button.sim-holding-open:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
       }
       .sim-holding-logo {
         position: relative;

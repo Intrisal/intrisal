@@ -498,6 +498,7 @@ export function Panels({
   onRemove,
   sim,
   onSim,
+  onOpenSimTicker,
   sandbox = false,
 }: {
   ownerId?: string;
@@ -509,6 +510,7 @@ export function Panels({
   onRemove: (tk: string) => void;
   sim: SimState;
   onSim: (next: SimState) => void;
+  onOpenSimTicker?: (tk: string) => void;
   sandbox?: boolean;
 }) {
   let body: ReactNode = null;
@@ -540,7 +542,16 @@ export function Panels({
   } else if (section === "fundamental") {
     body = [<FundamentalPanel key="revenue" selected={selected} />, <StatsPanel key="stats" selected={selected} />];
   } else if (section === "simulation") {
-    body = <SimulationPanels key={sandbox ? "simulation-sandbox" : "simulation"} sim={sim} onSim={onSim} watchlist={watchlist} sandbox={sandbox} />;
+    body = (
+      <SimulationPanels
+        key={sandbox ? "simulation-sandbox" : "simulation"}
+        sim={sim}
+        onSim={onSim}
+        watchlist={watchlist}
+        onOpenTicker={onOpenSimTicker}
+        sandbox={sandbox}
+      />
+    );
   } else if (section === "learn") {
     body = <LearnFlashcards />;
   }

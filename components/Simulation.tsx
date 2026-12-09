@@ -28,11 +28,39 @@ import {
   type SimRange,
   type SimState,
 } from "@/lib/portfolioSim";
+import type { AdjustedPeDay } from "@/lib/adjustedPe";
+import type { CompanySnapshot } from "@/lib/companyData";
 import { fmt, normalizeTicker } from "@/lib/market";
-import type { SignalChange } from "@/lib/signalHistory";
+import {
+  recentSignalChanges,
+  stockSignalAsOf,
+  type SignalChange,
+  type SignalHistoryInputs,
+} from "@/lib/signalHistory";
+import { stockSignalClass } from "@/lib/stockSignal";
 import type { StockHistory } from "@/lib/useMarketData";
+import type { DailyValuation } from "@/lib/valuationReview";
 
 const PRESET_LABELS = ["I", "II", "III"] as const;
+
+function sessionIndexOnOrBefore(dates: string[], date: string) {
+  if (!dates.length) return -1;
+  let lo = 0;
+  let hi = dates.length - 1;
+  let found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const value = dates[mid]!;
+    if (value === date) return mid;
+    if (value < date) {
+      found = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return found;
+}
 
 function sanitizeSeries(history: StockHistory): PriceSeries {
   const dates: string[] = [];
@@ -95,6 +123,131 @@ function usePriceSeries(tickers: string[]) {
   }, [key]);
 
   return { series, loading, errors };
+}
+
+type EntryGraphSignalBundle = {
+  inputs: SignalHistoryInputs;
+  changes: SignalChange[];
+};
+
+/** Session cache keyed by ticker + price tip so reopen is instant and stays aligned with Graph Analysis. */
+const entryGraphSignalCache = new Map<string, EntryGraphSignalBundle>();
+
+function entryGraphSignalCacheKey(ticker: string, series: PriceSeries) {
+  return ticker + ":" + series.dates.length + ":" + (series.dates.at(-1) ?? "");
+}
+
+/**
+ * Same inputs + stockSignalAsOf path as Graph Analysis scrub signal.
+ * Loads only while the entry-date menu is open.
+ */
+function useEntryGraphSignal(
+  ticker: string,
+  series: PriceSeries | null | undefined,
+  enabled: boolean,
+) {
+  const cacheKey = series && series.dates.length >= 2
+    ? entryGraphSignalCacheKey(ticker, series)
+    : "";
+  const [bundle, setBundle] = useState<EntryGraphSignalBundle | null>(() => (
+    cacheKey ? entryGraphSignalCache.get(cacheKey) ?? null : null
+  ));
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!enabled || !series || series.dates.length < 2 || !cacheKey) {
+      if (!enabled) return;
+      setBundle(null);
+      setLoading(false);
+      return;
+    }
+    const priceSeries = series;
+    const cached = entryGraphSignalCache.get(cacheKey);
+    if (cached) {
+      setBundle(cached);
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+    setLoading(true);
+
+    async function load() {
+      try {
+        const snapRes = await fetch("/api/stock/" + encodeURIComponent(ticker), {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        const snapshot = snapRes.ok ? await snapRes.json() as CompanySnapshot : null;
+
+        let peDays: AdjustedPeDay[] = [];
+        let dailyEv: DailyValuation[] = [];
+        if (snapshot && !snapshot.isFund) {
+          const canLoadEv = snapshot.valuationReview === true;
+          const [dailyRes, peRes] = await Promise.all([
+            canLoadEv
+              ? fetch(
+                `/api/stock/${encodeURIComponent(ticker)}/valuation-daily`,
+                { cache: "no-cache", signal: controller.signal },
+              )
+              : Promise.resolve(null),
+            fetch(
+              `/api/stock/${encodeURIComponent(ticker)}/adjusted-pe`,
+              { cache: "no-cache", signal: controller.signal },
+            ),
+          ]);
+          if (controller.signal.aborted) return;
+          if (dailyRes?.ok) {
+            dailyEv = (await dailyRes.json() as { daily: DailyValuation[] }).daily ?? [];
+          }
+          if (peRes.ok) {
+            peDays = (await peRes.json() as { daily: AdjustedPeDay[] }).daily ?? [];
+          }
+        }
+        if (controller.signal.aborted || cancelled) return;
+
+        const revenueEnds = snapshot && !snapshot.isFund ? (snapshot.filingDates?.revenue ?? []) : [];
+        const revenueValues = snapshot && !snapshot.isFund ? snapshot.revenueHistory : [];
+        const inputs: SignalHistoryInputs = {
+          dates: priceSeries.dates,
+          closes: priceSeries.closes,
+          revenueValues,
+          revenueEnds,
+          peDays,
+          dailyEv: dailyEv.map(({ date, point }) => ({
+            date,
+            point: point && point.ev_nopat > 0
+              ? { quarter: point.quarter, ev_nopat: point.ev_nopat }
+              : null,
+          })),
+          evQuarters: (snapshot?.valuationPoints ?? []).map(({ quarter, ev_nopat }) => ({
+            date: quarter,
+            value: ev_nopat,
+          })),
+        };
+        const next: EntryGraphSignalBundle = {
+          inputs,
+          changes: recentSignalChanges(inputs, 5),
+        };
+        entryGraphSignalCache.set(cacheKey, next);
+        setBundle(next);
+      } catch {
+        if (!cancelled) setBundle(null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [enabled, ticker, series, cacheKey]);
+
+  return { bundle, loading };
 }
 
 const MONTH_YEAR = new Intl.DateTimeFormat("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
@@ -433,11 +586,13 @@ export function SimulationPanels({
   sim,
   onSim,
   watchlist,
+  onOpenTicker,
   sandbox = false,
 }: {
   sim: SimState;
   onSim: (next: SimState) => void;
   watchlist: string[];
+  onOpenTicker?: (tk: string) => void;
   sandbox?: boolean;
 }) {
   const [draftTicker, setDraftTicker] = useState("");
@@ -1113,6 +1268,7 @@ export function SimulationPanels({
                   onAmount={(amount) => updateAmount(row.ticker, amount)}
                   onEntryDate={(entryDate) => updateEntryDate(row.ticker, entryDate)}
                   onRemove={() => removeHolding(row.ticker)}
+                  onOpenTicker={onOpenTicker}
                 />
               ))
             )}
@@ -1143,6 +1299,7 @@ function HoldingRow({
   onAmount,
   onEntryDate,
   onRemove,
+  onOpenTicker,
 }: {
   row: SimHolding;
   max: number;
@@ -1153,6 +1310,7 @@ function HoldingRow({
   onAmount: (amount: number) => void;
   onEntryDate: (entryDate: string | null) => void;
   onRemove: () => void;
+  onOpenTicker?: (tk: string) => void;
 }) {
   const amount = Number.isFinite(row.amount) ? row.amount : 0;
   const pct = capital > 0 ? (amount / capital) * 100 : 0;
@@ -1160,9 +1318,15 @@ function HoldingRow({
   const maxPct = capital > 0 ? (Math.max(0, max) / capital) * 100 : 0;
   const shownPct = Math.round(Math.min(Math.max(pct, 0), 100) * 10) / 10;
   const [entryOpen, setEntryOpen] = useState(false);
-  const [signals, setSignals] = useState<SignalChange[] | null>(null);
-  const [signalsLoading, setSignalsLoading] = useState(false);
+  const [browseDate, setBrowseDate] = useState("");
   const entryWrapRef = useRef<HTMLDivElement>(null);
+  const { bundle: graphSignal, loading: signalsLoading } = useEntryGraphSignal(
+    row.ticker,
+    series,
+    entryOpen,
+  );
+  const signals = graphSignal?.changes ?? null;
+  const sessionDates = series?.dates ?? [];
 
   const latestClose = series?.dates.at(-1) ?? null;
   const resolvedEntry = resolveEntrySession(series, row.entryDate);
@@ -1170,10 +1334,21 @@ function HoldingRow({
     ? CLOSE_DATE_FORMAT.format(new Date(resolvedEntry + "T00:00:00Z"))
     : null;
   const earliest = series?.dates[0] ?? undefined;
-  const customDraft = row.entryDate && isSimEntryDate(row.entryDate) ? row.entryDate : (latestClose ?? "");
+  const browseSession = resolveEntrySession(
+    series,
+    isSimEntryDate(browseDate) ? browseDate : null,
+  ) ?? (isSimEntryDate(browseDate) ? browseDate : "");
+  const browseIndex = browseSession ? sessionIndexOnOrBefore(sessionDates, browseSession) : -1;
+  const browseSignal = graphSignal && browseIndex >= 1
+    ? stockSignalAsOf(graphSignal.inputs, browseIndex)
+    : null;
 
   useEffect(() => {
     if (!entryOpen) return;
+    const initial = row.entryDate && isSimEntryDate(row.entryDate)
+      ? row.entryDate
+      : (latestClose ?? earliest ?? "");
+    setBrowseDate(initial);
     function onPointerDown(event: PointerEvent) {
       if (event.target instanceof Node && !entryWrapRef.current?.contains(event.target)) {
         setEntryOpen(false);
@@ -1188,31 +1363,7 @@ function HoldingRow({
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [entryOpen]);
-
-  useEffect(() => {
-    if (!entryOpen || signals != null || signalsLoading) return;
-    let cancelled = false;
-    setSignalsLoading(true);
-    void fetch("/api/stock/" + encodeURIComponent(row.ticker) + "/signal-history", { cache: "no-store" })
-      .then(async (res) => {
-        if (!res.ok) return [] as SignalChange[];
-        const body = await res.json() as { changes?: SignalChange[] };
-        return Array.isArray(body.changes) ? body.changes : [];
-      })
-      .then((changes) => {
-        if (!cancelled) setSignals(changes.slice(0, 5));
-      })
-      .catch(() => {
-        if (!cancelled) setSignals([]);
-      })
-      .finally(() => {
-        if (!cancelled) setSignalsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [entryOpen, row.ticker, signals, signalsLoading]);
+  }, [entryOpen, row.entryDate, latestClose, earliest]);
 
   function setPercent(nextPct: number) {
     if (!(capital > 0)) {
@@ -1228,14 +1379,44 @@ function HoldingRow({
     setEntryOpen(false);
   }
 
+  function stepBrowse(delta: number) {
+    if (!sessionDates.length) return;
+    const current = browseSession || latestClose || sessionDates.at(-1)!;
+    let index = sessionIndexOnOrBefore(sessionDates, current);
+    if (index < 0) index = 0;
+    if (sessionDates[index] !== current) {
+      // Landed on prior session; stepping forward should go to the next one.
+      if (delta > 0) index += 1;
+    } else {
+      index += delta;
+    }
+    index = Math.max(0, Math.min(sessionDates.length - 1, index));
+    setBrowseDate(sessionDates[index]!);
+  }
+
   return (
     <li className={"sim-holding" + (row.entryDate ? " has-entry" : "")}>
-      <span className="sim-holding-identity">
-        <span className="sim-holding-logo" aria-hidden="true">
-          <BrandLogo tk={row.ticker} />
+      {onOpenTicker ? (
+        <button
+          type="button"
+          className="sim-holding-identity sim-holding-open"
+          onClick={() => onOpenTicker(row.ticker)}
+          aria-label={"Open " + row.ticker + " graph analysis"}
+          title={"Open " + row.ticker}
+        >
+          <span className="sim-holding-logo" aria-hidden="true">
+            <BrandLogo tk={row.ticker} />
+          </span>
+          <span className="sim-holding-ticker mono">{row.ticker}</span>
+        </button>
+      ) : (
+        <span className="sim-holding-identity">
+          <span className="sim-holding-logo" aria-hidden="true">
+            <BrandLogo tk={row.ticker} />
+          </span>
+          <span className="sim-holding-ticker mono">{row.ticker}</span>
         </span>
-        <span className="sim-holding-ticker mono">{row.ticker}</span>
-      </span>
+      )}
       <div className="sim-holding-slider-wrap">
         <input
           className="sim-holding-slider"
@@ -1305,25 +1486,70 @@ function HoldingRow({
               <strong>Range start</strong>
               <small>Normal {range} buy-and-hold</small>
             </button>
-            <label className="sim-entry-custom">
-              <span>Custom close</span>
-              <input
-                type="date"
-                value={customDraft}
-                min={earliest}
-                max={latestClose ?? undefined}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (!isSimEntryDate(value)) return;
-                  chooseEntry(value);
-                }}
-              />
-            </label>
+            <div className="sim-entry-custom">
+              <span className="sim-entry-custom-label">Custom close</span>
+              <div className="sim-entry-browse">
+                <button
+                  type="button"
+                  className="sim-entry-step"
+                  aria-label="Previous session"
+                  disabled={browseIndex <= 0}
+                  onClick={() => stepBrowse(-1)}
+                >
+                  ‹
+                </button>
+                <input
+                  type="date"
+                  value={isSimEntryDate(browseDate) ? browseDate : ""}
+                  min={earliest}
+                  max={latestClose ?? undefined}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    if (!isSimEntryDate(value)) return;
+                    setBrowseDate(value);
+                  }}
+                  aria-label={row.ticker + " custom entry date"}
+                />
+                <button
+                  type="button"
+                  className="sim-entry-step"
+                  aria-label="Next session"
+                  disabled={browseIndex < 0 || browseIndex >= sessionDates.length - 1}
+                  onClick={() => stepBrowse(1)}
+                >
+                  ›
+                </button>
+              </div>
+              <div className="sim-entry-browse-meta" aria-live="polite">
+                <span className="sim-entry-browse-date">
+                  {browseSession
+                    ? CLOSE_DATE_FORMAT.format(new Date(browseSession + "T00:00:00Z"))
+                    : "Pick a close"}
+                </span>
+                {browseSignal ? (
+                  <span className={"sim-entry-browse-signal " + (stockSignalClass(browseSignal) ?? "")}>
+                    {browseSignal}
+                  </span>
+                ) : (
+                  <span className="sim-entry-browse-signal is-unknown">
+                    {signalsLoading ? "Loading…" : "Signal n/a"}
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                className="sim-entry-use"
+                disabled={!browseSession}
+                onClick={() => browseSession && chooseEntry(browseSession)}
+              >
+                Use this close
+              </button>
+            </div>
             <div className="sim-entry-signals">
-              <span className="sim-entry-signals-label">From signal history</span>
-              {signalsLoading ? <p className="sim-entry-muted">Loading signals…</p> : null}
+              <span className="sim-entry-signals-label">Recent graph signal flips</span>
+              {signalsLoading && !signals?.length ? <p className="sim-entry-muted">Loading signals…</p> : null}
               {!signalsLoading && signals && !signals.length ? (
-                <p className="sim-entry-muted">No stored signal flips yet.</p>
+                <p className="sim-entry-muted">No signal flips in this history.</p>
               ) : null}
               {signals?.map((change) => (
                 <button
@@ -1332,11 +1558,11 @@ function HoldingRow({
                   className="sim-entry-option"
                   onClick={() => chooseEntry(change.date)}
                 >
-                  <strong>{change.to}</strong>
+                  <strong className={stockSignalClass(change.to) ?? undefined}>{change.to}</strong>
                   <small>
                     {CLOSE_DATE_FORMAT.format(new Date(change.date + "T00:00:00Z"))}
                     {" · from "}
-                    {change.from}
+                    <span className={stockSignalClass(change.from) ?? undefined}>{change.from}</span>
                   </small>
                 </button>
               ))}
