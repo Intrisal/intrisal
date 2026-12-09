@@ -4426,13 +4426,13 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         }
         .layout.stock { grid-template-columns: 64px minmax(0, 1fr) 64px; gap: clamp(14px, 2vw, 32px); }
       }
-      .panel.stock-detail, .watch-panel, .strong-buys-panel, .advanced-kpis {
+      .panel.stock-detail, .watch-panel, .strong-buys-panel, .holdings-panel, .advanced-kpis {
         --stock-gold: #9b6000;
         --stock-green: #08754f;
         --stock-red: #b33529;
         --stock-neutral: #626b78;
       }
-      [data-theme="dark"] :is(.stock-detail, .watch-panel, .strong-buys-panel, .advanced-kpis) {
+      [data-theme="dark"] :is(.stock-detail, .watch-panel, .strong-buys-panel, .holdings-panel, .advanced-kpis) {
         --stock-gold: #f6b644;
         --stock-green: #65d29f;
         --stock-red: #ff8c7c;

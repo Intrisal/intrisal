@@ -1,6 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
-import { listSignalHistoryTickers, readStoredQuotes } from "@/lib/stockStore";
+import { listSignalHistoryTickers, readStoredQuotes, readStrongBuysCache } from "@/lib/stockStore";
 
 const quoteCatalog = unstable_cache(async () => {
   const tickers = await listSignalHistoryTickers();
@@ -13,9 +13,16 @@ const quoteCatalog = unstable_cache(async () => {
   };
 }, ["holdings-quote-catalog-v1"], { revalidate: 300 });
 
+const signalCatalog = unstable_cache(async () => {
+  const snapshot = await readStrongBuysCache();
+  return Object.fromEntries((snapshot?.rows ?? []).map(({ ticker, signal, caution }) =>
+    [ticker, { signal, caution }]));
+}, ["holdings-signal-catalog-v1"], { revalidate: 300 });
+
 export async function GET() {
   try {
-    return NextResponse.json(await quoteCatalog(), { headers: { "Cache-Control": "private, max-age=120" } });
+    const [quotes, signals] = await Promise.all([quoteCatalog(), signalCatalog().catch(() => undefined)]);
+    return NextResponse.json({ ...quotes, signals }, { headers: { "Cache-Control": "private, max-age=120" } });
   } catch {
     return NextResponse.json({ error: "Closing prices are unavailable." }, { status: 502 });
   }

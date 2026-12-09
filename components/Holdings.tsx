@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { BrandLogo } from "./BrandLogo";
+import { SignalDataWarning } from "./SignalDataWarning";
 import { StockWatchlistButton } from "./StockWatchlistButton";
 import { HoldingsStorageDialog, type PreparedHoldingsKey } from "./HoldingsStorageDialog";
 import { useHoldingsSession, type HoldingPosition as Position } from "./HoldingsSession";
@@ -9,6 +10,7 @@ import { CATALOG, displayCompanyName, isCanadianFund, normalizeTicker } from "@/
 import { decryptHoldings, encryptHoldings, unlockHoldingsKey } from "@/lib/holdingsCrypto";
 import type { HoldingsEnvelope, HoldingsVault } from "@/lib/holdingsEnvelope";
 import type { StockQuote } from "@/lib/useMarketData";
+import { stockSignalClass, type StockSignal } from "@/lib/stockSignal";
 import "./holdings.css";
 
 type Currency = "USD" | "CAD";
@@ -19,7 +21,11 @@ type WatchlistActions = {
 type FxRate = { cadPerUsd: number; date: string };
 type StorageMode = "local" | "encrypted";
 type StorageAction = "add" | "cash" | "import" | "settings";
-type QuoteCatalog = { quotes: Record<string, StockQuote>; names: Record<string, string> };
+type QuoteCatalog = {
+  quotes: Record<string, StockQuote>;
+  names: Record<string, string>;
+  signals?: Record<string, { signal: StockSignal; caution: boolean }>;
+};
 const emptyCatalog: QuoteCatalog = { quotes: {}, names: {} };
 
 async function requestVault(write?: { revision: string | null; envelope: HoldingsEnvelope }, signal?: AbortSignal): Promise<HoldingsVault | null> {
@@ -47,6 +53,26 @@ const allocationColors = [
   "#7fbfc8", "#df8cbb", "#b7cc70", "#748ce0", "#c99772",
 ];
 
+function AllocationLogo({ ticker, grouped }: { ticker: string; grouped: boolean }) {
+  if (grouped) return <span>…</span>;
+  if (ticker.endsWith(" CASH")) return <span>$</span>;
+  return <BrandLogo tk={ticker} />;
+}
+
+function allocationPoint(percent: number, radius: number) {
+  const angle = percent / 100 * Math.PI * 2;
+  return { x: 50 + Math.sin(angle) * radius, y: 50 - Math.cos(angle) * radius };
+}
+
+function allocationSlicePath(start: number, end: number) {
+  // Overlap adjacent fills slightly so antialiasing doesn't leave hairline gaps.
+  const overlap = Math.min(0.015, (100 - (end - start)) / 2);
+  const from = allocationPoint(start - overlap, 50);
+  const to = allocationPoint(end, 50);
+  const largeArc = Number(end - start + overlap > 50);
+  return `M 50 50 L ${from.x} ${from.y} A 50 50 0 ${largeArc} 1 ${to.x} ${to.y} Z`;
+}
+
 function AllocationChart({ rows, total }: { rows: { ticker: string; value: number | null }[]; total: number }) {
   const ranked = rows.flatMap(({ ticker, value }) => value !== null && value > 0 ? [{ ticker, value }] : [])
     .sort((a, b) => b.value - a.value);
@@ -61,18 +87,42 @@ function AllocationChart({ rows, total }: { rows: { ticker: string; value: numbe
     });
   }
   let end = 0;
-  const stops = slices.map(({ value, color }, i) => {
+  const segments = slices.map((slice, i) => {
     const start = end;
-    end += value / total * 100;
-    return `${color} ${start}% ${i === slices.length - 1 ? 100 : end}%`;
+    const share = slice.value / total;
+    end = i === slices.length - 1 ? 100 : start + share * 100;
+    return {
+      ...slice,
+      grouped: i >= allocationColors.length,
+      start,
+      end,
+      ...allocationPoint((start + end) / 2, 40),
+      logoSize: Math.min(13, 70 * Math.sin(Math.min(0.5, share) * Math.PI)),
+    };
   });
   return <figure className="hold-breakdown">
     <figcaption>Portfolio breakdown</figcaption>
-    <div className="hold-ring" aria-hidden="true" style={{ background: slices.length === 1 ? slices[0].color : `conic-gradient(${stops.join(", ")})` }}>
-      <div><strong>{ranked.length}</strong><small>{ranked.length === 1 ? "holding" : "holdings"}</small></div>
+    <div className="hold-ring" aria-hidden="true">
+      <svg className="hold-ring-slices" viewBox="0 0 100 100" focusable="false">
+        {segments.length === 1 ? <circle cx="50" cy="50" r="50" fill={segments[0].color} /> :
+          segments.map(({ ticker, start, end, color }) =>
+            <path key={ticker} d={allocationSlicePath(start, end)} fill={color} />
+          )}
+      </svg>
+      <div className="hold-ring-center"><strong>{ranked.length}</strong><small>{ranked.length === 1 ? "holding" : "holdings"}</small></div>
+      {segments.filter(({ logoSize }) => logoSize >= 9).map(({ ticker, grouped, x, y, logoSize }) =>
+        <span key={ticker} className="hold-allocation-logo hold-ring-logo"
+          style={{ left: `${x}%`, top: `${y}%`, width: `${logoSize}%` }}>
+          <AllocationLogo ticker={ticker} grouped={grouped} />
+        </span>
+      )}
     </div>
-    <ul>{slices.map(({ ticker, value, color }) => <li key={ticker}>
-      <i style={{ background: color }} aria-hidden="true" />{ticker}<b>{percent(value / total * 100)}%</b>
+    <ul>{segments.map(({ ticker, value, color, grouped }) => <li key={ticker}>
+      <i style={{ background: color }} aria-hidden="true" />
+      <span className="hold-allocation-logo hold-legend-logo" aria-hidden="true">
+        <AllocationLogo ticker={ticker} grouped={grouped} />
+      </span>
+      {ticker}<b>{percent(value / total * 100)}%</b>
     </li>)}</ul>
   </figure>;
 }
@@ -94,6 +144,10 @@ const limitShareDecimals = (value: string) => {
   const separator = value.indexOf(".");
   return separator < 0 ? value : value.slice(0, separator + 1) + value.slice(separator + 1).slice(0, 4);
 };
+
+function focusEditorInput(input: HTMLInputElement | null) {
+  input?.focus({ preventScroll: true });
+}
 
 const SANDBOX_HOLDINGS: Position[] = [
   { ticker: "NVDA", shares: 35, averagePrice: 112.5, target: 30 },
@@ -247,8 +301,11 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [promptVault, setPromptVault] = useState<HoldingsVault | null>(null);
   const [message, setMessage] = useState("");
   const [editor, setEditor] = useState<string | null>(null);
+  const removeDialog = useRef<HTMLDialogElement>(null);
+  const removeTitle = useId();
   const [editorClosing, setEditorClosing] = useState(false);
   const closeTimer = useRef<number | null>(null);
+  const pendingEditor = useRef<(() => void) | null>(null);
   const [ticker, setTicker] = useState("");
   const [shares, setShares] = useState("");
   const [cashInputCurrency, setCashInputCurrency] = useState<Currency>(currency);
@@ -256,7 +313,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [target, setTarget] = useState("");
   const [fx, setFx] = useState<FxRate | null>(null);
   const [fxFailed, setFxFailed] = useState(false);
-  const [{ quotes, names }, setCatalog] = useState<QuoteCatalog>(emptyCatalog);
+  const [{ quotes, names, signals }, setCatalog] = useState<QuoteCatalog>(emptyCatalog);
   const [loading, setLoading] = useState(true);
   const locked = !sandbox && mode === "encrypted" && !unlocked;
   const modeKey = storageKey + ".mode";
@@ -323,7 +380,10 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       if (!event.persisted) return;
       setStorageAction(null);
       setPromptVault(null);
+      pendingEditor.current = null;
+      clearEditorCloseTimer();
       setEditor(null);
+      setEditorClosing(false);
       setTicker("");
       setShares("");
       setAveragePrice("");
@@ -370,7 +430,12 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       request = controller;
       try {
         const response = await fetch("/api/market/holdings-quotes", { signal: controller.signal });
-        if (response.ok && !controller.signal.aborted) setCatalog(await response.json());
+        if (response.ok) {
+          const next: QuoteCatalog = await response.json();
+          if (!controller.signal.aborted) {
+            setCatalog(previous => ({ ...next, signals: next.signals ?? previous.signals }));
+          }
+        }
       } catch {
         // Keep the last complete catalog when refreshing fails.
       } finally {
@@ -404,15 +469,28 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     ? { amount: summary.amount + gain.amount, cost: summary.cost + gain.cost, count: summary.count + 1 }
     : summary, { amount: 0, cost: 0, count: 0 });
   const assigned = visiblePositions.reduce((sum, p) => sum + p.target, 0);
-  function closeEditor() {
-    if (editor === null) return;
+  const displayedAssigned = roundWeight(assigned);
+  function clearEditorCloseTimer() {
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+    closeTimer.current = null;
+  }
+  function finishEditorClose() {
+    clearEditorCloseTimer();
+    const next = pendingEditor.current;
+    pendingEditor.current = null;
+    setEditor(null);
+    setEditorClosing(false);
+    next?.();
+  }
+  function closeEditor() {
+    if (editor === null || editorClosing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finishEditorClose();
+      return;
+    }
     setEditorClosing(true);
-    closeTimer.current = window.setTimeout(() => {
-      setEditor(null);
-      setEditorClosing(false);
-      closeTimer.current = null;
-    }, 180);
+    // Cover hidden panels and a close requested before the entry transition can start.
+    closeTimer.current = window.setTimeout(finishEditorClose, 340);
   }
   async function save(next: Position[], active = unlocked, successMessage = "") {
     if (sandbox) {
@@ -465,10 +543,11 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     if (locked) {
       setVaultCheck(value => value + 1);
     } else if (!mode || action === "settings") {
+      pendingEditor.current = null;
       closeEditor();
       setMessage("");
       setStorageAction(action);
-    } else if (action === "add" || action === "cash") open(undefined, action === "cash");
+    } else if (action === "add" || action === "cash") toggleEditor(undefined, action === "cash");
     else importWatchlist(positions);
   }
   function continueAction(current: Position[], active: typeof unlocked) {
@@ -523,19 +602,48 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     }
   }
   function open(p?: Position, addingCash = false) {
-    if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
-    closeTimer.current = null;
-    setEditorClosing(false);
-    setTicker(p?.ticker ?? ""); setShares(p ? String(Number(p.shares.toFixed(4))) : "");
-    setAveragePrice(p?.averagePrice === undefined ? "" : String(p.averagePrice));
-    setCashInputCurrency(currency);
-    setTarget(p ? String(p.target) : ""); setEditor(p?.ticker ?? (addingCash ? newCash : "")); setMessage("");
+    const nextEditor = p?.ticker ?? (addingCash ? newCash : "");
+    const show = () => {
+      setTicker(p?.ticker ?? ""); setShares(p ? String(Number(p.shares.toFixed(4))) : "");
+      setAveragePrice(p?.averagePrice === undefined ? "" : String(p.averagePrice));
+      setCashInputCurrency(currency);
+      setTarget(p ? String(p.target) : ""); setEditor(nextEditor); setMessage("");
+    };
+    if (editor !== null && editor !== nextEditor) {
+      pendingEditor.current = show;
+      closeEditor();
+    } else {
+      pendingEditor.current = null;
+      clearEditorCloseTimer();
+      setEditorClosing(false);
+      show();
+    }
+  }
+  function toggleEditor(p?: Position, addingCash = false) {
+    const nextEditor = p?.ticker ?? (addingCash ? newCash : "");
+    if (editor !== nextEditor) {
+      open(p, addingCash);
+      return;
+    }
+    pendingEditor.current = null;
+    if (editorClosing) {
+      clearEditorCloseTimer();
+      setEditorClosing(false);
+    } else {
+      closeEditor();
+    }
   }
   function renderEditor() {
     const symbol = editor || normalizeTicker(ticker);
     const existingCash = cashCurrency(symbol);
     const editingCash = !!existingCash || editor === newCash;
-    return <div className={`hold-editor-motion${editorClosing ? " is-closing" : ""}`}>
+    return <div key={editor} className={`hold-editor-motion${editorClosing ? " is-closing" : ""}`}
+      onTransitionEnd={event => {
+        if (editorClosing && event.target === event.currentTarget && event.propertyName === "grid-template-rows") {
+          finishEditorClose();
+        }
+      }}>
+      <div className="hold-editor-clip">
       <form className="hold-form" inert={saving || editorClosing} onSubmit={submit}>
       {editingCash ? <>
         {editor === newCash && <label>Currency<select value={cashInputCurrency}
@@ -543,13 +651,13 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           <option>USD</option><option>CAD</option>
         </select></label>}
         <label>Amount{existingCash ? ` (${existingCash})` : ""}
-          <input autoFocus required type="number" min="0.01" step="0.01" value={shares}
+          <input ref={focusEditorInput} required type="number" min="0.01" step="0.01" value={shares}
             onChange={e => setShares(e.target.value)} />
         </label>
       </> : <>
-      {!editor && <label>Ticker<input autoFocus required value={ticker}
+      {!editor && <label>Ticker<input ref={focusEditorInput} required value={ticker}
         placeholder="e.g. AAPL" onChange={e => setTicker(e.target.value.toUpperCase())} /></label>}
-      <label>Shares<input autoFocus={!!editor} required type="number" min="0" step="0.0001" value={shares}
+      <label>Shares<input ref={editor ? focusEditorInput : undefined} required type="number" min="0" step="0.0001" value={shares}
         onChange={e => setShares(limitShareDecimals(e.target.value))} /></label>
       <label>Avg. price per share{tickerPattern.test(symbol) ? ` (${listingCurrency(symbol)})` : ""}
         <input type="number" min="0" step="any" placeholder="Optional" value={averagePrice}
@@ -557,10 +665,10 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       <label>Target (%)<input required type="number" min="0" max="100" step="0.01" value={target} onChange={e => setTarget(e.target.value)} /></label>
       </>}
       <button type="submit">Save</button><button type="button" onClick={() => { closeEditor(); setMessage(""); }}>Cancel</button>
-      {editor && editor !== newCash && <button className="hold-remove" type="button" onClick={() => {
-        if (window.confirm(`Remove ${existingCash ? `${existingCash} cash` : editor} from holdings?`)) save(positions.filter(p => p.ticker !== editor));
-      }}>Remove</button>}
+      {editor && editor !== newCash && <button className="hold-remove" type="button"
+        onClick={() => removeDialog.current?.showModal()}>Remove</button>}
       </form>
+      </div>
     </div>;
   }
   function submit(event: FormEvent) {
@@ -599,7 +707,11 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
               start("settings");
               return;
             }
-            setPortfolio(null); setEditor(null);
+            setPortfolio(null);
+            pendingEditor.current = null;
+            clearEditorCloseTimer();
+            setEditor(null);
+            setEditorClosing(false);
             setTicker(""); setShares(""); setAveragePrice(""); setTarget(""); setMessage("");
           }}>
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8"
@@ -632,9 +744,10 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
             ? "Waiting for prices or exchange rate" : "Add average purchase prices"}</small>}
         </>}
       </div>
-      <div className="hold-summary-allocation"><small>Target allocation</small><b>{!ready || locked ? "—" : `${percent(assigned)}% assigned`}</b>
+      <div className="hold-summary-allocation" data-outside-target={ready && !locked && displayedAssigned !== 100}>
+        <small>Target allocation</small><b>{!ready || locked ? "—" : `${percent(displayedAssigned)}% assigned`}</b>
         <progress value={assigned} max={100} aria-label="Assigned target allocation" />
-        {ready && !locked && <small>{assigned > 100 ? `${percent(assigned - 100)}% overallocated` : `${percent(100 - assigned)}% unassigned`}</small>}</div>
+        {ready && !locked && <small>{displayedAssigned > 100 ? `${percent(displayedAssigned - 100)}% overallocated` : `${percent(100 - displayedAssigned)}% unassigned`}</small>}</div>
     </div>
     {ready && !locked && !missing && total > 0 && <AllocationChart
       rows={rows.map(row => ({ ticker: row.cash ? `${row.cash} CASH` : row.ticker, value: row.value }))} total={total} />}
@@ -649,8 +762,10 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         {ready && !locked && watchlistReady && missingWatchlistTickers(positions).length > 0 &&
           <StockWatchlistButton addLabel="Add Watchlist" added={false}
             disabled={saving} onAdd={() => start("import")} onRemove={() => {}} />}
-        <button className="hold-control" disabled={!canEdit} onClick={() => start("cash")}>Add Cash</button>
-        <button className="hold-control" disabled={!canEdit} onClick={() => start("add")}>Add holding</button>
+        <button className="hold-control" disabled={!canEdit} aria-expanded={editor === newCash && !editorClosing}
+          onClick={() => start("cash")}>Add Cash</button>
+        <button className="hold-control" disabled={!canEdit} aria-expanded={editor === "" && !editorClosing}
+          onClick={() => start("add")}>Add holding</button>
       </div>
     </div>
     {(editor === "" || editor === newCash) && renderEditor()}
@@ -660,8 +775,11 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       <button type="button" onClick={() => setVaultCheck(value => value + 1)}>Retry</button>
     </div>}
     {message && <p role="alert">{message}</p>}
-    {ready && !locked && !rows.length && editor === null && <div className="hold-empty"><h3>Add your first holding</h3>
+    {ready && !locked && !rows.length && <div className="hold-empty"><h3>Add your first holding</h3>
       <p>Enter shares and a target weight to see how far each position drifts from your plan.</p></div>}
+    {rows.length > 0 && <div className="hold-column-head" aria-hidden="true">
+      <span>Holding</span><span>Value</span><span>Gain</span><span>Weight</span><span>Target</span><span>Signal</span><span />
+    </div>}
     {rows.map(row => {
       const weight = !missing && total > 0 && row.value !== null ? row.value / total * 100 : null;
       const { lower, upper } = rebalanceZone(row.target);
@@ -670,6 +788,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         : displayedWeight > upper ? "Over" : displayedWeight < lower ? "Under" : null;
       const zone = `${percent(lower)}–${percent(upper)}%`;
       const positionName = row.cash ? `${row.cash} CASH` : row.ticker;
+      const signal = row.cash ? undefined : signals?.[row.ticker];
       const company = row.cash ? <>
         <span className="watch-card-logo hold-cash-icon" aria-hidden="true">$</span>
         <span><b>{positionName}</b></span>
@@ -691,29 +810,46 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
             <small>{signedPercent(row.gain.amount / row.gain.cost * 100)} gain</small>
           </> : <small>{row.cash || row.shares === 0 ? "—" : row.averagePrice === undefined ? "No avg. price" : "Gain unavailable"}</small>}
         </div>
-        <div className="hold-allocation">
-          {row.shares === 0 && row.target === 0 ? <small>No allocation</small> : <>
-            <div className="hold-allocation-current">
-              {displayedWeight === null ? <small>Weight unavailable</small>
-                : <span><b>{percent(displayedWeight)}%</b> <small>weight</small></span>}
-              {outsideZone && <span className="hold-rebalance-badge" data-status={outsideZone}
-                aria-label={`${outsideZone} rebalance range`}>{outsideZone}</span>}
-            </div>
-            {!row.cash && <small className="hold-allocation-target">
-              <span>{percent(row.target)}% target</span>
-              {lower !== upper && <span>{zone} range</span>}
-            </small>}
-          </>}
+        <div className="hold-position-weight" aria-label="Weight">
+          <small className="hold-mobile-label">Weight</small>
+          <div className="hold-allocation-current">
+            {displayedWeight === null ? <small>—</small> : <b>{percent(displayedWeight)}%</b>}
+            {outsideZone && <span className="hold-rebalance-badge" data-status={outsideZone}
+              aria-label={`${outsideZone} rebalance range`}>{outsideZone}</span>}
+          </div>
+          {!row.cash && lower !== upper && <small>{zone} range</small>}
+        </div>
+        <div className="hold-position-target" aria-label="Target weight">
+          <small className="hold-mobile-label">Target</small>
+          {row.cash || (row.shares === 0 && row.target === 0) ? <small>—</small> : <b>{percent(row.target)}%</b>}
+        </div>
+        <div className="hold-position-signal" aria-label="Signal">
+          <small className="hold-mobile-label">Signal</small>
+          {signal ? <b className={`stock-signal-row ${stockSignalClass(signal.signal) ?? ""}`}>
+            {signal.signal}{signal.caution && <SignalDataWarning />}
+          </b> : <small>—</small>}
         </div>
         <button className="hold-control hold-position-edit" disabled={!canEdit} aria-label={(editor === row.ticker && !editorClosing ? "Close edit for " : "Edit ") + positionName}
           aria-expanded={editor === row.ticker && !editorClosing}
-          onClick={() => editor === row.ticker && !editorClosing ? closeEditor() : open(row)}>Edit</button>
+          onClick={() => toggleEditor(row)}>Edit</button>
         </section>
         {editor === row.ticker && renderEditor()}
       </div>;
     })}
     </section>
     </div>
+    <dialog ref={removeDialog} className="hold-storage-dialog hold-remove-dialog" aria-labelledby={removeTitle}>
+      <h3 id={removeTitle}>Are you sure you want to remove this holding?</h3>
+      <div className="hold-remove-actions">
+        <button type="button" className="hold-control" onClick={() => removeDialog.current?.close()}>Cancel</button>
+        <button type="button" className="hold-control hold-remove-confirm" disabled={!canEdit} onClick={() => {
+          removeDialog.current?.close();
+          if (!editor || editor === newCash || !canEdit) return;
+          void save(positions.filter(position => position.ticker !== editor));
+          if (sandbox) closeEditor();
+        }}>Remove holding</button>
+      </div>
+    </dialog>
     {!sandbox && storageAction && <HoldingsStorageDialog ownerId={ownerId} initialVault={promptVault}
       onLocal={() => {
         try {
