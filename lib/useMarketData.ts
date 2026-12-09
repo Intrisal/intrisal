@@ -13,6 +13,7 @@ export type StockHistory = {
   change: number;
   high52: number;
   low52: number;
+  allTimeClosingHigh?: number | null;
   asOf?: string;
   source: "marketstack" | "unavailable";
 };

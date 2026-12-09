@@ -41,19 +41,27 @@ async function loadFeed(cik: number): Promise<Feed> {
   }).sort((a, b) => b.filing.date.localeCompare(a.filing.date) || b.acceptedAt.localeCompare(a.acceptedAt));
   const latestMatching = (predicate: (row: typeof ranked[number]) => boolean) =>
     ranked.filter(predicate).slice(0, 5).map(row => row.filing);
-  const releases = ranked.find(({ filing }) => filing.earningsRelease && !filing.form.endsWith("/A"))?.filing;
+  const releases = ranked.filter(({ filing }) => filing.earningsRelease && !filing.form.endsWith("/A"))
+    .slice(0, 20).map(({ filing }) => filing);
   const reports = ranked
     .map(({ filing }) => filing)
     .filter(({ form }) => periodicEarningsForms.has(form))
     .sort((a, b) => reportPeriod(b).localeCompare(reportPeriod(a)));
   const latestReport = reports[0];
   // Prefer the results release when it covers the latest reported period or a newer one.
-  const latestEarnings = releases && (!latestReport || releases.date >= reportPeriod(latestReport))
-    ? releases : latestReport ?? null;
+  const latestRelease = releases[0];
+  const latestEarnings = latestRelease && (!latestReport || latestRelease.date >= reportPeriod(latestReport))
+    ? latestRelease : latestReport ?? null;
+  // Use report filings only when we don't have a release for that reporting period.
+  const reportDates = reports.slice(0, 20).filter(report =>
+    !releases.some(release => release.date >= reportPeriod(report) && release.date <= report.date),
+  ).map(report => report.date);
+  const earningsDates = [...new Set([...releases.map(release => release.date), ...reportDates])].sort();
   const feed: Feed = {
     checkedAt: new Date().toISOString(),
     filings: ranked.slice(0, 5).map(row => row.filing),
     latestEarnings,
+    earningsDates,
     categories: {
       earnings: latestMatching(({ base, filing }) =>
         !!filing.earningsRelease || periodicEarningsForms.has(base)),

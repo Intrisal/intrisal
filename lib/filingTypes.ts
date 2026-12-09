@@ -21,10 +21,13 @@ export type Filing = {
 
 export type FilingSummaries = Record<string, string | null>;
 
+export type EarningsInfo = { latest: Filing | null; dates: string[] };
+
 export type FilingFeed = {
   checkedAt: string | null;
   filings: Filing[];
   latestEarnings?: Filing | null;
+  earningsDates?: string[];
   categories?: Record<Exclude<FilingFilter, "all">, Filing[]>;
   noIssuer?: boolean;
   stale?: boolean;

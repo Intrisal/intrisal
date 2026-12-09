@@ -586,6 +586,20 @@ export function readCachedPrices(ticker: string, fullHistory = false) {
   return request;
 }
 
+export const readCachedAllTimeClosingHigh = unstable_cache(async (ticker: string) => {
+  const filter = { ticker: "eq." + ticker, limit: "1" };
+  const [adjusted, unadjusted] = await Promise.all([
+    rest<Pick<PriceRow, "adjusted_close">[]>("price_history", {
+      ...filter, select: "adjusted_close", adjusted_close: "gt.0", order: "adjusted_close.desc",
+    }),
+    rest<Pick<PriceRow, "close">[]>("price_history", {
+      ...filter, select: "close", adjusted_close: "is.null", close: "gt.0", order: "close.desc",
+    }),
+  ]);
+  const high = Math.max(adjusted[0]?.adjusted_close ?? 0, unadjusted[0]?.close ?? 0);
+  return Number.isFinite(high) && high > 0 ? high : null;
+}, ["stock-all-time-closing-high-v1"], { revalidate: 3600, tags: ["stock-prices"] });
+
 const cachedMarketSessions = unstable_cache(async () => {
   const dates: string[] = [];
   let before: string | undefined;

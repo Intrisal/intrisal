@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { filingFilters, type Filing, type FilingFeed, type FilingFilter, type FilingSummaries } from "@/lib/filingTypes";
+import { filingFilters, type EarningsInfo, type Filing, type FilingFeed, type FilingFilter, type FilingSummaries } from "@/lib/filingTypes";
 import "./edgar-filings.css";
 
 const formNames: Record<string, string> = {
@@ -33,9 +33,9 @@ function filingTitle({ form, earningsRelease }: Filing) {
 const filedDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const checkedTime = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 
-export function EdgarFilings({ ticker, onLatestEarnings }: {
+export function EdgarFilings({ ticker, onEarnings }: {
   ticker: string;
-  onLatestEarnings: (result: { ticker: string; filing: Filing | null }) => void;
+  onEarnings: (result: EarningsInfo & { ticker: string }) => void;
 }) {
   const [feed, setFeed] = useState<FilingFeed | null>(null);
   const [failed, setFailed] = useState(false);
@@ -77,7 +77,7 @@ export function EdgarFilings({ ticker, onLatestEarnings }: {
           loaded = true;
           setFeed(next);
           setFailed(false);
-          onLatestEarnings({ ticker, filing: next.latestEarnings ?? null });
+          onEarnings({ ticker, latest: next.latestEarnings ?? null, dates: next.earningsDates ?? [] });
           if (next.categories && (next.categories.earnings.length || next.categories.insider.length)) {
             await refreshSummaries();
           }
@@ -85,7 +85,7 @@ export function EdgarFilings({ ticker, onLatestEarnings }: {
       } catch {
         if (!controller.signal.aborted) {
           setFailed(true);
-          if (!loaded) onLatestEarnings({ ticker, filing: null });
+          if (!loaded) onEarnings({ ticker, latest: null, dates: [] });
         }
       } finally {
         refreshing = false;
@@ -97,7 +97,7 @@ export function EdgarFilings({ ticker, onLatestEarnings }: {
       controller.abort();
       window.clearInterval(timer);
     };
-  }, [ticker, onLatestEarnings]);
+  }, [ticker, onEarnings]);
 
   const stale = failed || feed?.stale;
   const status = stale ? (feed?.checkedAt ? "Refresh unavailable · showing last check" : "Temporarily unavailable")

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useId, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useId, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { AnimatedPrice, AnimatedReturn, formatReturn } from "@/components/AnimatedPrice";
 import { ChartReveal } from "@/components/ChartReveal";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
@@ -20,7 +20,7 @@ import {
 import type { DailyValuation } from "@/lib/valuationReview";
 import type { AdjustedPeDay } from "@/lib/adjustedPe";
 import type { DividendPayment } from "@/lib/dividendHistory";
-import type { Filing } from "@/lib/filingTypes";
+import type { EarningsInfo } from "@/lib/filingTypes";
 
 const TICK_MONTHS = { "6M": 1, "1Y": 2, "5Y": 12, "10Y": 24, YTD: 2 };
 const CLOSE_DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
@@ -309,6 +309,57 @@ function DividendHistoryMenu({ ticker, isFund, allowDiscovery }: { ticker: strin
   );
 }
 
+const PRICE_CHART_WIDTH = 720;
+const PRICE_CHART_HEIGHT = 378;
+
+function usePriceChartHeight(hasEarningsDates: boolean) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(PRICE_CHART_HEIGHT);
+
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current;
+    const panel = wrap?.closest<HTMLElement>(".stock-chart-panel");
+    if (!wrap || !panel) return;
+
+    const desktop = window.matchMedia("(min-width: 901px)");
+    const header = panel.querySelector(".analysis-quote");
+    const footer = [...panel.querySelectorAll<HTMLElement>(".stock-legend, .stock-chart-earnings-list")];
+
+    function fit() {
+      if (!wrap || !panel) return;
+      if (!desktop.matches) {
+        wrap.style.removeProperty("--stock-chart-height-limit");
+        setHeight(PRICE_CHART_HEIGHT);
+        return;
+      }
+      const top = wrap.getBoundingClientRect().top + window.scrollY;
+      const belowChart = footer.reduce((sum, element) => {
+        const style = getComputedStyle(element);
+        return sum + element.offsetHeight + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+      }, parseFloat(getComputedStyle(panel).paddingBottom));
+      const room = Math.max(220, Math.floor(window.innerHeight - top - belowChart - 16));
+      wrap.style.setProperty("--stock-chart-height-limit", `${room}px`);
+      const bounds = wrap.getBoundingClientRect();
+      if (bounds.width > 0 && bounds.height > 0) {
+        setHeight(PRICE_CHART_WIDTH * bounds.height / bounds.width);
+      }
+    }
+
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(wrap);
+    if (header) observer.observe(header);
+    footer.forEach(node => observer.observe(node));
+    window.addEventListener("resize", fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [hasEarningsDates]);
+
+  return { wrapRef, height };
+}
+
 function PriceChart({
   ticker,
   lines,
@@ -319,6 +370,8 @@ function PriceChart({
   hoverSignal,
   showShortSma,
   showLongSma,
+  showEarnings,
+  earningsDates,
   onScrub,
 }: {
   ticker: string;
@@ -330,24 +383,27 @@ function PriceChart({
   hoverSignal: StockSignal | null;
   showShortSma: boolean;
   showLongSma: boolean;
+  showEarnings: boolean;
+  earningsDates: string[];
   onScrub?: (index: number | null) => void;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ pointerId: number; start: number; clientX: number } | null>(null);
   const [comparison, setComparison] = useState<{ start: number; end: number; complete: boolean } | null>(null);
+  const { wrapRef, height } = usePriceChartHeight(earningsDates.length > 0);
   const right = 704;
   const top = 14;
-  const bottom = 344;
+  const bottom = height - 34;
   // Ignore non-positive glitch values so a bad close cannot pin the axis at $0.
   const closes = lines[0] ?? [];
   const visibleSeries = useMemo(() => lines
     .map((line, index) => ({ line, index }))
     .filter(({ index }) => index === 0 || (index === 1 ? showShortSma : showLongSma)), [lines, showShortSma, showLongSma]);
-  const { min, max, step, ticks: priceTicks } = useMemo(() => {
+  const { min, max, edgeStep, ticks: priceTicks } = useMemo(() => {
     const values = visibleSeries.flatMap(({ line }) => line).filter((value) => Number.isFinite(value) && value > 0);
     return priceChartAxis(values.length ? Math.min(...values) : 0, values.length ? Math.max(...values) : 1);
   }, [visibleSeries]);
-  const priceDecimals = step.toFixed(12).replace(/0+$/, "").split(".")[1]?.length ?? 0;
+  const priceDecimals = edgeStep.toFixed(12).replace(/0+$/, "").split(".")[1]?.length ?? 0;
   const gradientId = useId();
   const strokeGradientId = gradientId + "-stroke";
   const left = Math.max(34, fmt(max, priceDecimals).length * 11 + 19);
@@ -415,6 +471,7 @@ function PriceChart({
     setComparison(null);
     setScrub(index);
     if (ev.pointerType === "touch") return;
+    ev.preventDefault();
     drag.current = { pointerId: ev.pointerId, start: index, clientX: ev.clientX };
     ev.currentTarget.setPointerCapture(ev.pointerId);
   }
@@ -467,19 +524,24 @@ function PriceChart({
     date: dates[hoverIndex]!,
     signal: hoverSignal,
   } : null;
-  const tipLeft = scrub ? `${(scrub.x / 720) * 100}%` : "0%";
+  const tipLeft = scrub ? `${(scrub.x / PRICE_CHART_WIDTH) * 100}%` : "0%";
   const startPrice = comparison ? closes[comparison.start] : undefined;
   const endPrice = comparison ? closes[comparison.end] : undefined;
   const selectedReturn = startPrice != null && endPrice != null && startPrice > 0 && endPrice > 0
     && Number.isFinite(startPrice) && Number.isFinite(endPrice) ? (endPrice / startPrice - 1) * 100 : null;
   const formatComparisonDate = (index: number) => CLOSE_DATE_FORMAT.format(new Date(timestamps[index]!));
+  const earningsMarkers = earningsDates.map(date => ({
+    date,
+    x: xAt(Date.parse(date)),
+    label: CLOSE_DATE_FORMAT.format(new Date(date)),
+  }));
 
   return (
-    <div className={"stock-chart-wrap" + (scrub ? " is-scrubbing" : "")}>
+    <div ref={wrapRef} className={"stock-chart-wrap" + (scrub ? " is-scrubbing" : "")}>
       <svg
         ref={svgRef}
         className="stock-chart"
-        viewBox="0 0 720 378"
+        viewBox={`0 0 ${PRICE_CHART_WIDTH} ${height}`}
         role="img"
         aria-label={`${ticker} closing prices against a starting close of $${fmt(baselinePrice, 2)}${showShortSma ? " with 50-day moving average" : ""}${showLongSma ? " with 200-day moving average" : ""}. Hover for price and signal, or drag between dates to measure the return.`}
         onPointerMove={onPointerMove}
@@ -528,6 +590,11 @@ function PriceChart({
             />
           ))}
         </ChartReveal>
+        {earningsMarkers.length > 0 && <g className="stock-chart-earnings-layer" data-visible={showEarnings} aria-hidden="true">
+          {earningsMarkers.map(({ date, x }) => (
+            <line key={date} className="stock-chart-earnings-guide" x1={x} x2={x} y1={top} y2={bottom} />
+          ))}
+        </g>}
         {comparison && timestamps[comparison.start] != null && timestamps[comparison.end] != null && (
           <rect
             className="stock-chart-selection"
@@ -544,7 +611,7 @@ function PriceChart({
             <text
               key={date.getTime()}
               x={x}
-              y={370}
+              y={height - 8}
               textAnchor={x > right - 34 ? "end" : x < left + 34 ? "start" : "middle"}
             >
               {formatTick(date)}
@@ -577,6 +644,15 @@ function PriceChart({
             <circle className="stock-chart-dot" cx={scrub.x} cy={scrub.y} r="5.5" />
           </g>
         ) : null}
+        {earningsMarkers.length > 0 && <g className="stock-chart-earnings-layer" data-visible={showEarnings} aria-hidden="true">
+          {earningsMarkers.map(({ date, x, label }) => (
+            <g key={date} className="stock-chart-earnings-marker" transform={`translate(${x} ${top + 11})`}>
+              <title>Earnings · {label}</title>
+              <circle r="9" />
+              <text textAnchor="middle" dominantBaseline="central">E</text>
+            </g>
+          ))}
+        </g>}
       </svg>
       {comparison && selectedReturn !== null && (
         <div className="stock-chart-tip stock-chart-comparison">
@@ -605,11 +681,13 @@ function PriceChart({
   );
 }
 
-export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, latestEarnings }: {
+export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, earnings }: {
   ticker: string; snapshot: CompanySnapshot | null; snapshotLoading: boolean;
   priceHistory: HistoryState;
-  latestEarnings: Filing | null | undefined;
+  earnings: EarningsInfo | undefined;
 }) {
+  const latestEarnings = earnings?.latest;
+  const [showEarnings, setShowEarnings] = useState(false);
   const [selection, setSelection] = useState<{ range: ChartRange; ticker: string } | null>(null);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
   const [showShortSma, setShowShortSma] = useState(true);
@@ -927,6 +1005,10 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, l
   const highCandidate = history?.high52 && history.high52 > 0 ? history.high52 : null;
   const low = lowCandidate ?? (year.length ? Math.min(...year) : null);
   const high = highCandidate ?? (year.length ? Math.max(...year) : null);
+  const adjustedClose = history?.closes.at(-1);
+  const allTimeHigh = history?.allTimeClosingHigh;
+  const gainToHigh = adjustedClose && adjustedClose > 0 && allTimeHigh && allTimeHigh > 0
+    ? Math.max(0, (allTimeHigh / adjustedClose - 1) * 100) : null;
   const position = price !== null && low !== null && high !== null && high > low
     ? Math.max(0, Math.min(100, ((price - low) / (high - low)) * 100)) : 50;
 
@@ -957,6 +1039,10 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, l
   }, [chart, rangeStart]);
   const rangeReturn =
     rangeCloses.length > 1 ? (rangeCloses[rangeCloses.length - 1]! / rangeCloses[0]! - 1) * 100 : 0;
+  const canShowEarnings = range != null && range !== "5Y" && range !== "10Y" && range !== "MAX";
+  const earningsInRange = canShowEarnings
+    ? (earnings?.dates ?? []).filter(date => date >= rangeDates[0]! && date <= rangeDates.at(-1)!)
+    : [];
   const scrubActive = scrubIndex !== null && scrubIndex >= 0 && scrubIndex < rangeCloses.length;
   const scrubReturn = scrubActive
     ? (rangeCloses[scrubIndex]! / rangeCloses[0]! - 1) * 100
@@ -981,10 +1067,17 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, l
             </time>}
           </div>
           <div className="stock-chart-menu">
-            {range && <ChartRangeControl range={range} options={ranges.map(({ range }) => range)} onChange={(item) => {
-              setScrubIndex(null);
-              setSelection({ range: item, ticker });
-            }} />}
+            {range && <div className="stock-chart-controls">
+              {canShowEarnings && <button type="button" className="stock-earnings-filter"
+                aria-label="Show earnings dates" aria-pressed={showEarnings && earningsInRange.length > 0}
+                disabled={earningsInRange.length === 0}
+                title={earnings ? (earningsInRange.length ? "Show or hide earnings dates" : "No earnings dates in this range") : "Loading earnings dates"}
+                onClick={() => setShowEarnings(visible => !visible)}>Earnings</button>}
+              <ChartRangeControl range={range} options={ranges.map(({ range }) => range)} onChange={(item) => {
+                setScrubIndex(null);
+                setSelection({ range: item, ticker });
+              }} />
+            </div>}
             <div className={"stock-chart-return" + (scrubActive ? " is-scrubbing" : "")}>
               {scrubActive && scrubPrice !== null && scrubDate ? (
                 <>
@@ -1028,6 +1121,8 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, l
             lines={rangeLines}
             showShortSma={showShortSma}
             showLongSma={showLongSma}
+            showEarnings={showEarnings}
+            earningsDates={earningsInRange}
             onScrub={setScrubIndex}
           />
         ) : (
@@ -1043,6 +1138,14 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, l
             <button type="button" className="stock-legend-toggle" aria-pressed={showLongSma} onClick={() => setShowLongSma((visible) => !visible)}>200-day SMA</button>
           </li>
         </ul>
+        {earningsInRange.length > 0 && <div className="stock-chart-earnings-list" data-visible={showEarnings} aria-hidden={!showEarnings}>
+          <div className="stock-chart-earnings-list-clip">
+            <p className="stock-chart-earnings-dates">
+              <strong>Earnings dates</strong>
+              {earningsInRange.map(date => <time key={date} dateTime={date}>{CLOSE_DATE_FORMAT.format(new Date(date))}</time>)}
+            </p>
+          </div>
+        </div>}
       </article>
       <aside className="stock-snapshot" aria-label="Signal and market statistics">
         <dl>
@@ -1124,7 +1227,12 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, l
             )}</dd>
           </div>
           <div>
-            <dt>52-Week Range</dt>
+            <dt className="stock-range-heading">
+              <span>52-Week Range</span>
+              {gainToHigh !== null && <small title="Gain needed to reach the highest daily close in stored history">
+                (<span className={gainToHigh > 15 ? "stock-positive" : undefined}>{fmt(gainToHigh, 1)}%</span> to all-time high)
+              </small>}
+            </dt>
             {low !== null && high !== null ? <dd className="stock-range">
               <div className="stock-range-track" aria-hidden="true">
                 <span style={{ left: position + "%" }} />

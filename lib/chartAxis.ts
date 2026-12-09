@@ -5,17 +5,21 @@ export function priceChartAxis(low: number, high: number) {
   const priceSpan = high - low;
   const span = Math.max(priceSpan, high * 0.04, 1e-9);
   const padding = (span - priceSpan) / 2 + span * 0.04;
-  const min = Math.max(0, low - padding);
-  const max = high + padding;
-  const roughStep = (max - min) / 4;
+  const paddedLow = Math.max(0, low - padding);
+  const paddedHigh = high + padding;
+  const roughStep = (paddedHigh - paddedLow) / 4;
   const magnitude = 10 ** Math.floor(Math.log10(roughStep));
   const candidates = NICE_STEP_MULTIPLIERS.map(multiplier => multiplier * magnitude);
   const step = candidates.reduce((closest, candidate) =>
     Math.abs(candidate - roughStep) < Math.abs(closest - roughStep) ? candidate : closest);
-  const firstTick = Math.ceil(min / step);
-  const lastTick = Math.floor(max / step);
-  const ticks = Array.from({ length: lastTick - firstTick + 1 }, (_, index) => (firstTick + index) * step);
-  return { min, max, step, ticks };
+  // Round the plot edges on a finer grid so they enclose the data without adding a full tick of space.
+  const edgeStep = step / 5;
+  const min = Math.floor(paddedLow / edgeStep) * edgeStep;
+  const max = Math.ceil(paddedHigh / edgeStep) * edgeStep;
+  const firstTick = Math.ceil((min + step * 0.35) / step);
+  const lastTick = Math.floor((max - step * 0.35) / step);
+  const interior = Array.from({ length: lastTick - firstTick + 1 }, (_, index) => (firstTick + index) * step);
+  return { min, max, edgeStep, ticks: [min, ...interior, max] };
 }
 
 /** Fit the chart domain to round, evenly spaced ticks. */
