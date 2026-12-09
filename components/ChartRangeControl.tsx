@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
 import { DAY_MS } from "@/lib/fiscalQuarter";
 
-export const RANGE_MONTHS = { "3M": 3, "6M": 6, "1Y": 12, "5Y": 60, "10Y": 120 };
+export const RANGE_MONTHS = { "1M": 1, "3M": 3, "6M": 6, "1Y": 12, "5Y": 60, "10Y": 120 };
 export type Range = keyof typeof RANGE_MONTHS | "YTD";
 export type ChartRange = Range | "MAX";
-export const RANGE_OPTIONS = Object.keys(RANGE_MONTHS) as Range[];
-export const STOCK_RANGE_OPTIONS = ["3M", "6M", "YTD", "1Y", "5Y", "10Y"] as const;
+export const RANGE_OPTIONS = ["3M", "6M", "1Y", "5Y", "10Y"] as const;
+export const STOCK_RANGE_OPTIONS = ["1M", "3M", "6M", "YTD", "1Y", "5Y", "10Y"] as const;
 
 export function monthsBefore(date: Date, months: number) {
   const target = new Date(date);

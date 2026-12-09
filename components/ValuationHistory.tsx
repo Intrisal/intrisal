@@ -135,7 +135,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
     !point || Date.parse(dailyPoints[index + 1].date) - Date.parse(date) > 7 * DAY_MS) : -1;
   const series = dailyAvailable ? dailyPoints.slice(lastDailyBreak + 1, lastDailyIndex + 1).flatMap(({ date, point }) =>
     point ? [{ ...point, date }] : []) : quarterly.map((point) => ({ ...point, value: point.ev_nopat, date: point.quarter }));
-  const ranges = availableChartRanges(series.map(({ date }) => date), RANGE_OPTIONS, (preset) => preset === "YTD" ? 0 : RANGE_MONTHS[preset],
+  const ranges = availableChartRanges(series.map(({ date }) => date), RANGE_OPTIONS, (preset) => RANGE_MONTHS[preset],
     dailyAvailable ? (lastDailyBreak < 0 ? 4 : 0) : 7, dailyAvailable ? 0 : 7);
   const selectedRange = rangeSelection.ticker === ticker ? rangeSelection.range : DEFAULT_CHART_RANGE;
   const visibleRange = ranges.find(({ range }) => range === selectedRange) ?? ranges.at(-1);

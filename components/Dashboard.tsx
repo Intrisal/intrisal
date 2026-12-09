@@ -12,6 +12,7 @@ import { PaywallGate } from "@/components/PaywallGate";
 import { ResearchDisclaimer } from "@/components/ResearchDisclaimer";
 import { WatchlistDigestCard } from "@/components/WatchlistDigestCard";
 import type { BillingAccessStatus } from "@/lib/billing";
+import type { Filing } from "@/lib/filingTypes";
 import type { CompanyKpiHistory } from "@/lib/stockStore";
 import {
   HelpIcon,
@@ -182,6 +183,7 @@ export function Dashboard() {
     experience: InvestorExperience | null;
   }>({ phase: null, experience: null });
   const [billing, setBilling] = useState<BillingAccessStatus | null>(null);
+  const [latestEarnings, setLatestEarnings] = useState<{ ticker: string; filing: Filing | null } | null>(null);
   const [billingModalOpen, setBillingModalOpen] = useState(false);
   const onboardingCheckedOwner = useRef<string | null>(null);
   const pendingWelcomeRef = useRef(false);
@@ -1244,8 +1246,8 @@ export function Dashboard() {
                 <>
                   {stockAnalysis === "graph" && <div className="stock-analysis-pane">
                     <StockDetail ticker={selected} snapshot={selectedSnapshot} snapshotLoading={selectedSnapshotLoading}
-                      priceHistory={graphHistory} />
-                    <EdgarFilings key={selected} ticker={selected} />
+                      priceHistory={graphHistory} latestEarnings={latestEarnings?.ticker === selected ? latestEarnings.filing : undefined} />
+                    <EdgarFilings key={selected} ticker={selected} onLatestEarnings={setLatestEarnings} />
                   </div>}
                   {canUseCompanyAnalysis && stockAnalysis === "fundamental" &&
                     <div className="stock-analysis-pane">

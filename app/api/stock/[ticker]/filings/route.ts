@@ -22,6 +22,7 @@ type Feed = FilingFeed & { checkedAt: string };
 const cached = new Map<number, Feed>();
 const pending = new Map<number, Promise<Feed>>();
 const maxCacheEntries = 256;
+const periodicEarningsForms = new Set(["10-Q", "10-K", "20-F", "40-F"]);
 
 async function loadFeed(cik: number): Promise<Feed> {
   const response = await secFetch(`https://data.sec.gov/submissions/CIK${String(cik).padStart(10, "0")}.json`);
@@ -33,19 +34,29 @@ async function loadFeed(cik: number): Promise<Feed> {
     const url = `https://www.sec.gov/Archives/edgar/data/${cik}/${accession.replaceAll("-", "")}/${accession}-index.htm`;
     const base = form.replace(/\/A$/, "");
     const earningsRelease = (base === "8-K" && /\b2\.02\b/.test(recent.items?.[index] ?? "")) ||
-      (base === "6-K" && /\b(?:earnings release|financial results|quarterly results)\b/i.test(recent.primaryDocDescription?.[index] ?? ""));
+      (base === "6-K" && /\b(?:earnings release|financial results|quarterly results|interim results|half.year results|annual results)\b/i.test(recent.primaryDocDescription?.[index] ?? ""));
     return [{ base, acceptedAt: recent.acceptanceDateTime?.[index] ?? "",
       filing: { accession, form, date, url, reportDate: recent.reportDate?.[index],
         document: recent.primaryDocument?.[index], ...(earningsRelease && { earningsRelease }) } satisfies Filing }];
   }).sort((a, b) => b.filing.date.localeCompare(a.filing.date) || b.acceptedAt.localeCompare(a.acceptedAt));
   const latestMatching = (predicate: (row: typeof ranked[number]) => boolean) =>
     ranked.filter(predicate).slice(0, 5).map(row => row.filing);
+  const releases = ranked.find(({ filing }) => filing.earningsRelease && !filing.form.endsWith("/A"))?.filing;
+  const reports = ranked
+    .map(({ filing }) => filing)
+    .filter(({ form }) => periodicEarningsForms.has(form))
+    .sort((a, b) => reportPeriod(b).localeCompare(reportPeriod(a)));
+  const latestReport = reports[0];
+  // Prefer the results release when it covers the latest reported period or a newer one.
+  const latestEarnings = releases && (!latestReport || releases.date >= reportPeriod(latestReport))
+    ? releases : latestReport ?? null;
   const feed: Feed = {
     checkedAt: new Date().toISOString(),
     filings: ranked.slice(0, 5).map(row => row.filing),
+    latestEarnings,
     categories: {
       earnings: latestMatching(({ base, filing }) =>
-        !!filing.earningsRelease || ["10-Q", "10-K", "20-F", "40-F"].includes(base)),
+        !!filing.earningsRelease || periodicEarningsForms.has(base)),
       insider: latestMatching(({ base }) => base === "4" || base === "5"),
       updates: latestMatching(({ base }) => base === "8-K" || base === "6-K"),
       proxy: latestMatching(({ base }) => /^(?:DEF|PRE|DEFA|DEFM|PREM) ?14A$/.test(base)),
@@ -59,6 +70,10 @@ async function loadFeed(cik: number): Promise<Feed> {
     if (oldest !== undefined) cached.delete(oldest);
   }
   return feed;
+}
+
+function reportPeriod({ reportDate, date }: Filing) {
+  return reportDate && /^\d{4}-\d{2}-\d{2}$/.test(reportDate) && reportDate <= date ? reportDate : date;
 }
 
 async function summarize(cik: number, feed: Feed) {

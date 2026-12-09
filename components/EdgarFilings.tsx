@@ -33,7 +33,10 @@ function filingTitle({ form, earningsRelease }: Filing) {
 const filedDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const checkedTime = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 
-export function EdgarFilings({ ticker }: { ticker: string }) {
+export function EdgarFilings({ ticker, onLatestEarnings }: {
+  ticker: string;
+  onLatestEarnings: (result: { ticker: string; filing: Filing | null }) => void;
+}) {
   const [feed, setFeed] = useState<FilingFeed | null>(null);
   const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState<FilingFilter>("all");
@@ -44,6 +47,7 @@ export function EdgarFilings({ ticker }: { ticker: string }) {
     const controller = new AbortController();
     const endpoint = `/api/stock/${encodeURIComponent(ticker)}/filings`;
     let refreshing = false;
+    let loaded = false;
     async function refreshSummaries() {
       setCheckingSummaries(true);
       try {
@@ -70,14 +74,19 @@ export function EdgarFilings({ ticker }: { ticker: string }) {
         if (!response.ok) throw new Error("SEC filings unavailable");
         const next: FilingFeed = await response.json();
         if (!controller.signal.aborted) {
+          loaded = true;
           setFeed(next);
           setFailed(false);
+          onLatestEarnings({ ticker, filing: next.latestEarnings ?? null });
           if (next.categories && (next.categories.earnings.length || next.categories.insider.length)) {
             await refreshSummaries();
           }
         }
       } catch {
-        if (!controller.signal.aborted) setFailed(true);
+        if (!controller.signal.aborted) {
+          setFailed(true);
+          if (!loaded) onLatestEarnings({ ticker, filing: null });
+        }
       } finally {
         refreshing = false;
       }
@@ -88,7 +97,7 @@ export function EdgarFilings({ ticker }: { ticker: string }) {
       controller.abort();
       window.clearInterval(timer);
     };
-  }, [ticker]);
+  }, [ticker, onLatestEarnings]);
 
   const stale = failed || feed?.stale;
   const status = stale ? (feed?.checkedAt ? "Refresh unavailable · showing last check" : "Temporarily unavailable")

@@ -24,6 +24,7 @@ export type FilingSummaries = Record<string, string | null>;
 export type FilingFeed = {
   checkedAt: string | null;
   filings: Filing[];
+  latestEarnings?: Filing | null;
   categories?: Record<Exclude<FilingFilter, "all">, Filing[]>;
   noIssuer?: boolean;
   stale?: boolean;

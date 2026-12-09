@@ -6,7 +6,7 @@ import { ChartReveal } from "@/components/ChartReveal";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { availableChartRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, STOCK_RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
 import { fmt } from "@/lib/market";
-import { fittedChartAxis } from "@/lib/chartAxis";
+import { priceChartAxis } from "@/lib/chartAxis";
 import type { CompanySnapshot } from "@/lib/companyData";
 import { DAY_MS, trailingGrowth } from "@/lib/fiscalQuarter";
 import { movingAverage, stockSignal, stockSignalClass, type StockSignal } from "@/lib/stockSignal";
@@ -20,6 +20,7 @@ import {
 import type { DailyValuation } from "@/lib/valuationReview";
 import type { AdjustedPeDay } from "@/lib/adjustedPe";
 import type { DividendPayment } from "@/lib/dividendHistory";
+import type { Filing } from "@/lib/filingTypes";
 
 const TICK_MONTHS = { "6M": 1, "1Y": 2, "5Y": 12, "10Y": 24, YTD: 2 };
 const CLOSE_DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
@@ -36,9 +37,9 @@ function formatChartMonthYear(date: Date) {
 }
 
 function chartDateTicks(range: ChartRange, first: Date, last: Date) {
-  if (range === "MAX") {
+  if (range === "1M" || range === "MAX") {
     const days = (last.getTime() - first.getTime()) / DAY_MS;
-    const intervals = Math.min(5, Math.max(1, days));
+    const intervals = Math.min(range === "1M" ? 4 : 5, Math.max(1, days));
     return Array.from({ length: intervals + 1 }, (_, index) =>
       new Date(first.getTime() + Math.round(index * days / intervals) * DAY_MS));
   }
@@ -342,12 +343,13 @@ function PriceChart({
   const visibleSeries = useMemo(() => lines
     .map((line, index) => ({ line, index }))
     .filter(({ index }) => index === 0 || (index === 1 ? showShortSma : showLongSma)), [lines, showShortSma, showLongSma]);
-  const { min, max, step } = useMemo(() => {
+  const { min, max, step, ticks: priceTicks } = useMemo(() => {
     const values = visibleSeries.flatMap(({ line }) => line).filter((value) => Number.isFinite(value) && value > 0);
-    return fittedChartAxis(values.length ? Math.min(...values) : 0, values.length ? Math.max(...values) : 1);
+    return priceChartAxis(values.length ? Math.min(...values) : 0, values.length ? Math.max(...values) : 1);
   }, [visibleSeries]);
-  const priceDecimals = Number.isInteger(step) ? 0 : 1;
+  const priceDecimals = step.toFixed(12).replace(/0+$/, "").split(".")[1]?.length ?? 0;
   const gradientId = useId();
+  const strokeGradientId = gradientId + "-stroke";
   const left = Math.max(34, fmt(max, priceDecimals).length * 11 + 19);
   const timestamps = useMemo(() => dates.map((date) => Date.parse(date + "T00:00:00Z")), [dates]);
   const last = timestamps[timestamps.length - 1];
@@ -360,12 +362,15 @@ function PriceChart({
   const span = Math.max(1, last - first);
   const xAt = useCallback((time: number) => left + ((time - first) / span) * (right - left), [first, left, span]);
   const yAt = useCallback((value: number) => bottom - ((value - min) / (max - min)) * (bottom - top), [min, max]);
+  const baselinePrice = closes[0]!;
+  const baselineY = yAt(baselinePrice);
+  const baselineOffset = Math.min(1, Math.max(0, (baselineY - top) / (bottom - top)));
   const linePoints = useMemo(() => visibleSeries.map(({ line }) => line
     .map((value, i) => `${xAt(timestamps[i]!).toFixed(2)},${yAt(value).toFixed(2)}`)
     .join(" ")), [visibleSeries, timestamps, xAt, yAt]);
   const dateTicks = chartDateTicks(range, new Date(first), new Date(last));
   const formatTick = (date: Date) => {
-    if (range === "3M" || (range === "MAX" && first >= monthsBefore(new Date(last), 6).getTime())) {
+    if (range === "1M" || range === "3M" || (range === "MAX" && first >= monthsBefore(new Date(last), 6).getTime())) {
       return CHART_DAY_FORMAT.format(date);
     }
     if (range === "6M") return CHART_MONTH_FORMAT.format(date);
@@ -476,7 +481,7 @@ function PriceChart({
         className="stock-chart"
         viewBox="0 0 720 378"
         role="img"
-        aria-label={`${ticker} closing prices${showShortSma ? " with 50-day moving average" : ""}${showLongSma ? " with 200-day moving average" : ""}. Hover for price and signal, or drag between dates to measure the return.`}
+        aria-label={`${ticker} closing prices against a starting close of $${fmt(baselinePrice, 2)}${showShortSma ? " with 50-day moving average" : ""}${showLongSma ? " with 200-day moving average" : ""}. Hover for price and signal, or drag between dates to measure the return.`}
         onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
         onPointerDown={onPointerDown}
@@ -485,16 +490,21 @@ function PriceChart({
         onLostPointerCapture={onPointerCancel}
       >
         <defs>
-          <linearGradient id={gradientId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="var(--stock-gold)" stopOpacity=".23" />
-            <stop offset="100%" stopColor="var(--stock-gold)" stopOpacity=".01" />
+          <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="0" y1={top} x2="0" y2={bottom}>
+            <stop offset={0} stopColor="var(--stock-green)" stopOpacity=".24" />
+            <stop offset={baselineOffset} stopColor="var(--stock-green)" stopOpacity=".06" />
+            <stop offset={baselineOffset} stopColor="var(--stock-red)" stopOpacity=".06" />
+            <stop offset={1} stopColor="var(--stock-red)" stopOpacity=".24" />
+          </linearGradient>
+          <linearGradient id={strokeGradientId} gradientUnits="userSpaceOnUse" x1="0" y1={top} x2="0" y2={bottom}>
+            <stop offset={baselineOffset} stopColor="var(--stock-green)" />
+            <stop offset={baselineOffset} stopColor="var(--stock-red)" />
           </linearGradient>
         </defs>
-        {Array.from({ length: (max - min) / step + 1 }, (_, tick) => {
-          const value = max - step * tick;
+        {priceTicks.map((value) => {
           const y = yAt(value);
           return (
-            <g key={tick}>
+            <g key={value}>
               <line x1={left} x2={right} y1={y} y2={y} />
               <text x={left - 8} y={y} textAnchor="end" dominantBaseline="middle">
                 ${fmt(value, priceDecimals)}
@@ -504,15 +514,17 @@ function PriceChart({
         })}
         <ChartReveal left={left} right={right} top={top} bottom={bottom} quick={quickReveal || undefined} animateWidth>
           <polygon fill={`url(#${gradientId})`} points={[
-            `${xAt(timestamps[0]!)},${bottom}`,
+            `${xAt(timestamps[0]!)},${baselineY}`,
             linePoints[0],
-            `${xAt(timestamps[timestamps.length - 1]!)},${bottom}`,
+            `${xAt(timestamps[timestamps.length - 1]!)},${baselineY}`,
           ].join(" ")} />
+          <line className="stock-chart-baseline" x1={left} x2={right} y1={baselineY} y2={baselineY} />
           {linePoints.map((points, index) => (
             <polyline
               key={visibleSeries[index]!.index}
               className={["stock-close", "stock-sma-short", "stock-sma-long"][visibleSeries[index]!.index]}
               points={points}
+              style={visibleSeries[index]!.index === 0 ? { stroke: `url(#${strokeGradientId})` } : undefined}
             />
           ))}
         </ChartReveal>
@@ -593,9 +605,10 @@ function PriceChart({
   );
 }
 
-export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }: {
+export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, latestEarnings }: {
   ticker: string; snapshot: CompanySnapshot | null; snapshotLoading: boolean;
   priceHistory: HistoryState;
+  latestEarnings: Filing | null | undefined;
 }) {
   const [selection, setSelection] = useState<{ range: ChartRange; ticker: string } | null>(null);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
@@ -754,7 +767,6 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
   const dividendYieldPercent = hasFilings ? snapshot.dividendYieldPercent : null;
   const revenueGrowth = hasFilings && !snapshot.isFund
     ? trailingGrowth(snapshot.revenueHistory, snapshot.filingDates?.revenue) : null;
-  const latestEarningsPeriod = hasFilings ? snapshot.filingDates?.revenue.at(-1) : null;
   const signal = stockSignal(revenueGrowth, history, valuationSide);
   const seriesReady = valuationSeries?.ticker === ticker && valuationSeries.snapshotReady;
   // Keep loading until price history, snapshot, and (when applicable) valuation are final —
@@ -1023,6 +1035,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
         )}
         <ul className="stock-legend" aria-label="Chart legend">
           <li className="stock-close">Closing price</li>
+          {range && rangeCloses.length > 1 && <li className="stock-baseline-key">Baseline ${fmt(rangeCloses[0]!, 2)}</li>}
           <li className={"stock-sma-short" + (!showShortSma ? " is-hidden" : "")}>
             <button type="button" className="stock-legend-toggle" aria-pressed={showShortSma} onClick={() => setShowShortSma((visible) => !visible)}>50-day SMA</button>
           </li>
@@ -1104,9 +1117,11 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory }:
           </div>
           <div>
             <dt>Latest earnings</dt>
-            <dd>{latestEarningsPeriod
-              ? CLOSE_DATE_FORMAT.format(new Date(latestEarningsPeriod + "T00:00:00Z"))
-              : graphDataLoading ? loadingPlaceholder : <span className="stock-stat-unavailable">Data unavailable</span>}</dd>
+            <dd>{latestEarnings ? (
+              <time dateTime={latestEarnings.date}>{CLOSE_DATE_FORMAT.format(new Date(latestEarnings.date))}</time>
+            ) : latestEarnings === undefined ? loadingPlaceholder : (
+              <span className="stock-stat-unavailable">Data unavailable</span>
+            )}</dd>
           </div>
           <div>
             <dt>52-Week Range</dt>
