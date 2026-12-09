@@ -146,6 +146,8 @@ export function normalizeReferralCode(raw: string | null | undefined) {
   return cleaned.length >= 6 && cleaned.length <= 16 ? cleaned : null;
 }
 
+const ACTIVE_SUBSCRIPTION_STATUSES = new Set(["active", "trialing", "past_due"]);
+
 export function evaluateAccess(
   user: BillingUserRecord,
   pendingReferrals = 0,
@@ -164,8 +166,7 @@ export function evaluateAccess(
   const bonusEndMs = user.bonus_access_until ? Date.parse(user.bonus_access_until) : NaN;
   const hasBonusAccess = Number.isFinite(bonusEndMs) && bonusEndMs > now;
 
-  const activeSubStatuses = new Set(["active", "trialing", "past_due"]);
-  const hasActiveSub = Boolean(user.subscription_status && activeSubStatuses.has(user.subscription_status));
+  const hasActiveSub = ACTIVE_SUBSCRIPTION_STATUSES.has(user.subscription_status ?? "");
   const hasTrialAccess = Number.isFinite(trialEndMs) && trialEndMs > now;
 
   let reason: BillingAccessStatus["reason"] = trialUsed ? "expired" : "pending";
@@ -238,6 +239,23 @@ export async function getBillingUser(userId: string): Promise<BillingUserRecord 
     }
   }
   return user;
+}
+
+/** Minimal request-path check. Keep billing details and referrals off product API reads. */
+export async function hasProductEntitlement(userId: string) {
+  if (!hasSupabaseAdmin()) throw new Error("Billing storage unavailable");
+  const [user] = await supabaseRest<Pick<BillingUserRecord, "billing_exempt" | "subscription_status" |
+    "trial_ends_at" | "bonus_access_until">[]>("app_users", {
+    select: "billing_exempt,subscription_status,trial_ends_at,bonus_access_until",
+    id: `eq.${userId}`,
+    limit: "1",
+  });
+  if (!user) return false;
+  const now = Date.now();
+  return Boolean(user.billing_exempt)
+    || ACTIVE_SUBSCRIPTION_STATUSES.has(user.subscription_status ?? "")
+    || Date.parse(user.trial_ends_at ?? "") > now
+    || Date.parse(user.bonus_access_until ?? "") > now;
 }
 
 /** Explicit opt-in for the no-card free trial (7 days, or 30 days when referred). */

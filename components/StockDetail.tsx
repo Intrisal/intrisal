@@ -189,10 +189,12 @@ function SignalHistoryMenu({
 function TrendHistoryMenu({
   changes,
   open,
+  loading,
   onToggle,
 }: {
   changes: TrendChange[];
   open: boolean;
+  loading: boolean;
   onToggle: () => void;
 }) {
   const menuId = useId();
@@ -216,6 +218,7 @@ function TrendHistoryMenu({
       {open ? (
         <div ref={menuRef} className={`signal-history-menu ${placement}`} id={menuId} role="region" aria-label="Market trend history">
           <p className="signal-history-heading">Trend history</p>
+          {loading && <p className="signal-history-empty" role="status">Loading older prices…</p>}
           {changes.length ? (
             <ul>
               {changes.map((change) => (
@@ -231,9 +234,9 @@ function TrendHistoryMenu({
                 </li>
               ))}
             </ul>
-          ) : (
+          ) : !loading ? (
             <p className="signal-history-empty">No trend changes yet</p>
-          )}
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -448,16 +451,14 @@ function PriceChart({
     const localX = point.matrixTransform(ctm.inverse()).x;
     const clamped = Math.min(right, Math.max(left, localX));
     const time = first + ((clamped - left) / (right - left)) * span;
-    let best = 0;
-    let bestDist = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < timestamps.length; i++) {
-      const dist = Math.abs(timestamps[i]! - time);
-      if (dist < bestDist) {
-        bestDist = dist;
-        best = i;
-      }
+    let low = 0;
+    let high = timestamps.length - 1;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (timestamps[middle]! < time) low = middle + 1;
+      else high = middle;
     }
-    return best;
+    return low > 0 && time - timestamps[low - 1]! <= timestamps[low]! - time ? low - 1 : low;
   }, [first, left, right, span, timestamps]);
 
   function onPointerDown(ev: ReactPointerEvent<SVGSVGElement>) {
@@ -708,7 +709,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const trendHistoryRef = useRef<HTMLDivElement | null>(null);
   const settledSignalRef = useRef<{ ticker: string; signal: StockSignal | null }>({ ticker: "", signal: null });
   const syncedScreenerRef = useRef<{ ticker: string; signal: StockSignal | null }>({ ticker: "", signal: null });
-  const { history, loading, error } = priceHistory;
+  const { history, loading, error, loadOlder, loadingOlder } = priceHistory;
   const valuationSide = valuationSeries?.ticker === ticker ? valuationSeries.side : null;
 
   useEffect(() => {
@@ -762,9 +763,9 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
       try {
         const [dailyRes, peRes] = await Promise.all([
           canLoadEv
-            ? fetch(`/api/stock/${encodeURIComponent(ticker)}/valuation-daily`, { cache: "no-cache", signal: controller.signal })
+            ? fetch(`/api/stock/${encodeURIComponent(ticker)}/valuation-daily`, { signal: controller.signal })
             : Promise.resolve(null),
-          fetch(`/api/stock/${encodeURIComponent(ticker)}/adjusted-pe`, { cache: "no-cache", signal: controller.signal }),
+          fetch(`/api/stock/${encodeURIComponent(ticker)}/adjusted-pe`, { signal: controller.signal }),
         ]);
         if (controller.signal.aborted) return;
         if ((dailyRes && !dailyRes.ok) || !peRes.ok) throw new Error("Valuation inputs could not be refreshed");
@@ -889,7 +890,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
         // Fall through to a local walk when the cache is empty or unavailable.
       }
       if (cancelled) return;
-      if (!history || history.closes.length < 2 || valuationSeries?.ticker !== ticker) {
+      if (!history || history.closes.length < 2 || valuationSeries?.ticker !== ticker || (history.hasOlder && !error)) {
         setSignalHistoryLoading(true);
         return;
       }
@@ -923,7 +924,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     return () => {
       cancelled = true;
     };
-  }, [historyOpen, history, snapshot, ticker, valuationSeries, signalHistoryByTicker]);
+  }, [historyOpen, history, snapshot, ticker, valuationSeries, signalHistoryByTicker, error]);
 
   // After history exists for this ticker, prepend live Current signal flips and keep 5.
   useEffect(() => {
@@ -1012,18 +1013,38 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const position = price !== null && low !== null && high !== null && high > low
     ? Math.max(0, Math.min(100, ((price - low) / (high - low)) * 100)) : 50;
 
-  const trendChanges = useMemo(
-    () => recentTrendChanges(chart.dates, chart.shortSma, chart.longSma, 5),
-    [chart.dates, chart.shortSma, chart.longSma],
-  );
-  const latestTrend = trendChanges[0];
-  const cross = latestTrend
-    ? { name: `${latestTrend.to} Trend` as const, up: latestTrend.to === "Bullish" }
-    : undefined;
+  const trendChanges = useMemo(() => {
+    // A partial history has no prices before its first session. Don't report
+    // crossover events until the long SMA has had a full window to warm up.
+    const start = history?.hasOlder ? 199 : 0;
+    return recentTrendChanges(chart.dates.slice(start), chart.shortSma.slice(start), chart.longSma.slice(start), 5);
+  }, [chart, history?.hasOlder]);
+  const short = chart.shortSma.at(-1);
+  const long = chart.longSma.at(-1);
+  const currentTrend = trendChanges[0]?.to ?? (history?.hasOlder && short !== undefined && long !== undefined
+    ? short >= long ? "Bullish" : "Bearish"
+    : undefined);
+  const cross = currentTrend ? { name: `${currentTrend} Trend` as const, up: currentTrend === "Bullish" } : undefined;
 
   const ranges = availableChartRanges(chart.dates, STOCK_RANGE_OPTIONS, (preset) => preset === "YTD" ? 0 : RANGE_MONTHS[preset]);
+  const earliest = history?.earliestDate;
+  const rangeOptions = ranges.map(({ range }) => range);
+  // Range availability checks normally require actual samples near the range
+  // start. Offer older ranges using the database's earliest date, then
+  // validate them against the fetched series before drawing.
+  if (history?.hasOlder && earliest && chart.dates.length > 1) {
+    const last = new Date(chart.dates.at(-1)! + "T00:00:00Z");
+    const maxIndex = rangeOptions.indexOf("MAX");
+    if (maxIndex !== -1) rangeOptions.splice(maxIndex, 1);
+    for (const older of ["5Y", "10Y"] as const) {
+      if (Date.parse(earliest) <= monthsBefore(last, RANGE_MONTHS[older]).getTime() + 4 * DAY_MS
+        && !rangeOptions.includes(older)) rangeOptions.push(older);
+    }
+    rangeOptions.push("MAX");
+  }
   const preferredRange = selection?.ticker === ticker ? selection.range : "1Y";
-  const visibleRange = ranges.find(({ range }) => range === preferredRange) ?? ranges.at(-1);
+  const pendingRange = history?.hasOlder && (preferredRange === "5Y" || preferredRange === "10Y" || preferredRange === "MAX");
+  const visibleRange = ranges.find(({ range }) => range === (pendingRange ? "1Y" : preferredRange)) ?? ranges.at(-1);
   const range = visibleRange?.range;
   const rangeStart = visibleRange?.start ?? 0;
   useEffect(() => {
@@ -1073,11 +1094,13 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
                 disabled={earningsInRange.length === 0}
                 title={earnings ? (earningsInRange.length ? "Show or hide earnings dates" : "No earnings dates in this range") : "Loading earnings dates"}
                 onClick={() => setShowEarnings(visible => !visible)}>Earnings</button>}
-              <ChartRangeControl range={range} options={ranges.map(({ range }) => range)} onChange={(item) => {
+              <ChartRangeControl range={range} options={rangeOptions} onChange={(item) => {
                 setScrubIndex(null);
                 setSelection({ range: item, ticker });
+                if (item === "5Y" || item === "10Y" || item === "MAX") loadOlder();
               }} />
             </div>}
+            {pendingRange && loadingOlder && <span role="status" className="stock-scrub-hint">Loading older prices…</span>}
             <div className={"stock-chart-return" + (scrubActive ? " is-scrubbing" : "")}>
               {scrubActive && scrubPrice !== null && scrubDate ? (
                 <>
@@ -1172,6 +1195,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
                   loading={historyOpen && !signalHistoryByTicker[ticker] && signalHistoryLoading}
                   onToggle={() => {
                     setTrendHistoryOpen(false);
+                    if (!historyOpen && !signalHistoryByTicker[ticker]) loadOlder();
                     setHistoryOpen((open) => !open);
                   }}
                 />
@@ -1190,8 +1214,10 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
                 <TrendHistoryMenu
                   changes={trendChanges}
                   open={trendHistoryOpen}
+                  loading={loadingOlder}
                   onToggle={() => {
                     setHistoryOpen(false);
+                    if (!trendHistoryOpen) loadOlder();
                     setTrendHistoryOpen((open) => !open);
                   }}
                 />

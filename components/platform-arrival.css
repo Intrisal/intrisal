@@ -1,0 +1,41 @@
+.platform-sky {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.shell.platform-enter-hold:not(.is-enter-ready) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.shell.platform-enter:not(.is-enter-ready) {
+  opacity: 0;
+  transform: translate3d(28px, 10px, 0);
+  pointer-events: none;
+  animation: platform-panel-pan-in 0.95s cubic-bezier(0.22, 0.82, 0.2, 1) 0.12s forwards;
+}
+
+.shell.is-enter-ready {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  animation: none;
+}
+
+@keyframes platform-panel-pan-in {
+  from { opacity: 0; transform: translate3d(36px, 12px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell.platform-enter-hold:not(.is-enter-ready),
+  .shell.platform-enter:not(.is-enter-ready),
+  .shell.is-enter-ready {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    animation: none;
+  }
+}

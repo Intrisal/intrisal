@@ -29,8 +29,9 @@ function failRedirect(message: string) {
 
 export async function GET(request: Request) {
   const ip = clientIp(request);
-  const limited = checkRateLimit(`google:callback:${ip}`, 30, 15 * 60 * 1000);
-  if (!limited.ok) return failRedirect("Too many attempts. Try again later.");
+  const limited = await checkRateLimit(`google:callback:${ip}`, 30, 15 * 60 * 1000);
+  if (!limited.ok) return failRedirect(limited.status === 503
+    ? "Authentication temporarily unavailable." : "Too many attempts. Try again later.");
 
   if (!googleOAuthConfigured()) return failRedirect("Google sign-in is not configured yet.");
 

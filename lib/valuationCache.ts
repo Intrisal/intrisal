@@ -1,6 +1,7 @@
 import { unstable_cache } from "next/cache";
 
 export const valuationCacheTag = (ticker: string) => `stock-valuations:${ticker}`;
+export const valuationFilingsTag = (ticker: string) => `valuation-filings:${ticker}`;
 
 /** Share public valuation results across routes and deduplicate concurrent cache misses. */
 export function cacheStockValuation<T>(key: string, load: (ticker: string) => Promise<T>) {

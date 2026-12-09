@@ -15,11 +15,11 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const ip = clientIp(request);
-  const limited = checkRateLimit(`signup:ip:${ip}`, SIGNUP_LIMIT.limit, SIGNUP_LIMIT.windowMs);
+  const limited = await checkRateLimit(`signup:ip:${ip}`, SIGNUP_LIMIT.limit, SIGNUP_LIMIT.windowMs);
   if (!limited.ok) {
     return NextResponse.json(
-      { error: "Too many signup attempts. Try again later." },
-      { status: 429, headers: { "Retry-After": String(limited.retryAfterSec) } },
+      { error: limited.status === 503 ? "Authentication temporarily unavailable." : "Too many signup attempts. Try again later." },
+      { status: limited.status, headers: { "Retry-After": String(limited.retryAfterSec) } },
     );
   }
 

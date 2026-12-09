@@ -9,11 +9,11 @@ const FORGOT_EMAIL_LIMIT = { limit: 5, windowMs: 60 * 60 * 1000 } as const;
 
 export async function POST(request: Request) {
   const ip = clientIp(request);
-  const ipLimit = checkRateLimit(`forgot:ip:${ip}`, FORGOT_IP_LIMIT.limit, FORGOT_IP_LIMIT.windowMs);
+  const ipLimit = await checkRateLimit(`forgot:ip:${ip}`, FORGOT_IP_LIMIT.limit, FORGOT_IP_LIMIT.windowMs);
   if (!ipLimit.ok) {
     return NextResponse.json(
-      { error: "Too many reset requests. Try again later." },
-      { status: 429, headers: { "Retry-After": String(ipLimit.retryAfterSec) } },
+      { error: ipLimit.status === 503 ? "Authentication temporarily unavailable." : "Too many reset requests. Try again later." },
+      { status: ipLimit.status, headers: { "Retry-After": String(ipLimit.retryAfterSec) } },
     );
   }
 
@@ -28,15 +28,15 @@ export async function POST(request: Request) {
       }
     }
     const email = (body.email ?? "").trim().toLowerCase() || "missing";
-    const emailLimit = checkRateLimit(
+    const emailLimit = await checkRateLimit(
       `forgot:email:${email}`,
       FORGOT_EMAIL_LIMIT.limit,
       FORGOT_EMAIL_LIMIT.windowMs,
     );
     if (!emailLimit.ok) {
       return NextResponse.json(
-        { error: "Too many reset requests for this email. Try again later." },
-        { status: 429, headers: { "Retry-After": String(emailLimit.retryAfterSec) } },
+        { error: emailLimit.status === 503 ? "Authentication temporarily unavailable." : "Too many reset requests for this email. Try again later." },
+        { status: emailLimit.status, headers: { "Retry-After": String(emailLimit.retryAfterSec) } },
       );
     }
 

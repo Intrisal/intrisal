@@ -277,7 +277,7 @@ function GraphDemo() {
         </header>
 
         <div className="landing-plot" ref={plotRef}>
-          <PriceChart stock={stock} days={days} size={size} drawKey={drawKey} />
+          {inView && <PriceChart stock={stock} days={days} size={size} drawKey={drawKey} />}
         </div>
 
         <div className="landing-legend-row">

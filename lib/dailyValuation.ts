@@ -2,10 +2,8 @@ import { unstable_cache } from "next/cache";
 import { listFinancialFilings } from "@/lib/edgar";
 import { DAY_MS } from "@/lib/fiscalQuarter";
 import { isStoredFund, readCachedPrices, readMarketSessions, readTicker } from "@/lib/stockStore";
-import { cacheStockValuation } from "@/lib/valuationCache";
+import { cacheStockValuation, valuationFilingsTag } from "@/lib/valuationCache";
 import { canReviewValuation, prepareValuationReview, type DailyValuation } from "@/lib/valuationReview";
-
-const cachedFilings = unstable_cache(listFinancialFilings, ["daily-valuation-sec-filings"], { revalidate: 3600 });
 
 export type DailyValuationHistory = {
   daily: DailyValuation[];
@@ -91,7 +89,10 @@ export const loadDailyValuationHistory = cacheStockValuation<DailyValuationHisto
   // Foreign issuers can disclose quarterly financials on 6-Ks rather than 10-Qs.
   // prepareValuationReview maps only filings whose report date matches a usable
   // operating-income quarter, so unrelated 6-K announcements are ignored.
-  const filings = await cachedFilings(cik, start, false, {
+  const readFilings = unstable_cache(listFinancialFilings, ["daily-valuation-sec-filings-v2", ticker], {
+    revalidate: 3600, tags: [valuationFilingsTag(ticker)],
+  });
+  const filings = await readFilings(cik, start, false, {
     includeForeignAnnual: true,
     includeSixK: true,
   });

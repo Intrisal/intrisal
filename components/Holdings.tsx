@@ -425,6 +425,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   useEffect(() => {
     let request: AbortController | undefined;
     async function refresh() {
+      if (document.hidden) return;
       request?.abort();
       const controller = new AbortController();
       request = controller;
@@ -444,7 +445,12 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     }
     void refresh();
     const timer = window.setInterval(refresh, 300_000);
-    return () => { request?.abort(); window.clearInterval(timer); };
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      request?.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
   const visiblePositions = locked ? [] : positions;
   const rows = visiblePositions.map(p => {

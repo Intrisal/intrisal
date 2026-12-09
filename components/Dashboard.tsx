@@ -6,11 +6,8 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CompanyDescriptionButton } from "@/components/CompanyDescriptionButton";
-import { BillingModal } from "@/components/BillingModal";
-import { OnboardingModal, type InvestorExperience, type OnboardingPhase } from "@/components/OnboardingModal";
-import { PaywallGate } from "@/components/PaywallGate";
+import type { InvestorExperience, OnboardingPhase } from "@/components/OnboardingModal";
 import { ResearchDisclaimer } from "@/components/ResearchDisclaimer";
-import { WatchlistDigestCard } from "@/components/WatchlistDigestCard";
 import type { BillingAccessStatus } from "@/lib/billing";
 import type { EarningsInfo } from "@/lib/filingTypes";
 import type { CompanyKpiHistory } from "@/lib/stockStore";
@@ -43,7 +40,7 @@ import {
   readLocalWatchlist,
   saveAccountWatchlist,
 } from "@/lib/watchlistStorage";
-import "@/components/landing/landing.css";
+import "@/components/platform-arrival.css";
 
 const Panels = dynamic(() => import("@/components/Panels").then((module) => module.Panels));
 const StockAnalysis = dynamic(() => import("@/components/Panels").then((module) => module.StockAnalysis));
@@ -51,6 +48,10 @@ const StockDetail = dynamic(() => import("@/components/StockDetail").then((modul
 const EdgarFilings = dynamic(() => import("@/components/EdgarFilings").then((module) => module.EdgarFilings));
 const AdvancedKpis = dynamic(() => import("@/components/AdvancedKpis").then((module) => module.AdvancedKpis));
 const WalkthroughTour = dynamic(() => import("@/components/WalkthroughTour").then((module) => module.WalkthroughTour));
+const BillingModal = dynamic(() => import("@/components/BillingModal").then((module) => module.BillingModal));
+const OnboardingModal = dynamic(() => import("@/components/OnboardingModal").then((module) => module.OnboardingModal));
+const PaywallGate = dynamic(() => import("@/components/PaywallGate").then((module) => module.PaywallGate));
+const WatchlistDigestCard = dynamic(() => import("@/components/WatchlistDigestCard").then((module) => module.WatchlistDigestCard));
 
 import type { WalkthroughDriver, WalkthroughScope } from "@/components/WalkthroughTour";
 

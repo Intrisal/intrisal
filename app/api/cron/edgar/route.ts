@@ -1,11 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { refreshBackfilledAdjustedEps } from "@/lib/adjustedPe";
 import { authorizedCron } from "@/lib/cronAuth";
 import { canRefreshCompanyFilings, refreshCompanyFilings } from "@/lib/companyData";
 import { loadRecentEarningsIndexes } from "@/lib/edgar";
-import { valuationCacheTag } from "@/lib/valuationCache";
-import { hasStockStore, requestStrongBuysRefresh, trackedFilingIssuers, trackedTickers } from "@/lib/stockStore";
+import { valuationCacheTag, valuationFilingsTag } from "@/lib/valuationCache";
+import { claimEdgarRefreshJobs, finishEdgarRefreshJobs, hasStockStore, requestStrongBuysRefresh, trackedFilingIssuers, trackedTickers } from "@/lib/stockStore";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -49,21 +50,24 @@ export async function GET(request: Request) {
       return null;
     }),
   ]);
-  if (!rotation && !priority?.length) {
+  const lease = randomUUID();
+  const jobs = await claimEdgarRefreshJobs(priority ?? [], rotation ?? [], lease, BATCH_LIMIT).catch((error) => {
+    console.error("Cron could not claim EDGAR jobs", error);
+    return null;
+  });
+  if (!jobs) {
     await adjustedEpsRefresh;
-    return NextResponse.json({ error: "Unable to read stock storage" }, { status: 502 });
+    return NextResponse.json({ error: "Unable to claim filings work" }, { status: 502 });
   }
 
-  const tickers = [...new Set([...(priority ?? []), ...(rotation ?? [])])].slice(0, BATCH_LIMIT);
-  const priorityTickers = new Set(priority);
   const results: Array<{ ticker: string; status: string; priority: boolean }> = [];
-  for (const ticker of tickers) {
+  for (const { ticker, priority } of jobs) {
     if (Date.now() - startedAt > TIME_BUDGET_MS) break;
     try {
-      results.push({ ticker, status: await refreshCompanyFilings(ticker), priority: priorityTickers.has(ticker) });
+      results.push({ ticker, status: await refreshCompanyFilings(ticker), priority });
     } catch (error) {
       console.error("Cron filing refresh failed for " + ticker, error);
-      results.push({ ticker, status: "error", priority: priorityTickers.has(ticker) });
+      results.push({ ticker, status: "error", priority });
     }
   }
 
@@ -74,17 +78,28 @@ export async function GET(request: Request) {
   ]);
   if (changedTickers.size) {
     revalidateTag("fundamental-ratios", { expire: 0 });
-    for (const ticker of changedTickers) revalidateTag(valuationCacheTag(ticker), { expire: 0 });
+    for (const ticker of changedTickers) {
+      revalidateTag(valuationCacheTag(ticker), { expire: 0 });
+      revalidateTag(valuationFilingsTag(ticker), { expire: 0 });
+    }
     await requestStrongBuysRefresh().catch((error) => console.error("Could not mark Strong Buys stale", error));
   }
+  const queueSaved = await finishEdgarRefreshJobs(lease,
+    results.filter(({ status }) => status !== "error").map(({ ticker }) => ticker),
+    results.filter(({ status }) => status === "error").map(({ ticker }) => ticker),
+  ).then(() => true).catch((error) => {
+    console.error("Cron could not finish EDGAR jobs", error);
+    return false;
+  });
   const errors = results.filter(({ status }) => status === "error").length +
     (adjustedEps ? adjustedEps.results.filter(({ status }) => status === "error").length + adjustedEps.indexErrors.length : 1);
   const summary = {
     ranAt: new Date().toISOString(),
     attempted: results.length,
     updated: results.filter((r) => r.status === "updated").length,
-    errors: errors + Number(priority === null) + Number(rotation === null),
-    priorityCandidates: priorityTickers.size,
+    errors: errors + Number(priority === null) + Number(rotation === null) + Number(!queueSaved),
+    deferred: jobs.length - results.length,
+    priorityCandidates: priority?.length ?? 0,
     priorityAttempted: results.filter((r) => r.priority).length,
     priorityUpdated: results.filter((r) => r.priority && r.status === "updated").length,
   };
@@ -96,5 +111,5 @@ export async function GET(request: Request) {
     adjustedEpsEnrolled: adjustedEps?.enrolled,
     adjustedEpsDeferredIssuers: adjustedEps?.deferredIssuers,
     adjustedEpsIndexErrors: adjustedEps?.indexErrors,
-  }, { status: results.length && results.every(({ status }) => status === "error") ? 502 : 200 });
+  }, { status: !queueSaved || (results.length ? results.every(({ status }) => status === "error") : !rotation && !priority) ? 502 : 200 });
 }

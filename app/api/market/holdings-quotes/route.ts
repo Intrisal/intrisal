@@ -1,17 +1,8 @@
+import { createHash } from "node:crypto";
 import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
-import { listSignalHistoryTickers, readStoredQuotes, readStrongBuysCache } from "@/lib/stockStore";
-
-const quoteCatalog = unstable_cache(async () => {
-  const tickers = await listSignalHistoryTickers();
-  const batches = [];
-  for (let i = 0; i < tickers.length; i += 300) batches.push(readStoredQuotes(tickers.slice(i, i + 300), true));
-  const results = await Promise.all(batches);
-  return {
-    quotes: Object.assign({}, ...results.map(result => result.quotes)),
-    names: Object.assign({}, ...results.map(result => result.names)),
-  };
-}, ["holdings-quote-catalog-v1"], { revalidate: 300 });
+import { readQuoteCatalog } from "@/lib/quoteCatalog";
+import { readStrongBuysCache } from "@/lib/stockStore";
 
 const signalCatalog = unstable_cache(async () => {
   const snapshot = await readStrongBuysCache();
@@ -19,10 +10,13 @@ const signalCatalog = unstable_cache(async () => {
     [ticker, { signal, caution }]));
 }, ["holdings-signal-catalog-v1"], { revalidate: 300 });
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const [quotes, signals] = await Promise.all([quoteCatalog(), signalCatalog().catch(() => undefined)]);
-    return NextResponse.json({ ...quotes, signals }, { headers: { "Cache-Control": "private, max-age=120" } });
+    const [catalog, signals] = await Promise.all([readQuoteCatalog(), signalCatalog().catch(() => undefined)]);
+    const etag = '"' + createHash("sha256").update(catalog.etag).update(JSON.stringify(signals ?? null)).digest("base64url") + '"';
+    const headers = { "Cache-Control": "private, no-cache", ETag: etag };
+    if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
+    return NextResponse.json({ quotes: catalog.quotes, names: catalog.names, signals }, { headers });
   } catch {
     return NextResponse.json({ error: "Closing prices are unavailable." }, { status: 502 });
   }

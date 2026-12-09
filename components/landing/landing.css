@@ -214,14 +214,6 @@ html:has(.landing) {
   animation: landing-sky-pan-left 1.05s cubic-bezier(0.22, 0.82, 0.2, 1) forwards;
 }
 
-/* Platform arrival pan: same oversized cosmos as auth, kept after settle so the sky never reflows. */
-.platform-sky {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
 .platform-sky .landing-cosmos {
   /* Direct visits: normal viewport sky. */
   inset: 0;
@@ -242,43 +234,6 @@ html:has(.landing) {
 @media (orientation: portrait) {
   .platform-sky.is-sky-pan-right .landing-cosmos {
     inset: -18% -45%;
-  }
-}
-
-/*
- * Open platform: same motion as Create account / Sign in —
- * sky pans right while the whole UI rides in from the right.
- * Hold is invisible with no animation (prevents the visible→hide→fade flash).
- */
-.shell.platform-enter-hold:not(.is-enter-ready) {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.shell.platform-enter:not(.is-enter-ready) {
-  opacity: 0;
-  transform: translate3d(28px, 10px, 0);
-  pointer-events: none;
-  animation: auth-panel-pan-in 0.95s cubic-bezier(0.22, 0.82, 0.2, 1) 0.12s forwards;
-}
-
-.shell.platform-enter.is-enter-ready,
-.shell.is-enter-ready {
-  opacity: 1;
-  transform: none;
-  pointer-events: auto;
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shell.platform-enter-hold:not(.is-enter-ready),
-  .shell.platform-enter:not(.is-enter-ready),
-  .shell.platform-enter.is-enter-ready,
-  .shell.is-enter-ready {
-    opacity: 1;
-    transform: none;
-    pointer-events: auto;
-    animation: none;
   }
 }
 

@@ -48,7 +48,7 @@ export function stockSignalAsOf(inputs: SignalHistoryInputs, dayIndex: number): 
   const asOf = dates[dayIndex]!;
   const historyAt = {
     price: closes[dayIndex]!,
-    closes: closes.slice(0, dayIndex + 1),
+    closes: closes.slice(Math.max(0, dayIndex - 199), dayIndex + 1),
   };
 
   const revenueIndex = lastIndexAtOrBefore(revenueEnds, asOf);

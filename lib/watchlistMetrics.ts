@@ -212,27 +212,28 @@ export async function loadWatchlistSnapshots(symbols: string[], strongBuysOnly =
   if (!requested.length) return {};
 
   type WatchlistReviews = Awaited<ReturnType<typeof readValuationReviews>>;
-  type WatchlistQuotes = Awaited<ReturnType<typeof readStoredQuotes>>;
   const emptyReviews: WatchlistReviews = {};
-  const emptyQuotes: WatchlistQuotes = { quotes: {}, names: {} };
-  const [storedRows, reviews, quotes, histories] = await Promise.all([
+  const [storedRows, reviews, histories] = await Promise.all([
     readTickers(requested),
     readValuationReviews(requested).catch(() => emptyReviews),
-    readStoredQuotes(requested).catch(() => emptyQuotes),
     candidateHistories ?? readRecentPriceHistories(requested),
   ]);
   const byTicker = new Map(storedRows.map((row) => [row.ticker, row]));
+  const withoutHistory = requested.filter((ticker) => !histories.get(ticker));
+  const fallback = withoutHistory.length
+    ? await readStoredQuotes(withoutHistory).catch(() => null)
+    : null;
 
   const snapshots = await Promise.all(requested.map(async (ticker) => {
     const stored = byTicker.get(ticker);
-    const quote = quotes.quotes[ticker] ?? null;
-    const price = quote?.price ?? null;
-    const change = quote?.change ?? null;
-    const priceAsOf = quote?.date;
-    const isFund = isKnownFund(ticker) || isStoredFund(stored);
-    const name = displayCompanyName(ticker, quotes.names[ticker] ?? stored?.name);
-    const edgar = !isFund ? stored?.edgar_snapshot ?? null : null;
     const history = histories.get(ticker);
+    const quote = fallback?.quotes[ticker];
+    const price = history?.price ?? quote?.price ?? null;
+    const change = history?.change ?? quote?.change ?? null;
+    const priceAsOf = history?.asOf ?? quote?.date;
+    const isFund = isKnownFund(ticker) || isStoredFund(stored);
+    const name = displayCompanyName(ticker, stored?.name ?? quote?.name);
+    const edgar = !isFund ? stored?.edgar_snapshot ?? null : null;
     const signalHistory = history ? sanitizeHistory(history) : null;
     if (strongBuysOnly && isFund) return null;
 

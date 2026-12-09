@@ -2,8 +2,9 @@ import type { CompanySnapshot } from "@/lib/companyData";
 import { trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isKnownFund } from "@/lib/market";
 import type { StockSignal } from "@/lib/stockSignal";
+import { readQuoteCatalog } from "@/lib/quoteCatalog";
 import {
-  claimStrongBuysRefresh, listSignalHistoryTickers, publishStrongBuysCache, readStoredQuotes,
+  claimStrongBuysRefresh, listSignalHistoryTickers, publishStrongBuysCache,
   readStrongBuysCache, releaseStrongBuysLease, requestStrongBuysRefresh,
   upsertStrongBuysCacheTicker,
 } from "@/lib/stockStore";
@@ -38,8 +39,9 @@ let scanProgress: ScanProgress | null = null;
 /** Overlay latest closes from price_history onto cached rows (no Marketstack calls). */
 async function withLiveQuotes(rows: StrongBuyRow[]): Promise<StrongBuyRow[]> {
   if (!rows.length) return rows;
-  const tickers = [...new Set(rows.map((row) => row.ticker))];
-  const { quotes } = await readStoredQuotes(tickers);
+  const catalog = await readQuoteCatalog().catch(() => null);
+  if (!catalog) return rows;
+  const { quotes } = catalog;
   return rows.map((row) => {
     const quote = quotes[row.ticker];
     if (!quote || !Number.isFinite(quote.price)) return row;

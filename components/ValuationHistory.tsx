@@ -72,7 +72,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
     if (!requestDaily) return;
     const controller = new AbortController();
     // Older cached responses can contain an empty series without a reason.
-    fetch(`/api/stock/${encodeURIComponent(ticker)}/valuation-daily?details=1`, { signal: controller.signal, cache: "no-cache" })
+    fetch(`/api/stock/${encodeURIComponent(ticker)}/valuation-daily?details=1`, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Daily valuation unavailable");
         const history = await response.json() as DailyValuationHistory;
@@ -87,7 +87,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   useEffect(() => {
     if (!adjustedPe || !loadAdjustedHistory) return;
     const controller = new AbortController();
-    fetch(`/api/stock/${encodeURIComponent(ticker)}/adjusted-pe?details=1`, { signal: controller.signal, cache: "no-cache" })
+    fetch(`/api/stock/${encodeURIComponent(ticker)}/adjusted-pe?details=1`, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Adjusted P/E unavailable");
         const history = await response.json() as AdjustedPeHistory;

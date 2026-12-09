@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { normalizeTicker } from "@/lib/market";
-import { hasStockStore, readCachedAllTimeClosingHigh, readCachedPrices } from "@/lib/stockStore";
+import { hasStockStore, readCachedAllTimeClosingHigh, readCachedPrices, readChartPrices } from "@/lib/stockStore";
 
 export const dynamic = "force-dynamic";
 
 /** GET /api/market/history?symbol=NVDA — stored daily closes for charts. */
 export async function GET(request: Request) {
-  const symbol = normalizeTicker(new URL(request.url).searchParams.get("symbol") ?? "");
+  const params = new URL(request.url).searchParams;
+  const symbol = normalizeTicker(params.get("symbol") ?? "");
   if (!/^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/.test(symbol)) {
     return NextResponse.json({ error: "A valid symbol is required" }, { status: 400 });
   }
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
   try {
     // Allow ten years of sessions plus earlier prices for the moving averages.
     const [history, allTimeClosingHigh] = await Promise.all([
-      readCachedPrices(symbol),
+      params.get("view") === "chart" ? readChartPrices(symbol) : readCachedPrices(symbol),
       readCachedAllTimeClosingHigh(symbol).catch(() => null),
     ]);
     if (!history) return NextResponse.json({ error: "No stored prices for " + symbol }, { status: 404 });

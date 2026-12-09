@@ -9,6 +9,20 @@ export type SessionUser = {
   onboardingPending: boolean;
 };
 
+let pendingSession: Promise<SessionUser | null> | undefined;
+
+function readSessionUser() {
+  pendingSession ??= fetch("/api/auth/me", { cache: "no-store" })
+    .then(async (response) => {
+      if (!response.ok) return null;
+      const body = await response.json() as { user?: SessionUser | null };
+      return body.user ?? null;
+    })
+    .catch(() => null)
+    .finally(() => { pendingSession = undefined; });
+  return pendingSession;
+}
+
 /** Shared signed-in user lookup for landing + platform chrome. */
 export function useSessionUser() {
   const [user, setUser] = useState<SessionUser | null>(null);
@@ -16,13 +30,9 @@ export function useSessionUser() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((body: { user?: SessionUser | null }) => {
-        if (!cancelled) setUser(body.user ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setUser(null);
+    readSessionUser()
+      .then((result) => {
+        if (!cancelled) setUser(result);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
