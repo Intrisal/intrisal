@@ -3,12 +3,15 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ChartReveal } from "@/components/ChartReveal";
+import { SimShareReceiptModal, type SimReceiptData } from "@/components/SimShareReceipt";
 import {
+  DEFAULT_SIGNAL_RULE,
   SIM_PRESET_COUNT,
   SIM_RANGES,
   allocatedAmount,
   buildBenchmarkPath,
   buildPortfolioPath,
+  buildSignalFollowPath,
   canSaveSimPreset,
   cashAmount,
   cloneSimState,
@@ -26,6 +29,7 @@ import {
   statsFromScaledPath,
   writeSimPresets,
   type PriceSeries,
+  type SignalFollowRule,
   type SimHolding,
   type SimPresetIndex,
   type SimPresetsState,
@@ -38,14 +42,16 @@ import { fmt, normalizeTicker } from "@/lib/market";
 import {
   recentSignalChanges,
   stockSignalAsOf,
+  stockSignalSeries,
   type SignalChange,
   type SignalHistoryInputs,
 } from "@/lib/signalHistory";
-import { stockSignalClass } from "@/lib/stockSignal";
+import { stockSignalClass, type StockSignal } from "@/lib/stockSignal";
 import type { StockHistory } from "@/lib/useMarketData";
 import type { DailyValuation } from "@/lib/valuationReview";
 
 const PRESET_LABELS = ["I", "II", "III"] as const;
+const ALL_SIGNALS: StockSignal[] = ["Strong Buy", "Buy", "Hold", "Sell"];
 
 function sessionIndexOnOrBefore(dates: string[], date: string) {
   if (!dates.length) return -1;
@@ -132,6 +138,7 @@ function usePriceSeries(tickers: string[]) {
 type EntryGraphSignalBundle = {
   inputs: SignalHistoryInputs;
   changes: SignalChange[];
+  signals: Array<StockSignal | null>;
 };
 
 /** Session cache keyed by ticker + price tip so reopen is instant and stays aligned with Graph Analysis. */
@@ -141,9 +148,79 @@ function entryGraphSignalCacheKey(ticker: string, series: PriceSeries) {
   return ticker + ":" + series.dates.length + ":" + (series.dates.at(-1) ?? "");
 }
 
+async function fetchEntryGraphSignalBundle(
+  ticker: string,
+  priceSeries: PriceSeries,
+  signal: AbortSignal,
+): Promise<EntryGraphSignalBundle | null> {
+  const cacheKey = entryGraphSignalCacheKey(ticker, priceSeries);
+  const cached = entryGraphSignalCache.get(cacheKey);
+  if (cached) return cached;
+
+  const snapRes = await fetch("/api/stock/" + encodeURIComponent(ticker), {
+    cache: "no-store",
+    signal,
+  });
+  if (signal.aborted) return null;
+  const snapshot = snapRes.ok ? await snapRes.json() as CompanySnapshot : null;
+
+  let peDays: AdjustedPeDay[] = [];
+  let dailyEv: DailyValuation[] = [];
+  if (snapshot && !snapshot.isFund) {
+    const canLoadEv = snapshot.valuationReview === true;
+    const [dailyRes, peRes] = await Promise.all([
+      canLoadEv
+        ? fetch(
+          `/api/stock/${encodeURIComponent(ticker)}/valuation-daily`,
+          { cache: "no-cache", signal },
+        )
+        : Promise.resolve(null),
+      fetch(
+        `/api/stock/${encodeURIComponent(ticker)}/adjusted-pe`,
+        { cache: "no-cache", signal },
+      ),
+    ]);
+    if (signal.aborted) return null;
+    if (dailyRes?.ok) {
+      dailyEv = (await dailyRes.json() as { daily: DailyValuation[] }).daily ?? [];
+    }
+    if (peRes.ok) {
+      peDays = (await peRes.json() as { daily: AdjustedPeDay[] }).daily ?? [];
+    }
+  }
+  if (signal.aborted) return null;
+
+  const revenueEnds = snapshot && !snapshot.isFund ? (snapshot.filingDates?.revenue ?? []) : [];
+  const revenueValues = snapshot && !snapshot.isFund ? snapshot.revenueHistory : [];
+  const inputs: SignalHistoryInputs = {
+    dates: priceSeries.dates,
+    closes: priceSeries.closes,
+    revenueValues,
+    revenueEnds,
+    peDays,
+    dailyEv: dailyEv.map(({ date, point }) => ({
+      date,
+      point: point && point.ev_nopat > 0
+        ? { quarter: point.quarter, ev_nopat: point.ev_nopat }
+        : null,
+    })),
+    evQuarters: (snapshot?.valuationPoints ?? []).map(({ quarter, ev_nopat }) => ({
+      date: quarter,
+      value: ev_nopat,
+    })),
+  };
+  const next: EntryGraphSignalBundle = {
+    inputs,
+    changes: recentSignalChanges(inputs, 5),
+    signals: stockSignalSeries(inputs),
+  };
+  entryGraphSignalCache.set(cacheKey, next);
+  return next;
+}
+
 /**
  * Same inputs + stockSignalAsOf path as Graph Analysis scrub signal.
- * Loads only while the entry-date menu is open.
+ * Loads only while the entry/exit menu is open.
  */
 function useEntryGraphSignal(
   ticker: string,
@@ -177,74 +254,17 @@ function useEntryGraphSignal(
     const controller = new AbortController();
     setLoading(true);
 
-    async function load() {
-      try {
-        const snapRes = await fetch("/api/stock/" + encodeURIComponent(ticker), {
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (controller.signal.aborted) return;
-        const snapshot = snapRes.ok ? await snapRes.json() as CompanySnapshot : null;
-
-        let peDays: AdjustedPeDay[] = [];
-        let dailyEv: DailyValuation[] = [];
-        if (snapshot && !snapshot.isFund) {
-          const canLoadEv = snapshot.valuationReview === true;
-          const [dailyRes, peRes] = await Promise.all([
-            canLoadEv
-              ? fetch(
-                `/api/stock/${encodeURIComponent(ticker)}/valuation-daily`,
-                { cache: "no-cache", signal: controller.signal },
-              )
-              : Promise.resolve(null),
-            fetch(
-              `/api/stock/${encodeURIComponent(ticker)}/adjusted-pe`,
-              { cache: "no-cache", signal: controller.signal },
-            ),
-          ]);
-          if (controller.signal.aborted) return;
-          if (dailyRes?.ok) {
-            dailyEv = (await dailyRes.json() as { daily: DailyValuation[] }).daily ?? [];
-          }
-          if (peRes.ok) {
-            peDays = (await peRes.json() as { daily: AdjustedPeDay[] }).daily ?? [];
-          }
-        }
-        if (controller.signal.aborted || cancelled) return;
-
-        const revenueEnds = snapshot && !snapshot.isFund ? (snapshot.filingDates?.revenue ?? []) : [];
-        const revenueValues = snapshot && !snapshot.isFund ? snapshot.revenueHistory : [];
-        const inputs: SignalHistoryInputs = {
-          dates: priceSeries.dates,
-          closes: priceSeries.closes,
-          revenueValues,
-          revenueEnds,
-          peDays,
-          dailyEv: dailyEv.map(({ date, point }) => ({
-            date,
-            point: point && point.ev_nopat > 0
-              ? { quarter: point.quarter, ev_nopat: point.ev_nopat }
-              : null,
-          })),
-          evQuarters: (snapshot?.valuationPoints ?? []).map(({ quarter, ev_nopat }) => ({
-            date: quarter,
-            value: ev_nopat,
-          })),
-        };
-        const next: EntryGraphSignalBundle = {
-          inputs,
-          changes: recentSignalChanges(inputs, 5),
-        };
-        entryGraphSignalCache.set(cacheKey, next);
-        setBundle(next);
-      } catch {
+    void fetchEntryGraphSignalBundle(ticker, priceSeries, controller.signal)
+      .then((next) => {
+        if (!cancelled) setBundle(next);
+      })
+      .catch(() => {
         if (!cancelled) setBundle(null);
-      } finally {
+      })
+      .finally(() => {
         if (!cancelled) setLoading(false);
-      }
-    }
+      });
 
-    void load();
     return () => {
       cancelled = true;
       controller.abort();
@@ -252,6 +272,86 @@ function useEntryGraphSignal(
   }, [enabled, ticker, series, cacheKey]);
 
   return { bundle, loading };
+}
+
+/** Load Graph Analysis signal series for every active holding when Auto-Follow is enabled. */
+function usePortfolioGraphSignals(
+  tickers: string[],
+  seriesByTicker: Record<string, PriceSeries | null>,
+  enabled: boolean,
+) {
+  const readyKey = enabled
+    ? tickers
+      .slice()
+      .sort()
+      .map((tk) => {
+        const s = seriesByTicker[tk];
+        return s && s.dates.length >= 2 ? entryGraphSignalCacheKey(tk, s) : "";
+      })
+      .filter(Boolean)
+      .join("|")
+    : "";
+
+  const [bundles, setBundles] = useState<Record<string, EntryGraphSignalBundle | null>>({});
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!enabled || !readyKey) {
+      setLoading(false);
+      return;
+    }
+    const targets = tickers
+      .map((tk) => ({ tk, s: seriesByTicker[tk] }))
+      .filter((item): item is { tk: string; s: PriceSeries } => Boolean(item.s && item.s.dates.length >= 2));
+
+    if (!targets.length) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+
+    const warm: Record<string, EntryGraphSignalBundle | null> = {};
+    const missing: { tk: string; s: PriceSeries }[] = [];
+    for (const item of targets) {
+      const cached = entryGraphSignalCache.get(entryGraphSignalCacheKey(item.tk, item.s));
+      if (cached) warm[item.tk] = cached;
+      else missing.push(item);
+    }
+
+    if (Object.keys(warm).length) setBundles((prev) => ({ ...prev, ...warm }));
+    if (!missing.length) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    void Promise.all(
+      missing.map(async ({ tk, s }) => {
+        try {
+          const data = await fetchEntryGraphSignalBundle(tk, s, controller.signal);
+          return { tk, data };
+        } catch {
+          return { tk, data: null as EntryGraphSignalBundle | null };
+        }
+      }),
+    ).then((rows) => {
+      if (cancelled) return;
+      const patch: Record<string, EntryGraphSignalBundle | null> = { ...warm };
+      for (const row of rows) patch[row.tk] = row.data;
+      setBundles((prev) => ({ ...prev, ...patch }));
+      setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, readyKey]);
+
+  return { bundles, loading };
 }
 
 const MONTH_YEAR = new Intl.DateTimeFormat("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
@@ -292,6 +392,8 @@ function PortfolioChart({
   capital,
   spyValues,
   showSpy,
+  signalValues,
+  showSignals,
   revealKey,
 }: {
   values: number[];
@@ -300,16 +402,18 @@ function PortfolioChart({
   capital: number;
   spyValues?: number[] | null;
   showSpy: boolean;
+  signalValues?: number[] | null;
+  showSignals?: boolean;
   revealKey: string;
 }) {
   const BASE_W = 920;
-  const padL = 62;
-  const padR = 20;
-  const padT = 10;
-  const padB = 34;
+  const padL = 78;
+  const padR = 36;
+  const padT = 12;
+  const padB = 42;
   const plotRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const [chartH, setChartH] = useState(400);
+  const [chartH, setChartH] = useState(340);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const prevRevealKey = useRef(revealKey);
   const previousKey = prevRevealKey.current;
@@ -345,6 +449,9 @@ function PortfolioChart({
   const spyActive = Boolean(
     showSpy && spyValues && values.length >= 2 && spyValues.length === values.length,
   );
+  const signalActive = Boolean(
+    showSignals && signalValues && values.length >= 2 && signalValues.length === values.length,
+  );
 
   if (values.length < 2 || dates.length < 2) {
     return (
@@ -363,9 +470,12 @@ function PortfolioChart({
   const scale = capital / 100;
   const dollarValues = values.map((v) => v * scale);
   const spyDollars = spyValues?.map((v) => v * scale) ?? null;
-  const compared = spyActive && spyDollars
-    ? [...dollarValues, ...spyDollars]
-    : dollarValues;
+  const signalDollars = signalValues?.map((v) => v * scale) ?? null;
+  const compared = [
+    ...dollarValues,
+    ...(spyActive && spyDollars ? spyDollars : []),
+    ...(signalActive && signalDollars ? signalDollars : []),
+  ];
 
   const min0 = Math.min(...compared, capital);
   const max0 = Math.max(...compared, capital);
@@ -414,11 +524,16 @@ function PortfolioChart({
   const lastY = yAt(dollarValues.at(-1)!);
   const baseY = yAt(capital);
   const area = d + " L" + lastX.toFixed(1) + " " + plotBottom + " L" + plotLeft.toFixed(1) + " " + plotBottom + " Z";
+  const signalD = signalActive && signalDollars ? pathFor(signalDollars) : null;
+  const signalArea = signalD
+    ? signalD + " L" + lastX.toFixed(1) + " " + plotBottom + " L" + plotLeft.toFixed(1) + " " + plotBottom + " Z"
+    : null;
   const scrub = hoverIndex !== null ? {
     index: hoverIndex,
     x: xAt(hoverIndex),
     y: yAt(dollarValues[hoverIndex]!),
     value: dollarValues[hoverIndex]!,
+    signalValue: signalActive && signalDollars ? signalDollars[hoverIndex]! : null,
     spyValue: spyActive && spyDollars ? spyDollars[hoverIndex]! : null,
     date: dates[hoverIndex]!,
   } : null;
@@ -469,31 +584,57 @@ function PortfolioChart({
             bottom={plotBottom}
             quick={quickReveal}
           >
-            <path d={area} className="sim-chart-fill" />
+            {signalActive && signalArea ? (
+              <path d={signalArea} className="sim-chart-fill sim-chart-fill-signal" />
+            ) : (
+              <path d={area} className="sim-chart-fill" />
+            )}
             <path
               className="sim-chart-portfolio"
               d={d}
               fill="none"
               stroke="var(--ink)"
-              strokeWidth="1.7"
+              strokeOpacity={signalActive ? 0.3 : 1}
+              strokeWidth={signalActive ? 1.35 : 1.7}
               strokeLinejoin="round"
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
             />
+            {signalActive && signalD ? (
+              <path
+                className="sim-chart-signal"
+                d={signalD}
+                fill="none"
+                stroke="var(--stock-green)"
+                strokeWidth="2.1"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            ) : null}
             {spyActive && spyDollars ? (
               <path
                 className="sim-chart-spy"
                 d={pathFor(spyDollars)}
                 fill="none"
                 stroke="var(--ink-3)"
-                strokeWidth="1.4"
+                strokeWidth="1.35"
+                strokeOpacity={signalActive ? 0.65 : 1}
                 strokeDasharray="4 4"
                 strokeLinejoin="round"
                 strokeLinecap="round"
                 vectorEffect="non-scaling-stroke"
               />
             ) : null}
-            <circle cx={lastX} cy={lastY} r="3" fill="var(--ink)" />
+            <circle cx={lastX} cy={lastY} r={signalActive ? 2.4 : 3} fill="var(--ink)" fillOpacity={signalActive ? 0.45 : 1} />
+            {signalActive && signalDollars ? (
+              <circle
+                cx={xAt(signalDollars.length - 1)}
+                cy={yAt(signalDollars.at(-1)!)}
+                r="3.4"
+                fill="var(--stock-green)"
+              />
+            ) : null}
             {spyActive && spyDollars ? (
               <circle
                 cx={xAt(spyDollars.length - 1)}
@@ -517,6 +658,14 @@ function PortfolioChart({
             <g className="stock-chart-scrub" aria-hidden="true">
               <line className="stock-chart-crosshair" x1={scrub.x} x2={scrub.x} y1={plotTop} y2={plotBottom} />
               <circle className="stock-chart-dot sim-chart-dot" cx={scrub.x} cy={scrub.y} r="4.25" />
+              {scrub.signalValue != null ? (
+                <circle
+                  className="sim-chart-signal-dot"
+                  cx={scrub.x}
+                  cy={yAt(scrub.signalValue)}
+                  r="4"
+                />
+              ) : null}
               {scrub.spyValue != null ? (
                 <circle
                   className="sim-chart-spy-dot"
@@ -534,13 +683,23 @@ function PortfolioChart({
             style={{ left: tipLeft }}
           >
             <strong>${fmt(scrub.value, 2)}</strong>
+            {scrub.signalValue != null ? (
+              <span className="sim-tip-signal">Signals ${fmt(scrub.signalValue, 2)}</span>
+            ) : null}
             {scrub.spyValue != null ? <span className="sim-tip-spy">SPY ${fmt(scrub.spyValue, 2)}</span> : null}
             <span>{CLOSE_DATE_FORMAT.format(new Date(scrub.date + "T00:00:00Z"))}</span>
           </div>
         ) : null}
       </div>
       <ul className="sim-chart-legend" aria-label="Chart legend">
-        <li className="sim-legend-portfolio">Portfolio</li>
+        {signalActive ? (
+          <>
+            <li className="sim-legend-signal">Follow signals</li>
+            <li className="sim-legend-portfolio is-muted">Buy &amp; hold</li>
+          </>
+        ) : (
+          <li className="sim-legend-portfolio">Portfolio</li>
+        )}
         {spyActive ? <li className="sim-legend-spy">SPY</li> : null}
       </ul>
     </div>
@@ -609,6 +768,25 @@ export function SimulationPanels({
   const [presetsReady, setPresetsReady] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveFlash, setSaveFlash] = useState<SimPresetIndex | null>(null);
+  const [followSignals, setFollowSignals] = useState(false);
+  const [signalRule, setSignalRule] = useState<SignalFollowRule>(DEFAULT_SIGNAL_RULE);
+  const [receiptOpen, setReceiptOpen] = useState(false);
+
+  function toggleRuleSignal(side: "buyOn" | "sellOn", sig: StockSignal) {
+    const other: "buyOn" | "sellOn" = side === "buyOn" ? "sellOn" : "buyOn";
+    setSignalRule((prev) => {
+      const has = prev[side].includes(sig);
+      const nextSide = has
+        ? prev[side].filter((s) => s !== sig)
+        : ALL_SIGNALS.filter((s) => prev[side].includes(s) || s === sig);
+      const nextOther = has ? prev[other] : prev[other].filter((s) => s !== sig);
+      return {
+        ...prev,
+        [side]: nextSide,
+        [other]: nextOther,
+      };
+    });
+  }
 
   useEffect(() => {
     setCapitalDraft(formatCapitalValue(sim.capital));
@@ -683,11 +861,34 @@ export function SimulationPanels({
   }
 
   const tickers = sim.holdings.map((row) => row.ticker);
+  const activeTickers = sim.holdings.filter((row) => row.amount > 0).map((row) => row.ticker);
   const { series, loading, errors } = usePriceSeries(tickers);
   const path = useMemo(
     () => buildPortfolioPath(sim.capital, sim.holdings, series, sim.range),
     [sim.capital, sim.holdings, series, sim.range],
   );
+  const { bundles: portfolioSignalBundles, loading: followSignalsLoading } = usePortfolioGraphSignals(
+    activeTickers,
+    series,
+    followSignals,
+  );
+  const signalFollow = useMemo(() => {
+    if (!followSignals || !path?.dates.length || path.dates.length < 2) return null;
+    const signalsByTicker: Record<string, { dates: string[]; signals: Array<StockSignal | null> } | null> = {};
+    for (const tk of activeTickers) {
+      const b = portfolioSignalBundles[tk];
+      if (!b) return null;
+      signalsByTicker[tk] = { dates: b.inputs.dates, signals: b.signals };
+    }
+    return buildSignalFollowPath(
+      sim.capital,
+      sim.holdings,
+      series,
+      signalsByTicker,
+      path.dates,
+      signalRule,
+    );
+  }, [followSignals, path?.dates, activeTickers, portfolioSignalBundles, sim.capital, sim.holdings, series, signalRule]);
   // Prefetch SPY whenever a path exists so toggling benchmark does not reflow on load.
   const { series: spySeries, loading: spyLoading, errors: spyErrors } = usePriceSeries(
     path?.dates.length ? ["SPY"] : [],
@@ -982,13 +1183,31 @@ export function SimulationPanels({
   const vsSpyCagrPts = path ? (cagr - spyCagr) * 100 : 0;
   const vsSpyTone = vsSpyAlpha > 0 ? "stock-positive" : vsSpyAlpha < 0 ? "stock-negative" : "";
   const vsBarMax = Math.max(endPortfolio, spyEndPortfolio, 1);
+  const signalEndPortfolio = signalFollow ? (signalFollow.endValue / 100) * sim.capital : null;
+  const signalVsBh = signalEndPortfolio != null ? signalEndPortfolio - endPortfolio : 0;
+  const signalVsTone = signalVsBh > 0 ? "stock-positive" : signalVsBh < 0 ? "stock-negative" : "";
   const chartRevealKey = [
     sim.range,
     String(sim.capital),
-    sim.holdings.map((row) => row.ticker + ":" + row.amount + ":" + (row.entryDate ?? "")).join(","),
+    sim.holdings.map((row) => row.ticker + ":" + row.amount + ":" + (row.entryDate ?? "") + ":" + (row.exitDate ?? "")).join(","),
   ].join("|");
 
   const canSave = canSaveSimPreset(sim);
+  const canShare = Boolean(path && path.dates.length >= 2 && activeTickers.length > 0);
+  const receiptData: SimReceiptData | null = canShare && path
+    ? {
+      capital: sim.capital,
+      range: sim.range,
+      holdings: sim.holdings,
+      path,
+      showSpy: sim.showSpy,
+      spyValues,
+      spyStats,
+      followSignals,
+      signalFollow,
+      signalRule,
+    }
+    : null;
 
   return (
     <article className="panel sim sim-workspace">
@@ -1065,6 +1284,20 @@ export function SimulationPanels({
               </div>
             </div>
           </div>
+          <button
+            type="button"
+            className="sim-share-btn"
+            disabled={!canShare}
+            title={canShare ? "Create a shareable receipt card" : "Add holdings to share a receipt"}
+            onClick={() => setReceiptOpen(true)}
+          >
+            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M10 3.5v9" />
+              <path d="m6.5 7 3.5-3.5L13.5 7" />
+              <path d="M4.5 11.5v3.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-3.5" />
+            </svg>
+            <span>Share receipt</span>
+          </button>
           <div className="range-row sim-ranges" data-range={sim.range} role="group" aria-label="Simulation range">
             {SIM_RANGES.map((item) => (
               <button key={item} type="button" aria-pressed={item === sim.range} onClick={() => setRange(item)}>
@@ -1089,7 +1322,9 @@ export function SimulationPanels({
                   capital={sim.capital > 0 ? sim.capital : 100}
                   showSpy={sim.showSpy}
                   spyValues={spyValues}
-                  revealKey={chartRevealKey + (sim.showSpy ? "|spy" : "")}
+                  showSignals={followSignals}
+                  signalValues={signalFollow?.values ?? null}
+                  revealKey={chartRevealKey + (sim.showSpy ? "|spy" : "") + (followSignals ? "|sig" : "")}
                 />
               )}
             </div>
@@ -1098,6 +1333,120 @@ export function SimulationPanels({
                 {spyErrors.SPY || "SPY benchmark prices are unavailable."}
               </div>
             ) : null}
+
+            <div className="sim-chart-controls">
+              <div className="sim-chart-toggles">
+                <label className="sim-benchmark">
+                  <input
+                    type="checkbox"
+                    checked={sim.showSpy}
+                    onChange={(e) => onSim({ ...sim, showSpy: e.target.checked })}
+                  />
+                  <span>Benchmark vs SPY</span>
+                </label>
+
+                <label className="sim-benchmark sim-signal-toggle">
+                  <input
+                    type="checkbox"
+                    checked={followSignals}
+                    disabled={activeTickers.length === 0}
+                    onChange={(e) => setFollowSignals(e.target.checked)}
+                  />
+                  <span>Follow Intrisal signals</span>
+                </label>
+
+                <button
+                  type="button"
+                  className="stock-watchlist-button sim-watchlist-button"
+                  data-added={watchlistAdded}
+                  disabled={importingWatchlist || watchlistTickers.length === 0 || !(sim.capital > 0)}
+                  aria-label={watchlistAdded ? "Watchlist added to simulation" : "Add watchlist to simulation"}
+                  onClick={() => void addWatchlist()}
+                >
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8"
+                    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path className="stock-watchlist-plus" d="M10 5v10M5 10h10" />
+                    <path className="stock-watchlist-check" pathLength={1} d="m5 10 3.2 3.2L15 6.6" />
+                  </svg>
+                  <span>
+                    {importingWatchlist
+                      ? "Adding…"
+                      : watchlistAdded
+                        ? "Watchlist Added"
+                        : "Add Watchlist"}
+                  </span>
+                </button>
+              </div>
+              {addNote ? <div className="sim-note">{addNote}</div> : null}
+
+              {followSignals && activeTickers.length > 0 ? (
+                <div className="sim-signal-card sim-signal-card-wide" aria-live="polite">
+                  {followSignalsLoading || !signalFollow || signalEndPortfolio == null ? (
+                    <p className="sim-signal-loading">Calculating Graph Analysis signals…</p>
+                  ) : (
+                    <>
+                      <div className="sim-signal-summary">
+                        <div className="sim-signal-head">
+                          <span className="k">Follow Signals</span>
+                          <span className="sim-signal-trades">
+                            {signalFollow.buys} {signalFollow.buys === 1 ? "buy" : "buys"} · {signalFollow.sells} {signalFollow.sells === 1 ? "sell" : "sells"}
+                          </span>
+                        </div>
+                        <div className="sim-signal-row">
+                          <strong>${fmt(signalEndPortfolio, 2)}</strong>
+                          <span className={signalVsTone}>
+                            {signalVsBh >= 0 ? "+" : "−"}${fmt(Math.abs(signalVsBh), 0)} vs B&amp;H
+                          </span>
+                        </div>
+                        <p className="sim-signal-rule">
+                          CAGR {(signalFollow.cagr >= 0 ? "+" : "") + fmt(signalFollow.cagr * 100, 2)}%
+                        </p>
+                      </div>
+                      <div className="sim-signal-picker">
+                        <div className="sim-signal-picker-row">
+                          <span className="sim-signal-picker-label">Buy</span>
+                          <div className="sim-signal-pills" role="group" aria-label="Signals to buy on">
+                            {ALL_SIGNALS.map((sig) => {
+                              const active = signalRule.buyOn.includes(sig);
+                              return (
+                                <button
+                                  key={"buy-" + sig}
+                                  type="button"
+                                  className={"sim-signal-pill" + (active ? " is-active " + (stockSignalClass(sig) ?? "") : "")}
+                                  aria-pressed={active}
+                                  onClick={() => toggleRuleSignal("buyOn", sig)}
+                                >
+                                  {sig}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                        <div className="sim-signal-picker-row">
+                          <span className="sim-signal-picker-label">Sell</span>
+                          <div className="sim-signal-pills" role="group" aria-label="Signals to sell on">
+                            {ALL_SIGNALS.map((sig) => {
+                              const active = signalRule.sellOn.includes(sig);
+                              return (
+                                <button
+                                  key={"sell-" + sig}
+                                  type="button"
+                                  className={"sim-signal-pill" + (active ? " is-active " + (stockSignalClass(sig) ?? "") : "")}
+                                  aria-pressed={active}
+                                  onClick={() => toggleRuleSignal("sellOn", sig)}
+                                >
+                                  {sig}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ) : null}
+            </div>
           </section>
 
           <aside className="sim-side" aria-label="Portfolio results">
@@ -1186,38 +1535,6 @@ export function SimulationPanels({
               </div>
             </div>
 
-            <label className="sim-benchmark">
-              <input
-                type="checkbox"
-                checked={sim.showSpy}
-                onChange={(e) => onSim({ ...sim, showSpy: e.target.checked })}
-              />
-              <span>Benchmark vs SPY</span>
-            </label>
-
-            <button
-              type="button"
-              className="stock-watchlist-button sim-watchlist-button"
-              data-added={watchlistAdded}
-              disabled={importingWatchlist || watchlistTickers.length === 0 || !(sim.capital > 0)}
-              aria-label={watchlistAdded ? "Watchlist added to simulation" : "Add watchlist to simulation"}
-              onClick={() => void addWatchlist()}
-            >
-              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8"
-                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path className="stock-watchlist-plus" d="M10 5v10M5 10h10" />
-                <path className="stock-watchlist-check" pathLength={1} d="m5 10 3.2 3.2L15 6.6" />
-              </svg>
-              <span>
-                {importingWatchlist
-                  ? "Adding…"
-                  : watchlistAdded
-                    ? "Watchlist Added"
-                    : "Add Watchlist"}
-              </span>
-            </button>
-            {addNote ? <div className="sim-note">{addNote}</div> : null}
-
             <div className={"sim-side-fill" + (showSpyUi && spyReady ? " is-spy-on" : "")}>
               <div className="sim-vs-spy" aria-hidden={!showSpyUi || !spyReady} aria-label="Result versus SPY">
                 <span className="k">vs SPY</span>
@@ -1246,11 +1563,10 @@ export function SimulationPanels({
 
             <p className="sim-side-note">
               {showSpyUi && spyReady
-                ? "SPY is the same capital buy & hold over these dates. "
+                ? "SPY: same capital, buy & hold. Cash earns 0%. Not advice."
                 : showSpyUi
-                  ? "SPY benchmark prices are loading… "
-                  : ""}
-              Optional entry dates buy that close · cash earns 0% · not advice
+                  ? "Loading SPY…"
+                  : "Entry dates buy at that close. Cash earns 0%. Not advice."}
             </p>
           </aside>
         </div>
@@ -1363,6 +1679,11 @@ export function SimulationPanels({
           </ul>
         </div>
       </div>
+      <SimShareReceiptModal
+        open={receiptOpen}
+        data={receiptData}
+        onClose={() => setReceiptOpen(false)}
+      />
     </article>
   );
 }

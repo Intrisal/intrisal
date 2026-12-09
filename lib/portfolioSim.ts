@@ -1,3 +1,5 @@
+import type { StockSignal } from "@/lib/stockSignal";
+
 /** Buy-and-hold portfolio simulation from stored EOD closes. */
 
 export type SimRange = "1Y" | "2Y" | "5Y" | "10Y";
@@ -653,6 +655,163 @@ export function buildPortfolioPath(
     difference: endValue - 100,
     cagr,
     years,
+  };
+}
+
+export type SignalFollowRule = {
+  buyOn: StockSignal[];
+  sellOn: StockSignal[];
+};
+
+export const DEFAULT_SIGNAL_RULE: SignalFollowRule = {
+  buyOn: ["Strong Buy", "Buy"],
+  sellOn: ["Sell"],
+};
+
+export type SignalFollowResult = {
+  values: number[];
+  endValue: number;
+  difference: number;
+  cagr: number;
+  years: number;
+  buys: number;
+  sells: number;
+};
+
+/**
+ * Simulate following Intrisal Graph Analysis signals over the aligned `dates` axis:
+ * enters (buys) at the close when signal is in `rule.buyOn`, and exits to cash when
+ * signal is in `rule.sellOn`. Respects each holding's allocation weight and optional
+ * entry/exit bounds without using margin.
+ */
+export function buildSignalFollowPath(
+  capital: number,
+  holdings: SimHolding[],
+  seriesByTicker: Record<string, PriceSeries | null | undefined>,
+  signalsByTicker: Record<string, { dates: string[]; signals: Array<StockSignal | null> } | null | undefined>,
+  dates: string[],
+  rule: SignalFollowRule = DEFAULT_SIGNAL_RULE,
+): SignalFollowResult | null {
+  const total = capital > 0 ? capital : 0;
+  const active = holdings.filter((row) => row.amount > 0);
+  if (!active.length || dates.length < 2 || !(total > 0)) return null;
+
+  type Sleeve = {
+    weight: number;
+    priceMap: Map<string, number>;
+    signalMap: Map<string, StockSignal | null>;
+    buyBound: string;
+    sellBound: string | null;
+    lastPrice: number;
+    shares: number;
+    budget: number;
+  };
+
+  const start = dates[0]!;
+  const sleeves: Sleeve[] = [];
+
+  for (const row of active) {
+    const series = seriesByTicker[row.ticker];
+    const sigSeries = signalsByTicker[row.ticker];
+    if (!series?.dates.length || !sigSeries?.dates.length) return null;
+
+    const priceMap = forwardFillMap(series.dates, series.closes);
+    const signalMap = new Map<string, StockSignal | null>();
+    for (let i = 0; i < sigSeries.dates.length && i < sigSeries.signals.length; i++) {
+      signalMap.set(sigSeries.dates[i]!, sigSeries.signals[i]!);
+    }
+
+    const buyBound = isSimEntryDate(row.entryDate)
+      ? (resolveEntrySession(series, row.entryDate) ?? row.entryDate)
+      : start;
+    const sellBound = isSimEntryDate(row.exitDate)
+      ? (resolveExitSession(series, row.exitDate) ?? row.exitDate)
+      : null;
+
+    // Seed last known close at or before start.
+    let seedPrice = 0;
+    for (let i = 0; i < series.dates.length; i++) {
+      const d = series.dates[i]!;
+      const c = series.closes[i]!;
+      if (typeof c === "number" && Number.isFinite(c) && c > 0) {
+        if (d <= start || seedPrice === 0) seedPrice = c;
+        if (d > start) break;
+      }
+    }
+    if (!(seedPrice > 0)) return null;
+
+    const weight = holdingWeight(row.amount, total);
+    sleeves.push({
+      weight,
+      priceMap,
+      signalMap,
+      buyBound,
+      sellBound: sellBound && sellBound > buyBound ? sellBound : null,
+      lastPrice: seedPrice,
+      shares: 0,
+      budget: weight,
+    });
+  }
+
+  const buySet = new Set<StockSignal>(rule.buyOn);
+  const sellSet = new Set<StockSignal>(rule.sellOn);
+  let cashLedger = 100;
+  let buys = 0;
+  let sells = 0;
+  const values: number[] = [];
+
+  for (const date of dates) {
+    for (const sleeve of sleeves) {
+      const px = sleeve.priceMap.get(date);
+      if (px != null) sleeve.lastPrice = px;
+    }
+
+    // 1. Sells settle into cash first (either matching sell signal or custom exitDate reached).
+    for (const sleeve of sleeves) {
+      if (sleeve.shares <= 0) continue;
+      const sig = sleeve.signalMap.get(date);
+      const hitExitBound = Boolean(sleeve.sellBound && date >= sleeve.sellBound);
+      if (hitExitBound || (sig != null && sellSet.has(sig))) {
+        const proceeds = sleeve.shares * sleeve.lastPrice;
+        cashLedger += proceeds;
+        sleeve.budget = proceeds;
+        sleeve.shares = 0;
+        sells += 1;
+      }
+    }
+
+    // 2. Buys deploy each sleeve's budget when signal matches `buySet` inside its window.
+    for (const sleeve of sleeves) {
+      if (sleeve.shares > 0) continue;
+      if (date < sleeve.buyBound) continue;
+      if (sleeve.sellBound && date >= sleeve.sellBound) continue;
+      const sig = sleeve.signalMap.get(date);
+      if (sig != null && buySet.has(sig) && !sellSet.has(sig)) {
+        const spend = Math.min(sleeve.budget, Math.max(0, cashLedger));
+        if (spend > 0 && sleeve.lastPrice > 0) {
+          cashLedger -= spend;
+          sleeve.shares = spend / sleeve.lastPrice;
+          buys += 1;
+        }
+      }
+    }
+
+    // 3. Mark to market.
+    let totalValue = cashLedger;
+    for (const sleeve of sleeves) {
+      if (sleeve.shares > 0) totalValue += sleeve.shares * sleeve.lastPrice;
+    }
+    values.push(totalValue);
+  }
+
+  const stats = statsFromScaledPath(values, dates);
+  if (!stats) return null;
+
+  return {
+    values,
+    ...stats,
+    buys,
+    sells,
   };
 }
 

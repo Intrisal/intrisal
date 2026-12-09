@@ -1927,24 +1927,26 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .sim-alloc-sep { color: var(--ink-3); }
 
       .sim-chart-box {
-        flex: 1 1 auto;
+        flex: 0 0 auto;
         min-height: 0;
         display: flex;
         flex-direction: column;
       }
       .sim-chart-wrap {
-        flex: 1 1 auto;
-        min-height: 280px;
+        flex: 0 0 auto;
         margin-top: 0;
         cursor: crosshair;
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 6px;
       }
       .sim-chart-plot {
         position: relative;
-        flex: 1 1 auto;
-        min-height: 0;
+        height: 300px;
+        flex: 0 0 auto;
+      }
+      @media (max-width: 640px) {
+        .sim-chart-plot { height: 240px; }
       }
       .sim-chart-svg {
         width: 100%;
@@ -1957,9 +1959,11 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .sim-chart-grid { stroke: var(--line); stroke-width: 1; opacity: 0.75; }
       .sim-chart-base { stroke: var(--ink-3); stroke-width: 1.15; stroke-dasharray: 4 4; opacity: 0.9; }
       .sim-chart-fill { fill: var(--ink); opacity: 0.07; }
+      .sim-chart-fill-signal { fill: var(--stock-green); opacity: 0.09; }
       .sim-chart-label {
         fill: var(--ink-2);
-        font-size: 12px;
+        font-size: 18px;
+        font-weight: 500;
         font-variant-numeric: tabular-nums;
       }
       .sim-chart-dot {
@@ -1995,14 +1999,376 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .sim-legend-portfolio {
         color: var(--ink);
       }
+      .sim-legend-portfolio.is-muted {
+        color: var(--ink-3);
+        opacity: 0.7;
+      }
       .sim-legend-spy {
         color: var(--ink-3);
       }
       .sim-legend-spy::before {
         border-top-style: dashed;
       }
+      .sim-legend-signal {
+        color: var(--stock-green);
+      }
       .sim-tip-spy {
         color: var(--ink-3) !important;
+      }
+      .sim-tip-signal {
+        color: var(--stock-green) !important;
+        font-weight: 600;
+      }
+      .sim-chart-signal-dot {
+        fill: var(--stock-green);
+        stroke: var(--panel);
+        stroke-width: 1.5;
+      }
+
+      .sim-share-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 650;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+      }
+      .sim-share-btn:hover:not(:disabled) {
+        background: color-mix(in srgb, var(--panel-2) 85%, transparent);
+        border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
+      }
+      .sim-share-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .sim-chart-controls {
+        display: grid;
+        gap: 10px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+      }
+      .sim-chart-toggles {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 18px;
+      }
+      .sim-chart-toggles .sim-watchlist-button {
+        margin-left: auto;
+      }
+      .sim-signal-card-wide {
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        gap: 18px;
+        padding: 14px 16px;
+      }
+      .sim-signal-card-wide .sim-signal-summary {
+        display: grid;
+        gap: 6px;
+        min-width: 150px;
+      }
+      .sim-signal-card-wide .sim-signal-head,
+      .sim-signal-card-wide .sim-signal-row {
+        white-space: nowrap;
+      }
+      .sim-signal-card-wide .sim-signal-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
+      .sim-signal-card-wide .sim-signal-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
+      .sim-signal-card-wide .sim-signal-picker {
+        margin-top: 0;
+        padding-top: 0;
+        padding-left: 16px;
+        border-top: 0;
+        border-left: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+      }
+      @media (max-width: 720px) {
+        .sim-chart-toggles .sim-watchlist-button {
+          margin-left: 0;
+        }
+        .sim-signal-card-wide {
+          grid-template-columns: 1fr;
+        }
+        .sim-signal-card-wide {
+          gap: 14px;
+          padding: 12px 14px;
+        }
+        .sim-signal-card-wide .sim-signal-picker {
+          padding-left: 0;
+          padding-top: 12px;
+          border-left: 0;
+          border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+        }
+      }
+
+      .sim-signal-toggle input:disabled + span {
+        opacity: 0.5;
+      }
+      .sim-signal-card {
+        display: grid;
+        gap: 6px;
+        padding: 12px 14px;
+        border: 1px solid color-mix(in srgb, var(--stock-green) 32%, var(--line));
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--stock-green) 7%, transparent);
+      }
+      .sim-signal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .sim-signal-head .k {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--stock-green);
+      }
+      .sim-signal-trades {
+        font-size: 11.5px;
+        color: var(--ink-3);
+      }
+      .sim-signal-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .sim-signal-row strong {
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .sim-signal-row span {
+        font-size: 12.5px;
+        font-weight: 650;
+      }
+      .sim-signal-rule,
+      .sim-signal-loading {
+        margin: 0;
+        font-size: 11.5px;
+        line-height: 1.4;
+        color: var(--ink-3);
+      }
+      .sim-signal-picker {
+        display: grid;
+        gap: 10px;
+        margin-top: 6px;
+        padding-top: 10px;
+        border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+      }
+      .sim-signal-picker-row {
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+      }
+      .sim-signal-picker-label {
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: 0.02em;
+        color: var(--ink-3);
+      }
+      .sim-signal-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .sim-signal-pill {
+        min-height: 26px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink-3);
+        font: inherit;
+        font-size: 11px;
+        font-weight: 650;
+        padding: 4px 9px;
+        cursor: pointer;
+        line-height: 1.2;
+        transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+      }
+      .sim-signal-pill:hover {
+        color: var(--ink);
+        border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
+      }
+      .sim-signal-pill.is-active {
+        background: color-mix(in srgb, currentColor 14%, transparent);
+        border-color: color-mix(in srgb, currentColor 45%, transparent);
+      }
+
+      .sim-receipt-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        display: grid;
+        place-items: center;
+        padding: 18px;
+        background: rgba(6, 8, 12, 0.72);
+        backdrop-filter: blur(8px);
+      }
+      .sim-receipt-modal {
+        width: min(680px, 100%);
+        max-height: min(92dvh, 880px);
+        overflow-y: auto;
+        display: grid;
+        gap: 14px;
+        padding: 20px;
+        border-radius: 20px;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+      }
+      .sim-receipt-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .sim-receipt-head h3 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .sim-receipt-head p {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--ink-2);
+      }
+      .sim-receipt-close {
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: transparent;
+        color: var(--ink-2);
+        font-size: 20px;
+        line-height: 1;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+        flex: 0 0 auto;
+      }
+      .sim-receipt-close:hover {
+        color: var(--ink);
+        background: var(--panel-2);
+      }
+      .sim-receipt-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .sim-receipt-aspect {
+        display: inline-flex;
+        padding: 3px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--panel-2);
+        gap: 2px;
+      }
+      .sim-receipt-aspect button {
+        border: 0;
+        border-radius: 999px;
+        padding: 6px 12px;
+        background: transparent;
+        color: var(--ink-2);
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      .sim-receipt-aspect button[aria-pressed="true"] {
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+      }
+      .sim-receipt-status {
+        font-size: 12.5px;
+        font-weight: 650;
+        color: var(--stock-green);
+      }
+      .sim-receipt-preview {
+        display: grid;
+        place-items: center;
+        padding: 12px;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: rgba(0, 0, 0, 0.22);
+      }
+      .sim-receipt-preview canvas {
+        display: block;
+        border-radius: 12px;
+        max-width: 100%;
+        height: auto;
+      }
+      .sim-receipt-preview.is-wide canvas {
+        width: 100%;
+      }
+      .sim-receipt-preview.is-tall canvas {
+        max-height: 440px;
+        width: auto;
+      }
+      .sim-receipt-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+      .sim-receipt-btn {
+        height: 38px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      .sim-receipt-btn:hover {
+        background: var(--panel-2);
+      }
+      .sim-receipt-btn.is-primary {
+        border-color: transparent;
+        background: var(--btn-bg);
+        color: var(--btn-ink);
+      }
+      .sim-receipt-btn.is-primary:hover {
+        filter: brightness(1.06);
+      }
+      @media (max-width: 640px) {
+        .sim-receipt-modal {
+          padding: 16px;
+          border-radius: 16px;
+        }
+        .sim-receipt-actions {
+          display: grid;
+          grid-template-columns: 1fr;
+        }
+        .sim-share-btn span {
+          display: inline;
+        }
       }
       .sim-chart-empty {
         flex: 1 1 auto;
