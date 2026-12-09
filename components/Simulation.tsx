@@ -43,7 +43,7 @@ import type { AdjustedPeDay } from "@/lib/adjustedPe";
 import type { CompanySnapshot } from "@/lib/companyData";
 import { fmt, normalizeTicker } from "@/lib/market";
 import {
-  recentSignalChanges,
+  recentSignalChangesFromSeries,
   stockSignalAsOf,
   stockSignalSeries,
   type SignalChange,
@@ -146,79 +146,78 @@ type EntryGraphSignalBundle = {
 
 /** Session cache keyed by ticker + price tip so reopen is instant and stays aligned with Graph Analysis. */
 const entryGraphSignalCache = new Map<string, EntryGraphSignalBundle>();
+/** Deduplicate concurrent fetches so background prefetch + toggles share one request. */
+const entryGraphSignalInflight = new Map<string, Promise<EntryGraphSignalBundle | null>>();
 
 function entryGraphSignalCacheKey(ticker: string, series: PriceSeries) {
   return ticker + ":" + series.dates.length + ":" + (series.dates.at(-1) ?? "");
 }
 
-async function fetchEntryGraphSignalBundle(
+function fetchEntryGraphSignalBundle(
   ticker: string,
   priceSeries: PriceSeries,
-  signal: AbortSignal,
 ): Promise<EntryGraphSignalBundle | null> {
   const cacheKey = entryGraphSignalCacheKey(ticker, priceSeries);
   const cached = entryGraphSignalCache.get(cacheKey);
-  if (cached) return cached;
+  if (cached) return Promise.resolve(cached);
 
-  const snapRes = await fetch("/api/stock/" + encodeURIComponent(ticker), {
-    cache: "no-store",
-    signal,
-  });
-  if (signal.aborted) return null;
-  const snapshot = snapRes.ok ? await snapRes.json() as CompanySnapshot : null;
+  const existing = entryGraphSignalInflight.get(cacheKey);
+  if (existing) return existing;
 
-  let peDays: AdjustedPeDay[] = [];
-  let dailyEv: DailyValuation[] = [];
-  if (snapshot && !snapshot.isFund) {
-    const canLoadEv = snapshot.valuationReview === true;
-    const [dailyRes, peRes] = await Promise.all([
-      canLoadEv
-        ? fetch(
-          `/api/stock/${encodeURIComponent(ticker)}/valuation-daily`,
-          { cache: "no-cache", signal },
-        )
-        : Promise.resolve(null),
-      fetch(
-        `/api/stock/${encodeURIComponent(ticker)}/adjusted-pe`,
-        { cache: "no-cache", signal },
-      ),
+  const encoded = encodeURIComponent(ticker);
+  const promise = (async (): Promise<EntryGraphSignalBundle | null> => {
+    const [snapRes, dailyRes, peRes] = await Promise.all([
+      fetch(`/api/stock/${encoded}`).catch(() => null),
+      fetch(`/api/stock/${encoded}/valuation-daily`).catch(() => null),
+      fetch(`/api/stock/${encoded}/adjusted-pe`).catch(() => null),
     ]);
-    if (signal.aborted) return null;
-    if (dailyRes?.ok) {
-      dailyEv = (await dailyRes.json() as { daily: DailyValuation[] }).daily ?? [];
-    }
-    if (peRes.ok) {
-      peDays = (await peRes.json() as { daily: AdjustedPeDay[] }).daily ?? [];
-    }
-  }
-  if (signal.aborted) return null;
 
-  const revenueEnds = snapshot && !snapshot.isFund ? (snapshot.filingDates?.revenue ?? []) : [];
-  const revenueValues = snapshot && !snapshot.isFund ? snapshot.revenueHistory : [];
-  const inputs: SignalHistoryInputs = {
-    dates: priceSeries.dates,
-    closes: priceSeries.closes,
-    revenueValues,
-    revenueEnds,
-    peDays,
-    dailyEv: dailyEv.map(({ date, point }) => ({
-      date,
-      point: point && point.ev_nopat > 0
-        ? { quarter: point.quarter, ev_nopat: point.ev_nopat }
-        : null,
-    })),
-    evQuarters: (snapshot?.valuationPoints ?? []).map(({ quarter, ev_nopat }) => ({
-      date: quarter,
-      value: ev_nopat,
-    })),
-  };
-  const next: EntryGraphSignalBundle = {
-    inputs,
-    changes: recentSignalChanges(inputs, 5),
-    signals: stockSignalSeries(inputs),
-  };
-  entryGraphSignalCache.set(cacheKey, next);
-  return next;
+    const snapshot = snapRes?.ok ? await snapRes.json() as CompanySnapshot : null;
+    const isStock = Boolean(snapshot && !snapshot.isFund);
+    const canLoadEv = Boolean(isStock && snapshot?.valuationReview === true);
+
+    const [dailyEv, peDays] = await Promise.all([
+      canLoadEv && dailyRes?.ok
+        ? dailyRes.json().then((body) => (body as { daily: DailyValuation[] }).daily ?? []).catch(() => [] as DailyValuation[])
+        : Promise.resolve([] as DailyValuation[]),
+      isStock && peRes?.ok
+        ? peRes.json().then((body) => (body as { daily: AdjustedPeDay[] }).daily ?? []).catch(() => [] as AdjustedPeDay[])
+        : Promise.resolve([] as AdjustedPeDay[]),
+    ]);
+
+    const revenueEnds = isStock ? (snapshot!.filingDates?.revenue ?? []) : [];
+    const revenueValues = isStock ? snapshot!.revenueHistory : [];
+    const inputs: SignalHistoryInputs = {
+      dates: priceSeries.dates,
+      closes: priceSeries.closes,
+      revenueValues,
+      revenueEnds,
+      peDays,
+      dailyEv: dailyEv.map(({ date, point }) => ({
+        date,
+        point: point && point.ev_nopat > 0
+          ? { quarter: point.quarter, ev_nopat: point.ev_nopat }
+          : null,
+      })),
+      evQuarters: (snapshot?.valuationPoints ?? []).map(({ quarter, ev_nopat }) => ({
+        date: quarter,
+        value: ev_nopat,
+      })),
+    };
+    const signals = stockSignalSeries(inputs);
+    const next: EntryGraphSignalBundle = {
+      inputs,
+      changes: recentSignalChangesFromSeries(inputs.dates, signals, 5),
+      signals,
+    };
+    entryGraphSignalCache.set(cacheKey, next);
+    return next;
+  })().finally(() => {
+    entryGraphSignalInflight.delete(cacheKey);
+  });
+
+  entryGraphSignalInflight.set(cacheKey, promise);
+  return promise;
 }
 
 /**
@@ -254,10 +253,9 @@ function useEntryGraphSignal(
     }
 
     let cancelled = false;
-    const controller = new AbortController();
     setLoading(true);
 
-    void fetchEntryGraphSignalBundle(ticker, priceSeries, controller.signal)
+    void fetchEntryGraphSignalBundle(ticker, priceSeries)
       .then((next) => {
         if (!cancelled) setBundle(next);
       })
@@ -270,7 +268,6 @@ function useEntryGraphSignal(
 
     return () => {
       cancelled = true;
-      controller.abort();
     };
   }, [enabled, ticker, series, cacheKey]);
 
@@ -313,7 +310,6 @@ function usePortfolioGraphSignals(
     }
 
     let cancelled = false;
-    const controller = new AbortController();
 
     const warm: Record<string, EntryGraphSignalBundle | null> = {};
     const missing: { tk: string; s: PriceSeries }[] = [];
@@ -333,7 +329,7 @@ function usePortfolioGraphSignals(
     void Promise.all(
       missing.map(async ({ tk, s }) => {
         try {
-          const data = await fetchEntryGraphSignalBundle(tk, s, controller.signal);
+          const data = await fetchEntryGraphSignalBundle(tk, s);
           return { tk, data };
         } catch {
           return { tk, data: null as EntryGraphSignalBundle | null };
@@ -349,7 +345,6 @@ function usePortfolioGraphSignals(
 
     return () => {
       cancelled = true;
-      controller.abort();
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, readyKey]);
@@ -880,10 +875,12 @@ export function SimulationPanels({
   const dcaScaled = sim.capital > 0 && dcaAmount > 0 ? (dcaAmount / sim.capital) * 100 : 0;
   const contributedScaled = path?.contributed ?? 100;
   const dcaContributions = path?.contributions ?? 0;
+  // Prefetch Graph Analysis signal series in the background as soon as prices load
+  // so clicking "Follow Intrisal signals" renders immediately without waiting.
   const { bundles: portfolioSignalBundles, loading: followSignalsLoading } = usePortfolioGraphSignals(
     activeTickers,
     series,
-    followSignals,
+    activeTickers.length > 0,
   );
   const signalFollow = useMemo(() => {
     if (!followSignals || !path?.dates.length || path.dates.length < 2) return null;
@@ -1081,6 +1078,20 @@ export function SimulationPanels({
     setAddError(null);
     setAddNote(null);
     onSim({ ...sim, holdings: [] });
+  }
+
+  function evenOutHoldings() {
+    if (sim.holdings.length < 2 || sim.capital <= 0) return;
+    setAddError(null);
+    setAddNote(null);
+    const amounts = evenCapitalAmounts(sim.capital, sim.holdings.length);
+    onSim({
+      ...sim,
+      holdings: sim.holdings.map((row, index) => ({
+        ...row,
+        amount: amounts[index] ?? 0,
+      })),
+    });
   }
 
   async function addWatchlist() {
@@ -1720,14 +1731,25 @@ export function SimulationPanels({
 
           <div className="sim-holdings-head">
             <span className="sim-holdings-label">Holdings</span>
-            <button
-              type="button"
-              className="sim-remove-all"
-              disabled={sim.holdings.length === 0}
-              onClick={removeAllHoldings}
-            >
-              Remove all
-            </button>
+            <div className="sim-holdings-actions">
+              <button
+                type="button"
+                className="sim-remove-all"
+                disabled={sim.holdings.length < 2 || sim.capital <= 0}
+                title="Split capital evenly across all holdings"
+                onClick={evenOutHoldings}
+              >
+                Even weights
+              </button>
+              <button
+                type="button"
+                className="sim-remove-all"
+                disabled={sim.holdings.length === 0}
+                onClick={removeAllHoldings}
+              >
+                Remove all
+              </button>
+            </div>
           </div>
 
           <ul className="sim-holdings">
