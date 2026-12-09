@@ -12,6 +12,12 @@ export type SimHolding = {
    * range-start buy-and-hold behavior.
    */
   entryDate?: string | null;
+  /**
+   * Optional sell date (YYYY-MM-DD). When set, the position sells at the first
+   * session on or after this date and returns proceeds to cash (freeing capital
+   * for other holdings from this date onwards).
+   */
+  exitDate?: string | null;
 };
 
 export type SimState = {
@@ -77,6 +83,7 @@ export function cloneSimState(state: SimState): SimState {
       ticker: row.ticker,
       amount: row.amount,
       ...(row.entryDate ? { entryDate: row.entryDate } : {}),
+      ...(row.exitDate ? { exitDate: row.exitDate } : {}),
     })),
   };
 }
@@ -100,6 +107,14 @@ export function resolveEntrySession(
   return null;
 }
 
+/** First session on or after `exitDate` that has a usable close. */
+export function resolveExitSession(
+  series: PriceSeries | null | undefined,
+  exitDate: string | null | undefined,
+): string | null {
+  return resolveEntrySession(series, exitDate);
+}
+
 /** Presets with no holdings are treated as empty slots. */
 export function canSaveSimPreset(state: SimState) {
   return state.holdings.some((row) => row.amount > 0);
@@ -114,10 +129,13 @@ function parseSimHoldings(value: unknown): SimHolding[] {
       if (!/^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/.test(ticker)) return null;
       if (!Number.isFinite(amount) || amount < 0) return null;
       const entryDate = isSimEntryDate(row?.entryDate) ? row.entryDate : null;
+      const rawExit = isSimEntryDate(row?.exitDate) ? row.exitDate : null;
+      const exitDate = rawExit && (!entryDate || rawExit > entryDate) ? rawExit : null;
       return {
         ticker,
         amount: Math.round(amount * 100) / 100,
         ...(entryDate ? { entryDate } : {}),
+        ...(exitDate ? { exitDate } : {}),
       };
     })
     .filter((row): row is SimHolding => row != null);
@@ -213,12 +231,105 @@ export function hasTenYearPriceHistory(dates: string[]): boolean {
   return (last - first) / MS_PER_YEAR >= 9;
 }
 
+const SIM_END_SENTINEL = "9999-12-31";
+
+function holdingWindow(row: Pick<SimHolding, "entryDate" | "exitDate">) {
+  const start = isSimEntryDate(row.entryDate) ? row.entryDate : "";
+  const end = isSimEntryDate(row.exitDate) && row.exitDate > start ? row.exitDate : SIM_END_SENTINEL;
+  return { start, end };
+}
+
 export function allocatedAmount(holdings: SimHolding[]) {
   return holdings.reduce((sum, row) => sum + (Number.isFinite(row.amount) ? row.amount : 0), 0);
 }
 
+/**
+ * Maximum concurrent allocation of `holdings` (excluding `excludeTicker`)
+ * at any date in the half-open window `[windowStart, windowEnd)`.
+ */
+export function maxConcurrentOverWindow(
+  holdings: SimHolding[],
+  windowStart: string,
+  windowEnd: string,
+  excludeTicker?: string,
+): number {
+  if (windowEnd <= windowStart) return 0;
+  const others = holdings.filter((row) => row.ticker !== excludeTicker && row.amount > 0);
+  if (!others.length) return 0;
+
+  const points = new Set<string>([windowStart]);
+  for (const row of others) {
+    const { start } = holdingWindow(row);
+    if (start >= windowStart && start < windowEnd) points.add(start);
+  }
+
+  let peak = 0;
+  for (const point of points) {
+    let sum = 0;
+    for (const row of others) {
+      const { start, end } = holdingWindow(row);
+      if (start <= point && point < end) sum += row.amount;
+    }
+    if (sum > peak) peak = sum;
+  }
+  return Math.round(peak * 100) / 100;
+}
+
+/** Peak concurrent capital allocated across all holdings at any point in time. */
+export function peakConcurrentAllocation(holdings: SimHolding[]): number {
+  return maxConcurrentOverWindow(holdings, "", SIM_END_SENTINEL);
+}
+
+/** Maximum capital available for a holding over its `[entryDate, exitDate)` window. */
+export function maxAmountForHolding(
+  capital: number,
+  holdings: SimHolding[],
+  ticker: string,
+  entryDate?: string | null,
+  exitDate?: string | null,
+): number {
+  const { start, end } = holdingWindow({ entryDate, exitDate });
+  const used = maxConcurrentOverWindow(holdings, start, end, ticker);
+  return Math.max(0, Math.round((capital - used) * 100) / 100);
+}
+
+/**
+ * Earliest date (`null` = range start, or `YYYY-MM-DD`) where at least `requiredAmount`
+ * of capital is free from that date through `exitDate` (or the end of the simulation).
+ */
+export function earliestAvailableEntry(
+  capital: number,
+  holdings: SimHolding[],
+  requiredAmount = 0.01,
+  excludeTicker?: string,
+  exitDate?: string | null,
+): { entryDate: string | null; available: number } | null {
+  if (!(capital > 0)) return null;
+  const end = isSimEntryDate(exitDate) ? exitDate : SIM_END_SENTINEL;
+  const candidates = new Set<string>([""]);
+  for (const row of holdings) {
+    if (row.ticker === excludeTicker || !(row.amount > 0)) continue;
+    if (isSimEntryDate(row.exitDate) && row.exitDate < end) {
+      candidates.add(row.exitDate);
+    }
+  }
+  const sorted = [...candidates].sort();
+  for (const candidate of sorted) {
+    if (candidate >= end) continue;
+    const used = maxConcurrentOverWindow(holdings, candidate, end, excludeTicker);
+    const available = Math.max(0, Math.round((capital - used) * 100) / 100);
+    if (available >= requiredAmount) {
+      return {
+        entryDate: candidate === "" ? null : candidate,
+        available,
+      };
+    }
+  }
+  return null;
+}
+
 export function cashAmount(capital: number, holdings: SimHolding[]) {
-  return Math.max(0, capital - allocatedAmount(holdings));
+  return Math.max(0, Math.round((capital - peakConcurrentAllocation(holdings)) * 100) / 100);
 }
 
 export function holdingWeight(amount: number, capital: number) {
@@ -344,8 +455,6 @@ export function buildPortfolioPath(
 ): PortfolioPath | null {
   const total = capital > 0 ? capital : 0;
   const active = holdings.filter((row) => row.amount > 0);
-  const cash = cashAmount(total, holdings);
-  const cashWeight = total > 0 ? (cash / total) * 100 : 100;
 
   if (!active.length) {
     return {
@@ -364,6 +473,7 @@ export function buildPortfolioPath(
     dates: string[];
     buyDate: string;
     buyPrice: number;
+    sellDate: string | null;
   };
 
   const prepared: Prepared[] = [];
@@ -385,6 +495,7 @@ export function buildPortfolioPath(
     map: Map<string, number>;
     dates: string[];
     customBuy: string | null;
+    customSell: string | null;
     firstInRange: string;
   };
   const drafts: Draft[] = [];
@@ -401,12 +512,18 @@ export function buildPortfolioPath(
       if (!customBuy) return null;
     }
 
+    let customSell: string | null = null;
+    if (isSimEntryDate(row.exitDate)) {
+      customSell = resolveExitSession(series, row.exitDate);
+    }
+
     drafts.push({
       row,
       weight: holdingWeight(row.amount, total),
       map,
       dates: series.dates.filter((date) => map.has(date)),
       customBuy,
+      customSell,
       firstInRange: inRange[0]!,
     });
   }
@@ -429,6 +546,7 @@ export function buildPortfolioPath(
 
   for (const item of drafts) {
     const buyDate = item.customBuy ?? start;
+    const sellDate = item.customSell && item.customSell > buyDate ? item.customSell : null;
     // Forward-fill onto the buy session when the name skipped that exact calendar day.
     let buyPrice = item.map.get(buyDate) ?? null;
     if (buyPrice == null) {
@@ -445,6 +563,7 @@ export function buildPortfolioPath(
       dates: item.dates.filter((date) => date >= keepFrom),
       buyDate,
       buyPrice,
+      sellDate,
     });
   }
 
@@ -470,23 +589,53 @@ export function buildPortfolioPath(
     };
   }
 
-  // Seed each sleeve with the buy close so a shared range-start that is not that
-  // ticker's session still has a usable mark.
+  // Cash + positions ledger: sells settle into cash before same-day buys so
+  // exiting a stock on day D frees capital for a new position entering on day D.
   const lastPrice = prepared.map((item) => item.buyPrice);
+  const shares = prepared.map(() => 0);
+  const bought = prepared.map(() => false);
+  const sold = prepared.map(() => false);
+  let cashLedger = 100;
   const values: number[] = [];
+
   for (const date of dates) {
-    let totalValue = cashWeight;
+    for (let i = 0; i < prepared.length; i++) {
+      const px = prepared[i]!.map.get(date);
+      if (px != null) lastPrice[i] = px;
+    }
+
+    // 1. Sells on or before this session settle into cash first.
     for (let i = 0; i < prepared.length; i++) {
       const item = prepared[i]!;
-      const px = item.map.get(date);
-      if (px != null) lastPrice[i] = px;
-      if (date < item.buyDate) {
-        // Not bought yet — this sleeve sits in cash.
-        totalValue += item.weight;
-        continue;
+      if (bought[i] && !sold[i] && item.sellDate && date >= item.sellDate) {
+        cashLedger += shares[i]! * lastPrice[i]!;
+        shares[i] = 0;
+        sold[i] = true;
       }
-      if (!item.buyPrice || !lastPrice[i]) return null;
-      totalValue += item.weight * (lastPrice[i]! / item.buyPrice);
+    }
+
+    // 2. Buys deploy up to their target weight from available cash (no margin).
+    for (let i = 0; i < prepared.length; i++) {
+      const item = prepared[i]!;
+      if (!bought[i] && date >= item.buyDate) {
+        if (item.sellDate && date >= item.sellDate) {
+          bought[i] = true;
+          sold[i] = true;
+          continue;
+        }
+        const px = lastPrice[i];
+        if (!px || !(px > 0)) return null;
+        const spend = Math.min(item.weight, Math.max(0, cashLedger));
+        cashLedger -= spend;
+        shares[i] = spend / px;
+        bought[i] = true;
+      }
+    }
+
+    // 3. Mark to market.
+    let totalValue = cashLedger;
+    for (let i = 0; i < prepared.length; i++) {
+      if (shares[i]! > 0) totalValue += shares[i]! * lastPrice[i]!;
     }
     values.push(totalValue);
   }

@@ -12,12 +12,16 @@ import {
   canSaveSimPreset,
   cashAmount,
   cloneSimState,
+  earliestAvailableEntry,
   evenCapitalAmounts,
   hasTenYearPriceHistory,
   isSimEntryDate,
+  maxAmountForHolding,
   niceAxisTicks,
+  peakConcurrentAllocation,
   readSimPresets,
   resolveEntrySession,
+  resolveExitSession,
   simStateFromPreset,
   statsFromScaledPath,
   writeSimPresets,
@@ -697,11 +701,15 @@ export function SimulationPanels({
     [spyValues, path?.dates],
   );
 
-  const invested = allocatedAmount(sim.holdings);
+  const invested = peakConcurrentAllocation(sim.holdings);
   const cash = cashAmount(sim.capital, sim.holdings);
-  const remaining = Math.max(0, sim.capital - invested);
-  const investedPct = sim.capital > 0 ? (invested / sim.capital) * 100 : 0;
-  const cashPct = sim.capital > 0 ? (cash / sim.capital) * 100 : 100;
+  const hasExits = sim.holdings.some((row) => isSimEntryDate(row.exitDate));
+  const nextSlot = useMemo(
+    () => earliestAvailableEntry(sim.capital, sim.holdings),
+    [sim.capital, sim.holdings],
+  );
+  const investedPct = sim.capital > 0 ? Math.min(100, (invested / sim.capital) * 100) : 0;
+  const cashPct = sim.capital > 0 ? Math.max(0, (cash / sim.capital) * 100) : 100;
   const watchlistTickers = useMemo(
     () => [...new Set(watchlist.map(normalizeTicker).filter(Boolean))],
     [watchlist],
@@ -719,6 +727,7 @@ export function SimulationPanels({
   async function addTicker() {
     const ticker = normalizeTicker(draftTicker);
     setAddError(null);
+    setAddNote(null);
     if (!/^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/.test(ticker)) {
       setAddError("Enter a valid ticker.");
       return;
@@ -727,8 +736,8 @@ export function SimulationPanels({
       setAddError(ticker + " is already in the portfolio.");
       return;
     }
-    if (remaining <= 0) {
-      setAddError("No capital left. Raise total capital or free some allocation.");
+    if (!nextSlot || nextSlot.available <= 0) {
+      setAddError("No capital left. Exit a position, raise total capital, or free some allocation.");
       return;
     }
     setAdding(true);
@@ -744,11 +753,23 @@ export function SimulationPanels({
         setAddError(ticker + " needs ~10Y of stored price data.");
         return;
       }
-      const amount = Math.min(Math.max(100, Math.round(sim.capital * 0.1)), remaining);
+      const amount = Math.min(Math.max(100, Math.round(sim.capital * 0.1)), nextSlot.available);
+      const nextHolding: SimHolding = {
+        ticker,
+        amount,
+        ...(nextSlot.entryDate ? { entryDate: nextSlot.entryDate } : {}),
+      };
       onSim({
         ...sim,
-        holdings: [...sim.holdings, { ticker, amount }],
+        holdings: [...sim.holdings, nextHolding],
       });
+      if (nextSlot.entryDate) {
+        setAddNote(
+          "Added " + ticker + " starting "
+          + CLOSE_DATE_FORMAT.format(new Date(nextSlot.entryDate + "T00:00:00Z"))
+          + " (when capital frees up).",
+        );
+      }
       setDraftTicker("");
     } catch {
       setAddError("Could not verify prices for " + ticker);
@@ -758,8 +779,14 @@ export function SimulationPanels({
   }
 
   function updateAmount(ticker: string, nextAmount: number) {
-    const others = allocatedAmount(sim.holdings.filter((row) => row.ticker !== ticker));
-    const max = Math.max(0, sim.capital - others);
+    const target = sim.holdings.find((row) => row.ticker === ticker);
+    const max = maxAmountForHolding(
+      sim.capital,
+      sim.holdings,
+      ticker,
+      target?.entryDate,
+      target?.exitDate,
+    );
     const amount = clampAmount(nextAmount, max);
     onSim({
       ...sim,
@@ -768,12 +795,63 @@ export function SimulationPanels({
   }
 
   function updateEntryDate(ticker: string, entryDate: string | null) {
+    setAddError(null);
+    setAddNote(null);
+    const target = sim.holdings.find((row) => row.ticker === ticker);
+    if (!target) return;
+    const nextExit = target.exitDate && (!entryDate || target.exitDate > entryDate)
+      ? target.exitDate
+      : null;
+    const max = maxAmountForHolding(sim.capital, sim.holdings, ticker, entryDate, nextExit);
+    if (target.amount > 0 && max <= 0) {
+      const slot = earliestAvailableEntry(sim.capital, sim.holdings, 0.01, ticker, nextExit);
+      setAddError(
+        slot?.entryDate
+          ? "Capital is 100% allocated before "
+            + CLOSE_DATE_FORMAT.format(new Date(slot.entryDate + "T00:00:00Z")) + "."
+          : "Capital is 100% allocated during that window.",
+      );
+      return;
+    }
+    const amount = Math.min(target.amount, max);
     onSim({
       ...sim,
       holdings: sim.holdings.map((row) => {
         if (row.ticker !== ticker) return row;
-        if (!entryDate) return { ticker: row.ticker, amount: row.amount };
-        return { ticker: row.ticker, amount: row.amount, entryDate };
+        return {
+          ticker: row.ticker,
+          amount,
+          ...(entryDate ? { entryDate } : {}),
+          ...(nextExit ? { exitDate: nextExit } : {}),
+        };
+      }),
+    });
+  }
+
+  function updateExitDate(ticker: string, exitDate: string | null) {
+    setAddError(null);
+    setAddNote(null);
+    const target = sim.holdings.find((row) => row.ticker === ticker);
+    if (!target) return;
+    if (exitDate && target.entryDate && exitDate <= target.entryDate) {
+      setAddError("Exit date must be after entry date.");
+      return;
+    }
+    const max = maxAmountForHolding(sim.capital, sim.holdings, ticker, target.entryDate, exitDate);
+    if (target.amount > max) {
+      setAddError("Another holding uses this capital during that window. Lower its allocation or move its entry first.");
+      return;
+    }
+    onSim({
+      ...sim,
+      holdings: sim.holdings.map((row) => {
+        if (row.ticker !== ticker) return row;
+        return {
+          ticker: row.ticker,
+          amount: row.amount,
+          ...(row.entryDate ? { entryDate: row.entryDate } : {}),
+          ...(exitDate ? { exitDate } : {}),
+        };
       }),
     });
   }
@@ -862,15 +940,13 @@ export function SimulationPanels({
         ? sim.holdings.map((row) => ({ ...row, amount: clampAmount(row.amount * scale, nextCapital) }))
         : sim.holdings;
     // If scaling drifts over capital from rounding, trim from the end.
-    let spent = allocatedAmount(holdings);
     let adjusted = holdings;
-    if (spent > nextCapital && adjusted.length) {
+    if (peakConcurrentAllocation(adjusted) > nextCapital && adjusted.length) {
       adjusted = adjusted.map((row) => ({ ...row }));
-      for (let i = adjusted.length - 1; i >= 0 && spent > nextCapital; i--) {
-        const overflow = spent - nextCapital;
+      for (let i = adjusted.length - 1; i >= 0 && peakConcurrentAllocation(adjusted) > nextCapital; i--) {
+        const overflow = peakConcurrentAllocation(adjusted) - nextCapital;
         const cut = Math.min(adjusted[i]!.amount, overflow);
         adjusted[i]!.amount = clampAmount(adjusted[i]!.amount - cut, nextCapital);
-        spent -= cut;
       }
     }
     onSim({ ...sim, capital: nextCapital, holdings: adjusted });
@@ -1223,15 +1299,15 @@ export function SimulationPanels({
                   setAddNote(null);
                 }}
               />
-              <button type="submit" disabled={adding || remaining <= 0}>
+              <button type="submit" disabled={adding || !nextSlot || nextSlot.available <= 0}>
                 {adding ? "…" : "Add"}
               </button>
             </form>
 
-            <div className="sim-alloc-chip" title="Invested vs cash">
-              <span>${fmt(invested, 0)} in</span>
+            <div className="sim-alloc-chip" title={hasExits ? "Peak concurrent allocation vs minimum cash" : "Invested vs cash"}>
+              <span>{hasExits ? "Peak $" + fmt(invested, 0) + " in" : "$" + fmt(invested, 0) + " in"}</span>
               <span className="sim-alloc-sep">·</span>
-              <span>${fmt(cash, 0)} cash</span>
+              <span>${fmt(cash, 0)} {hasExits ? "min cash" : "cash"}</span>
             </div>
           </div>
           {addError ? <div className="sim-error" role="alert">{addError}</div> : null}
@@ -1254,28 +1330,30 @@ export function SimulationPanels({
 
           <ul className="sim-holdings">
             {sim.holdings.length === 0 ? (
-              <li className="sim-holdings-empty">Add a ticker, set its capital, and optionally pick an entry date. Leftover stays cash.</li>
+              <li className="sim-holdings-empty">Add a ticker, set its capital, and optionally pick entry or exit dates. Leftover stays cash.</li>
             ) : (
               sim.holdings.map((row) => (
                 <HoldingRow
                   key={row.ticker}
                   row={row}
-                  max={sim.capital - (invested - row.amount)}
+                  holdings={sim.holdings}
+                  max={maxAmountForHolding(sim.capital, sim.holdings, row.ticker, row.entryDate, row.exitDate)}
                   capital={sim.capital}
                   series={series[row.ticker]}
                   range={sim.range}
                   error={errors[row.ticker]}
                   onAmount={(amount) => updateAmount(row.ticker, amount)}
                   onEntryDate={(entryDate) => updateEntryDate(row.ticker, entryDate)}
+                  onExitDate={(exitDate) => updateExitDate(row.ticker, exitDate)}
                   onRemove={() => removeHolding(row.ticker)}
                   onOpenTicker={onOpenTicker}
                 />
               ))
             )}
-            <li className="sim-holding sim-holding-cash" aria-label="Cash allocation">
+            <li className="sim-holding sim-holding-cash" aria-label={hasExits ? "Minimum cash allocation" : "Cash allocation"}>
               <span className="sim-holding-identity">
                 <span className="sim-holding-logo sim-holding-logo-cash" aria-hidden="true">$</span>
-                <span className="sim-holding-ticker">Cash</span>
+                <span className="sim-holding-ticker">{hasExits ? "Min cash" : "Cash"}</span>
               </span>
               <span className="sim-holding-slider-spacer" aria-hidden="true" />
               <span className="sim-holding-cash-pct">{fmt(cashPct, 1)}%</span>
@@ -1291,6 +1369,7 @@ export function SimulationPanels({
 
 function HoldingRow({
   row,
+  holdings,
   max,
   capital,
   series,
@@ -1298,10 +1377,12 @@ function HoldingRow({
   error,
   onAmount,
   onEntryDate,
+  onExitDate,
   onRemove,
   onOpenTicker,
 }: {
   row: SimHolding;
+  holdings: SimHolding[];
   max: number;
   capital: number;
   series?: PriceSeries | null;
@@ -1309,21 +1390,22 @@ function HoldingRow({
   error?: string;
   onAmount: (amount: number) => void;
   onEntryDate: (entryDate: string | null) => void;
+  onExitDate: (exitDate: string | null) => void;
   onRemove: () => void;
   onOpenTicker?: (tk: string) => void;
 }) {
   const amount = Number.isFinite(row.amount) ? row.amount : 0;
   const pct = capital > 0 ? (amount / capital) * 100 : 0;
-  // Room left for this row = its current % + unallocated cash %.
+  // Room left for this row = its current % + unallocated cash % during its active window.
   const maxPct = capital > 0 ? (Math.max(0, max) / capital) * 100 : 0;
   const shownPct = Math.round(Math.min(Math.max(pct, 0), 100) * 10) / 10;
-  const [entryOpen, setEntryOpen] = useState(false);
+  const [pickerMode, setPickerMode] = useState<"entry" | "exit" | null>(null);
   const [browseDate, setBrowseDate] = useState("");
   const entryWrapRef = useRef<HTMLDivElement>(null);
   const { bundle: graphSignal, loading: signalsLoading } = useEntryGraphSignal(
     row.ticker,
     series,
-    entryOpen,
+    pickerMode !== null,
   );
   const signals = graphSignal?.changes ?? null;
   const sessionDates = series?.dates ?? [];
@@ -1333,7 +1415,30 @@ function HoldingRow({
   const entryLabel = resolvedEntry
     ? CLOSE_DATE_FORMAT.format(new Date(resolvedEntry + "T00:00:00Z"))
     : null;
+  const resolvedExit = resolveExitSession(series, row.exitDate);
+  const exitLabel = resolvedExit
+    ? CLOSE_DATE_FORMAT.format(new Date(resolvedExit + "T00:00:00Z"))
+    : null;
   const earliest = series?.dates[0] ?? undefined;
+
+  // Earliest date this holding can start without exceeding 100% capital allocation.
+  const minEntrySlot = useMemo(
+    () => earliestAvailableEntry(capital, holdings, amount > 0 ? amount : 0.01, row.ticker, row.exitDate),
+    [capital, holdings, amount, row.ticker, row.exitDate],
+  );
+  const minEntryDate = minEntrySlot?.entryDate ?? null;
+  const canUseRangeStart = maxAmountForHolding(capital, holdings, row.ticker, null, row.exitDate) > 0;
+  const canHoldToEnd = maxAmountForHolding(capital, holdings, row.ticker, row.entryDate, null) >= amount;
+
+  const pickerMinDate = pickerMode === "exit"
+    ? (resolvedEntry
+      ? (() => {
+        const idx = sessionIndexOnOrBefore(sessionDates, resolvedEntry);
+        return idx >= 0 && idx + 1 < sessionDates.length ? sessionDates[idx + 1] : resolvedEntry;
+      })()
+      : earliest)
+    : (minEntryDate && (!earliest || minEntryDate > earliest) ? minEntryDate : earliest);
+
   const browseSession = resolveEntrySession(
     series,
     isSimEntryDate(browseDate) ? browseDate : null,
@@ -1342,20 +1447,23 @@ function HoldingRow({
   const browseSignal = graphSignal && browseIndex >= 1
     ? stockSignalAsOf(graphSignal.inputs, browseIndex)
     : null;
+  const browseInvalid = !browseSession
+    || (pickerMode === "entry" && minEntryDate !== null && browseSession < minEntryDate)
+    || (pickerMode === "exit" && resolvedEntry !== null && browseSession <= resolvedEntry);
 
   useEffect(() => {
-    if (!entryOpen) return;
-    const initial = row.entryDate && isSimEntryDate(row.entryDate)
-      ? row.entryDate
-      : (latestClose ?? earliest ?? "");
+    if (!pickerMode) return;
+    const initial = pickerMode === "exit"
+      ? (row.exitDate && isSimEntryDate(row.exitDate) ? row.exitDate : (latestClose ?? earliest ?? ""))
+      : (row.entryDate && isSimEntryDate(row.entryDate) ? row.entryDate : (minEntryDate ?? latestClose ?? earliest ?? ""));
     setBrowseDate(initial);
     function onPointerDown(event: PointerEvent) {
       if (event.target instanceof Node && !entryWrapRef.current?.contains(event.target)) {
-        setEntryOpen(false);
+        setPickerMode(null);
       }
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setEntryOpen(false);
+      if (event.key === "Escape") setPickerMode(null);
     }
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -1363,7 +1471,7 @@ function HoldingRow({
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [entryOpen, row.entryDate, latestClose, earliest]);
+  }, [pickerMode, row.entryDate, row.exitDate, minEntryDate, latestClose, earliest]);
 
   function setPercent(nextPct: number) {
     if (!(capital > 0)) {
@@ -1376,7 +1484,12 @@ function HoldingRow({
 
   function chooseEntry(next: string | null) {
     onEntryDate(next);
-    setEntryOpen(false);
+    setPickerMode(null);
+  }
+
+  function chooseExit(next: string | null) {
+    onExitDate(next);
+    setPickerMode(null);
   }
 
   function stepBrowse(delta: number) {
@@ -1460,10 +1573,10 @@ function HoldingRow({
       <div className="sim-holding-entry" ref={entryWrapRef}>
         <button
           type="button"
-          className="sim-entry-toggle"
-          aria-expanded={entryOpen}
+          className={"sim-entry-toggle" + (row.entryDate ? " is-set" : "")}
+          aria-expanded={pickerMode === "entry"}
           aria-controls={"sim-entry-" + row.ticker}
-          onClick={() => setEntryOpen((open) => !open)}
+          onClick={() => setPickerMode((mode) => (mode === "entry" ? null : "entry"))}
         >
           {entryLabel ? "Entry " + entryLabel : "Entry date (optional)"}
         </button>
@@ -1472,20 +1585,83 @@ function HoldingRow({
             type="button"
             className="sim-entry-clear"
             aria-label={"Clear entry date for " + row.ticker}
+            disabled={!canUseRangeStart}
+            title={canUseRangeStart ? "Reset to range start" : "Capital is 100% allocated before this entry"}
             onClick={() => chooseEntry(null)}
           >
             Clear
           </button>
         ) : null}
-        {entryOpen ? (
-          <div className="sim-entry-menu" id={"sim-entry-" + row.ticker} role="dialog" aria-label={row.ticker + " entry date"}>
+
+        <span className="sim-entry-sep" aria-hidden="true">·</span>
+
+        <button
+          type="button"
+          className={"sim-entry-toggle" + (row.exitDate ? " is-set" : "")}
+          aria-expanded={pickerMode === "exit"}
+          aria-controls={"sim-exit-" + row.ticker}
+          onClick={() => setPickerMode((mode) => (mode === "exit" ? null : "exit"))}
+        >
+          {exitLabel ? "Exit " + exitLabel : "Exit date (optional)"}
+        </button>
+        {row.exitDate ? (
+          <button
+            type="button"
+            className="sim-entry-clear"
+            aria-label={"Clear exit date for " + row.ticker}
+            disabled={!canHoldToEnd}
+            title={canHoldToEnd ? "Hold to end" : "Another holding uses this capital after this exit"}
+            onClick={() => chooseExit(null)}
+          >
+            Clear
+          </button>
+        ) : null}
+
+        {pickerMode ? (
+          <div
+            className="sim-entry-menu"
+            id={(pickerMode === "exit" ? "sim-exit-" : "sim-entry-") + row.ticker}
+            role="dialog"
+            aria-label={row.ticker + (pickerMode === "exit" ? " exit date" : " entry date")}
+          >
             <p className="sim-entry-hint">
-              Leave unset to buy at the {range} start. Or buy on a signal date / close.
+              {pickerMode === "exit"
+                ? "Leave unset to hold through the end. Or sell at a close to free capital for other holdings."
+                : minEntryDate
+                  ? "Capital frees up on "
+                    + CLOSE_DATE_FORMAT.format(new Date(minEntryDate + "T00:00:00Z"))
+                    + ". Pick a buy close from that date onwards."
+                  : `Leave unset to buy at the ${range} start. Or buy on a signal date / close.`}
             </p>
-            <button type="button" className="sim-entry-option" onClick={() => chooseEntry(null)}>
-              <strong>Range start</strong>
-              <small>Normal {range} buy-and-hold</small>
-            </button>
+            {pickerMode === "entry" ? (
+              <button
+                type="button"
+                className="sim-entry-option"
+                disabled={!canUseRangeStart}
+                onClick={() => chooseEntry(null)}
+              >
+                <strong>Range start</strong>
+                <small>
+                  {canUseRangeStart
+                    ? `Normal ${range} buy-and-hold`
+                    : "Capital is 100% allocated at range start"}
+                </small>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="sim-entry-option"
+                disabled={!canHoldToEnd}
+                onClick={() => chooseExit(null)}
+              >
+                <strong>Hold to end</strong>
+                <small>
+                  {canHoldToEnd
+                    ? "Stay invested through the latest close"
+                    : "Another holding uses this capital after exit"}
+                </small>
+              </button>
+            )}
             <div className="sim-entry-custom">
               <span className="sim-entry-custom-label">Custom close</span>
               <div className="sim-entry-browse">
@@ -1501,14 +1677,14 @@ function HoldingRow({
                 <input
                   type="date"
                   value={isSimEntryDate(browseDate) ? browseDate : ""}
-                  min={earliest}
+                  min={pickerMinDate}
                   max={latestClose ?? undefined}
                   onChange={(e) => {
                     const value = e.target.value;
                     if (!isSimEntryDate(value)) return;
                     setBrowseDate(value);
                   }}
-                  aria-label={row.ticker + " custom entry date"}
+                  aria-label={row.ticker + (pickerMode === "exit" ? " custom exit date" : " custom entry date")}
                 />
                 <button
                   type="button"
@@ -1539,10 +1715,14 @@ function HoldingRow({
               <button
                 type="button"
                 className="sim-entry-use"
-                disabled={!browseSession}
-                onClick={() => browseSession && chooseEntry(browseSession)}
+                disabled={browseInvalid}
+                onClick={() => {
+                  if (!browseSession || browseInvalid) return;
+                  if (pickerMode === "exit") chooseExit(browseSession);
+                  else chooseEntry(browseSession);
+                }}
               >
-                Use this close
+                {pickerMode === "exit" ? "Exit on this close" : "Use this close"}
               </button>
             </div>
             <div className="sim-entry-signals">
@@ -1551,21 +1731,30 @@ function HoldingRow({
               {!signalsLoading && signals && !signals.length ? (
                 <p className="sim-entry-muted">No signal flips in this history.</p>
               ) : null}
-              {signals?.map((change) => (
-                <button
-                  key={change.date + change.from + change.to}
-                  type="button"
-                  className="sim-entry-option"
-                  onClick={() => chooseEntry(change.date)}
-                >
-                  <strong className={stockSignalClass(change.to) ?? undefined}>{change.to}</strong>
-                  <small>
-                    {CLOSE_DATE_FORMAT.format(new Date(change.date + "T00:00:00Z"))}
-                    {" · from "}
-                    <span className={stockSignalClass(change.from) ?? undefined}>{change.from}</span>
-                  </small>
-                </button>
-              ))}
+              {signals?.map((change) => {
+                const disabled = pickerMode === "exit"
+                  ? Boolean(resolvedEntry && change.date <= resolvedEntry)
+                  : Boolean(minEntryDate && change.date < minEntryDate);
+                return (
+                  <button
+                    key={change.date + change.from + change.to}
+                    type="button"
+                    className="sim-entry-option"
+                    disabled={disabled}
+                    onClick={() => {
+                      if (pickerMode === "exit") chooseExit(change.date);
+                      else chooseEntry(change.date);
+                    }}
+                  >
+                    <strong className={stockSignalClass(change.to) ?? undefined}>{change.to}</strong>
+                    <small>
+                      {CLOSE_DATE_FORMAT.format(new Date(change.date + "T00:00:00Z"))}
+                      {" · from "}
+                      <span className={stockSignalClass(change.from) ?? undefined}>{change.from}</span>
+                    </small>
+                  </button>
+                );
+              })}
             </div>
           </div>
         ) : null}
