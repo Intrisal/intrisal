@@ -302,7 +302,7 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
                           "rows": v.get("rows"), "source": fname}
     universe_path = OUT_DIR / "lib" / "marketstackUniverse.json"
     universe = json.loads(universe_path.read_text(encoding="utf-8")) if universe_path.exists() else {}
-    nightly = set(universe.get("stocks", [])) | set(universe.get("etfs", []))
+    nightly = set(universe.get("stocks", []) + universe.get("etfs", []) + universe.get("canadianEtfs", []))
 
     def live_price_coverage(t):
         try:
@@ -618,7 +618,7 @@ def write_ticker_files(rows, stamp):
     lines.append("")
     OUT_TICKERS_MD.write_text("\n".join(lines), encoding="utf-8")
     with open(OUT_TICKERS_CSV, "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(TICKER_COLUMNS)
         for r in rows:
             w.writerow([r[c] for c in TICKER_COLUMNS])
@@ -971,14 +971,15 @@ def main():
     lines.append("")
 
     h("Price coverage")
-    if (OUT_DIR / "lib" / "marketstackUniverse.json").exists():
-        lines.append("- **Marketstack nightly coverage (Dec 5, 2026):** The ranked list in "
-                     "`lib/marketstackUniverse.json` covers 350 listed stocks by market cap and 20 ETFs by "
-                     "AUM, including SPY. SOFI, NOK, RGTI, IONQ, IREN, and T.TO bring the configured total to 356 stocks. "
-                     "The initial backfill covers the seven U.S. sessions from "
-                     "Nov 25 through Dec 4. Three incorrect Marketstack closes for GLD and AMX "
-                     "were corrected from published historical closes, and three bars dated on the "
-                     "Thanksgiving exchange closure were removed.\n")
+    universe_path = OUT_DIR / "lib" / "marketstackUniverse.json"
+    if universe_path.exists():
+        universe = json.loads(universe_path.read_text(encoding="utf-8"))
+        lines.append("- **Marketstack nightly coverage:** The ranked list in `lib/marketstackUniverse.json` "
+                     f"covers {len(universe['stocks'])} stocks, {len(universe['etfs'])} U.S. ETFs, "
+                     f"and {len(universe.get('canadianEtfs', []))} Canadian ETFs. "
+                     "The ETF rankings use net assets by listing market. SPY, VFV, and XEQT are included. "
+                     "On Dec 9, 2026, 88 missing closes were inserted and verified for the 10 newly added "
+                     "Canadian ETFs and VXUS. All 11 had a stored Dec 9 close after the backfill.\n")
     lines.append("- **Price access functions (Dec 1, 2026):** Migration "
                  "`20261201230103_batch_stock_prices.sql` adds two functions "
                  "restricted to the service role. `recent_price_rows` uses "

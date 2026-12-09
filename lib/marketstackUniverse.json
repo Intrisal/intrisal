@@ -1,7 +1,7 @@
 {
   "rankedOn": "2026-12-05",
   "stockRankingSource": "https://www.nasdaq.com/market-activity/stocks/screener",
-  "etfRankingSource": "https://etfexplorer.com/rankings/largest",
+  "etfRankingSource": "https://www.reviewetf.com/largest-etfs",
   "stocks": [
     "AAPL",
     "NVDA",
@@ -372,14 +372,29 @@
     "IEFA",
     "SPYM",
     "BND",
+    "VXUS",
     "IEMG",
-    "VGT",
     "AGG",
-    "GLD",
+    "VGT",
     "SCHD",
     "IJH",
     "SGOV",
-    "IWF",
-    "VWO"
+    "GLD",
+    "IWF"
+  ],
+  "usEtfRankedOn": "2026-12-04",
+  "canadianEtfRankingSource": "https://www.cfraresearch.com/solutions/etf-data-and-analytics/canada-listed-etfs/",
+  "canadianEtfRankedOn": "2026-12-09",
+  "canadianEtfs": [
+    "XIC",
+    "VFV",
+    "ZSP",
+    "XEF",
+    "XEQT",
+    "XIU",
+    "VUN",
+    "ZCN",
+    "VCN",
+    "VEQT"
   ]
 }

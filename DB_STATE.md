@@ -2,18 +2,20 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-06 20:50 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-09 18:24 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+
+> **Unverified at generation time:** row count for price_history.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
-| `tickers` | 897 |
-| `price_history` | 2182252 |
-| `fundamentals_quarterly` | 53521 |
+| `tickers` | 899 |
+| `price_history` | unverified |
+| `fundamentals_quarterly` | 53632 |
 | `adjusted_eps_history` | 24385 |
 | `valuation_history` | 176 |
-| `valuation_history_review` | 584 |
+| `valuation_history_review` | 590 |
 | `user_watchlists` | 2 |
 | `company_kpi_history` | 11467 |
 | `edgar_filings` | 31098 |
@@ -33,7 +35,7 @@ The account's Holdings display currency is stored in `app_users.holdings_display
 
 Migration `20261206034206_runtime_work_coordination.sql` adds shared sign-in rate counters (`auth_rate_buckets`) and a resumable EDGAR job queue (`edgar_refresh_jobs`). Both tables have row-level security enabled, and all three functions are restricted to the service role. These operational tables add no ticker coverage.
 
-Price history spans **2015-11-30 → 2026-12-04** (2182252 rows).
+Price history spans **2015-11-30 → 2026-12-09** (? rows).
 
 ## Billing and referrals
 
@@ -46,20 +48,20 @@ Billing migration `20261205010000_billing_and_referrals.sql` was applied in the 
 
 ## Dividend payment history
 
-Backfill scan completed across 897 tracked tickers. Supabase held 801 verified payments across 196 tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The dropdown shows up to five. A zero count means no stored verified history.
+Backfill scan completed across 899 tracked tickers. Supabase held 801 verified payments across 196 tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The dropdown shows up to five. A zero count means no stored verified history.
 
 ## Company descriptions
 
-- **889 of 897 ticker records** have a saved description. Supabase records 888 as generated business summaries. ISRG has a plain-language business overview based on Intuitive Surgical's 2025 Form 10-K, filed February 3, 2026.
-- **599 of 897 tickers** have a saved company or fund description source in the coverage file; descriptions are extracted from SEC filings or SEC issuer classifications and cite the source URL in `tickers`. Forms: 10-K 433, 20-F 32, 40-F 5, 485BPOS 3, SEC company classification 126. Tickers without a suitable SEC source show an unavailable state in the popup.
+- **889 of 899 ticker records** have a saved description. Supabase records 888 as generated business summaries. ISRG has a plain-language business overview based on Intuitive Surgical's 2025 Form 10-K, filed February 3, 2026.
+- **599 of 899 tickers** have a saved company or fund description source in the coverage file; descriptions are extracted from SEC filings or SEC issuer classifications and cite the source URL in `tickers`. Forms: 10-K 433, 20-F 32, 40-F 5, 485BPOS 3, SEC company classification 126. Tickers without a suitable SEC source show an unavailable state in the popup.
 
 ## Per-ticker coverage
 
-- **335 Complete · 506 Gaps · 56 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- **69 Complete · 772 Gaps · 58 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
 
-- **Marketstack nightly coverage (Dec 5, 2026):** The ranked list in `lib/marketstackUniverse.json` covers 350 listed stocks by market cap and 20 ETFs by AUM, including SPY. SOFI, NOK, RGTI, IONQ, IREN, and T.TO bring the configured total to 356 stocks. The initial backfill covers the seven U.S. sessions from Nov 25 through Dec 4. Three incorrect Marketstack closes for GLD and AMX were corrected from published historical closes, and three bars dated on the Thanksgiving exchange closure were removed.
+- **Marketstack nightly coverage:** The ranked list in `lib/marketstackUniverse.json` covers 356 stocks, 20 U.S. ETFs, and 10 Canadian ETFs. The ETF rankings use net assets by listing market. SPY, VFV, and XEQT are included. On Dec 9, 2026, 88 missing closes were inserted and verified for the 10 newly added Canadian ETFs and VXUS. All 11 had a stored Dec 9 close after the backfill.
 
 - **Price access functions (Dec 1, 2026):** Migration `20261201230103_batch_stock_prices.sql` adds two functions restricted to the service role. `recent_price_rows` uses the existing ticker/date primary key to read recent prices in batches. `upsert_changed_price_rows` skips identical updates while preserving corrections and new closes. The migration adds no tables and leaves historical coverage intact.
 
@@ -79,7 +81,7 @@ Backfill scan completed across 897 tracked tickers. Supabase held 801 verified p
 
 ## Fundamentals coverage
 
-- `53,521` rows across **597 tickers**, quarters 1992-06-30 → 2026-11-01.
+- `53,632` rows across **599 tickers**, quarters 1992-06-30 → 2026-11-01.
 - **Foreign issuer EDGAR backfill:** Added 506 period rows and filled blank values in 149 existing rows. The [coverage report](FOREIGN_FUNDAMENTALS_BACKFILL.md) has the reporting currency and actual filing frequency for each target.
 - **GOOG and GOOGL:** Backfilled 27 revenue and 30 diluted EPS quarters per ticker from Google and Alphabet SEC filings. Both snapshots match the quarterly table for all 75 quarters from March 2008 through September 2026. Historical EPS reflects the 2014 and 2022 splits, including distinct Q2 2015 values of $0.3215 for GOOG and $0.2465 for GOOGL.
 - **NOW diluted EPS:** Backfilled 19 missing GAAP quarterly values from SEC Company Facts and earnings exhibits on the existing 5-for-1 split basis. Verified 62 consecutive quarters from June 2011 to September 2026 and exact agreement with the snapshot. Q4 2019 is $0.606 per share after adjustment.
@@ -119,7 +121,7 @@ Backfill scan completed across 897 tracked tickers. Supabase held 801 verified p
 
 ## Valuation review
 
-- `valuation_history_review` holds 584 rows.
+- `valuation_history_review` holds 590 rows.
 - **STALE until Codex re-runs the review.** The live review table still shows pre-fix points for every ticker — split-adjusted EPS, the HON/CFG/BF.B corrections, and the adjusted-EPS data only appear once the review computation is re-run (Codex's step).
 - The old calculator still feeds `valuation_history` — live display does not use it. Codex has suggested retiring the legacy table (~0.09 MB); not yet done.
 

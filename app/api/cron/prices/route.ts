@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const TIME_BUDGET_MS = 48_000;
-const MARKETSTACK_PRICE_TICKERS = new Set([...universe.stocks, ...universe.etfs]);
+const MARKETSTACK_PRICE_TICKERS = new Set([...universe.stocks, ...universe.etfs, ...universe.canadianEtfs]);
 // https://www.nyse.com/trade/hours-calendars
 const US_MARKET_HOLIDAYS = new Set([
   "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25",
