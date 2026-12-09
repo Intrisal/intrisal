@@ -27,9 +27,12 @@ import {
   resolveExitSession,
   simStateFromPreset,
   statsFromScaledPath,
+  SIM_DCA_CADENCES,
+  SIM_DCA_LABELS,
   writeSimPresets,
   type PriceSeries,
   type SignalFollowRule,
+  type SimDcaCadence,
   type SimHolding,
   type SimPresetIndex,
   type SimPresetsState,
@@ -763,7 +766,10 @@ export function SimulationPanels({
   const [addNote, setAddNote] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [importingWatchlist, setImportingWatchlist] = useState(false);
+  const dcaAmount = sim.dcaAmount && sim.dcaAmount > 0 ? sim.dcaAmount : 0;
+  const dcaCadence: SimDcaCadence = sim.dcaCadence ?? "monthly";
   const [capitalDraft, setCapitalDraft] = useState(formatCapitalValue(sim.capital));
+  const [dcaDraft, setDcaDraft] = useState(dcaAmount > 0 ? formatCapitalValue(dcaAmount) : "");
   const [presets, setPresets] = useState<SimPresetsState>({ active: 0, slots: [null, null, null] });
   const [presetsReady, setPresetsReady] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -791,6 +797,10 @@ export function SimulationPanels({
   useEffect(() => {
     setCapitalDraft(formatCapitalValue(sim.capital));
   }, [sim.capital]);
+
+  useEffect(() => {
+    setDcaDraft(dcaAmount > 0 ? formatCapitalValue(dcaAmount) : "");
+  }, [dcaAmount]);
 
   useEffect(() => {
     if (sandbox) {
@@ -864,9 +874,12 @@ export function SimulationPanels({
   const activeTickers = sim.holdings.filter((row) => row.amount > 0).map((row) => row.ticker);
   const { series, loading, errors } = usePriceSeries(tickers);
   const path = useMemo(
-    () => buildPortfolioPath(sim.capital, sim.holdings, series, sim.range),
-    [sim.capital, sim.holdings, series, sim.range],
+    () => buildPortfolioPath(sim.capital, sim.holdings, series, sim.range, dcaAmount, dcaCadence),
+    [sim.capital, sim.holdings, series, sim.range, dcaAmount, dcaCadence],
   );
+  const dcaScaled = sim.capital > 0 && dcaAmount > 0 ? (dcaAmount / sim.capital) * 100 : 0;
+  const contributedScaled = path?.contributed ?? 100;
+  const dcaContributions = path?.contributions ?? 0;
   const { bundles: portfolioSignalBundles, loading: followSignalsLoading } = usePortfolioGraphSignals(
     activeTickers,
     series,
@@ -887,19 +900,21 @@ export function SimulationPanels({
       signalsByTicker,
       path.dates,
       signalRule,
+      dcaAmount,
+      dcaCadence,
     );
-  }, [followSignals, path?.dates, activeTickers, portfolioSignalBundles, sim.capital, sim.holdings, series, signalRule]);
+  }, [followSignals, path?.dates, activeTickers, portfolioSignalBundles, sim.capital, sim.holdings, series, signalRule, dcaAmount, dcaCadence]);
   // Prefetch SPY whenever a path exists so toggling benchmark does not reflow on load.
   const { series: spySeries, loading: spyLoading, errors: spyErrors } = usePriceSeries(
     path?.dates.length ? ["SPY"] : [],
   );
   const spyValues = useMemo(() => {
     if (!path?.dates.length) return null;
-    return buildBenchmarkPath(spySeries.SPY, path.dates);
-  }, [path?.dates, spySeries.SPY]);
+    return buildBenchmarkPath(spySeries.SPY, path.dates, dcaScaled, dcaCadence);
+  }, [path?.dates, spySeries.SPY, dcaScaled, dcaCadence]);
   const spyStats = useMemo(
-    () => statsFromScaledPath(spyValues, path?.dates),
-    [spyValues, path?.dates],
+    () => statsFromScaledPath(spyValues, path?.dates, contributedScaled),
+    [spyValues, path?.dates, contributedScaled],
   );
 
   const invested = peakConcurrentAllocation(sim.holdings);
@@ -1154,22 +1169,39 @@ export function SimulationPanels({
     setCapitalDraft(formatCapitalValue(nextCapital));
   }
 
+  function commitDca(raw: string) {
+    const nextDca = parseCapitalInput(raw);
+    onSim({
+      ...sim,
+      ...(nextDca > 0 ? { dcaAmount: nextDca } : { dcaAmount: 0 }),
+    });
+    setDcaDraft(nextDca > 0 ? formatCapitalValue(nextDca) : "");
+  }
+
+  function setDcaCadence(nextCadence: SimDcaCadence) {
+    onSim({ ...sim, dcaCadence: nextCadence });
+  }
+
   function setRange(range: SimRange) {
     if (range !== sim.range) onSim({ ...sim, range });
   }
 
-  const endPer100 = path?.endValue ?? 100;
-  const endPortfolio = (endPer100 / 100) * sim.capital;
-  const diffPortfolio = endPortfolio - sim.capital;
+  const endScaled = path?.endValue ?? 100;
+  const endPer100 = contributedScaled > 0 ? (endScaled / contributedScaled) * 100 : 100;
+  const endPortfolio = (endScaled / 100) * sim.capital;
+  const totalContributed = (contributedScaled / 100) * sim.capital;
+  const diffPortfolio = endPortfolio - totalContributed;
   const diffTone = diffPortfolio > 0 ? "stock-positive" : diffPortfolio < 0 ? "stock-negative" : "";
   const cagr = path?.cagr ?? 0;
   const cagrTone = path ? (cagr > 0 ? "stock-positive" : cagr < 0 ? "stock-negative" : "") : "";
   const showSpyUi = sim.showSpy;
   const spyReady = Boolean(spyStats);
-  const spyEndPer100 = spyStats?.endValue ?? 100;
+  const spyEndScaled = spyStats?.endValue ?? contributedScaled;
+  const spyEndPer100 = contributedScaled > 0 ? (spyEndScaled / contributedScaled) * 100 : 100;
   const spyCapital = sim.capital > 0 ? sim.capital : 100;
-  const spyEndPortfolio = (spyEndPer100 / 100) * spyCapital;
-  const spyDiffPortfolio = spyEndPortfolio - spyCapital;
+  const spyEndPortfolio = (spyEndScaled / 100) * spyCapital;
+  const spyContributed = (contributedScaled / 100) * spyCapital;
+  const spyDiffPortfolio = spyEndPortfolio - spyContributed;
   const spyDiffTone = spyDiffPortfolio > 0 ? "stock-positive" : spyDiffPortfolio < 0 ? "stock-negative" : "";
   const spyCagr = spyStats?.cagr ?? 0;
   const spyCagrTone = spyStats
@@ -1189,6 +1221,8 @@ export function SimulationPanels({
   const chartRevealKey = [
     sim.range,
     String(sim.capital),
+    String(dcaAmount),
+    dcaCadence,
     sim.holdings.map((row) => row.ticker + ":" + row.amount + ":" + (row.entryDate ?? "") + ":" + (row.exitDate ?? "")).join(","),
   ].join("|");
 
@@ -1197,6 +1231,9 @@ export function SimulationPanels({
   const receiptData: SimReceiptData | null = canShare && path
     ? {
       capital: sim.capital,
+      dcaAmount,
+      dcaCadence,
+      totalContributed,
       range: sim.range,
       holdings: sim.holdings,
       path,
@@ -1460,6 +1497,12 @@ export function SimulationPanels({
                   <span className="k">Portfolio</span>
                   <strong>${fmt(endPortfolio, 2)}</strong>
                 </div>
+                {dcaContributions > 0 ? (
+                  <div className="sim-metric">
+                    <span className="k">Contributed</span>
+                    <strong className="sim-metric-secondary">${fmt(totalContributed, 0)}</strong>
+                  </div>
+                ) : null}
                 <div className="sim-metric">
                   <span className="k">Difference</span>
                   <strong className={"sim-metric-secondary" + (diffTone ? " " + diffTone : "")}>
@@ -1495,6 +1538,15 @@ export function SimulationPanels({
                     {spyReady ? "$" + fmt(spyEndPortfolio, 2) : "…"}
                   </strong>
                 </div>
+                {dcaContributions > 0 ? (
+                  <div className="sim-metric">
+                    <span className="k">Contributed</span>
+                    <strong className="sim-metric-secondary">${fmt(totalContributed, 0)}</strong>
+                    <strong className={"sim-metric-spy sim-metric-secondary" + (!spyReady ? " is-pending" : "")}>
+                      {spyReady ? "$" + fmt(spyContributed, 0) : "…"}
+                    </strong>
+                  </div>
+                ) : null}
                 <div className="sim-metric">
                   <span className="k">Difference</span>
                   <strong className={"sim-metric-secondary" + (diffTone ? " " + diffTone : "")}>
@@ -1590,6 +1642,40 @@ export function SimulationPanels({
                     if (e.key === "Enter") e.currentTarget.blur();
                   }}
                 />
+              </div>
+            </div>
+
+            <div className="sim-capital-block sim-dca-block">
+              <label className="sim-capital-label" htmlFor="simDca">Recurring (DCA)</label>
+              <div className="sim-capital-row sim-dca-row">
+                <span aria-hidden="true">$</span>
+                <input
+                  id="simDca"
+                  type="text"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="0"
+                  aria-label="Recurring contribution amount"
+                  value={dcaDraft}
+                  onChange={(e) => setDcaDraft(formatCapitalInput(e.target.value))}
+                  onBlur={() => commitDca(dcaDraft)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                  }}
+                />
+                <select
+                  className="sim-dca-cadence"
+                  aria-label="Recurring contribution frequency"
+                  value={dcaCadence}
+                  onChange={(e) => setDcaCadence(e.target.value as SimDcaCadence)}
+                >
+                  {SIM_DCA_CADENCES.map((cadence) => (
+                    <option key={cadence} value={cadence}>
+                      {SIM_DCA_LABELS[cadence]}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 

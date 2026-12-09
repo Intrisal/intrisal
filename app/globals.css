@@ -1902,7 +1902,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .sim-builder-controls {
         display: grid;
-        grid-template-columns: minmax(120px, 150px) minmax(160px, 1fr) auto;
+        grid-template-columns: minmax(115px, 145px) minmax(175px, 215px) minmax(160px, 1fr) auto;
         gap: 10px;
         align-items: end;
       }
@@ -2562,6 +2562,33 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         font-weight: 650;
       }
       .sim-capital-row input { font-variant-numeric: tabular-nums; }
+      .sim-capital-row.sim-dca-row {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+      }
+      .sim-dca-row input {
+        min-width: 0;
+        width: 100%;
+      }
+      .sim-dca-cadence {
+        height: 40px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--ink-2);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 0 8px;
+        cursor: pointer;
+        outline: none;
+      }
+      .sim-dca-cadence:focus-visible {
+        border-color: color-mix(in srgb, var(--ink) 45%, var(--line));
+      }
+      .sim-dca-cadence option {
+        background: var(--bg-2, #12151a);
+        color: var(--ink);
+      }
 
       .sim-add-row {
         display: grid;

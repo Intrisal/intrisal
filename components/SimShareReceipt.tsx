@@ -3,18 +3,23 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { fmt } from "@/lib/market";
-import type {
-  PortfolioPath,
-  SignalFollowResult,
-  SignalFollowRule,
-  SimHolding,
-  SimRange,
+import {
+  SIM_DCA_LABELS,
+  type PortfolioPath,
+  type SignalFollowResult,
+  type SignalFollowRule,
+  type SimDcaCadence,
+  type SimHolding,
+  type SimRange,
 } from "@/lib/portfolioSim";
 
 type AspectMode = "wide" | "tall";
 
 export type SimReceiptData = {
   capital: number;
+  dcaAmount?: number;
+  dcaCadence?: SimDcaCadence;
+  totalContributed?: number;
   range: SimRange;
   holdings: SimHolding[];
   path: PortfolioPath;
@@ -102,17 +107,19 @@ function drawReceiptCanvas(
   ctx.stroke();
 
   const scale = (data.capital > 0 ? data.capital : 100) / 100;
+  const hasDca = Boolean(data.dcaAmount && data.dcaAmount > 0 && data.totalContributed && data.totalContributed > data.capital);
+  const basis = hasDca && data.totalContributed ? data.totalContributed : data.capital;
   const endPortfolio = data.path.endValue * scale;
-  const diffPortfolio = endPortfolio - data.capital;
-  const retPct = data.capital > 0 ? (diffPortfolio / data.capital) * 100 : 0;
+  const diffPortfolio = endPortfolio - basis;
+  const retPct = basis > 0 ? (diffPortfolio / basis) * 100 : 0;
   const cagrPct = data.path.cagr * 100;
 
   const showSignal = Boolean(data.followSignals && data.signalFollow && data.signalFollow.values.length === data.path.values.length);
   const showSpy = Boolean(data.showSpy && data.spyValues && data.spyValues.length === data.path.values.length && data.spyStats);
 
   const sigEnd = showSignal && data.signalFollow ? data.signalFollow.endValue * scale : null;
-  const sigDiff = sigEnd != null ? sigEnd - data.capital : null;
-  const sigRetPct = sigDiff != null && data.capital > 0 ? (sigDiff / data.capital) * 100 : null;
+  const sigDiff = sigEnd != null ? sigEnd - basis : null;
+  const sigRetPct = sigDiff != null && basis > 0 ? (sigDiff / basis) * 100 : null;
   const spyEnd = showSpy && data.spyStats ? data.spyStats.endValue * scale : null;
 
   const firstDate = data.path.dates[0] ?? "";
@@ -176,7 +183,13 @@ function drawReceiptCanvas(
   if (wide) {
     // Right-side secondary comparison chips in wide mode.
     const badges: { label: string; value: string; color: string }[] = [
-      { label: "STARTING", value: "$" + fmt(data.capital, 0), color: "#e5e7eb" },
+      hasDca
+        ? {
+          label: `DCA +$${fmt(data.dcaAmount!, 0)}${SIM_DCA_LABELS[data.dcaCadence ?? "monthly"]}`,
+          value: "$" + fmt(basis, 0) + " in",
+          color: "#e5e7eb",
+        }
+        : { label: "STARTING", value: "$" + fmt(data.capital, 0), color: "#e5e7eb" },
     ];
     if (showSignal) {
       const vsBh = primaryValue - endPortfolio;

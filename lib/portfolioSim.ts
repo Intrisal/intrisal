@@ -4,6 +4,16 @@ import type { StockSignal } from "@/lib/stockSignal";
 
 export type SimRange = "1Y" | "2Y" | "5Y" | "10Y";
 
+export type SimDcaCadence = "weekly" | "biweekly" | "monthly";
+
+export const SIM_DCA_CADENCES: SimDcaCadence[] = ["weekly", "biweekly", "monthly"];
+
+export const SIM_DCA_LABELS: Record<SimDcaCadence, string> = {
+  weekly: "/ wk",
+  biweekly: "/ 2wk",
+  monthly: "/ mo",
+};
+
 export type SimHolding = {
   ticker: string;
   /** Dollars of starting capital assigned to this ticker. */
@@ -28,6 +38,10 @@ export type SimState = {
   holdings: SimHolding[];
   range: SimRange;
   showSpy: boolean;
+  /** Optional recurring dollar-cost averaging contribution in dollars (0 = off). */
+  dcaAmount?: number;
+  /** Cadence for recurring DCA contributions. */
+  dcaCadence?: SimDcaCadence;
 };
 
 export const SIM_RANGES: SimRange[] = ["1Y", "2Y", "5Y", "10Y"];
@@ -62,6 +76,10 @@ function isSimRange(value: unknown): value is SimRange {
   return typeof value === "string" && (SIM_RANGES as string[]).includes(value);
 }
 
+function isSimDcaCadence(value: unknown): value is SimDcaCadence {
+  return typeof value === "string" && (SIM_DCA_CADENCES as string[]).includes(value);
+}
+
 function isSimPresetIndex(value: unknown): value is SimPresetIndex {
   return value === 0 || value === 1 || value === 2;
 }
@@ -77,10 +95,15 @@ export function emptySimWorkspace(): SimState {
 }
 
 export function cloneSimState(state: SimState): SimState {
+  const dcaAmount = typeof state.dcaAmount === "number" && Number.isFinite(state.dcaAmount) && state.dcaAmount > 0
+    ? Math.round(state.dcaAmount * 100) / 100
+    : 0;
   return {
     capital: state.capital,
     range: state.range,
     showSpy: state.showSpy,
+    ...(dcaAmount > 0 ? { dcaAmount } : {}),
+    ...(state.dcaCadence && state.dcaCadence !== "monthly" ? { dcaCadence: state.dcaCadence } : {}),
     holdings: state.holdings.map((row) => ({
       ticker: row.ticker,
       amount: row.amount,
@@ -146,11 +169,16 @@ function parseSimHoldings(value: unknown): SimHolding[] {
 function parseSimState(value: unknown): SimState {
   const parsed = (value && typeof value === "object" ? value : {}) as Partial<SimState>;
   const capital = Number(parsed.capital);
+  const rawDca = Number(parsed.dcaAmount);
+  const dcaAmount = Number.isFinite(rawDca) && rawDca > 0 ? Math.round(rawDca * 100) / 100 : 0;
+  const dcaCadence = isSimDcaCadence(parsed.dcaCadence) ? parsed.dcaCadence : "monthly";
   return {
     capital: Number.isFinite(capital) && capital >= 0 ? Math.round(capital * 100) / 100 : SIM_DEFAULT.capital,
     holdings: parseSimHoldings(parsed.holdings),
     range: isSimRange(parsed.range) ? parsed.range : SIM_DEFAULT.range,
     showSpy: Boolean(parsed.showSpy),
+    ...(dcaAmount > 0 ? { dcaAmount } : {}),
+    ...(dcaCadence !== "monthly" ? { dcaCadence } : {}),
   };
 }
 
@@ -366,7 +394,47 @@ export type PortfolioPath = {
   cagr: number;
   /** Calendar years used for CAGR. */
   years: number;
+  /** Total contributed capital in $100-scaled units (100 when no DCA). */
+  contributed?: number;
+  /** Number of recurring DCA contributions applied. */
+  contributions?: number;
 };
+
+const MS_PER_DAY = 86_400_000;
+
+/**
+ * Trading dates on which a recurring DCA contribution fires.
+ * Day 0 is the initial capital; subsequent contributions occur on the first
+ * trading session of each new month (monthly) or >= 7 / 14 calendar days
+ * after the previous contribution (weekly / biweekly).
+ */
+export function dcaContributionDates(dates: string[], cadence: SimDcaCadence): Set<string> {
+  const out = new Set<string>();
+  if (dates.length < 2) return out;
+  if (cadence === "monthly") {
+    let lastYm = dates[0]!.slice(0, 7);
+    for (let i = 1; i < dates.length; i++) {
+      const d = dates[i]!;
+      const ym = d.slice(0, 7);
+      if (ym !== lastYm) {
+        out.add(d);
+        lastYm = ym;
+      }
+    }
+    return out;
+  }
+  const stepDays = cadence === "weekly" ? 7 : 14;
+  let lastMs = Date.parse(dates[0]! + "T00:00:00Z");
+  for (let i = 1; i < dates.length; i++) {
+    const d = dates[i]!;
+    const ms = Date.parse(d + "T00:00:00Z");
+    if ((ms - lastMs) / MS_PER_DAY >= stepDays) {
+      out.add(d);
+      lastMs = ms;
+    }
+  }
+  return out;
+}
 
 function cutoffDate(latest: string, years: number) {
   const d = new Date(latest + "T00:00:00Z");
@@ -392,6 +460,8 @@ function forwardFillMap(dates: string[], closes: number[]) {
 export function buildBenchmarkPath(
   series: PriceSeries | null | undefined,
   dates: string[],
+  dcaScaled = 0,
+  dcaCadence: SimDcaCadence = "monthly",
 ): number[] | null {
   if (!series?.dates.length || series.dates.length !== series.closes.length || dates.length < 2) {
     return null;
@@ -405,7 +475,8 @@ export function buildBenchmarkPath(
     cursor++;
   }
   if (last == null) return null;
-  const base = last;
+  const dcaDates = dcaScaled > 0 ? dcaContributionDates(dates, dcaCadence) : null;
+  let shares = 100 / last;
   const values: number[] = [];
   for (const date of dates) {
     while (cursor < series.dates.length && series.dates[cursor]! <= date) {
@@ -414,7 +485,10 @@ export function buildBenchmarkPath(
       cursor++;
     }
     if (last == null) return null;
-    values.push(100 * (last / base));
+    if (dcaDates && dcaDates.has(date)) {
+      shares += dcaScaled / last;
+    }
+    values.push(shares * last);
   }
   return values;
 }
@@ -423,6 +497,7 @@ export function buildBenchmarkPath(
 export function statsFromScaledPath(
   values: number[] | null | undefined,
   dates: string[] | null | undefined,
+  contributedScaled = 100,
 ): Pick<PortfolioPath, "endValue" | "difference" | "cagr" | "years"> | null {
   if (!values || !dates || values.length < 2 || dates.length < 2 || values.length !== dates.length) {
     return null;
@@ -433,10 +508,11 @@ export function statsFromScaledPath(
   const lastMs = Date.parse(dates.at(-1)! + "T00:00:00Z");
   if (!Number.isFinite(firstMs) || !Number.isFinite(lastMs) || lastMs <= firstMs) return null;
   const years = Math.max((lastMs - firstMs) / MS_PER_YEAR, 1 / 365);
-  const cagr = endValue > 0 ? Math.pow(endValue / 100, 1 / years) - 1 : -1;
+  const basis = contributedScaled > 0 ? contributedScaled : 100;
+  const cagr = endValue > 0 ? Math.pow(endValue / basis, 1 / years) - 1 : -1;
   return {
     endValue,
-    difference: endValue - 100,
+    difference: endValue - basis,
     cagr,
     years,
   };
@@ -454,6 +530,8 @@ export function buildPortfolioPath(
   holdings: SimHolding[],
   seriesByTicker: Record<string, PriceSeries | null | undefined>,
   range: SimRange,
+  dcaAmount = 0,
+  dcaCadence: SimDcaCadence = "monthly",
 ): PortfolioPath | null {
   const total = capital > 0 ? capital : 0;
   const active = holdings.filter((row) => row.amount > 0);
@@ -597,7 +675,11 @@ export function buildPortfolioPath(
   const shares = prepared.map(() => 0);
   const bought = prepared.map(() => false);
   const sold = prepared.map(() => false);
+  const dcaScaled = total > 0 && dcaAmount > 0 ? (dcaAmount / total) * 100 : 0;
+  const dcaDates = dcaScaled > 0 ? dcaContributionDates(dates, dcaCadence) : null;
   let cashLedger = 100;
+  let contributedScaled = 100;
+  let contributions = 0;
   const values: number[] = [];
 
   for (const date of dates) {
@@ -634,6 +716,26 @@ export function buildPortfolioPath(
       }
     }
 
+    // 2b. Recurring DCA contribution: add to cash, then buy open positions by weight.
+    if (dcaDates && dcaDates.has(date)) {
+      cashLedger += dcaScaled;
+      contributedScaled += dcaScaled;
+      contributions += 1;
+      for (let i = 0; i < prepared.length; i++) {
+        const item = prepared[i]!;
+        if (bought[i] && !sold[i]) {
+          const px = lastPrice[i];
+          if (px && px > 0) {
+            const spend = Math.min(dcaScaled * (item.weight / 100), Math.max(0, cashLedger));
+            if (spend > 0) {
+              cashLedger -= spend;
+              shares[i] = shares[i]! + spend / px;
+            }
+          }
+        }
+      }
+    }
+
     // 3. Mark to market.
     let totalValue = cashLedger;
     for (let i = 0; i < prepared.length; i++) {
@@ -646,15 +748,17 @@ export function buildPortfolioPath(
   const firstMs = Date.parse(dates[0]! + "T00:00:00Z");
   const lastMs = Date.parse(dates.at(-1)! + "T00:00:00Z");
   const years = Math.max((lastMs - firstMs) / MS_PER_YEAR, 1 / 365);
-  const cagr = endValue > 0 ? Math.pow(endValue / 100, 1 / years) - 1 : -1;
+  const cagr = endValue > 0 && contributedScaled > 0 ? Math.pow(endValue / contributedScaled, 1 / years) - 1 : -1;
 
   return {
     dates,
     values,
     endValue,
-    difference: endValue - 100,
+    difference: endValue - contributedScaled,
     cagr,
     years,
+    contributed: contributedScaled,
+    contributions,
   };
 }
 
@@ -691,6 +795,8 @@ export function buildSignalFollowPath(
   signalsByTicker: Record<string, { dates: string[]; signals: Array<StockSignal | null> } | null | undefined>,
   dates: string[],
   rule: SignalFollowRule = DEFAULT_SIGNAL_RULE,
+  dcaAmount = 0,
+  dcaCadence: SimDcaCadence = "monthly",
 ): SignalFollowResult | null {
   const total = capital > 0 ? capital : 0;
   const active = holdings.filter((row) => row.amount > 0);
@@ -755,7 +861,10 @@ export function buildSignalFollowPath(
 
   const buySet = new Set<StockSignal>(rule.buyOn);
   const sellSet = new Set<StockSignal>(rule.sellOn);
+  const dcaScaled = total > 0 && dcaAmount > 0 ? (dcaAmount / total) * 100 : 0;
+  const dcaDates = dcaScaled > 0 ? dcaContributionDates(dates, dcaCadence) : null;
   let cashLedger = 100;
+  let contributedScaled = 100;
   let buys = 0;
   let sells = 0;
   const values: number[] = [];
@@ -777,6 +886,26 @@ export function buildSignalFollowPath(
         sleeve.budget = proceeds;
         sleeve.shares = 0;
         sells += 1;
+      }
+    }
+
+    // 1b. Recurring DCA contribution: add to cash and grow sleeve budgets;
+    // sleeves currently holding shares deploy their slice immediately.
+    if (dcaDates && dcaDates.has(date)) {
+      cashLedger += dcaScaled;
+      contributedScaled += dcaScaled;
+      for (const sleeve of sleeves) {
+        const slice = dcaScaled * (sleeve.weight / 100);
+        if (slice <= 0) continue;
+        if (sleeve.shares > 0 && sleeve.lastPrice > 0) {
+          const spend = Math.min(slice, Math.max(0, cashLedger));
+          if (spend > 0) {
+            cashLedger -= spend;
+            sleeve.shares += spend / sleeve.lastPrice;
+          }
+        } else {
+          sleeve.budget += slice;
+        }
       }
     }
 
@@ -804,7 +933,7 @@ export function buildSignalFollowPath(
     values.push(totalValue);
   }
 
-  const stats = statsFromScaledPath(values, dates);
+  const stats = statsFromScaledPath(values, dates, contributedScaled);
   if (!stats) return null;
 
   return {
