@@ -50,7 +50,7 @@ export async function GET(request: Request) {
 
   try {
     const profile = await exchangeGoogleCode(code);
-    const user = await upsertGoogleUser(profile);
+    const { user, created } = await upsertGoogleUser(profile);
     const refMatch = cookieHeader.match(new RegExp(`(?:^|;\\s*)${REFERRAL_COOKIE}=([^;]+)`));
     const refCode = refMatch?.[1] ? decodeURIComponent(refMatch[1]) : null;
     const isFreshAccount = Date.now() - Date.parse(user.created_at) < 120_000;
@@ -66,7 +66,7 @@ export async function GET(request: Request) {
       nextPath = "/pricing";
     }
     const response = NextResponse.redirect(new URL(nextPath, base));
-    response.cookies.set(SESSION_COOKIE, await createSessionValue(user), sessionCookieOptions());
+    response.cookies.set(SESSION_COOKIE, await createSessionValue(user, created), sessionCookieOptions());
     response.cookies.set(GOOGLE_OAUTH_STATE_COOKIE, "", { ...oauthStateCookieOptions(0), maxAge: 0 });
     if (refCode) {
       response.cookies.set(REFERRAL_COOKIE, "", { path: "/", maxAge: 0 });

@@ -55,7 +55,7 @@ export async function POST(request: Request) {
 
     // Auto sign-in, then client sends them to /pricing to start the free trial.
     const response = NextResponse.json({ user: publicUser(user) });
-    response.cookies.set(SESSION_COOKIE, await createSessionValue(user), sessionCookieOptions());
+    response.cookies.set(SESSION_COOKIE, await createSessionValue(user, true), sessionCookieOptions());
     return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not create account";

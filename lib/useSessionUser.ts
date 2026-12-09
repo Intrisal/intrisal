@@ -6,6 +6,7 @@ export type SessionUser = {
   id: string;
   email: string;
   name: string;
+  onboardingPending: boolean;
 };
 
 /** Shared signed-in user lookup for landing + platform chrome. */

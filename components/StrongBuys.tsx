@@ -39,7 +39,6 @@ function applySyncedRow(ticker: string, row: StrongBuyRow | null) {
 
 function sortStrongBuys(rows: StrongBuyRow[], sort: StrongBuySort) {
   return [...rows].sort((a, b) => {
-    if (a.caution !== b.caution) return a.caution ? 1 : -1;
     if (sort === "marketCap") {
       if (a.marketCapBillions == null && b.marketCapBillions == null) return a.ticker.localeCompare(b.ticker);
       if (a.marketCapBillions == null) return 1;
@@ -98,6 +97,7 @@ export function StrongBuysPanel({
   const [sort, setSort] = useState<StrongBuySort>("marketCap");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedSignals, setSelectedSignals] = useState<Set<SignalFilter>>(() => new Set(DEFAULT_SIGNAL_FILTERS));
+  const [includeCaution, setIncludeCaution] = useState(true);
   const [revenueGrowthEnabled, setRevenueGrowthEnabled] = useState(false);
   const [minimumRevenueGrowth, setMinimumRevenueGrowth] = useState(5);
   const filtersRef = useRef<HTMLDivElement>(null);
@@ -195,18 +195,16 @@ export function StrongBuysPanel({
   }, []);
 
   const allRows = result ?? partial;
-  const rows = useMemo(() => sortStrongBuys(allRows, sort).filter((row) =>
+  const rows = useMemo(() => sortStrongBuys(allRows.filter((row) =>
     selectedSignals.has(row.signal)
+      && (includeCaution || !row.caution)
       && (!revenueGrowthEnabled || (row.revenueGrowth != null && row.revenueGrowth >= minimumRevenueGrowth)),
-  ), [allRows, sort, selectedSignals, revenueGrowthEnabled, minimumRevenueGrowth]);
+  ), sort), [allRows, sort, selectedSignals, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
   const stillBootstrapping = result === null;
 
-  const sortLabel = sort === "marketCap" ? "largest market cap first" : "most undervalued first";
   const usesDefaultSignals = selectedSignals.size === DEFAULT_SIGNAL_FILTERS.length
     && DEFAULT_SIGNAL_FILTERS.every((signal) => selectedSignals.has(signal));
-  const activeFilterCount = Number(revenueGrowthEnabled) + Number(!usesDefaultSignals);
-
-  let cautionStarted = false;
+  const activeFilterCount = Number(revenueGrowthEnabled) + Number(!usesDefaultSignals) + Number(!includeCaution);
 
   return (
     <article className="panel strong-buys-panel">
@@ -221,7 +219,7 @@ export function StrongBuysPanel({
           <p className="strong-buys-count">
             {stillBootstrapping
               ? `Scanning the market · ${progress}%`
-              : `${rows.length} of ${allRows.length} compan${allRows.length === 1 ? "y" : "ies"} · ${sortLabel}`}
+              : `${rows.length} of ${allRows.length} compan${allRows.length === 1 ? "y" : "ies"}`}
           </p>
         </div>
         <div className="signal-history-controls">
@@ -260,6 +258,12 @@ export function StrongBuysPanel({
                     ))}
                   </div>
                 </div>
+                <div className="signal-history-filter-section">
+                  <label className="signal-history-toggle-row">
+                    <input type="checkbox" checked={includeCaution} onChange={(event) => setIncludeCaution(event.target.checked)} />
+                    <span>Include stocks with a caution flag</span>
+                  </label>
+                </div>
                 <div className="signal-history-filter-section signal-history-revenue-filter">
                   <label className="signal-history-toggle-row">
                     <input type="checkbox" checked={revenueGrowthEnabled} onChange={(event) => setRevenueGrowthEnabled(event.target.checked)} />
@@ -287,6 +291,7 @@ export function StrongBuysPanel({
                   className="signal-history-clear-filters"
                   onClick={() => {
                     setSelectedSignals(new Set(DEFAULT_SIGNAL_FILTERS));
+                    setIncludeCaution(true);
                     setRevenueGrowthEnabled(false);
                     setMinimumRevenueGrowth(5);
                   }}
@@ -340,17 +345,11 @@ export function StrongBuysPanel({
         <p className="strong-buys-empty">{allRows.length ? "No companies match these filters." : "No current signals are available."}</p>
       ) : rows.length ? (
         <ul className="strong-buys-list">
-          {rows.map((row, index) => {
-            const showCautionHeading = row.caution && !cautionStarted;
-            if (row.caution) cautionStarted = true;
-            return (
+          {rows.map((row, index) => (
               <li key={row.ticker}>
-                {showCautionHeading ? (
-                  <p className="strong-buys-divider">Includes caution · incomplete revenue or valuation</p>
-                ) : null}
                 <button
                   type="button"
-                  className={"strong-buys-row" + (row.caution ? " is-caution" : "") + (hadCacheOnMount.current ? " is-cached" : "")}
+                  className={"strong-buys-row" + (hadCacheOnMount.current ? " is-cached" : "")}
                   style={{ "--sb-delay": `${Math.min(index, 12) * 28}ms` } as CSSProperties}
                   onClick={() => onSelect(row.ticker)}
                 >
@@ -410,8 +409,7 @@ export function StrongBuysPanel({
                   </span>
                 </button>
               </li>
-            );
-          })}
+          ))}
         </ul>
       ) : null}
     </article>

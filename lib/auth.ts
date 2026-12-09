@@ -122,8 +122,8 @@ export function verifyPassword(password: string, stored: string | null | undefin
   return timingSafeEqual(prev, next);
 }
 
-export async function createSessionValue(user: Pick<AppUser, "id" | "email" | "name">) {
-  return createSessionToken(user);
+export async function createSessionValue(user: Pick<AppUser, "id" | "email" | "name">, onboardingPending = false) {
+  return createSessionToken(user, onboardingPending);
 }
 
 export { SESSION_COOKIE, sessionCookieOptions };
@@ -234,14 +234,14 @@ export async function upsertGoogleUser(profile: GoogleProfile) {
   if (!email) throw new Error("Google did not return an email.");
 
   const bySub = await findUserByGoogleSub(profile.sub);
-  if (bySub) return toAppUser(bySub);
+  if (bySub) return { user: toAppUser(bySub), created: false };
 
   const existing = await findUserByEmail(email);
   if (existing) {
     if (existing.auth_provider === "password") {
       throw new Error("An account with that email already exists. Sign in with your password.");
     }
-    return toAppUser(existing);
+    return { user: toAppUser(existing), created: false };
   }
 
   const rows = await rest<StoredUser[]>(
@@ -265,7 +265,7 @@ export async function upsertGoogleUser(profile: GoogleProfile) {
   );
   const user = Array.isArray(rows) ? rows[0] : rows;
   if (!user?.id) throw new Error("Could not create Google account");
-  return toAppUser(user);
+  return { user: toAppUser(user), created: true };
 }
 
 export async function authenticateUser(email: string, password: string) {

@@ -7,6 +7,7 @@ export type SessionPayload = {
   email: string;
   name: string;
   exp: number;
+  onboardingPending?: true;
 };
 
 export const SESSION_COOKIE = "intrisal_session";
@@ -47,18 +48,32 @@ async function signBody(body: string, secret: string) {
   return bytesToBase64Url(sig);
 }
 
-export async function createSessionToken(user: { id: string; email: string; name: string }) {
+async function encodeSession(payload: SessionPayload) {
   const secret = authSecret();
   if (!secret) throw new Error("AUTH_SECRET (or CRON_SECRET) is required for sessions");
+  const body = bytesToBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const sig = await signBody(body, secret);
+  return `${body}.${sig}`;
+}
+
+export async function createSessionToken(
+  user: { id: string; email: string; name: string },
+  onboardingPending = false,
+) {
   const payload: SessionPayload = {
     sub: user.id,
     email: user.email,
     name: user.name,
     exp: Math.floor(Date.now() / 1000) + SESSION_DAYS * 24 * 60 * 60,
   };
-  const body = bytesToBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
-  const sig = await signBody(body, secret);
-  return `${body}.${sig}`;
+  if (onboardingPending) payload.onboardingPending = true;
+  return encodeSession(payload);
+}
+
+export function clearSessionOnboarding(session: SessionPayload) {
+  const updated = { ...session };
+  delete updated.onboardingPending;
+  return encodeSession(updated);
 }
 
 export async function verifySessionToken(token: string): Promise<SessionPayload | null> {

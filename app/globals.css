@@ -660,9 +660,11 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         z-index: 2;
         width: min(100%, 680px);
         margin-inline: auto;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
+        display: grid;
+        /* Reserve the shortcuts and Digest rows before the account data arrives. */
+        grid-template: 84px 48px / minmax(0, 1fr);
+        justify-items: center;
+        align-items: start;
       }
       .layout.home .watch-strip { flex-direction: column; gap: 10px; }
       .layout.home .watch-row { width: 100%; justify-content: center; flex: none; overflow: visible; }
@@ -798,7 +800,6 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .watch-create svg { width: 18px; height: 18px; flex: none; }
       .watch-create:hover { transform: translateY(-1px); box-shadow: 0 14px 32px rgba(0, 0, 0, 0.16); }
       .watch-create:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-      .layout.home .watch-dock:has(.watch-create) { display: flex; justify-content: center; }
 
       /* ---------- Watchlist: recent-first strip (overflow clips older chips on the right) ---------- */
       .watch-strip {
@@ -860,35 +861,19 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         pointer-events: none;
       }
       @media (prefers-reduced-motion: no-preference) {
+        .layout.home .watch-dock > .watch-create {
+          animation: home-wordmark-reveal 230ms ease-out backwards;
+        }
         .layout.home .watch-row .watch-chip {
-          animation: watch-chip-arrive 760ms cubic-bezier(0.2, 0.78, 0.22, 1) both;
+          animation: watch-chip-arrive 480ms cubic-bezier(.22, .75, .22, 1) both;
+          animation-delay: calc(var(--watch-chip-index, 0) * 36ms);
         }
-        .layout.home .watch-row .watch-chip:nth-child(2) { animation-delay: 45ms; }
-        .layout.home .watch-row .watch-chip:nth-child(3) { animation-delay: 90ms; }
-        .layout.home .watch-row .watch-chip:nth-child(4) { animation-delay: 135ms; }
-        .layout.home .watch-row .watch-chip:nth-child(5) { animation-delay: 180ms; }
-        .layout.home .watch-row .watch-chip:nth-child(6) { animation-delay: 225ms; }
-        .layout.home .watch-row .watch-chip:nth-child(7) { animation-delay: 270ms; }
-        .layout.home .watch-row .watch-chip:nth-child(8) { animation-delay: 315ms; }
-        .layout.home .watch-row .watch-chip .coin::before {
-          content: ""; position: absolute; inset: -35%; z-index: 3; pointer-events: none;
-          background: linear-gradient(112deg, transparent 40%, rgba(255, 255, 255, 0.34) 50%, transparent 60%);
-          transform: translateX(-125%) rotate(12deg);
-          animation: watch-chip-sheen 680ms ease-out 260ms both;
-        }
-        .layout.home .watch-row .watch-chip.selected .coin::before { animation-delay: 120ms; }
       }
       @keyframes watch-chip-arrive {
-        0% { opacity: 0; filter: blur(5px); transform: translate3d(-20px, 9px, 0) scale(0.82); }
-        58% { opacity: 1; filter: blur(0); transform: translate3d(2px, -2px, 0) scale(1.045); }
-        78% { transform: translate3d(-1px, 1px, 0) scale(0.99); }
-        100% { opacity: 1; filter: blur(0); transform: translate3d(0, 0, 0) scale(1); }
+        from { opacity: 0; transform: translate(-14px, 7px) scale(.9); }
+        to { opacity: 1; transform: none; }
       }
-      @keyframes watch-chip-sheen {
-        0% { opacity: 0; transform: translateX(-125%) rotate(12deg); }
-        24% { opacity: 1; }
-        100% { opacity: 0; transform: translateX(125%) rotate(12deg); }
-      }
+      .layout.home .watch-chip .ticker { line-height: 12px; }
       :is(.watch-chip, .stock-identity-logo) .brand-logo.brand-cdn {
         position: absolute;
         inset: 0;
@@ -1249,14 +1234,6 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         min-height: 0;
         align-content: start;
       }
-      .strong-buys-divider {
-        margin: 18px 4px 8px;
-        color: var(--ink-3);
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-      }
       .strong-buys-row {
         display: grid;
         grid-template-columns: auto minmax(0, 1.3fr) minmax(7rem, 0.8fr) minmax(7.5rem, 0.75fr) minmax(7rem, 0.9fr) minmax(5.5rem, 0.7fr);
@@ -1280,9 +1257,6 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .strong-buys-row:focus-visible {
         outline: 2px solid var(--focus);
         outline-offset: 2px;
-      }
-      .strong-buys-row.is-caution {
-        opacity: 0.92;
       }
       @media (prefers-reduced-motion: no-preference) {
         .strong-buys-row {
@@ -4294,19 +4268,55 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .fundamental-bar { fill: var(--fundamental-bar); opacity: 0.86; }
       .fundamental-bar[data-active="true"] { fill: var(--ink); opacity: 1; }
       .fundamental-bar-target { fill: transparent; cursor: pointer; }
+      .fundamental-comparable-chart { position: relative; display: flow-root; }
+      .fundamental-comparable-chart .fundamental-plot {
+        touch-action: pan-y;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      .fundamental-comparable-chart .fundamental-bar-target { cursor: crosshair; }
+      .fundamental-comparison-shade {
+        fill: color-mix(in srgb, var(--fundamental-bar) 14%, transparent);
+        pointer-events: none;
+      }
+      .fundamental-plot .fundamental-comparison-edge {
+        stroke: var(--fundamental-bar);
+        stroke-dasharray: 3 4;
+        vector-effect: non-scaling-stroke;
+        pointer-events: none;
+      }
+      .fundamental-comparison-tip {
+        position: absolute; z-index: 1; top: 12px; left: 50%; transform: translateX(-50%);
+        display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 16px);
+        padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px;
+        background: var(--panel-2); color: var(--ink-2); box-shadow: var(--shadow);
+        font-size: 12px; pointer-events: none; user-select: none; -webkit-user-select: none;
+      }
+      .fundamental-comparison-tip > div { display: grid; gap: 2px; }
+      .fundamental-comparison-tip strong { color: var(--ink); font-size: 14px; }
+      .fundamental-comparison-tip strong.stock-positive { color: var(--stock-green); }
+      .fundamental-comparison-tip strong.stock-negative { color: var(--stock-red); }
+      .fundamental-comparison-tip button {
+        pointer-events: auto; cursor: pointer; border: 0; background: transparent; color: inherit;
+        display: grid; place-items: center; flex: 0 0 auto;
+        width: 24px; height: 24px; min-width: 0; min-height: 0;
+        border-radius: 50%; font: inherit; line-height: 1; padding: 0;
+      }
       @media (prefers-reduced-motion: no-preference) {
         .fundamental-card:nth-child(2) { --chart-entry-delay: 65ms; }
         .fundamental-card:nth-child(3) { --chart-entry-delay: 130ms; }
         .fundamental-card:nth-child(4) { --chart-entry-delay: 195ms; }
         .fundamental-card:nth-child(5) { --chart-entry-delay: 260ms; }
         .fundamental-card:nth-child(6) { --chart-entry-delay: 325ms; }
-        .stock-analysis-pane:not([hidden]) :is(.fundamental-card, .advanced-kpis) > .fundamental-plot .fundamental-bar {
+        .stock-analysis-pane:not([hidden]) :is(.fundamental-card, .advanced-kpis) .fundamental-plot .fundamental-bar,
+        .fundamental-dialog[open] .fundamental-plot .fundamental-bar {
           transform-box: fill-box;
           transform-origin: center bottom;
           animation: fundamental-bar-enter 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
           animation-delay: calc(var(--chart-entry-delay, 0ms) + var(--bar-entry-delay));
         }
-        .stock-analysis-pane:not([hidden]) :is(.fundamental-card, .advanced-kpis) > .fundamental-plot .fundamental-bar[data-negative] {
+        .stock-analysis-pane:not([hidden]) :is(.fundamental-card, .advanced-kpis) .fundamental-plot .fundamental-bar[data-negative],
+        .fundamental-dialog[open] .fundamental-plot .fundamental-bar[data-negative] {
           transform-origin: center top;
         }
         @keyframes fundamental-bar-enter {
@@ -4338,7 +4348,8 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font-variant-numeric: tabular-nums;
         transition: color 0.2s ease;
       }
-      .fundamental-ranges button:not([aria-pressed="true"]):hover { color: var(--ink); }
+      .fundamental-ranges button:not(:disabled):not([aria-pressed="true"]):hover { color: var(--ink); }
+      .fundamental-ranges button:disabled { opacity: 0.48; cursor: not-allowed; }
       .fundamental-ranges button[aria-pressed="true"] { background: transparent; border-color: transparent; color: var(--btn-ink); }
       .fundamental-card .fundamental-ranges { border-radius: 14px; }
       .fundamental-card .fundamental-ranges::before { border-radius: 9px; }
@@ -4426,13 +4437,13 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         }
         .layout.stock { grid-template-columns: 64px minmax(0, 1fr) 64px; gap: clamp(14px, 2vw, 32px); }
       }
-      .panel.stock-detail, .watch-panel, .strong-buys-panel, .holdings-panel, .advanced-kpis {
+      .panel.stock-detail, .watch-panel, .strong-buys-panel, .holdings-panel, .advanced-kpis, .fundamental-card, .fundamental-dialog {
         --stock-gold: #9b6000;
         --stock-green: #08754f;
         --stock-red: #b33529;
         --stock-neutral: #626b78;
       }
-      [data-theme="dark"] :is(.stock-detail, .watch-panel, .strong-buys-panel, .holdings-panel, .advanced-kpis) {
+      [data-theme="dark"] :is(.stock-detail, .watch-panel, .strong-buys-panel, .holdings-panel, .advanced-kpis, .fundamental-card, .fundamental-dialog) {
         --stock-gold: #f6b644;
         --stock-green: #65d29f;
         --stock-red: #ff8c7c;
@@ -6217,7 +6228,7 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   cursor: pointer;
   box-shadow: none;
   opacity: 0;
-  animation: digest-launch-in 1.15s ease 280ms both;
+  animation: digest-launch-in 230ms ease-out both;
   transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
 }
 .watchlist-digest-launch:hover {
@@ -6234,9 +6245,9 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   border-color: color-mix(in srgb, var(--line) 70%, transparent);
 }
 .watchlist-digest-overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: 940;
   display: grid;
   place-items: center;
   padding: 18px 12px max(18px, env(safe-area-inset-bottom));
@@ -6464,8 +6475,8 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes digest-launch-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .watchlist-digest-launch,

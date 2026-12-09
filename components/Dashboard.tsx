@@ -231,18 +231,18 @@ export function Dashboard() {
       setOnboarding({ phase: null, experience: null });
       return;
     }
-    if (onboardingCheckedOwner.current === user.id) return;
-    onboardingCheckedOwner.current = user.id;
-    let seen: string | null = null;
-    try {
-      seen = localStorage.getItem(`intrisal.onboarding.v1.${user.id}`);
-    } catch {
-      seen = "done";
-    }
-    if (!seen) {
-      setOnboarding({ phase: "choose", experience: null });
-    }
-  }, [sessionLoading, user?.id]);
+    if (!user.onboardingPending || !billing?.hasAccess || onboardingCheckedOwner.current === user.id) return;
+    const userId = user.id;
+    onboardingCheckedOwner.current = userId;
+    fetch("/api/auth/onboarding", { method: "POST" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((result: { userId: string | null } | null) => {
+        if (result?.userId === userId && onboardingCheckedOwner.current === userId) {
+          setOnboarding({ phase: "choose", experience: null });
+        }
+      })
+      .catch(() => {});
+  }, [sessionLoading, user, billing?.hasAccess]);
 
   useEffect(() => {
     if (sessionLoading) return;
@@ -713,11 +713,6 @@ export function Dashboard() {
   }
 
   function handleSelectExperience(level: InvestorExperience) {
-    if (user?.id) {
-      try {
-        localStorage.setItem(`intrisal.onboarding.v1.${user.id}`, level);
-      } catch {}
-    }
     pendingWelcomeRef.current = true;
     setOnboarding({ phase: null, experience: level });
     startWalkthrough("full", { allowSkip: level !== "beginner" });
@@ -1157,7 +1152,8 @@ export function Dashboard() {
                   <div className="watch-strip" data-watch-motion="strip" role="group" aria-label="Stock shortcuts">
                     <div className="watch-row" id="watchRow">
                       {watchlist.slice(0, 8).map((tk, index) => (
-                        <div key={tk} data-watch-motion={tk} className={"watch-chip" + (tk === selected ? " selected" : "") + (index > 5 ? " mobile-watch-overflow" : "")}>
+                        <div key={tk} data-watch-motion={tk} style={isHomeHub ? { "--watch-chip-index": index } as CSSProperties : undefined}
+                          className={"watch-chip" + (tk === selected ? " selected" : "") + (index > 5 ? " mobile-watch-overflow" : "")}>
                           <span className="coin-wrap">
                             <button type="button" className="coin" aria-label={"View " + tk + " (" + (watchlistNames[tk] ?? nameOf(tk)) + ")"} onClick={() => openStock(tk)}><BrandLogo tk={tk} /></button>
                             <span className="watch-tooltip" aria-hidden="true">{watchlistNames[tk] ?? nameOf(tk)}</span>

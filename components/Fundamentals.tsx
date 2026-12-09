@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { availableChartRanges } from "@/components/ChartRangeControl";
 import type { CompanySnapshot } from "@/lib/companyData";
@@ -11,6 +11,7 @@ import { useCompanySnapshot } from "@/lib/useCompanyData";
 
 const PERIODS = [1, 2, 5, 10, 15] as const;
 type Period = (typeof PERIODS)[number] | "MAX";
+const DEFAULT_PERIOD = 15;
 type Unit = "billions" | "perShare" | "percent" | "peopleBillions" | "units" | "countBillions";
 type RatioMetrics = Awaited<ReturnType<typeof loadFundamentalRatios>>;
 type Ratios = RatioMetrics;
@@ -92,7 +93,7 @@ function formatChange(value: number, unit: Unit) {
   return (value > 0 ? "+" : "") + fmt(value, 1) + (unit === "percent" ? " pts" : "%");
 }
 
-export function MetricChart({ label, values, dates, unit, currency, activeIndex, previewIndex, onPreview, onSelect, expanded = false, wide = false }: {
+export function MetricChart({ label, values, dates, unit, currency, activeIndex, previewIndex, onPreview, onSelect, expanded = false, wide = false, compare = false }: {
   label: string;
   values: number[];
   dates: string[];
@@ -104,8 +105,11 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
   onSelect: (index: number) => void;
   expanded?: boolean;
   wide?: boolean;
+  compare?: boolean;
 }) {
   const [keyboardActive, setKeyboardActive] = useState(false);
+  const [comparison, setComparison] = useState<{ start: number; end: number; complete: boolean } | null>(null);
+  const drag = useRef<{ pointerId: number; start: number; clientX: number; moved: boolean } | null>(null);
   const highlightedIndex = previewIndex ?? (keyboardActive ? activeIndex : null);
   const axis = metricAxis(values);
   const nativeCurrency = currency !== "USD" && currency !== "EUR";
@@ -123,10 +127,70 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
   const zero = yAt(0);
   const tickCount = expanded && values.length >= 7 ? 7 : Math.min(values.length, 4);
   const annual = isAnnualSeries(dates);
+  const barCenter = (index: number) => left + (index + 0.4) * step;
+
+  function indexAtPointer(event: PointerEvent<SVGSVGElement>) {
+    const matrix = event.currentTarget.getScreenCTM();
+    if (!matrix) return null;
+    const local = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    return Math.max(0, Math.min(values.length - 1, Math.floor((local.x - left) / step)));
+  }
+
+  function beginComparison(event: PointerEvent<SVGSVGElement>) {
+    if (!compare || !event.isPrimary || event.button !== 0 || drag.current) return;
+    if (!(event.target instanceof Element) || !event.target.classList.contains("fundamental-bar-target")) return;
+    const start = indexAtPointer(event);
+    if (start === null) return;
+    event.preventDefault();
+    event.currentTarget.focus({ preventScroll: true });
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { pointerId: event.pointerId, start, clientX: event.clientX, moved: false };
+    setComparison(null);
+  }
+
+  function moveComparison(event: PointerEvent<SVGSVGElement>) {
+    const active = drag.current;
+    if (!active || active.pointerId !== event.pointerId) return;
+    if (!active.moved && Math.abs(event.clientX - active.clientX) < 4) return;
+    if (!active.moved) onPreview(null);
+    active.moved = true;
+    const end = indexAtPointer(event);
+    if (end !== null) {
+      setComparison(current => current?.end === end ? current
+        : end === active.start ? null : { start: active.start, end, complete: false });
+    }
+  }
+
+  function finishComparison(event: PointerEvent<SVGSVGElement>) {
+    const active = drag.current;
+    if (!active || active.pointerId !== event.pointerId) return;
+    drag.current = null;
+    const end = indexAtPointer(event);
+    if (end !== null && end !== active.start && (active.moved || Math.abs(event.clientX - active.clientX) >= 4)) {
+      setComparison({ start: active.start, end, complete: true });
+      onPreview(null);
+    } else {
+      setComparison(null);
+      if (!active.moved) onSelect(active.start);
+    }
+  }
+
+  function cancelComparison(event: PointerEvent<SVGSVGElement>) {
+    if (drag.current?.pointerId !== event.pointerId) return;
+    drag.current = null;
+    setComparison(null);
+    onPreview(null);
+  }
 
   function browseQuarters(event: KeyboardEvent<SVGSVGElement>) {
     const last = values.length - 1;
     let next: number;
+    if (event.key === "Escape" && comparison) {
+      event.stopPropagation();
+      event.preventDefault();
+      setComparison(null);
+      return;
+    }
     switch (event.key) {
       case "ArrowLeft": next = Math.max(0, activeIndex - 1); break;
       case "ArrowRight": next = Math.min(last, activeIndex + 1); break;
@@ -135,16 +199,20 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
       default: return;
     }
     event.preventDefault();
+    setComparison(null);
     setKeyboardActive(true);
     onPreview(null);
     onSelect(next);
   }
 
-  return (
+  const chart = (
     <svg className={wide ? "fundamental-plot advanced-kpi-chart" : "fundamental-plot"}
       viewBox={wide ? "0 0 600 220" : "0 0 384 220"} role="group" tabIndex={0}
-      aria-label={label + (annual ? " by year." : " by quarter.") + " Use the arrow keys to select a period."}
-      onKeyDown={browseQuarters} onBlur={() => setKeyboardActive(false)}>
+      aria-label={label + (annual ? " by year." : " by quarter.") + " Use the arrow keys to select a period."
+        + (compare ? " Drag between bars to compare two periods." : "")}
+      onKeyDown={browseQuarters} onBlur={() => setKeyboardActive(false)}
+      onPointerDown={beginComparison} onPointerMove={moveComparison} onPointerUp={finishComparison}
+      onPointerCancel={cancelComparison} onLostPointerCapture={cancelComparison}>
       {axis.ticks.map((value, index) => {
         const y = yAt(value);
         return <g key={index}>
@@ -154,13 +222,20 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
           </text>
         </g>;
       })}
+      {comparison && <rect className="fundamental-comparison-shade" aria-hidden="true"
+        x={barCenter(Math.min(comparison.start, comparison.end))} y={top}
+        width={Math.abs(comparison.end - comparison.start) * step} height={bottom - top} />}
       <g onPointerLeave={() => onPreview(null)}>
         {values.map((value, index) => {
           const y = yAt(value);
           const x = left + index * step;
           return (
-            <g key={index} onPointerEnter={() => { setKeyboardActive(false); onPreview(index); }} onClick={() => onSelect(index)}>
-              <rect className="fundamental-bar" data-active={index === highlightedIndex}
+            <g key={index} onPointerEnter={() => {
+              if (drag.current || comparison) return;
+              setKeyboardActive(false);
+              onPreview(index);
+            }} onClick={compare ? undefined : () => onSelect(index)}>
+              <rect className="fundamental-bar" data-active={index === highlightedIndex || comparison?.start === index || comparison?.end === index}
                 data-negative={value < 0 || undefined}
                 style={{ "--bar-entry-delay": `${360 * index / Math.max(1, values.length - 1)}ms` } as CSSProperties}
                 x={x} y={Math.min(y, zero)} width={step * 0.8} height={Math.abs(y - zero)} rx={Math.min(2, step / 4)} />
@@ -169,6 +244,10 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
           );
         })}
       </g>
+      {comparison && [comparison.start, comparison.end].map(index => (
+        <line key={index} className="fundamental-comparison-edge" aria-hidden="true"
+          x1={barCenter(index)} x2={barCenter(index)} y1={top} y2={bottom} />
+      ))}
       {Array.from({ length: tickCount }, (_, tick) => {
         const lastTick = tick === tickCount - 1;
         const index = Math.round(tick * (values.length - 1) / Math.max(1, tickCount - 1));
@@ -180,6 +259,23 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
       })}
     </svg>
   );
+  if (!compare) return chart;
+
+  const startValue = comparison ? values[comparison.start]! : 0;
+  const difference = comparison ? values[comparison.end]! - startValue : 0;
+  const change = startValue !== 0 ? formatChange(difference / Math.abs(startValue) * 100, "units")
+    : unit === "percent" ? formatChange(difference, unit)
+    : (difference > 0 ? "+" : "") + formatValue(difference, unit, 2, currency);
+  return <div className="fundamental-comparable-chart">
+    {chart}
+    {comparison && <div className="fundamental-comparison-tip">
+      <div role={comparison.complete ? "status" : undefined}>
+        <strong className={difference > 0 ? "stock-positive" : difference < 0 ? "stock-negative" : undefined}>{change}</strong>
+        <span>{chartPeriodLabel(dates[comparison.start]!, annual)} → {chartPeriodLabel(dates[comparison.end]!, annual)}</span>
+      </div>
+      {comparison.complete && <button type="button" aria-label="Clear chart comparison" onClick={() => setComparison(null)}>×</button>}
+    </div>}
+  </div>;
 }
 
 function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBasis, estimatedEnds, missingUsd, unavailableMessage, frequency }: {
@@ -199,7 +295,8 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
   }, []);
   // Fiscal quarters can shift by a week across years.
   const ranges = availableChartRanges(dates, PERIODS, (years) => years * 12, 7, 7);
-  const visibleRange = ranges.find(({ range }) => range === selectedPeriod) ?? ranges.at(-1);
+  const visibleRange = ranges.find(({ range }) => range === (selectedPeriod ?? DEFAULT_PERIOD)) ?? ranges.at(-1);
+  const periodOptions: readonly Period[] = ranges.some(({ range }) => range === "MAX") ? [...PERIODS, "MAX"] : PERIODS;
   const period = visibleRange?.range;
   const start = visibleRange?.start ?? 0;
   const displayedValues = values.slice(start);
@@ -236,20 +333,23 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
   }
 
   function chart(isExpanded: boolean) {
-    return <MetricChart label={label} values={displayedValues} dates={displayedDates} unit={unit} currency={currency}
+    return <MetricChart key={period} label={label} values={displayedValues} dates={displayedDates} unit={unit} currency={currency}
       activeIndex={activeIndex} previewIndex={preview} onPreview={setPreview}
-      onSelect={(index) => setSelected(displayedDates[index] ?? null)} expanded={isExpanded} />;
+      onSelect={(index) => setSelected(displayedDates[index] ?? null)} expanded={isExpanded} compare />;
   }
 
   const headline = (estimated ? "≈" : "") + formatValue(displayedValues[activeIndex], unit, 2, currency);
 
   const periodControls = (
-      <div className="fundamental-ranges" data-count={ranges.length}
-        data-index={ranges.findIndex(({ range }) => range === period)}
+      <div className="fundamental-ranges" data-count={periodOptions.length}
+        data-index={periodOptions.indexOf(visibleRange.range)}
         role="group" aria-label={label + " chart period"}>
-        {ranges.map(({ range, start }) => {
-          const change = periodChange(values, dates, start, unit);
-          return <button key={range} type="button" aria-pressed={range === period} onClick={() => selectPeriod(range)}>
+        {periodOptions.map((range) => {
+          const available = ranges.find((item) => item.range === range);
+          const change = available ? periodChange(values, dates, available.start, unit) : null;
+          return <button key={range} type="button" aria-pressed={range === period} disabled={!available}
+            title={available ? undefined : "Not enough history for this range"}
+            onClick={() => selectPeriod(range)}>
             <span>{range === "MAX" ? range : `${range}Y`}</span>
             <strong
               className={change == null ? undefined : change < 0 ? "chg-dn" : "chg-up"}

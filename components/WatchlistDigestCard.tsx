@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type AnimationEvent, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import type { WatchlistDigest } from "@/lib/watchlistDigest";
 import { stockSignalClass } from "@/lib/stockSignal";
 
@@ -115,6 +116,10 @@ export function WatchlistDigestCard({
 
   function requestClose() {
     if (!open || closing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setOpen(false);
+      return;
+    }
     setClosing(true);
   }
 
@@ -149,7 +154,7 @@ export function WatchlistDigestCard({
         Weekly Digest
       </button>
 
-      {open ? (
+      {open ? createPortal(
         <div
           className={"watchlist-digest-overlay" + (closing ? " is-closing" : "")}
           role="dialog"
@@ -234,7 +239,8 @@ export function WatchlistDigestCard({
               Open full watchlist
             </button>
           </div>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   );
