@@ -89,8 +89,9 @@ export function AdvancedKpis({ ticker, metrics }: { ticker: string; metrics: Com
             <ExploreChevronIcon open={pickerOpen} />
           </button>
         )}
-        {pickerOpen && (
-          <div className="search-explore-menu advanced-kpi-picker" id={menuId} role="group" aria-label="Available metrics">
+        {metrics.length > 1 && (
+          <div className="search-explore-menu advanced-kpi-picker" id={menuId} role="group" aria-label="Available metrics"
+            data-open={pickerOpen} inert={!pickerOpen}>
             {metrics.map(({ label }) => (
               <button key={label} type="button" className={label === metric.label ? "is-active" : undefined}
                 aria-pressed={label === metric.label} onClick={() => {
@@ -124,7 +125,7 @@ export function AdvancedKpis({ ticker, metrics }: { ticker: string; metrics: Com
           : <span className="stock-chart-return-label">Data unavailable</span>}
       </div>
     </div>
-    <MetricChart key={metric.label} label={metric.label} values={visible.map(({ value }) => value)}
+    <MetricChart key={JSON.stringify([metric.label, range])} label={metric.label} values={visible.map(({ value }) => value)}
       dates={visible.map(({ date }) => date)} unit={metric.unit} currency={currency} wide
       activeIndex={activeIndex} previewIndex={previewIndex} onPreview={setPreviewIndex} onSelect={setSelectedIndex} />
     <div className="advanced-kpi-history" tabIndex={0} role="region" aria-label="Reported values">

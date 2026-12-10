@@ -4038,6 +4038,22 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .search-explore-menu.advanced-kpi-picker {
         top: calc(100% - 6px); width: min(100%, 320px); max-height: min(300px, 45dvh); overflow-y: auto;
         background: var(--panel);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(-5px) scale(.985);
+        transform-origin: top left;
+        transition: opacity 150ms ease, transform 180ms cubic-bezier(.2, .8, .2, 1), visibility 0s linear 180ms;
+      }
+      .search-explore-menu.advanced-kpi-picker[data-open="true"] {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: none;
+        transition-delay: 0s;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .search-explore-menu.advanced-kpi-picker { transition: none; }
       }
       [data-theme="dark"] .search-explore-menu.advanced-kpi-picker {
         background: #11151d;
