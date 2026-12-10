@@ -852,9 +852,11 @@ export function Dashboard() {
 
   const localMatches = searchCatalog(query);
   const remoteMatches = directoryResults?.query === query ? directoryResults.rows : [];
+  const includeDerivatives = query.includes("-");
   const matches = resultsOpen
     ? [...localMatches.map(([ticker, name]) => [ticker, name] as [string, string]),
       ...remoteMatches.filter(([ticker]) => !localMatches.some(([local]) => local === ticker))]
+      .filter(([ticker]) => includeDerivatives || !/-(?:P[A-Z0-9]*|W[A-Z0-9]*|UN?|RT?)$/i.test(ticker))
       .map(([ticker, name]) => ({ ticker, name, score: searchMatchScore(query, ticker, name) }))
       .filter(({ score }) => Number.isFinite(score))
       .sort((a, b) => a.score - b.score || a.ticker.localeCompare(b.ticker))

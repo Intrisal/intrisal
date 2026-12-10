@@ -256,8 +256,12 @@ export function searchMatchScore(query: string, ticker: string, name: string) {
   // Prefer "MA" matching "Mastercard" over "Amazon" (substring mid-word).
   const wordStart = new RegExp(`(?:^|[\\s,.(/-])${normalizedQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
   if (wordStart.test(label)) return 300 + Math.min(label.length, 80);
-  if (label.includes(normalizedQuery)) return 400 + Math.min(label.indexOf(normalizedQuery), 40) + Math.min(label.length, 80);
-  if (id.includes(normalizedQuery)) return 500 + id.length;
+  // Only allow mid-word substring matches for 4+ character queries so short tickers
+  // like "NEE" don't match unrelated names like "ioneer".
+  if (normalizedQuery.length >= 4) {
+    if (label.includes(normalizedQuery)) return 400 + Math.min(label.indexOf(normalizedQuery), 40) + Math.min(label.length, 80);
+    if (id.includes(normalizedQuery)) return 500 + id.length;
+  }
   return Number.POSITIVE_INFINITY;
 }
 

@@ -6,9 +6,18 @@ import { readStoredTickerDirectory } from "@/lib/stockStore";
 
 const readSearchDirectory = unstable_cache(readStoredTickerDirectory, ["stock-search-directory"], { revalidate: 300 });
 
+/**
+ * Preferred shares (-P, -PA..-PZ, -PR*), warrants (-W, -WS, -WT*), units (-U, -UN),
+ * and rights (-R, -RT). Preserves multi-class common stocks like BRK-B and BF-B.
+ */
+function isPreferredOrDerivativeTicker(ticker: string) {
+  return /-(?:P[A-Z0-9]*|W[A-Z0-9]*|UN?|RT?)$/i.test(ticker);
+}
+
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams.get("q")?.trim() ?? "";
   if (query.length < 2 || query.length > 80) return NextResponse.json([]);
+  const includeDerivatives = query.includes("-");
   const [stored, edgar] = await Promise.allSettled([readSearchDirectory(), searchEdgarTickers(query)]);
   if (stored.status === "rejected" && edgar.status === "rejected") {
     return NextResponse.json([], { status: 503 });
@@ -21,10 +30,12 @@ export async function GET(request: Request) {
       if (isSearchableTicker(ticker)) matches.set(ticker, name);
     }
   }
-  const ranked = [...matches].map(([ticker, rawName]) => {
-    const name = displayCompanyName(ticker, rawName);
-    return { ticker, name, score: searchMatchScore(query, ticker, name) };
-  })
+  const ranked = [...matches]
+    .filter(([ticker]) => includeDerivatives || !isPreferredOrDerivativeTicker(ticker))
+    .map(([ticker, rawName]) => {
+      const name = displayCompanyName(ticker, rawName);
+      return { ticker, name, score: searchMatchScore(query, ticker, name) };
+    })
     .filter(({ score }) => Number.isFinite(score))
     .sort((a, b) => a.score - b.score || a.ticker.localeCompare(b.ticker))
     .slice(0, 8).map(({ ticker, name }) => [ticker, name]);
