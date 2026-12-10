@@ -7157,14 +7157,30 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   color: var(--ink);
   box-shadow: 0 24px 80px rgb(0 0 0 / 38%);
 }
-.business-quality-menu[open] { animation: business-quality-enter 180ms ease-out both; }
 .business-quality-menu::backdrop {
   background: rgb(4 8 15 / 62%);
   backdrop-filter: blur(5px);
 }
-@keyframes business-quality-enter {
-  from { opacity: 0; transform: translateY(8px) scale(.98); }
-  to { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .business-quality-menu {
+    opacity: 0;
+    transform: translateY(8px) scale(.98);
+    transition: opacity 180ms ease, transform 180ms ease,
+      display 180ms allow-discrete, overlay 180ms allow-discrete;
+  }
+  .business-quality-menu[open] {
+    opacity: 1;
+    transform: none;
+  }
+  .business-quality-menu::backdrop {
+    opacity: 0;
+    transition: opacity 180ms ease, display 180ms allow-discrete, overlay 180ms allow-discrete;
+  }
+  .business-quality-menu[open]::backdrop { opacity: 1; }
+  @starting-style {
+    .business-quality-menu[open] { opacity: 0; transform: translateY(8px) scale(.98); }
+    .business-quality-menu[open]::backdrop { opacity: 0; }
+  }
 }
 .business-quality-window { display: flex; flex-direction: column; max-height: inherit; }
 .business-quality-header {
@@ -7214,7 +7230,4 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
 @media (max-width: 760px) {
   .business-quality-slot { align-self: flex-end; }
   .business-quality-header, .business-quality-checklist { padding-inline: 16px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .business-quality-menu[open] { animation: none; }
 }
