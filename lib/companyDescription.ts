@@ -1,3 +1,4 @@
+import { isUsableCompanyDescription } from "@/lib/companyDescriptionQuality";
 import { displayCompanyName, normalizeTicker } from "@/lib/market";
 
 function escapeRegExp(value: string) {
@@ -143,6 +144,8 @@ function nameVariants(ticker: string, rawName: string | null | undefined, displa
 function stripAliasParentheticals(text: string) {
   return text
     .replace(/\(\s*also referred to as[^)]{0,160}\)/gi, "")
+    .replace(/\([^()]{0,220}\bthe company\b[^()]{0,100}\)/gi, (clause) =>
+      /[“”"]|\b(?:collectively|also referred to as)\b/i.test(clause) ? "" : clause)
     .replace(/\([^)]{0,200}\b(?:we|us|our|ours|ourselves|i|my|mine)\b[^)]{0,200}\)/gi, "")
     .replace(/\(\s*(?:the\s+)?(?:company|firm|parent)\s*,?\s*(?:[“"][^”"]+[”"]\s*,?\s*)+[^)]{0,120}\)/gi, "")
     .replace(/\s{2,}/g, " ")
@@ -281,50 +284,10 @@ function splitSentences(text: string) {
   return parts;
 }
 
-function tightenLongSentence(sentence: string) {
-  const text = sentence.trim();
-  if (text.length <= 320) return text;
-
-  const window = text.slice(0, 340);
-  const candidates = [...window.matchAll(/;\s+/g)]
-    .map((match) => match.index ?? -1)
-    .filter((index) => index >= 140)
-    .sort((a, b) => a - b);
-
-  for (const cut of candidates) {
-    const clipped = text.slice(0, cut).replace(/[;,:]+$/, "").trim();
-    if (/\b(?:and|or|including|to|the|a|an|of|for|with|by|its|their|big|small|new|global|domestic)$/i.test(clipped)) continue;
-    return /[.!?]$/.test(clipped) ? clipped : clipped + ".";
-  }
-
-  // Prefer ending after a complete noun phrase near the limit.
-  const wordCut = window.replace(/\s+\S*$/, "").replace(/[;,:]+$/, "").trim();
-  if (/\b(?:and|or|including|to|the|a|an|of|for|with|by|its|their|big|small|new|global|domestic|input|offering|seeking)$/i.test(wordCut)) {
-    const safer = text.slice(0, 280).replace(/\s+\S*$/, "").replace(/[;,:]+$/, "").trim();
-    if (!/\b(?:and|or|including|to|the|a|an|of|for|with|by|its|their|big|small)$/i.test(safer)) {
-      return /[.!?]$/.test(safer) ? safer : safer + ".";
-    }
-  }
-  return /[.!?]$/.test(wordCut) ? wordCut : wordCut + ".";
-}
-
 function toReadableSummary(text: string) {
   const sentences = splitSentences(text)
-    .map((sentence) => sentence.replace(/^[\s·•●▪◦\,;:\-–—]+/, "").trim())
-    .filter(isUsefulSentence)
-    .map(tightenLongSentence)
-    .map((sentence) => sentence.replace(/\s+([.!?])/g, "$1").trim())
-    .filter((sentence) => sentence.length >= 35 && !/\b(?:and|or|including|to|the|a|an|of)$/i.test(sentence.replace(/[.!?]$/, "")));
-
-  if (!sentences.length) {
-    // Avoid dumping table/list debris when no clean sentence survived.
-    if (/mineral extraction sites:|business segment ownership|location business segment|incorporated herein by reference|primary sources of capital resources and liquidity/i.test(text)) {
-      return "";
-    }
-    const fallback = text.trim().slice(0, 280).replace(/\s+\S*$/, "").trim();
-    if (fallback.length < 40 || (fallback.match(/%/g) ?? []).length >= 2) return "";
-    return /[.!?]$/.test(fallback) ? fallback : fallback + ".";
-  }
+    .map((sentence) => sentence.replace(/^[\s·•●▪◦,;:\-–—]+/, "").replace(/\s+([.!?])/g, "$1").trim())
+    .filter((sentence) => sentence.length <= 520 && isUsefulSentence(sentence) && isUsableCompanyDescription(sentence));
 
   const picked: string[] = [];
   let total = 0;
@@ -457,5 +420,5 @@ export function formatCompanyDescription(
   text = toReadableSummary(text);
   text = finalCleanup(text, name);
 
-  return { name, description: text || null };
+  return { name, description: isUsableCompanyDescription(text) ? text : null };
 }

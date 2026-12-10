@@ -1,3 +1,4 @@
+import { isUsableCompanyDescription } from "../lib/companyDescriptionQuality.ts";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
@@ -74,7 +75,7 @@ function cleanText(html) {
 function isCredibleDescription(value) {
   const text = String(value ?? "").trim();
   const lead = text.slice(0, 500).toLowerCase();
-  if (text.length < 100) return false;
+  if (text.length < 100 || !isUsableCompanyDescription(text)) return false;
   if (/\bis classified by the sec under\b|\bsic \d{3,4}\b/i.test(text)) return false;
   if (/^(?:\d{1,3}\s+|[•●▪]|[-–—]\s*[A-D](?:\.|\s)|[A-D]\.\s+[A-Z]|[-–—]\s*(?:our businesses|business overview|strategic report)\b)/.test(text)) return false;
   if (/table of contents|forward-looking statements|risk factors|the following table|the following information|the information \(including graphs and tabular data\)|annual report on form|notes to consolidated financial|results of operations|financial results|fiscal year 20\d\d|item\s+\d+[a-z]?\.?\s/i.test(lead)) return false;
@@ -86,7 +87,8 @@ function isCredibleDescription(value) {
 function summarizeSection(section) {
   const clipped = section.slice(0, 1_500);
   const sentenceEnd = [...clipped.matchAll(/[.!?](?=\s|$)/g)].map((item) => item.index + 1).find((position) => position >= 300);
-  return clipped.slice(0, sentenceEnd ?? clipped.length).replace(/\s+/g, " ").trim();
+  if (sentenceEnd === undefined) return "";
+  return clipped.slice(0, sentenceEnd).replace(/\s+/g, " ").trim();
 }
 
 function firstUsefulSection(text, form) {

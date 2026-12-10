@@ -3,6 +3,7 @@
 import { useCallback, useId, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { AnimatedPrice, AnimatedReturn, formatReturn } from "@/components/AnimatedPrice";
 import { ChartReveal } from "@/components/ChartReveal";
+import { EtfHoldingsPanel } from "@/components/EtfHoldingsPanel";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { availableChartRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, STOCK_RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
 import { fmt } from "@/lib/market";
@@ -20,6 +21,7 @@ import {
 import type { DailyValuation } from "@/lib/valuationReview";
 import type { AdjustedPeDay } from "@/lib/adjustedPe";
 import type { DividendPayment } from "@/lib/dividendHistory";
+import type { EtfOverview } from "@/lib/etfHoldingsTypes";
 import type { EarningsInfo } from "@/lib/filingTypes";
 
 const TICK_MONTHS = { "6M": 1, "1Y": 2, "5Y": 12, "10Y": 24, YTD: 2 };
@@ -682,8 +684,10 @@ function PriceChart({
   );
 }
 
-export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, earnings }: {
-  ticker: string; snapshot: CompanySnapshot | null; snapshotLoading: boolean;
+export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, earnings, isFund, etfOverview }: {
+  ticker: string;
+  etfOverview: Partial<EtfOverview> | null;
+  isFund: boolean; snapshot: CompanySnapshot | null; snapshotLoading: boolean;
   priceHistory: HistoryState;
   earnings: EarningsInfo | undefined;
 }) {
@@ -999,6 +1003,8 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
       });
   }, [ticker, signal, signalLoading, snapshot?.isFund, priceDate, history]);
   const graphDataLoading = loading || snapshotLoading;
+  const etfAssets = etfOverview?.facts?.assets;
+  const etfExpenseRatio = etfOverview?.facts?.expenseRatio;
   const loadingPlaceholder = <span className="stock-detail-loading" role="status" aria-label="Loading data"><span /><span /><span /></span>;
 
   const year = chart.closes.slice(-252).filter((value) => value > 0 && Number.isFinite(value));
@@ -1075,7 +1081,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     : null, [scrubIndex, scrubActive, scrubSignalInputs, rangeStart]);
 
   return (
-    <section className="panel stock-detail" aria-label={ticker + " stock details"}>
+    <section className="panel stock-detail" data-fund={isFund || undefined} aria-label={ticker + (isFund ? " ETF details" : " stock details")}>
       <article className="stock-chart-panel">
         <header className="analysis-quote">
           <div>
@@ -1089,7 +1095,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
           </div>
           <div className="stock-chart-menu">
             {range && <div className="stock-chart-controls">
-              {canShowEarnings && <button type="button" className="stock-earnings-filter"
+              {!isFund && canShowEarnings && <button type="button" className="stock-earnings-filter"
                 aria-label="Show earnings dates" aria-pressed={showEarnings && earningsInRange.length > 0}
                 disabled={earningsInRange.length === 0}
                 title={earnings ? (earningsInRange.length ? "Show or hide earnings dates" : "No earnings dates in this range") : "Loading earnings dates"}
@@ -1170,6 +1176,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
           </div>
         </div>}
       </article>
+      {isFund && <EtfHoldingsPanel overview={etfOverview} />}
       <aside className="stock-snapshot" aria-label="Signal and market statistics">
         <dl>
           <div ref={signalHistoryRef}>
@@ -1202,7 +1209,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
               )}
             </dd>
           </div>
-          <div ref={trendHistoryRef}>
+          <div ref={trendHistoryRef} className="stock-market-trend">
             <dt>Market trend</dt>
             <dd className={["stock-trend-row", cross ? (cross.up ? "stock-positive" : "stock-negative") : undefined].filter(Boolean).join(" ")}>
               {graphDataLoading && !cross
@@ -1224,34 +1231,54 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
               )}
             </dd>
           </div>
-          <div>
-            <dt>Market cap</dt>
-            <dd>
-              {marketCapBillions == null && graphDataLoading ? loadingPlaceholder : marketCapBillions == null
-                ? <span className="stock-stat-unavailable">Data unavailable</span>
-                : marketCapBillions >= 1000
-                  ? "$" + fmt(marketCapBillions / 1000, 2) + "T"
-                  : "$" + fmt(marketCapBillions, 2) + "B"}
-            </dd>
-          </div>
-          <div>
-            <dt>Dividend Yield</dt>
-            <dd className="stock-trend-row">
-              {dividendYieldPercent == null ? graphDataLoading ? loadingPlaceholder : <span className="stock-stat-unavailable">Data unavailable</span> : fmt(dividendYieldPercent, 2) + "%"}
-              {!snapshotLoading && (
-                <DividendHistoryMenu key={ticker} ticker={ticker} isFund={snapshot?.isFund ?? false}
-                  allowDiscovery={dividendYieldPercent != null && dividendYieldPercent > 0} />
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt>Latest earnings</dt>
-            <dd>{latestEarnings ? (
-              <time dateTime={latestEarnings.date}>{CLOSE_DATE_FORMAT.format(new Date(latestEarnings.date))}</time>
-            ) : latestEarnings === undefined ? loadingPlaceholder : (
-              <span className="stock-stat-unavailable">Data unavailable</span>
-            )}</dd>
-          </div>
+          {isFund ? <>
+            <div className="stock-etf-assets">
+              <dt>Assets</dt>
+              <dd className="stock-trend-row">{etfAssets ? (
+                <span title={etfAssets.source}>
+                  {new Intl.NumberFormat("en-US", { style: "currency", currency: etfAssets.currency,
+                    currencyDisplay: "code", notation: "compact", maximumFractionDigits: 2 }).format(etfAssets.amount)}
+                </span>
+              ) : etfOverview?.facts !== undefined ? <span className="stock-stat-unavailable">Data unavailable</span> : loadingPlaceholder}</dd>
+            </div>
+            <div>
+              <dt>Expense ratio</dt>
+              <dd>{etfExpenseRatio ? (
+                <span title={etfExpenseRatio.label + " · " + etfExpenseRatio.source}>
+                  {etfExpenseRatio.percent.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}%
+                </span>
+              ) : etfOverview?.facts !== undefined ? <span className="stock-stat-unavailable">Data unavailable</span> : loadingPlaceholder}</dd>
+            </div>
+          </> : <>
+            <div>
+              <dt>Market cap</dt>
+              <dd>
+                {marketCapBillions == null && graphDataLoading ? loadingPlaceholder : marketCapBillions == null
+                  ? <span className="stock-stat-unavailable">Data unavailable</span>
+                  : marketCapBillions >= 1000
+                    ? "$" + fmt(marketCapBillions / 1000, 2) + "T"
+                    : "$" + fmt(marketCapBillions, 2) + "B"}
+              </dd>
+            </div>
+            <div>
+              <dt>Dividend Yield</dt>
+              <dd className="stock-trend-row">
+                {dividendYieldPercent == null ? graphDataLoading ? loadingPlaceholder : <span className="stock-stat-unavailable">Data unavailable</span> : fmt(dividendYieldPercent, 2) + "%"}
+                {!snapshotLoading && (
+                  <DividendHistoryMenu key={ticker} ticker={ticker} isFund={snapshot?.isFund ?? false}
+                    allowDiscovery={dividendYieldPercent != null && dividendYieldPercent > 0} />
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Latest earnings</dt>
+              <dd>{latestEarnings ? (
+                <time dateTime={latestEarnings.date}>{CLOSE_DATE_FORMAT.format(new Date(latestEarnings.date))}</time>
+              ) : latestEarnings === undefined ? loadingPlaceholder : (
+                <span className="stock-stat-unavailable">Data unavailable</span>
+              )}</dd>
+            </div>
+          </>}
           <div>
             <dt className="stock-range-heading">
               <span>52-Week Range</span>

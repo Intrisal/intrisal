@@ -1,0 +1,650 @@
+{
+  "AEE": {
+    "description": "Ameren supplies electricity and natural gas through regulated utilities in Missouri and Illinois. It also owns and operates electric transmission infrastructure.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1002910/000100291026000009/aee-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-18"
+  },
+  "ALB": {
+    "description": "Albemarle produces lithium compounds used in batteries and manufactures bromine-based specialty chemicals.",
+    "source": "https://www.sec.gov/Archives/edgar/data/915913/000091591326000018/alb-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-11"
+  },
+  "ALGN": {
+    "description": "Align Technology makes Invisalign clear aligners and iTero digital scanners used in dental and orthodontic practices.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1097149/000109714926000014/algn-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-27"
+  },
+  "ALNY": {
+    "description": "Alnylam Pharmaceuticals develops and sells medicines that use RNA interference to reduce the production of proteins that cause disease.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1178670/000162828026007497/alny-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-12"
+  },
+  "APH": {
+    "description": "Amphenol makes connectors, cables, antennas and sensors used in vehicles, communications networks, industrial equipment and aerospace systems.",
+    "source": "https://www.sec.gov/Archives/edgar/data/820313/000110465926013549/aph-20251231x10k.htm",
+    "form": "10-K",
+    "asOf": "2026-02-11"
+  },
+  "APO": {
+    "description": "Apollo manages investments in credit, private equity and real assets. Its Athene business offers annuities and other retirement products.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1858681/000185868126000013/apo-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-25"
+  },
+  "ASTS": {
+    "description": "AST SpaceMobile develops a satellite network designed to provide broadband directly to ordinary mobile phones.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1780312/000178031226000006/asts-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-03-02"
+  },
+  "AVY": {
+    "description": "Avery Dennison makes adhesive label materials and provides product identification and tracking technologies, including RFID tags.",
+    "source": "https://www.sec.gov/Archives/edgar/data/8818/000000881826000015/avy-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-25"
+  },
+  "BAM": {
+    "description": "Brookfield Asset Management manages investments in infrastructure, renewable power, real estate, private equity and credit.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1937926/000162828026013098/bam-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-03-02"
+  },
+  "BAX": {
+    "description": "Baxter makes medical products for hospitals and other care providers, including intravenous solutions and infusion equipment.",
+    "source": "https://www.sec.gov/Archives/edgar/data/10456/000162828026007733/bax-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-12"
+  },
+  "BKR": {
+    "description": "Baker Hughes supplies equipment and services for drilling and producing oil and gas. It also makes turbines, compressors and other industrial equipment.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1701605/000170160526000007/bkr-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-05"
+  },
+  "BUD": {
+    "description": "Anheuser-Busch InBev brews and sells beer worldwide. Its brands include Budweiser, Corona and Stella Artois.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1668717/000119312526088105/d65314d20f.htm",
+    "form": "20-F",
+    "asOf": "2026-03-03"
+  },
+  "CASY": {
+    "description": "Casey's operates convenience stores that sell fuel, groceries and prepared food, including pizza made in its stores.",
+    "source": "https://www.sec.gov/Archives/edgar/data/726958/000072695826000046/casy-20260430.htm",
+    "form": "10-K",
+    "asOf": "2026-06-22"
+  },
+  "CDW": {
+    "description": "CDW helps businesses, governments, schools and healthcare providers buy and manage computers, software and other technology.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1402057/000140205726000011/cdw-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-20"
+  },
+  "CF": {
+    "description": "CF Industries produces ammonia and other nitrogen products used in fertilizer and industrial applications.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1324404/000132440426000007/cf-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-25"
+  },
+  "CHRW": {
+    "description": "C.H. Robinson arranges freight transport and provides logistics services such as global freight forwarding and customs brokerage.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1043277/000104327726000009/chrw-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-13"
+  },
+  "CPT": {
+    "description": "Camden Property Trust owns, develops and operates apartment communities in the United States.",
+    "source": "https://www.sec.gov/Archives/edgar/data/906345/000162828026007697/cpt-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-12"
+  },
+  "CTAS": {
+    "description": "Cintas rents and sells uniforms and provides workplace supplies and services, including mats, first aid and fire protection.",
+    "source": "https://www.sec.gov/Archives/edgar/data/723254/000072325426000028/ctas-20260531.htm",
+    "form": "10-K",
+    "asOf": "2026-07-29"
+  },
+  "CVS": {
+    "description": "CVS Health operates retail pharmacies, manages prescription drug benefits and provides health insurance through Aetna.",
+    "source": "https://www.sec.gov/Archives/edgar/data/64803/000006480326000010/cvs-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-10"
+  },
+  "D": {
+    "description": "Dominion Energy generates and delivers electricity through regulated utilities and operates natural gas distribution infrastructure.",
+    "source": "https://www.sec.gov/Archives/edgar/data/715957/000119312526063120/d-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-23"
+  },
+  "DHR": {
+    "description": "Danaher makes instruments, consumables and software used in biopharmaceutical manufacturing, life sciences research and clinical diagnostics.",
+    "source": "https://www.sec.gov/Archives/edgar/data/313616/000031361626000062/dhr-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-24"
+  },
+  "DOV": {
+    "description": "Dover makes industrial equipment and components for applications such as fluid handling, refrigeration, and product marking and identification.",
+    "source": "https://www.sec.gov/Archives/edgar/data/29905/000002990526000009/dov-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-13"
+  },
+  "DOW": {
+    "description": "Dow makes plastics and specialty materials used in packaging, construction, coatings and consumer products.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1751788/000175178826000018/dow-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-03"
+  },
+  "DPZ": {
+    "description": "Domino's operates and franchises pizza restaurants and supplies franchise stores with food and other products.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1286681/000119312526062321/dpz-20251228.htm",
+    "form": "10-K",
+    "asOf": "2026-02-23"
+  },
+  "E": {
+    "description": "Eni explores for and produces oil and natural gas. It also markets energy and operates refining and renewables businesses.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1002242/000155485526000390/e-20251231.htm",
+    "form": "20-F",
+    "asOf": "2026-03-23"
+  },
+  "EG": {
+    "description": "Everest Group provides reinsurance to insurers and sells commercial property and casualty insurance.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1095073/000109507326000006/eg-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-26"
+  },
+  "ELV": {
+    "description": "Elevance Health provides health insurance and administers health benefits. Its Carelon business provides pharmacy and other healthcare services.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1156039/000115603926000013/elv-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-06"
+  },
+  "ENB": {
+    "description": "Enbridge operates pipelines that move oil and natural gas and distributes natural gas through regulated utilities. It also invests in renewable power.",
+    "source": "https://www.sec.gov/Archives/edgar/data/895728/000119312526049810/enb-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-13"
+  },
+  "EOG": {
+    "description": "EOG Resources explores for and produces crude oil, natural gas and natural gas liquids, primarily in the United States.",
+    "source": "https://www.sec.gov/Archives/edgar/data/821189/000082118926000054/eog-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-24"
+  },
+  "ES": {
+    "description": "Eversource Energy delivers electricity, natural gas and water through regulated utilities in New England.",
+    "source": "https://www.sec.gov/Archives/edgar/data/72741/000162828026008461/es-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-17"
+  },
+  "EXE": {
+    "description": "Expand Energy explores for and produces natural gas in the United States, including in the Appalachian and Haynesville basins.",
+    "source": "https://www.sec.gov/Archives/edgar/data/895126/000089512626000011/exe-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-18"
+  },
+  "EXR": {
+    "description": "Extra Space Storage owns and operates self-storage properties and manages facilities for other owners.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1289490/000128949026000011/exr-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-20"
+  },
+  "FDXF": {
+    "description": "FedEx Freight transports less-than-truckload shipments and provides related freight services in North America.",
+    "source": "https://www.sec.gov/Archives/edgar/data/2082247/000162828026053359/fdxf-20260531.htm",
+    "form": "10-K",
+    "asOf": "2026-08-05"
+  },
+  "FER": {
+    "description": "Ferrovial develops and operates transportation infrastructure, including toll roads and airports, and provides construction services.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1468522/000162828026011789/fer-20251231.htm",
+    "form": "20-F",
+    "asOf": "2026-02-25"
+  },
+  "GEHC": {
+    "description": "GE HealthCare makes medical imaging systems, ultrasound equipment and patient monitoring devices. It also supplies diagnostic imaging agents.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1932393/000193239326000007/gehc-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-04"
+  },
+  "GEV": {
+    "description": "GE Vernova makes and services equipment for generating electricity, including gas and wind turbines. It also supplies technology used in electric grids.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1996810/000199681026000015/gev-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-01-29"
+  },
+  "GILD": {
+    "description": "Gilead Sciences develops and sells medicines for HIV, viral hepatitis, cancer and other diseases.",
+    "source": "https://www.sec.gov/Archives/edgar/data/882095/000088209526000006/gild-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-24"
+  },
+  "GRMN": {
+    "description": "Garmin makes navigation equipment and wearable devices for fitness, outdoor recreation, aviation, boating and automotive use.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1121788/000119312526056028/grmn-20251227.htm",
+    "form": "10-K",
+    "asOf": "2026-02-18"
+  },
+  "HD": {
+    "description": "Home Depot sells home improvement supplies, tools and building materials to homeowners and professional contractors.",
+    "source": "https://www.sec.gov/Archives/edgar/data/354950/000162828026019436/hd-20260201.htm",
+    "form": "10-K",
+    "asOf": "2026-03-18"
+  },
+  "HIG": {
+    "description": "The Hartford provides property and casualty insurance for businesses and individuals, along with workplace benefits and investment funds.",
+    "source": "https://www.sec.gov/Archives/edgar/data/874766/000087476626000012/hig-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-20"
+  },
+  "IBM": {
+    "description": "IBM sells enterprise software and infrastructure and provides technology consulting. Its businesses include Red Hat, mainframe systems and AI tools.",
+    "source": "https://www.sec.gov/Archives/edgar/data/51143/000005114326000010/ibm-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-24"
+  },
+  "IBN": {
+    "description": "ICICI Bank provides retail and commercial banking services in India, including deposit accounts, loans and payment services.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1103838/000095010326010820/dp249803_20f.htm",
+    "form": "20-F",
+    "asOf": "2026-07-20"
+  },
+  "ITUB": {
+    "description": "Itaú Unibanco provides banking services in Brazil and other Latin American markets, including deposits, lending, payments and investment services.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1132597/000113259726000132/itub-20251231.htm",
+    "form": "20-F",
+    "asOf": "2026-04-30"
+  },
+  "JKHY": {
+    "description": "Jack Henry supplies banking software, payment services and digital tools to banks and credit unions.",
+    "source": "https://www.sec.gov/Archives/edgar/data/779152/000077915226000067/jkhy-20260630.htm",
+    "form": "10-K",
+    "asOf": "2026-08-28"
+  },
+  "KLAC": {
+    "description": "KLA makes inspection and measurement equipment that chipmakers use to find defects and monitor semiconductor manufacturing.",
+    "source": "https://www.sec.gov/Archives/edgar/data/319201/000031920126000027/klac-20260630.htm",
+    "form": "10-K",
+    "asOf": "2026-08-06"
+  },
+  "KO": {
+    "description": "Coca-Cola develops and markets beverages and sells concentrates, syrups and finished drinks. Its bottling partners make and distribute many of its products.",
+    "source": "https://www.sec.gov/Archives/edgar/data/21344/000162828026010047/ko-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-20"
+  },
+  "LDOS": {
+    "description": "Leidos provides technology, engineering and mission support services to government and commercial customers in defense, aviation and healthcare.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1336920/000133692026000030/ldos-20260102.htm",
+    "form": "10-K",
+    "asOf": "2026-02-17"
+  },
+  "LITE": {
+    "description": "Lumentum makes optical components used in data centers and communications networks. It also supplies lasers for manufacturing and sensing.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1633978/000162828026057358/lite-20260627.htm",
+    "form": "10-K",
+    "asOf": "2026-08-17"
+  },
+  "LYV": {
+    "description": "Live Nation promotes concerts, operates venues and sells event tickets through Ticketmaster. It also sells sponsorships tied to live events.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1335258/000133525826000009/lyv-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-19"
+  },
+  "MDY": {
+    "description": "The SPDR S&P MidCap 400 ETF Trust holds a portfolio designed to track the S&P MidCap 400 Index, which covers midsize U.S. companies.",
+    "source": "https://www.sec.gov/Archives/edgar/data/936958/000119312526026958/d77156d485bpos.htm",
+    "form": "485BPOS",
+    "asOf": null
+  },
+  "MMM": {
+    "description": "3M makes industrial and consumer products, including adhesives, abrasives, safety equipment and materials for electronics and transportation.",
+    "source": "https://www.sec.gov/Archives/edgar/data/66740/000006674026000014/mmm-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-03"
+  },
+  "MNST": {
+    "description": "Monster Beverage develops and sells energy drinks, including Monster Energy, Reign and Bang.",
+    "source": "https://www.sec.gov/Archives/edgar/data/865752/000110465926020831/mnst-20251231x10k.htm",
+    "form": "10-K",
+    "asOf": "2026-02-27"
+  },
+  "MPWR": {
+    "description": "Monolithic Power Systems designs power management chips that regulate and convert electricity in electronic devices and systems.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1280452/000143774926006113/mpwr20251231_10k.htm",
+    "form": "10-K",
+    "asOf": "2026-02-27"
+  },
+  "MRSH": {
+    "description": "Marsh provides insurance brokerage, reinsurance brokerage and consulting services covering risk, employee benefits and business strategy.",
+    "source": "https://www.sec.gov/Archives/edgar/data/62709/000006270926000022/mrsh-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-09"
+  },
+  "MRVL": {
+    "description": "Marvell designs semiconductors for moving and processing data, including networking, storage and custom chips used in data centers.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1835632/000183563226000011/mrvl-20260131.htm",
+    "form": "10-K",
+    "asOf": "2026-03-11"
+  },
+  "NTES": {
+    "description": "NetEase develops and publishes video games. It also runs businesses in music streaming, online education and online retail.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1110646/000110465926043468/ntes-20251231x20f.htm",
+    "form": "20-F",
+    "asOf": "2026-04-15"
+  },
+  "NWS": {
+    "description": "News Corp publishes news and books and operates digital real estate and subscription information businesses.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1564708/000156470826000175/nws-20260630.htm",
+    "form": "10-K",
+    "asOf": "2026-08-07"
+  },
+  "NWSA": {
+    "description": "News Corp publishes news and books and operates digital real estate and subscription information businesses.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1564708/000156470826000175/nws-20260630.htm",
+    "form": "10-K",
+    "asOf": "2026-08-07"
+  },
+  "OMC": {
+    "description": "Omnicom provides advertising, marketing and communications services, including media planning and buying.",
+    "source": "https://www.sec.gov/Archives/edgar/data/29989/000002998926000006/omc-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-20"
+  },
+  "PANW": {
+    "description": "Palo Alto Networks sells cybersecurity products and subscriptions for protecting networks, cloud workloads and security operations.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1327567/000132756726000023/panw-20260731.htm",
+    "form": "10-K",
+    "asOf": "2026-09-10"
+  },
+  "PEG": {
+    "description": "Public Service Enterprise Group operates a regulated electric and gas utility in New Jersey and owns interests in nuclear power generation.",
+    "source": "https://www.sec.gov/Archives/edgar/data/788784/000119312526077446/peg-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-26"
+  },
+  "PFE": {
+    "description": "Pfizer develops and sells medicines and vaccines, including treatments used in oncology, infectious disease and immunology.",
+    "source": "https://www.sec.gov/Archives/edgar/data/78003/000007800326000026/pfe-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-26"
+  },
+  "PFG": {
+    "description": "Principal Financial Group provides retirement plans, asset management, insurance and employee benefits.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1126328/000110465926017031/pfg-20251231x10k.htm",
+    "form": "10-K",
+    "asOf": "2026-02-18"
+  },
+  "PKG": {
+    "description": "Packaging Corporation of America makes containerboard and corrugated packaging used for shipping, along with uncoated paper products.",
+    "source": "https://www.sec.gov/Archives/edgar/data/75677/000119312526074129/pkg-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-26"
+  },
+  "PNC": {
+    "description": "PNC provides retail and commercial banking, including deposits, lending, payments and asset management.",
+    "source": "https://www.sec.gov/Archives/edgar/data/713676/000071367626000020/pnc-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-20"
+  },
+  "PPL": {
+    "description": "PPL owns regulated utilities that supply electricity and natural gas in Pennsylvania, Kentucky and Rhode Island.",
+    "source": "https://www.sec.gov/Archives/edgar/data/922224/000092222426000008/ppl-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-20"
+  },
+  "PSA": {
+    "description": "Public Storage owns and operates self-storage facilities and rents storage space to individuals and businesses.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1393311/000162828026007696/psa-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-12"
+  },
+  "PWR": {
+    "description": "Quanta Services designs, builds and maintains infrastructure for utilities, energy companies and other large customers. Its projects include power lines, substations, renewable energy facilities, data centers and gas pipelines.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1050915/000105091526000006/pwr-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-19"
+  },
+  "QCOM": {
+    "description": "Qualcomm designs chips for phones, vehicles and connected devices. It also licenses patents used in wireless communications.",
+    "source": "https://www.sec.gov/Archives/edgar/data/804328/000080432826000128/qcom-20260927.htm",
+    "form": "10-K",
+    "asOf": "2026-11-04"
+  },
+  "RDDT": {
+    "description": "Reddit operates a network of online communities where users post, discuss and vote on content. It earns revenue mainly from advertising and also licenses access to its data.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1713445/000171344526000022/rddt-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-06"
+  },
+  "REG": {
+    "description": "Regency Centers owns, develops and operates shopping centers, many of which are anchored by grocery stores.",
+    "source": "https://www.sec.gov/Archives/edgar/data/910606/000119312526051668/reg-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-13"
+  },
+  "RJF": {
+    "description": "Raymond James provides financial advice, wealth management, investment banking and asset management services.",
+    "source": "https://www.sec.gov/Archives/edgar/data/720005/000072000526000086/rjf-20260930.htm",
+    "form": "10-K",
+    "asOf": "2026-11-24"
+  },
+  "SBAC": {
+    "description": "SBA Communications owns and operates wireless towers and leases space on them to telecommunications companies.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1034054/000103405426000002/sbac-20251231x10k.htm",
+    "form": "10-K",
+    "asOf": "2026-02-27"
+  },
+  "SBUX": {
+    "description": "Starbucks operates and licenses coffee shops, selling drinks, food and packaged coffee.",
+    "source": "https://www.sec.gov/Archives/edgar/data/829224/000082922426000162/sbux-20260927.htm",
+    "form": "10-K",
+    "asOf": "2026-11-12"
+  },
+  "SKYD": {
+    "description": "Paramount Skydance produces and distributes films and television programming and operates broadcast networks, cable channels and streaming services.",
+    "source": "https://www.sec.gov/Archives/edgar/data/2041610/000204161026000011/psky-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-25"
+  },
+  "SNPS": {
+    "description": "Synopsys provides software for designing and testing chips, licenses chip design components and offers engineering simulation software.",
+    "source": "https://www.sec.gov/Archives/edgar/data/883241/000088324125000028/snps-20251031.htm",
+    "form": "10-K",
+    "asOf": "2025-12-22"
+  },
+  "SNY": {
+    "description": "Sanofi develops and sells medicines and vaccines, including treatments for immune disorders and rare diseases.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1121404/000162828026008403/sny-20251231.htm",
+    "form": "20-F",
+    "asOf": "2026-02-17"
+  },
+  "SOLV": {
+    "description": "Solventum makes products for wound care, surgical and dental procedures, and healthcare information management.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1964738/000196473826000007/solv-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-27"
+  },
+  "SPGI": {
+    "description": "S&P Global provides credit ratings, financial data, commodity price assessments and investment indexes.",
+    "source": "https://www.sec.gov/Archives/edgar/data/64040/000006404026000013/spgi-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-11"
+  },
+  "SPY": {
+    "description": "The SPDR S&P 500 ETF Trust holds a portfolio designed to track the S&P 500 Index, which covers large U.S. companies.",
+    "source": "https://www.sec.gov/Archives/edgar/data/884394/000119312526022775/d77353d497.htm",
+    "form": "497",
+    "asOf": null
+  },
+  "STE": {
+    "description": "STERIS sells sterilization, infection prevention and surgical products and provides related services to healthcare and life sciences customers.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1757898/000162828026039136/ste-20260331.htm",
+    "form": "10-K",
+    "asOf": "2026-05-29"
+  },
+  "STZ": {
+    "description": "Constellation Brands produces and sells beer, wine and spirits. Its U.S. beer portfolio includes Modelo and Corona.",
+    "source": "https://www.sec.gov/Archives/edgar/data/16918/000001691826000011/stz-20260228.htm",
+    "form": "10-K",
+    "asOf": "2026-04-22"
+  },
+  "SW": {
+    "description": "Smurfit Westrock makes paper-based packaging, including corrugated boxes and the containerboard used to make them.",
+    "source": "https://www.sec.gov/Archives/edgar/data/2005951/000162828026012555/smur-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-27"
+  },
+  "SYF": {
+    "description": "Synchrony Financial provides consumer credit through store-branded cards, co-branded cards and installment financing.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1601712/000160171226000006/syf-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-06"
+  },
+  "T": {
+    "description": "AT&T provides mobile wireless, fiber internet and other communications services to consumers and businesses.",
+    "source": "https://www.sec.gov/Archives/edgar/data/732717/000073271726000120/t-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-09"
+  },
+  "TAK": {
+    "description": "Takeda develops and sells medicines, including treatments for gastrointestinal disease, rare diseases and cancer.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1395064/000139506426000177/tak-20260331.htm",
+    "form": "20-F",
+    "asOf": "2026-06-17"
+  },
+  "TECH": {
+    "description": "Bio-Techne makes reagents, instruments and testing products used in life sciences research, diagnostics and drug development.",
+    "source": "https://www.sec.gov/Archives/edgar/data/842023/000110465926100322/tech-20260630x10k.htm",
+    "form": "10-K",
+    "asOf": "2026-08-24"
+  },
+  "TFC": {
+    "description": "Truist provides banking, lending and wealth management services to consumers and businesses.",
+    "source": "https://www.sec.gov/Archives/edgar/data/92230/000009223026000030/tfc-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-24"
+  },
+  "TMO": {
+    "description": "Thermo Fisher Scientific sells laboratory instruments, reagents and supplies. It also provides drug development, clinical research and manufacturing services.",
+    "source": "https://www.sec.gov/Archives/edgar/data/97745/000009774526000018/tmo-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-26"
+  },
+  "TROW": {
+    "description": "T. Rowe Price manages investments for individuals and institutions through mutual funds, retirement products and separately managed accounts.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1113169/000162828026008002/trow-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-13"
+  },
+  "TSLA": {
+    "description": "Tesla makes electric vehicles and battery storage systems, and operates a charging network.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/tsla-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-01-29"
+  },
+  "TTE": {
+    "description": "TotalEnergies produces and markets oil and natural gas, operates refineries and develops renewable power and electricity businesses.",
+    "source": "https://www.sec.gov/Archives/edgar/data/879764/000110465926035876/tot-20251231x20f.htm",
+    "form": "20-F",
+    "asOf": "2026-03-27"
+  },
+  "TYL": {
+    "description": "Tyler Technologies sells software and services to governments, courts and schools for functions such as records management, payments and public administration.",
+    "source": "https://www.sec.gov/Archives/edgar/data/860731/000086073126000016/tyl-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-18"
+  },
+  "UAL": {
+    "description": "United Airlines provides scheduled passenger and cargo air transportation in the United States and internationally.",
+    "source": "https://www.sec.gov/Archives/edgar/data/100517/000010051726000023/ual-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-12"
+  },
+  "UBER": {
+    "description": "Uber operates a platform for booking rides and food and grocery deliveries. It also provides freight brokerage and logistics services.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1543151/000154315126000015/uber-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-13"
+  },
+  "UHS": {
+    "description": "Universal Health Services operates acute care hospitals and behavioral health facilities.",
+    "source": "https://www.sec.gov/Archives/edgar/data/352915/000119312526071676/uhs-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-25"
+  },
+  "ULTA": {
+    "description": "Ulta Beauty sells cosmetics, skincare, haircare and fragrances through stores and online. It also offers salon services.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1403568/000110465926035243/ulta-20260131x10k.htm",
+    "form": "10-K",
+    "asOf": "2026-03-26"
+  },
+  "V": {
+    "description": "Visa operates a global network that processes electronic payments between financial institutions, merchants and customers.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000134/v-20260930.htm",
+    "form": "10-K",
+    "asOf": "2026-11-05"
+  },
+  "VLTO": {
+    "description": "Veralto provides water quality testing and treatment equipment, along with product identification and packaging technologies.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1967680/000196768026000011/vlto-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-20"
+  },
+  "VST": {
+    "description": "Vistra generates and sells electricity. It operates power plants and energy storage facilities and serves retail customers in competitive power markets.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1692819/000169281926000006/vistra-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-27"
+  },
+  "VZ": {
+    "description": "Verizon provides wireless service, broadband internet and communications technology to consumers and businesses.",
+    "source": "https://www.sec.gov/Archives/edgar/data/732712/000073271226000007/vz-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-17"
+  },
+  "WELL": {
+    "description": "Welltower owns and invests in senior housing, outpatient medical properties and other healthcare real estate.",
+    "source": "https://www.sec.gov/Archives/edgar/data/766704/000076670426000010/well-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-12"
+  },
+  "WM": {
+    "description": "Waste Management collects and disposes of waste and operates recycling and landfill facilities.",
+    "source": "https://www.sec.gov/Archives/edgar/data/823768/000110465926012049/wm-20251231x10k.htm",
+    "form": "10-K",
+    "asOf": "2026-02-09"
+  },
+  "WMB": {
+    "description": "Williams operates pipelines, gathering systems and processing facilities that transport and handle natural gas.",
+    "source": "https://www.sec.gov/Archives/edgar/data/107263/000010726326000006/wmb-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-24"
+  },
+  "WMT": {
+    "description": "Walmart sells groceries, household goods and other merchandise through stores and online. It also operates the Sam's Club membership warehouse chain.",
+    "source": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000055/wmt-20260131.htm",
+    "form": "10-K",
+    "asOf": "2026-03-13"
+  },
+  "WRB": {
+    "description": "W. R. Berkley sells commercial property and casualty insurance and provides reinsurance.",
+    "source": "https://www.sec.gov/Archives/edgar/data/11544/000001154426000005/wrb-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-27"
+  },
+  "WYNN": {
+    "description": "Wynn Resorts develops and operates casino resorts with hotels, restaurants, entertainment and meeting spaces.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1174922/000117492226000013/wynn-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-03-02"
+  },
+  "XYZ": {
+    "description": "Block provides payment, point-of-sale and financial tools through Square. Its Cash App lets consumers send money and use other financial services.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1512673/000162828026012254/xyz-20251231.htm",
+    "form": "10-K",
+    "asOf": "2026-02-26"
+  }
+}

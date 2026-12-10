@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import reviewedDescriptions from "@/data/company-description-summaries.json";
 import type { DebtStatus, EdgarFundamentals, QuarterlySeries, ReportingCurrency } from "@/lib/edgar";
 import { formatCompanyDescription } from "@/lib/companyDescription";
 import { displayCompanyName, isCanadianFund, isKnownFund } from "@/lib/market";
@@ -217,6 +218,8 @@ export async function readTicker(ticker: string) {
   return row;
 }
 
+const reviewedCompanyDescriptions: Partial<Record<string, Omit<CompanyDescription, "name">>> = reviewedDescriptions;
+
 export async function readCompanyDescription(ticker: string): Promise<CompanyDescription | null> {
   const [row] = await rest<{
     name: string | null;
@@ -230,13 +233,17 @@ export async function readCompanyDescription(ticker: string): Promise<CompanyDes
     limit: "1",
   });
   if (!row) return null;
+  const reviewed = reviewedCompanyDescriptions[ticker];
+  if (reviewed) return { name: displayCompanyName(ticker, row.name), ...reviewed };
+
   const formatted = formatCompanyDescription(ticker, row.name, row.company_description);
+  const source = formatted.description && row.company_description_source?.startsWith("https://www.sec.gov/")
+    ? row.company_description_source : null;
   return {
-    name: formatted.name,
-    description: formatted.description,
-    source: row.company_description_source,
-    form: row.company_description_form,
-    asOf: row.company_description_as_of,
+    ...formatted,
+    source,
+    form: source ? row.company_description_form : null,
+    asOf: source ? row.company_description_as_of : null,
   };
 }
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { formatCompanyDescription } from "@/lib/companyDescription";
 import { displayCompanyName } from "@/lib/market";
 
 type DescriptionResult = {
@@ -49,8 +48,7 @@ export function CompanyDescriptionButton({ ticker }: { ticker: string }) {
       const response = await fetch(`/api/stock/${encodeURIComponent(ticker)}/description`, { cache: "no-store" });
       if (!response.ok) throw new Error("Could not load company description");
       const payload = await response.json() as DescriptionResult;
-      const formatted = formatCompanyDescription(ticker, payload.name, payload.description);
-      setProfile({ ...payload, name: formatted.name, description: formatted.description });
+      setProfile(payload);
     } catch {
       setFailed(true);
     } finally {

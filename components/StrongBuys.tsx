@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AnimatedNumber, AnimatedPrice } from "@/components/AnimatedPrice";
 import { BrandLogo } from "@/components/BrandLogo";
+import { SearchIcon } from "@/components/Icons";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { fmt } from "@/lib/market";
 import { stockSignalClass } from "@/lib/stockSignal";
+import { STOCK_SECTORS, type StockSector } from "@/lib/stockSectors";
 
 const REFRESH_MS = 60_000;
 
@@ -22,6 +24,8 @@ export type StrongBuyRow = {
   label: string | null;
   marketCapBillions: number | null;
   caution: boolean;
+  sector?: StockSector | null;
+  industry?: string | null;
 };
 
 let cachedRows: StrongBuyRow[] | null = null;
@@ -84,6 +88,8 @@ function FilterIcon() {
 const SIGNAL_OPTIONS = ["Strong Buy", "Buy", "Hold", "Sell"] as const;
 type SignalFilter = (typeof SIGNAL_OPTIONS)[number];
 const DEFAULT_SIGNAL_FILTERS: SignalFilter[] = ["Strong Buy", "Buy"];
+const SECTOR_OPTIONS = [...STOCK_SECTORS, "Unclassified"] as const;
+type SectorFilter = (typeof SECTOR_OPTIONS)[number];
 
 export function StrongBuysPanel({
   onSelect,
@@ -97,10 +103,17 @@ export function StrongBuysPanel({
   const [sort, setSort] = useState<StrongBuySort>("marketCap");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedSignals, setSelectedSignals] = useState<Set<SignalFilter>>(() => new Set(DEFAULT_SIGNAL_FILTERS));
+  const [selectedSectors, setSelectedSectors] = useState<Set<SectorFilter>>(() => new Set());
+  const [sectorsOpen, setSectorsOpen] = useState(false);
+  const [sectorSearchOpen, setSectorSearchOpen] = useState(false);
+  const [sectorQuery, setSectorQuery] = useState("");
+  const sectorSearchRef = useRef<HTMLInputElement>(null);
+  const [selectedIndustry, setSelectedIndustry] = useState("");
   const [includeCaution, setIncludeCaution] = useState(true);
   const [revenueGrowthEnabled, setRevenueGrowthEnabled] = useState(false);
   const [minimumRevenueGrowth, setMinimumRevenueGrowth] = useState(5);
   const filtersRef = useRef<HTMLDivElement>(null);
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
   const hadCacheOnMount = useRef(cachedRows !== null);
 
   useEffect(() => {
@@ -108,7 +121,9 @@ export function StrongBuysPanel({
       if (event.target instanceof Node && !filtersRef.current?.contains(event.target)) setFiltersOpen(false);
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setFiltersOpen(false);
+      if (event.key !== "Escape") return;
+      setFiltersOpen(false);
+      if (filtersRef.current?.contains(document.activeElement)) filterButtonRef.current?.focus();
     }
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -197,17 +212,53 @@ export function StrongBuysPanel({
     };
   }, []);
 
+  const sectorTerms = sectorQuery.trim().toLowerCase().split(/\s+/);
+  const visibleSectors = SECTOR_OPTIONS.filter(sector =>
+    sectorTerms.every(term => sector.toLowerCase().includes(term)),
+  );
   const allRows = result ?? partial;
+  const industries = useMemo(() => [...new Set(allRows.flatMap(row =>
+    row.industry && (!selectedSectors.size || selectedSectors.has(row.sector ?? "Unclassified")) ? [row.industry] : [],
+  ))].sort((a, b) => a.localeCompare(b)), [allRows, selectedSectors]);
+
+  function toggleSector(sector: SectorFilter) {
+    const next = new Set(selectedSectors);
+    if (next.has(sector)) next.delete(sector);
+    else next.add(sector);
+    setSelectedSectors(next);
+    if (selectedIndustry && next.size && !allRows.some(row =>
+      row.industry === selectedIndustry && next.has(row.sector ?? "Unclassified"),
+    )) setSelectedIndustry("");
+  }
+
   const rows = useMemo(() => sortStrongBuys(allRows.filter((row) =>
     selectedSignals.has(row.signal)
+      && (!selectedSectors.size || selectedSectors.has(row.sector ?? "Unclassified"))
+      && (!selectedIndustry || row.industry === selectedIndustry)
       && (includeCaution || !row.caution)
       && (!revenueGrowthEnabled || (row.revenueGrowth != null && row.revenueGrowth >= minimumRevenueGrowth)),
-  ), sort), [allRows, sort, selectedSignals, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
+  ), sort), [allRows, sort, selectedSignals, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
   const stillBootstrapping = result === null;
 
   const usesDefaultSignals = selectedSignals.size === DEFAULT_SIGNAL_FILTERS.length
     && DEFAULT_SIGNAL_FILTERS.every((signal) => selectedSignals.has(signal));
-  const activeFilterCount = Number(revenueGrowthEnabled) + Number(!usesDefaultSignals) + Number(!includeCaution);
+  const activeFilterCount = Number(revenueGrowthEnabled) + Number(!usesDefaultSignals) + Number(!includeCaution)
+    + Number(selectedSectors.size > 0) + Number(Boolean(selectedIndustry));
+
+  function closeFilters() {
+    setFiltersOpen(false);
+    filterButtonRef.current?.focus();
+  }
+
+  function clearFilters() {
+    setSelectedSignals(new Set(DEFAULT_SIGNAL_FILTERS));
+    setSelectedSectors(new Set());
+    setSectorQuery("");
+    setSelectedIndustry("");
+    setIncludeCaution(true);
+    setRevenueGrowthEnabled(false);
+    setMinimumRevenueGrowth(5);
+  }
 
   return (
     <article className="panel strong-buys-panel">
@@ -230,6 +281,7 @@ export function StrongBuysPanel({
             <button
               type="button"
               className="signal-history-filter-button"
+              ref={filterButtonRef}
               aria-expanded={filtersOpen}
               aria-haspopup="dialog"
               aria-controls="signalHistoryFilters"
@@ -239,11 +291,22 @@ export function StrongBuysPanel({
               <span>Filters</span>
               {activeFilterCount ? <small>{activeFilterCount}</small> : null}
             </button>
-            {filtersOpen ? (
-              <div className="signal-history-filter-menu" id="signalHistoryFilters" role="dialog" aria-label="Signal screener filters">
+            <div
+              className="signal-history-filter-menu"
+              id="signalHistoryFilters"
+              role="dialog"
+              aria-labelledby="signalFilterTitle"
+              hidden={!filtersOpen}
+              inert={!filtersOpen}
+            >
+              <div className="signal-history-filter-head">
+                <h3 id="signalFilterTitle">Filters</h3>
+                <button type="button" className="signal-history-filter-close" aria-label="Close filters" onClick={closeFilters}>×</button>
+              </div>
+              <div className="signal-history-filter-body">
                 <div className="signal-history-filter-section">
-                  <span className="signal-history-filter-label">SIGNAL</span>
-                  <div className="signal-history-signal-options">
+                  <span className="signal-history-filter-label" id="signalFilterSignals">Signal</span>
+                  <div className="signal-history-signal-options" role="group" aria-labelledby="signalFilterSignals">
                     {SIGNAL_OPTIONS.map((signal) => (
                       <label key={signal}>
                         <input
@@ -256,53 +319,131 @@ export function StrongBuysPanel({
                             return next;
                           })}
                         />
+                        <span className="signal-history-checkmark" aria-hidden="true" />
                         <span className={stockSignalClass(signal)}>{signal}</span>
                       </label>
                     ))}
                   </div>
                 </div>
-                <div className="signal-history-filter-section">
+                <div className="signal-history-filter-section signal-history-filter-settings">
                   <label className="signal-history-toggle-row">
-                    <input type="checkbox" checked={includeCaution} onChange={(event) => setIncludeCaution(event.target.checked)} />
                     <span>Include stocks with a caution flag</span>
+                    <input type="checkbox" role="switch" checked={includeCaution} onChange={(event) => setIncludeCaution(event.target.checked)} />
+                    <span className="signal-history-switch-track" aria-hidden="true" />
                   </label>
-                </div>
-                <div className="signal-history-filter-section signal-history-revenue-filter">
                   <label className="signal-history-toggle-row">
-                    <input type="checkbox" checked={revenueGrowthEnabled} onChange={(event) => setRevenueGrowthEnabled(event.target.checked)} />
                     <span>Minimum TTM revenue growth</span>
+                    <input type="checkbox" role="switch" checked={revenueGrowthEnabled} onChange={(event) => setRevenueGrowthEnabled(event.target.checked)} />
+                    <span className="signal-history-switch-track" aria-hidden="true" />
                   </label>
-                  <div className="signal-history-slider-heading">
-                    <span>At least</span>
-                    <strong>{minimumRevenueGrowth}%</strong>
-                  </div>
-                  <input
-                    className="signal-history-range"
-                    type="range"
-                    min="0"
-                    max="100"
-                    step="1"
-                    value={minimumRevenueGrowth}
-                    disabled={!revenueGrowthEnabled}
-                    aria-label="Minimum TTM revenue growth percentage"
-                    onChange={(event) => setMinimumRevenueGrowth(Number(event.target.value))}
-                  />
-                  <div className="signal-history-range-labels"><span>0%</span><span>100%+</span></div>
+                  {revenueGrowthEnabled && <div className="signal-history-revenue-filter">
+                    <div className="signal-history-slider-heading">
+                      <span>At least</span>
+                      <strong>{minimumRevenueGrowth}%</strong>
+                    </div>
+                    <input
+                      className="signal-history-range"
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="1"
+                      value={minimumRevenueGrowth}
+                      aria-label="Minimum TTM revenue growth percentage"
+                      onChange={(event) => setMinimumRevenueGrowth(Number(event.target.value))}
+                    />
+                    <div className="signal-history-range-labels"><span>0%</span><span>100%+</span></div>
+                  </div>}
                 </div>
-                <button
-                  type="button"
-                  className="signal-history-clear-filters"
-                  onClick={() => {
-                    setSelectedSignals(new Set(DEFAULT_SIGNAL_FILTERS));
-                    setIncludeCaution(true);
-                    setRevenueGrowthEnabled(false);
-                    setMinimumRevenueGrowth(5);
-                  }}
-                >
-                  Clear filters
-                </button>
+                <div className="signal-history-filter-section">
+                  <div className="signal-sector-filter">
+                    <div className="signal-sector-header">
+                      <button
+                        type="button"
+                        className="signal-sector-trigger"
+                        aria-expanded={sectorsOpen}
+                        aria-controls="signalSectorOptions"
+                        onClick={() => {
+                          setSectorsOpen(!sectorsOpen);
+                          if (sectorsOpen) {
+                            setSectorSearchOpen(false);
+                            setSectorQuery("");
+                          }
+                        }}
+                      >
+                        <span>Sector</span>
+                        <span className="signal-sector-status" data-active={selectedSectors.size > 0}>
+                          {selectedSectors.size ? `${selectedSectors.size} selected` : "All sectors"}
+                        </span>
+                        <span className="signal-sector-chevron" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="signal-sector-icon-button"
+                        aria-label="Search sectors"
+                        aria-expanded={sectorSearchOpen}
+                        aria-controls="signalSectorSearch"
+                        onClick={() => {
+                          setSectorsOpen(true);
+                          setSectorSearchOpen(!sectorSearchOpen);
+                          if (sectorSearchOpen) setSectorQuery("");
+                        }}
+                      >
+                        <SearchIcon />
+                      </button>
+                    </div>
+                    <div id="signalSectorOptions" hidden={!sectorsOpen}>
+                      <div className="signal-sector-search" id="signalSectorSearch" hidden={!sectorSearchOpen}>
+                        {sectorSearchOpen && (
+                          <input
+                            ref={sectorSearchRef}
+                            autoFocus
+                            type="text"
+                            inputMode="search"
+                            autoComplete="off"
+                            aria-label="Filter sector options"
+                            placeholder="Search sectors…"
+                            value={sectorQuery}
+                            onChange={event => setSectorQuery(event.target.value)}
+                          />
+                        )}
+                        {sectorQuery && (
+                          <button
+                            type="button"
+                            className="signal-sector-icon-button"
+                            aria-label="Clear sector search"
+                            onClick={() => {
+                              setSectorQuery("");
+                              sectorSearchRef.current?.focus();
+                            }}
+                          >×</button>
+                        )}
+                      </div>
+                      <div className="signal-sector-options" role="group" aria-label="Sectors">
+                        {visibleSectors.map(sector => (
+                          <label key={sector} className="signal-sector-option">
+                            <input type="checkbox" checked={selectedSectors.has(sector)} onChange={() => toggleSector(sector)} />
+                            <span>{sector}</span>
+                          </label>
+                        ))}
+                        {!visibleSectors.length && <p role="status">No matching sectors</p>}
+                      </div>
+                    </div>
+                  </div>
+                  <label className="signal-industry-filter">
+                    <span>Industry</span>
+                    <select value={selectedIndustry} onChange={event => setSelectedIndustry(event.target.value)}>
+                      <option value="">All industries</option>
+                      {industries.map(industry => <option key={industry}>{industry}</option>)}
+                      {selectedIndustry && !industries.includes(selectedIndustry) && <option>{selectedIndustry}</option>}
+                    </select>
+                  </label>
+                </div>
               </div>
-            ) : null}
+              <div className="signal-history-filter-footer">
+                <button type="button" className="signal-history-clear-filters" onClick={clearFilters}>Clear filters</button>
+                <button type="button" className="signal-history-filter-done" onClick={closeFilters}>Done</button>
+              </div>
+            </div>
           </div>
           <div className="strong-buys-sort-wrap">
             <span className="strong-buys-sort-label">Sort by</span>
@@ -361,7 +502,7 @@ export function StrongBuysPanel({
                   </span>
                   <span className="strong-buys-identity">
                     <strong>{row.ticker}</strong>
-                    <small>{row.name}</small>
+                    <small title={row.sector && row.industry ? `${row.sector} · ${row.industry}` : undefined}>{row.name}</small>
                   </span>
                   <span className={"strong-buys-signal " + (stockSignalClass(row.signal) ?? "")}>
                     <span className="stock-signal-row">

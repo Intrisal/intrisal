@@ -58,7 +58,7 @@ export function hasMarketstackKey() {
 
 export class MarketstackQuotaError extends Error {}
 
-async function marketstackGet<T>(pathName: string, params: Record<string, string>): Promise<T> {
+async function marketstackGet<T>(pathName: string, params: Record<string, string>, timeout = 6_000): Promise<T> {
   if (marketstackRequestsPaused()) {
     throw new Error("Marketstack requests are temporarily paused");
   }
@@ -74,7 +74,7 @@ async function marketstackGet<T>(pathName: string, params: Record<string, string
   const res = await fetch(url.toString(), {
     headers: { Accept: "application/json" },
     cache: "no-store",
-    signal: AbortSignal.timeout(6_000),
+    signal: AbortSignal.timeout(timeout),
   });
 
   if (res.status === 429) throw new MarketstackQuotaError("Marketstack rate or usage limit reached");
@@ -229,4 +229,18 @@ export async function fetchBatchLatestEod(
     result.set(ticker, [...map.values()].sort((a, b) => a.date.localeCompare(b.date)));
   }
   return result;
+}
+
+type MarketstackEtfReport = {
+  attributes?: { ticker?: string; end_report_period?: string; date_report_period?: string };
+  holdings?: Array<{ investment_security?: { name?: string; isin?: string; percent_value?: string } }>;
+};
+
+export async function requestMarketstackEtfHoldings(ticker: string) {
+  if (!hasMarketstackKey() || marketstackRequestsPaused()) return null;
+  const symbol = marketstackSymbol(ticker);
+  const result = await marketstackGet<{ output?: MarketstackEtfReport; code?: string }>("/etfholdings", { ticker: symbol }, 16_000);
+  // The holdings service returns HTTP 200 for an unsupported symbol.
+  const report = result.output;
+  return report?.attributes?.ticker?.toUpperCase() === symbol.toUpperCase() && Array.isArray(report.holdings) ? report : null;
 }

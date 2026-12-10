@@ -2,6 +2,7 @@ import type { CompanySnapshot } from "@/lib/companyData";
 import { trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isKnownFund } from "@/lib/market";
 import type { StockSignal } from "@/lib/stockSignal";
+import { stockClassification } from "@/lib/sectorCatalog";
 import { readQuoteCatalog } from "@/lib/quoteCatalog";
 import {
   claimStrongBuysRefresh, listSignalHistoryTickers, publishStrongBuysCache,
@@ -18,6 +19,7 @@ export function strongBuyRow(snap: CompanySnapshot) {
   const revenueGrowth = trailingGrowth(snap.revenueHistory, snap.filingDates?.revenue);
   return {
     ticker: snap.ticker,
+    ...stockClassification(snap.ticker),
     name: displayCompanyName(snap.ticker, snap.name),
     signal: snap.signal,
     revenueGrowth,
@@ -40,11 +42,10 @@ let scanProgress: ScanProgress | null = null;
 async function withLiveQuotes(rows: StrongBuyRow[]): Promise<StrongBuyRow[]> {
   if (!rows.length) return rows;
   const catalog = await readQuoteCatalog().catch(() => null);
-  if (!catalog) return rows;
-  const { quotes } = catalog;
   return rows.map((row) => {
-    const quote = quotes[row.ticker];
-    if (!quote || !Number.isFinite(quote.price)) return row;
+    const classification = stockClassification(row.ticker);
+    const quote = catalog?.quotes[row.ticker];
+    if (!quote || !Number.isFinite(quote.price)) return { ...row, ...classification };
     const prior = row.price;
     const marketCapBillions =
       row.marketCapBillions != null
@@ -56,6 +57,7 @@ async function withLiveQuotes(rows: StrongBuyRow[]): Promise<StrongBuyRow[]> {
         : row.marketCapBillions;
     return {
       ...row,
+      ...classification,
       price: quote.price,
       change: Number.isFinite(quote.change) ? quote.change : row.change,
       marketCapBillions: marketCapBillions != null && Number.isFinite(marketCapBillions)

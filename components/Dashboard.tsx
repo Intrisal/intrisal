@@ -1,5 +1,6 @@
 "use client";
 
+import { useEtfOverview } from "@/lib/useEtfOverview";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -913,6 +914,7 @@ export function Dashboard() {
     exchangeOf(selected) !== undefined || selectedSnapshot?.isFund === false || showAdvanced
   );
   const stockAnalysis = canUseCompanyAnalysis && (analysis !== "advanced" || showAdvanced) ? analysis : "graph";
+  const etfOverview = useEtfOverview(isStock && isFund && stockAnalysis === "graph" ? selected : null);
   // Start the request while the chart's JavaScript chunk is still downloading.
   const graphHistory = useStockHistory(isStock && stockAnalysis === "graph" ? selected : "");
   const fundamentalsCurrency = selectedSnapshot?.reportingCurrency;
@@ -1242,9 +1244,10 @@ export function Dashboard() {
               {isStock && selected ? (
                 <>
                   {stockAnalysis === "graph" && <div className="stock-analysis-pane">
-                    <StockDetail ticker={selected} snapshot={selectedSnapshot} snapshotLoading={selectedSnapshotLoading}
+                    <StockDetail ticker={selected} isFund={isFund} etfOverview={etfOverview} snapshot={selectedSnapshot} snapshotLoading={selectedSnapshotLoading}
                       priceHistory={graphHistory} earnings={earnings?.ticker === selected ? earnings : undefined} />
-                    <EdgarFilings key={selected} ticker={selected} onEarnings={setEarnings} />
+                    {!isFund && (selectedSnapshot?.isFund === false || exchangeOf(selected) !== undefined) &&
+                      <EdgarFilings key={selected} ticker={selected} onEarnings={setEarnings} />}
                   </div>}
                   {canUseCompanyAnalysis && stockAnalysis === "fundamental" &&
                     <div className="stock-analysis-pane">
