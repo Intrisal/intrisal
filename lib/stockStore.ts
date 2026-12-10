@@ -163,6 +163,17 @@ async function rest<T>(
   return response.status === 204 || (rows && prefer.includes("return=minimal")) ? undefined as T : response.json();
 }
 
+export async function readStoredEtfHoldings(ticker: string) {
+  const [row] = await rest<{ holdings: import("@/lib/etfHoldingsTypes").EtfHoldings }[]>(
+    "etf_holdings_snapshots", { ticker: "eq." + ticker, select: "holdings", limit: "1" },
+  );
+  return row?.holdings ?? null;
+}
+
+export async function saveStoredEtfHoldings(ticker: string, snapshot: import("@/lib/etfHoldingsTypes").EtfHoldings) {
+  await rest("rpc/save_etf_holdings", {}, { symbol: ticker, snapshot });
+}
+
 async function upsert(table: string, key: string, rows: object[]) {
   for (let offset = 0; offset < rows.length; offset += 500) {
     await rest(table, { on_conflict: key }, rows.slice(offset, offset + 500));

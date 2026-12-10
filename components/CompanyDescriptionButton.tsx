@@ -18,6 +18,7 @@ export function CompanyDescriptionButton({ ticker }: { ticker: string }) {
   const [profile, setProfile] = useState<DescriptionResult | null>(null);
   const [failed, setFailed] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const displayName = displayCompanyName(ticker, profile?.name);
 
@@ -27,7 +28,10 @@ export function CompanyDescriptionButton({ ticker }: { ticker: string }) {
       if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        if (root.current?.contains(document.activeElement)) trigger.current?.focus();
+      }
     }
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -60,17 +64,21 @@ export function CompanyDescriptionButton({ ticker }: { ticker: string }) {
     <div className="company-description-control" ref={root}>
       <button
         className="company-description-toggle"
+        ref={trigger}
         type="button"
         aria-label={`Company description for ${ticker}`}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => void toggle()}
       >i</button>
-      {open && (
-        <section className="company-description-popover" id={panelId} aria-label="Company description" role="dialog">
+        <section className="company-description-popover" id={panelId} aria-label="Company description" role="dialog"
+          data-open={open} inert={!open}>
           <div className="company-description-popover-head">
             <strong>{displayName}</strong>
-            <button type="button" className="company-description-popover-close" aria-label="Close company description" onClick={() => setOpen(false)}>×</button>
+            <button type="button" className="company-description-popover-close" aria-label="Close company description" onClick={() => {
+              setOpen(false);
+              trigger.current?.focus();
+            }}>×</button>
           </div>
           {loading ? <p className="company-description-status" role="status">Loading description…</p>
             : failed ? <p className="company-description-status">Description couldn’t be loaded. Try again.</p>
@@ -82,7 +90,6 @@ export function CompanyDescriptionButton({ ticker }: { ticker: string }) {
             </a>
           )}
         </section>
-      )}
     </div>
   );
 }

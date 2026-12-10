@@ -32,18 +32,17 @@ function recheckWhileVisible(load: () => Promise<void>) {
 /** Loads merged Marketstack + EDGAR data and optionally rechecks an open stock page. */
 export function useCompanySnapshot(ticker: string, refreshWhileVisible = false): State {
   const [snapshot, setSnapshot] = useState<CompanySnapshot | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [settledTicker, setSettledTicker] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  const id = ticker.trim().toUpperCase();
   useEffect(() => {
-    const id = ticker.trim().toUpperCase();
     if (!id) {
       setSnapshot(null);
-      setLoading(false);
+      setSettledTicker("");
       return;
     }
 
-    setLoading(true);
     setError(null);
 
     const controller = new AbortController();
@@ -66,7 +65,7 @@ export function useCompanySnapshot(ticker: string, refreshWhileVisible = false):
         setError(err instanceof Error ? err.message : "Failed to load fundamentals");
       } finally {
         inFlight = false;
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted) setSettledTicker(id);
       }
     }
 
@@ -76,9 +75,9 @@ export function useCompanySnapshot(ticker: string, refreshWhileVisible = false):
       controller.abort();
       stopRechecking?.();
     };
-  }, [ticker, refreshWhileVisible]);
+  }, [id, refreshWhileVisible]);
 
-  return { snapshot, loading, error };
+  return { snapshot, loading: id !== settledTicker, error };
 }
 
 /** Batch load for watchlist / valuation tables. Watchlist reads stored metrics in one request. */

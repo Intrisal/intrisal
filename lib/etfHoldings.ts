@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { displayCompanyName, isCanadianFund } from "@/lib/market";
+import { readStoredEtfHoldings, saveStoredEtfHoldings } from "@/lib/stockStore";
 import { requestMarketstackEtfHoldings } from "@/lib/marketstack";
 import type { EtfFacts, EtfHolding, EtfHoldings, EtfOverview } from "@/lib/etfHoldingsTypes";
 
@@ -16,6 +17,16 @@ const vanguardPages: Partial<Record<string, string>> = {
   VCN: "https://www.vanguard.ca/en/product/etf/equity/9561/vanguard-ftse-canada-all-cap-index-etf",
   VEQT: "https://www.vanguard.ca/en/product/etf/asset-allocation/9692/vanguard-all-equity-etf-portfolio",
 };
+
+const usVanguardFunds = new Set(["VEA", "VUG", "VXUS", "VGT"]);
+const iSharesUsPages: Partial<Record<string, string>> = {
+  IVV: "https://www.ishares.com/us/products/239726/ishares-core-s-p-500-etf",
+  SGOV: "https://www.ishares.com/us/products/314116/ishares-0-3-month-treasury-bond-etf",
+};
+const bmoFunds = new Set(["ZSP", "ZCN"]);
+const spdrPortfolioPage = "https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-portfolio-sp-500-etf-spym";
+const goldTrustPage = "https://www.spdrgoldshares.com/usa/gld/";
+const noFacts: EtfFacts = { assets: null, expenseRatio: null };
 
 const SPYPAGE = "https://www.ssga.com/us/en/intermediary/etfs/spdr-sp-500-etf-trust-spy";
 const QQQPAGE = "https://www.invesco.com/qqq-etf/en/about.html";
@@ -100,7 +111,7 @@ function holding(name: string, symbol: string | null, weight: number): EtfHoldin
 
 function pack(rows: Array<EtfHolding | null>, asOf: string | null, source: string, sourceLabel: string): EtfHoldings | null {
   const holdings = rows.filter((row): row is EtfHolding => row !== null)
-    .sort((a, b) => b.weight - a.weight).slice(0, 10);
+    .sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0)).slice(0, 10);
   return asOf && holdings.length ? { holdings, asOf, source, sourceLabel } : null;
 }
 
@@ -173,16 +184,138 @@ async function invescoHoldings() {
     facts: { assets: null, expenseRatio: null } };
 }
 
-const issuerHoldings = unstable_cache(async (ticker: string) => {
+const SCHD_RESEARCH = "https://www.schwab.wallst.com/Prospect/Research/etfs/portfolio.asp?symbol=SCHD";
+
+async function schwabHoldings() {
+  const page = await (await issuerFetch(SCHD_RESEARCH)).text();
+  const section = page.split('<div moduleName="PortfolioDetails"')[1]?.split("</table>")[0] ?? "";
+  const date = section.match(/Portfolio Details data as of (\d{2})\/(\d{2})\/(\d{4})/);
+  const rows = [...section.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(([, row]) => {
+    const symbol = row.match(/class="wsodcompany">([A-Z0-9.-]+)<\/a>/i)?.[1];
+    const name = row.match(/class="description">([^<]+)<\/td>/i)?.[1];
+    const weight = row.match(/tsRaw="([\d.]+)" class="data percentAssets center"/i)?.[1];
+    return symbol && name ? holding(cleanHtml(name), symbol, Number(weight)) : null;
+  });
+  return {
+    data: pack(rows, date ? asIsoDate(date[3] + "-" + date[1] + "-" + date[2]) : null, SCHD_RESEARCH, "Schwab Research"),
+    facts: { assets: null, expenseRatio: null },
+  };
+}
+
+function datedIssuerHoldings(rows: Array<EtfHolding | null>, date: string | null, source: string, label: string) {
+  return { data: pack(rows, date, source, label), facts: noFacts };
+}
+
+function issuerDate(value: string | undefined) {
+  const date = value?.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return asIsoDate(date ? date[3] + "-" + date[1] + "-" + date[2] : value);
+}
+
+async function usVanguardHoldings(ticker: string) {
+  const page = "https://investor.vanguard.com/investment-products/etfs/profile/" + ticker.toLowerCase();
+  const url = "https://investor.vanguard.com/irr/funds/profile/" + ticker + "-AdditionalFundData";
+  const payload = await (await issuerFetch(url)).json() as {
+    holdingDetails?: {
+      asOfDate?: string;
+      equityHoldings?: Array<{ securityLongDescription: string; ticker?: string; marketValuePercentage: string }>;
+    };
+  };
+  const details = payload.holdingDetails;
+  const rows = (details?.equityHoldings ?? []).map(row =>
+    holding(row.securityLongDescription, row.ticker?.trim() || null, Number.parseFloat(row.marketValuePercentage)));
+  return datedIssuerHoldings(rows, issuerDate(details?.asOfDate), page, "Vanguard");
+}
+
+function csvCells(line: string) {
+  return [...line.matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,"]*))/g)]
+    .map(([, quoted, plain]) => (quoted?.replaceAll('""', '"') ?? plain).trim());
+}
+
+async function iSharesUsHoldings(page: string) {
+  const csv = await (await issuerFetch(page + "/latest-holdings.csv")).text();
+  const lines = csv.replace(/^\uFEFF/, "").split(/\r?\n/);
+  const asOf = lines.map(csvCells).find(cells => cells[0] === "Fund Holdings as of")?.[1];
+  const headerIndex = lines.findIndex(line => /^(?:Ticker,)?Name,/.test(line));
+  if (headerIndex < 0) return datedIssuerHoldings([], null, page, "iShares");
+  const header = csvCells(lines[headerIndex]);
+  const nameIndex = header.indexOf("Name");
+  const weightIndex = header.findIndex(column => column === "Weight (%)" || column === "Market Weight");
+  const symbolIndex = header.indexOf("Ticker");
+  const maturityIndex = header.indexOf("Maturity");
+  const rows = lines.slice(headerIndex + 1).map(line => {
+    const cells = csvCells(line);
+    const name = cells[nameIndex] ?? "";
+    const maturity = cells[maturityIndex];
+    return holding(maturity && maturity !== "-" ? name + " · " + maturity : name,
+      cells[symbolIndex] || null, Number.parseFloat(cells[weightIndex]));
+  });
+  return datedIssuerHoldings(rows, issuerDate(asOf), page, "iShares");
+}
+
+async function bmoHoldings(ticker: string) {
+  const { readSheet } = await import("read-excel-file/node");
+  const date = new Date();
+  // The issuer publishes date-stamped workbooks, with gaps for weekends and holidays.
+  for (let attempt = 0; attempt < 7; attempt++, date.setUTCDate(date.getUTCDate() - 1)) {
+    if (date.getUTCDay() === 0 || date.getUTCDay() === 6) continue;
+    const iso = date.toISOString().slice(0, 10);
+    const url = "https://df.bmogam.com/assets/static/reports/etf-funds-holdings/Holdings_Extract_en_US_"
+      + ticker + "_" + iso.replaceAll("-", "") + ".xlsx";
+    const response = await issuerFetch(url).catch(() => null);
+    if (!response) continue;
+    const workbook = Buffer.from(await response.arrayBuffer());
+    if (workbook.subarray(0, 2).toString() !== "PK") continue;
+    const [header, ...data] = await readSheet(workbook);
+    const weightIndex = header.indexOf("Weight (%)");
+    const nameIndex = header.indexOf("Name");
+    const isinIndex = header.indexOf("ISIN");
+    const rows = data.map(row => {
+      const name = String(row[nameIndex] ?? "");
+      const symbol = isinToSymbol[String(row[isinIndex])] ?? symbolForIssuerName(name.replace(/[.,]+$/, ""));
+      return holding(name, symbol, Number(row[weightIndex]));
+    });
+    const result = datedIssuerHoldings(rows, iso, url, "BMO");
+    if (result.data) return result;
+  }
+  throw new Error("BMO did not publish a readable holdings workbook");
+}
+
+async function goldTrustHoldings() {
+  const { readSheet } = await import("read-excel-file/node");
+  const url = "https://api.spdrgoldshares.com/api/v1/historical-archive?product=gld&exchange=NYSE&lang=en";
+  const response = await issuerFetch(url);
+  const [columns, ...rows] = await readSheet(Buffer.from(await response.arrayBuffer()), 2);
+  const ouncesIndex = columns.indexOf("Total Ounces of Gold in the Trust");
+  const latest = rows.findLast(row => typeof row[ouncesIndex] === "number" && typeof row[0] === "string");
+  const asOf = asIsoDate(typeof latest?.[0] === "string" ? latest[0] : undefined);
+  if (!latest || !asOf) throw new Error("SPDR Gold Trust did not publish dated gold holdings");
+  return {
+    data: {
+      asOf, source: goldTrustPage, sourceLabel: "SPDR Gold Shares",
+      holdings: [{ name: "Physical gold bullion", symbol: null, weight: null, ounces: Number(latest[ouncesIndex]) }],
+    },
+    facts: noFacts,
+  };
+}
+
+async function loadIssuerHoldings(ticker: string) {
   const blackRock = blackRockPages[ticker];
   const vanguard = vanguardPages[ticker];
+  const usIshares = iSharesUsPages[ticker];
+  if (usIshares) return iSharesUsHoldings(usIshares);
+  if (usVanguardFunds.has(ticker)) return usVanguardHoldings(ticker);
+  if (bmoFunds.has(ticker)) return bmoHoldings(ticker);
+  if (ticker === "GLD") return goldTrustHoldings();
   const overview = blackRock ? await blackRockHoldings(blackRock)
     : vanguard ? await issuerTable(vanguard, true)
       : ticker === "QQQ" ? await invescoHoldings()
-        : await issuerTable(SPYPAGE, false);
+        : ticker === "SCHD" ? await schwabHoldings()
+          : await issuerTable(ticker === "SPYM" ? spdrPortfolioPage : SPYPAGE, false);
   if (!overview.data && !overview.facts.assets && !overview.facts.expenseRatio) throw new Error("ETF issuer data unavailable");
   return overview;
-}, ["etf-issuer-overview-v2"], { revalidate: 86_400 });
+}
+
+const issuerHoldings = unstable_cache(loadIssuerHoldings, ["etf-issuer-overview-v3"], { revalidate: 86_400 });
 
 const marketstackHoldings = unstable_cache(async (ticker: string) => {
   const report = await requestMarketstackEtfHoldings(ticker);
@@ -220,14 +353,25 @@ const rankedFacts = unstable_cache(async (canadian: boolean) => {
 // BMO ETF Facts, CAD units. These are published MERs, including fund expenses.
 const bmoMer: Partial<Record<string, number>> = { ZSP: 0.09, ZCN: 0.06 };
 
-export function startEtfOverview(ticker: string) {
-  const issuer = (blackRockPages[ticker] || vanguardPages[ticker] || ticker === "SPY" || ticker === "QQQ")
-    ? issuerHoldings(ticker).catch(() => null) : Promise.resolve(null);
+function startIssuerOverview(ticker: string, refresh = false) {
+  const supported = blackRockPages[ticker] || vanguardPages[ticker] || iSharesUsPages[ticker]
+    || usVanguardFunds.has(ticker) || bmoFunds.has(ticker) || ["SPY", "SPYM", "QQQ", "SCHD", "GLD"].includes(ticker);
+  const load = refresh ? loadIssuerHoldings : issuerHoldings;
+  return supported ? load(ticker).catch(() => null) : Promise.resolve(null);
+}
 
-  const holdings = issuer.then(async overview => {
-    if (overview?.data) return { data: overview.data, holdingsError: false };
+async function fetchEtfHoldings(ticker: string, issuer: ReturnType<typeof startIssuerOverview>) {
+  return (await issuer)?.data ?? await marketstackHoldings(ticker);
+}
+
+export function startEtfOverview(ticker: string) {
+  const issuer = startIssuerOverview(ticker);
+  const holdings = readStoredEtfHoldings(ticker).catch(() => null).then(async saved => {
+    if (saved) return { data: saved, holdingsError: false };
     try {
-      return { data: await marketstackHoldings(ticker), holdingsError: false };
+      const data = await fetchEtfHoldings(ticker, issuer);
+      if (data) await saveStoredEtfHoldings(ticker, data).catch(() => undefined);
+      return { data, holdingsError: false };
     } catch {
       return { data: null, holdingsError: true };
     }
@@ -245,6 +389,17 @@ export function startEtfOverview(ticker: string) {
     };
   });
   return { holdings, facts };
+}
+
+export async function refreshEtfHoldings(ticker: string) {
+  try {
+    const data = await fetchEtfHoldings(ticker, startIssuerOverview(ticker, true));
+    if (data) await saveStoredEtfHoldings(ticker, data);
+    return { ticker, asOf: data?.asOf ?? null, holdingsError: false };
+  } catch (error) {
+    console.error("ETF holdings refresh failed for " + ticker, error);
+    return { ticker, asOf: null, holdingsError: true };
+  }
 }
 
 export async function readEtfOverview(ticker: string): Promise<EtfOverview> {

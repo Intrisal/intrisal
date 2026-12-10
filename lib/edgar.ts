@@ -277,7 +277,7 @@ export async function loadCompanyFacts(cik: number, refresh = false): Promise<Co
   return body;
 }
 
-export type FinancialFiling = { accession: string; date: string; document: string; filed?: string; amendment?: boolean; earningsRelease?: boolean };
+export type FinancialFiling = { accession: string; date: string; document: string; filed?: string; amendment?: boolean; earningsRelease?: boolean; sixK?: boolean };
 const PERIODIC_FORMS = /^(10-K|10-Q|20-F|40-F)(\/A)?$/;
 export const ASML_CIK = 937966;
 const DAILY_INDEX_ROOT = "https://www.sec.gov/Archives/edgar/daily-index/";
@@ -354,7 +354,7 @@ export async function listAsmlEarningsFilings(since: string): Promise<FinancialF
 }
 
 export async function listFinancialFilings(cik: number, since: string, includeAmendments = false, options: {
-  includeForeignAnnual?: boolean; recentOnly?: boolean; includeSixK?: boolean; includeEarningsReleases?: boolean;
+  includeForeignAnnual?: boolean; recentOnly?: boolean; includeSixK?: boolean; includeEarningsReleases?: boolean; includeDividendNotices?: boolean;
 } = {}): Promise<FinancialFiling[]> {
   const root = "https://data.sec.gov/submissions/";
   const response = await secFetch(root + "CIK" + String(cik).padStart(10, "0") + ".json");
@@ -371,14 +371,14 @@ export async function listFinancialFilings(cik: number, since: string, includeAm
     const date = page.reportDate[index];
     const amendment = form.endsWith("/A");
     const earningsRelease = Boolean(options.includeEarningsReleases && form === "8-K" &&
-      (/\b2\.02\b/.test(page.items?.[index] ?? "") || /dividend/i.test(page.primaryDocument[index])));
+      (/\b2\.02\b/.test(page.items?.[index] ?? "") || (options.includeDividendNotices !== false && /dividend/i.test(page.primaryDocument[index]))));
     const periodic = (PERIODIC_FORMS.test(form) && (options.includeForeignAnnual || form.startsWith("10-")) ||
       options.includeSixK && form === "6-K" ||
       earningsRelease) &&
       (!amendment || (includeAmendments && page.isXBRL?.[index] !== 0 && page.isXBRL?.[index] !== false));
     return periodic && date >= since && page.primaryDocument[index]
       ? [{ accession: page.accessionNumber[index], date, document: page.primaryDocument[index],
-        filed: page.filingDate?.[index], amendment, ...(earningsRelease ? { earningsRelease } : {}) }] : [];
+        filed: page.filingDate?.[index], amendment, ...(form === "6-K" ? { sixK: true } : {}), ...(earningsRelease ? { earningsRelease } : {}) }] : [];
   }));
 }
 
@@ -1212,8 +1212,8 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
         const marketCap = close * shares * basis.factorAfter(end) / basis.factorAfter(history.dates[i]);
         const spending = period.reduce((result, date) => result + Math.abs(capex.get(date) ?? NaN), 0);
         const operatingCash = sum(period, cfo);
-        const trailingSpending = ttmCapex?.get(end);
-        const cashFlow = Number.isFinite(operatingCash) ? operatingCash : ttmCfo?.get(end) ?? NaN;
+        const trailingSpending = quarterly ? undefined : ttmCapex?.get(end);
+        const cashFlow = Number.isFinite(operatingCash) ? operatingCash : (!quarterly ? ttmCfo?.get(end) : undefined) ?? NaN;
         const capitalSpending = Number.isFinite(spending) ? spending : Math.abs(trailingSpending ?? NaN);
         return (cashFlow - capitalSpending) / marketCap;
       }),
@@ -1257,15 +1257,16 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
   function trailingRatio(numerator: Map<string, number>): QuarterlySeries {
     const ends: string[] = [];
     const values: number[] = [];
-    for (let i = 3; i < revenue.ends.length; i++) {
-      const quarters = revenue.ends.slice(i - 3, i + 1);
+    const warmup = quarterly ? 0 : 3;
+    for (let i = warmup; i < revenue.ends.length; i++) {
+      const quarters = revenue.ends.slice(i - warmup, i + 1);
       if (!quarters.slice(1).every((end, index) => {
         const gap = daysBetween(quarters[index], end);
         return gap != null && isFiscalQuarterGap(gap);
       })) continue;
       const amounts = quarters.map((end) => numerator.get(end));
       if (!amounts.every((amount): amount is number => amount != null && Number.isFinite(amount))) continue;
-      const sales = revenue.values.slice(i - 3, i + 1).reduce((sum, value) => sum + value, 0) * 1e9;
+      const sales = revenue.values.slice(i - warmup, i + 1).reduce((sum, value) => sum + value, 0) * 1e9;
       if (!(sales > 0)) continue;
       ends.push(revenue.ends[i]);
       values.push(amounts.reduce((sum, value) => sum + value, 0) / sales * 100);
@@ -1274,7 +1275,7 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
   }
 
   return {
-    profitMargin: quarterly ? empty : trailingRatio(income), capexIntensity: quarterly ? empty : trailingRatio(capex),
+    profitMargin: trailingRatio(income), capexIntensity: trailingRatio(capex),
     ...extraRatios(revenue.ends, new Map(revenue.ends.map((end, i) => [end, revenue.values[i] * 1e9])),
       (tags, cashFlow) => {
         if (!cashFlow) return consolidatedQuarters(facts, tags, currency);

@@ -8,7 +8,8 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 
 export function EtfHoldingsPanel({ overview }: { overview: Partial<EtfOverview> | null }) {
   const data = overview?.data;
-  const weight = data?.holdings.reduce((sum, holding) => sum + holding.weight, 0);
+  const showQuantity = data?.holdings.some(holding => holding.ounces !== undefined);
+  const weight = showQuantity ? undefined : data?.holdings.reduce((sum, holding) => sum + (holding.weight ?? 0), 0);
   return (
     <aside className="etf-holdings-panel" aria-label="ETF holdings" aria-busy={data === undefined}>
       <header className="etf-holdings-head">
@@ -21,14 +22,14 @@ export function EtfHoldingsPanel({ overview }: { overview: Partial<EtfOverview> 
         <>
           <table className="etf-holdings-table">
             <thead>
-              <tr><th scope="col">Name</th><th scope="col">Symbol</th><th scope="col">Weight</th></tr>
+              <tr><th scope="col">Name</th>{!showQuantity && <th scope="col">Symbol</th>}<th scope="col">{showQuantity ? "Troy ounces" : "Weight"}</th></tr>
             </thead>
             <tbody>
-              {data.holdings.map(({ name, symbol, weight }, index) => (
+              {data.holdings.map(({ name, symbol, weight, ounces }, index) => (
                 <tr key={`${symbol ?? name}-${index}`}>
                   <th scope="row" title={name}>{name}</th>
-                  <td className="etf-holdings-symbol">{symbol ?? "—"}</td>
-                  <td>{weight.toFixed(2)}%</td>
+                  {!showQuantity && <td className="etf-holdings-symbol">{symbol ?? "—"}</td>}
+                  <td>{ounces !== undefined ? ounces.toLocaleString("en-US") : weight === null ? "—" : weight.toFixed(2) + "%"}</td>
                 </tr>
               ))}
             </tbody>

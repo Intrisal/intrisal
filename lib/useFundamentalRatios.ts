@@ -5,8 +5,14 @@ import type { FundamentalCharts } from "@/lib/fundamentalProjectionTypes";
 
 export type FundamentalRatioState = { data: FundamentalCharts | null; loading: boolean };
 
-export function useFundamentalRatios(ticker: string, enabled: boolean): FundamentalRatioState {
-  const ratiosUrl = ticker && enabled ? `/api/stock/${encodeURIComponent(ticker)}/fundamental-ratios` : null;
+export function useFundamentalRatios(ticker: string, enabled: boolean, quarterlyCurrency?: string, formalPeriod?: string): FundamentalRatioState {
+  const params = new URLSearchParams();
+  if (quarterlyCurrency) {
+    params.set("period", "quarterly");
+    params.set("currency", quarterlyCurrency);
+  }
+  if (formalPeriod) params.set("asOf", formalPeriod);
+  const ratiosUrl = ticker && enabled ? `/api/stock/${encodeURIComponent(ticker)}/fundamental-ratios?${params}` : null;
   const [ratioResult, setRatioResult] = useState<{ url: string; data: FundamentalCharts | null } | null>(null);
   const ratiosLoaded = ratiosUrl === null || ratioResult?.url === ratiosUrl;
   useEffect(() => {

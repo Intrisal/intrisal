@@ -1,7 +1,8 @@
 export type EtfHolding = {
   name: string;
   symbol: string | null;
-  weight: number;
+  weight: number | null;
+  ounces?: number;
 };
 
 export type EtfHoldings = {

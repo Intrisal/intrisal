@@ -37,13 +37,14 @@ function GapReporter({ gap, onGapChange }: { gap: number | null; onGapChange?: (
 const PLOT_WIDTH = 800;
 const DEFAULT_PLOT_HEIGHT = 278;
 
-export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false, paired = false, loadAdjustedHistory = true, onGapChange }: {
+export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false, paired = false, dailyHistory, peHistory, onGapChange }: {
   ticker: string;
   snapshot: CompanySnapshot | null;
   loading: boolean;
   adjustedPe?: boolean;
   paired?: boolean;
-  loadAdjustedHistory?: boolean;
+  dailyHistory?: DailyValuationHistory | null;
+  peHistory?: AdjustedPeHistory | null;
   onGapChange?: (gap: number | null) => void;
 }) {
   const id = useId();
@@ -62,44 +63,9 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   const [hovered, setHovered] = useState<string | null>(null);
   const [rangeSelection, setRangeSelection] = useState<{ ticker: string; range: ChartRange }>({ ticker, range: DEFAULT_CHART_RANGE });
   const [medianSelection, setMedianSelection] = useState<{ ticker: string; years: MedianYears }>({ ticker, years: 5 });
-  const [dailyData, setDailyData] = useState<{ ticker: string; history: DailyValuationHistory | null } | null>(null);
-  const [peData, setPeData] = useState<{ ticker: string; history: AdjustedPeHistory | null } | null>(null);
   const metric = adjustedPe ? "Adjusted TTM P/E" : "EV/NOPAT";
   const reportingCurrency = snapshot?.ticker === ticker ? snapshot.reportingCurrency : undefined;
   const unsupportedCurrency = reportingCurrency && reportingCurrency !== "USD";
-  const requestDaily = !adjustedPe;
-  useEffect(() => {
-    if (!requestDaily) return;
-    const controller = new AbortController();
-    // Older cached responses can contain an empty series without a reason.
-    fetch(`/api/stock/${encodeURIComponent(ticker)}/valuation-daily?details=1`, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Daily valuation unavailable");
-        const history = await response.json() as DailyValuationHistory;
-        if (!controller.signal.aborted) setDailyData({ ticker, history });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setDailyData({ ticker, history: null });
-      });
-    return () => controller.abort();
-  }, [requestDaily, ticker]);
-
-  useEffect(() => {
-    if (!adjustedPe || !loadAdjustedHistory) return;
-    const controller = new AbortController();
-    fetch(`/api/stock/${encodeURIComponent(ticker)}/adjusted-pe?details=1`, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("Adjusted P/E unavailable");
-        const history = await response.json() as AdjustedPeHistory;
-        if (!controller.signal.aborted) setPeData({ ticker, history });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setPeData({ ticker, history: null });
-      });
-    return () => controller.abort();
-  }, [adjustedPe, loadAdjustedHistory, ticker]);
-
-  const dailyHistory = dailyData?.ticker === ticker ? dailyData.history : undefined;
   if (!adjustedPe && !dailyHistory?.daily.length) {
     const unavailable = dailyHistory?.unavailable;
     return (
@@ -121,7 +87,6 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
 
   const quarterly = adjustedPe ? [] : snapshot?.valuationPoints ?? [];
   const daily = adjustedPe ? [] : dailyHistory?.daily ?? [];
-  const peHistory = adjustedPe && peData?.ticker === ticker ? peData.history : undefined;
   const peDays = peHistory?.daily ?? [];
   const dailyPoints = adjustedPe ? peDays.map(({ date, quarter, close, adjustedEps, pe }) => ({
     date, point: pe == null ? null : { quarter, close, value: pe, adjustedEps },

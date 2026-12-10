@@ -18,7 +18,7 @@ import {
   currentOverallValuation,
   type ValuationOverallSide,
 } from "@/lib/valuationSignal";
-import type { DailyValuation } from "@/lib/valuationReview";
+import { priceSplits, type DailyValuation } from "@/lib/valuationReview";
 import type { AdjustedPeDay } from "@/lib/adjustedPe";
 import type { DividendPayment } from "@/lib/dividendHistory";
 import type { EtfOverview } from "@/lib/etfHoldingsTypes";
@@ -369,6 +369,7 @@ function PriceChart({
   ticker,
   lines,
   range,
+  seriesLabel,
   quickReveal,
   dates,
   hoverIndex,
@@ -382,6 +383,7 @@ function PriceChart({
   ticker: string;
   lines: number[][];
   range: ChartRange;
+  seriesLabel: string;
   quickReveal: boolean;
   dates: string[];
   hoverIndex: number | null;
@@ -546,7 +548,7 @@ function PriceChart({
         className="stock-chart"
         viewBox={`0 0 ${PRICE_CHART_WIDTH} ${height}`}
         role="img"
-        aria-label={`${ticker} closing prices against a starting close of $${fmt(baselinePrice, 2)}${showShortSma ? " with 50-day moving average" : ""}${showLongSma ? " with 200-day moving average" : ""}. Hover for price and signal, or drag between dates to measure the return.`}
+        aria-label={`${ticker} ${seriesLabel.toLowerCase()} against a starting value of $${fmt(baselinePrice, 2)}${showShortSma ? " with 50-day moving average" : ""}${showLongSma ? " with 200-day moving average" : ""}. Hover for details, or drag between dates to measure the return.`}
         onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
         onPointerDown={onPointerDown}
@@ -693,6 +695,8 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
 }) {
   const latestEarnings = earnings?.latest;
   const [showEarnings, setShowEarnings] = useState(false);
+  const [totalReturnTicker, setTotalReturnTicker] = useState<string | null>(null);
+  const showTotalReturn = totalReturnTicker === ticker;
   const [selection, setSelection] = useState<{ range: ChartRange; ticker: string } | null>(null);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
   const [showShortSma, setShowShortSma] = useState(true);
@@ -1058,14 +1062,36 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   useEffect(() => {
     setScrubIndex(null);
   }, [ticker, range]);
+  const priceOnlyChart = useMemo(() => {
+    const raw = history?.rawCloses;
+    if (!history || !raw || raw.length !== chart.closes.length ||
+      !raw.every((close): close is number => close != null && Number.isFinite(close) && close > 0)) return null;
+    const splits = new Map(priceSplits(history).map(({ date, factor }) => [date, factor]));
+    let factor = 1;
+    const prices = raw.slice();
+    for (let index = prices.length - 1; index >= 0; index--) {
+      prices[index] /= factor;
+      factor *= splits.get(chart.dates[index]!) ?? 1;
+    }
+    return {
+      closes: prices,
+      shortSma: prices.map((_, index) => movingAverage(prices, index, 50)),
+      longSma: prices.map((_, index) => movingAverage(prices, index, 200)),
+    };
+  }, [chart, history]);
+  const seriesLabel = showTotalReturn ? "Reinvested value" : priceOnlyChart ? "Closing price" : "Adjusted close";
   const { rangeCloses, rangeDates, rangeLines } = useMemo(() => {
-    const rangeCloses = chart.closes.slice(rangeStart);
+    const { closes, shortSma, longSma } = showTotalReturn ? chart : priceOnlyChart ?? chart;
+    const startingClose = closes[rangeStart];
+    const scale = showTotalReturn && startingClose > 0 ? 100 / startingClose : 1;
+    const rangeCloses = closes.slice(rangeStart).map((close) => close * scale);
     return {
       rangeCloses,
       rangeDates: chart.dates.slice(rangeStart),
-      rangeLines: [rangeCloses, chart.shortSma.slice(rangeStart), chart.longSma.slice(rangeStart)],
+      rangeLines: [rangeCloses, shortSma.slice(rangeStart).map((close) => close * scale),
+        longSma.slice(rangeStart).map((close) => close * scale)],
     };
-  }, [chart, rangeStart]);
+  }, [chart, priceOnlyChart, rangeStart, showTotalReturn]);
   const rangeReturn =
     rangeCloses.length > 1 ? (rangeCloses[rangeCloses.length - 1]! / rangeCloses[0]! - 1) * 100 : 0;
   const canShowEarnings = range != null && range !== "5Y" && range !== "10Y" && range !== "MAX";
@@ -1097,11 +1123,19 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
           </div>
           <div className="stock-chart-menu">
             {range && <div className="stock-chart-controls">
-              {!isFund && canShowEarnings && <button type="button" className="stock-earnings-filter"
-                aria-label="Show earnings dates" aria-pressed={showEarnings && earningsInRange.length > 0}
-                disabled={earningsInRange.length === 0}
-                title={earnings ? (earningsInRange.length ? "Show or hide earnings dates" : "No earnings dates in this range") : "Loading earnings dates"}
-                onClick={() => setShowEarnings(visible => !visible)}>Earnings</button>}
+              <div className="stock-chart-filters">
+                <button type="button" className="stock-earnings-filter" aria-pressed={showTotalReturn}
+                  title="Show the value of $100 with dividends reinvested, using adjusted closes"
+                  onClick={() => {
+                    setScrubIndex(null);
+                    setTotalReturnTicker(showTotalReturn ? null : ticker);
+                  }}>Total Return</button>
+                {!isFund && canShowEarnings && <button type="button" className="stock-earnings-filter"
+                  aria-label="Show earnings dates" aria-pressed={showEarnings && earningsInRange.length > 0}
+                  disabled={earningsInRange.length === 0}
+                  title={earnings ? (earningsInRange.length ? "Show or hide earnings dates" : "No earnings dates in this range") : "Loading earnings dates"}
+                  onClick={() => setShowEarnings(visible => !visible)}>Earnings</button>}
+              </div>
               <ChartRangeControl range={range} options={rangeOptions} onChange={(item) => {
                 setScrubIndex(null);
                 setSelection({ range: item, ticker });
@@ -1127,7 +1161,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
                 </>
               ) : (
                 <>
-                  {range && <span className="stock-chart-return-label">Return</span>}
+                  {range && <span className="stock-chart-return-label">{showTotalReturn ? "Total return" : priceOnlyChart ? "Price return" : "Adjusted return"}</span>}
                   {rangeCloses.length > 1 ? <AnimatedReturn value={rangeReturn} /> : graphDataLoading ? loadingPlaceholder : <span className="stock-chart-return-label">Data unavailable</span>}
                 </>
               )}
@@ -1142,9 +1176,10 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
           </div>
         ) : range && rangeCloses.length > 1 ? (
           <PriceChart
-            key={ticker + ":" + range}
+            key={ticker + ":" + range + ":" + showTotalReturn}
             ticker={ticker}
             range={range}
+            seriesLabel={seriesLabel}
             quickReveal
             dates={rangeDates}
             hoverIndex={scrubIndex}
@@ -1160,7 +1195,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
           <p className="stock-chart-status">Data unavailable. {error || "No price history available yet."}</p>
         )}
         <ul className="stock-legend" aria-label="Chart legend">
-          <li className="stock-close">Closing price</li>
+          <li className="stock-close">{showTotalReturn ? "Value of $100 · dividends reinvested" : seriesLabel}</li>
           {range && rangeCloses.length > 1 && <li className="stock-baseline-key">Baseline ${fmt(rangeCloses[0]!, 2)}</li>}
           <li className={"stock-sma-short" + (!showShortSma ? " is-hidden" : "")}>
             <button type="button" className="stock-legend-toggle" aria-pressed={showShortSma} onClick={() => setShowShortSma((visible) => !visible)}>50-day SMA</button>

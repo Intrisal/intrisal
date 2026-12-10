@@ -38,6 +38,13 @@ function valuationUnavailable(reason: string | undefined, fallback: string): Val
     : { kind: "missing-data", detail: (reason && missingValuationInputs[reason]) || fallback };
 }
 
+type FundamentalSeries = {
+  revenue: QuarterlySeries;
+  operatingIncome: QuarterlySeries;
+  eps: QuarterlySeries;
+  fcf: QuarterlySeries;
+};
+
 export type CompanySnapshot = {
   ticker: string;
   /** Display name for the identity header (company name, not ticker). */
@@ -48,6 +55,8 @@ export type CompanySnapshot = {
   reportingCurrency?: ReportingCurrency;
   fundamentalFrequency?: "annual" | "quarterly";
   fundamentalEpsShareBasis?: string;
+  quarterlyFundamentals?: FundamentalSeries;
+  usdQuarterlyFundamentals?: FundamentalSeries & { epsPerAdr: boolean; estimatedEpsEnds: string[] };
   usdFundamentals?: {
     revenue: QuarterlySeries; operatingIncome: QuarterlySeries; eps: QuarterlySeries; fcf: QuarterlySeries;
     epsPerAdr: boolean; estimatedEpsEnds: string[];
@@ -390,6 +399,16 @@ async function buildFromEdgar(
     signalRoicHistory,
     fundamentalEpsShareBasis: edgar.epsSplitBasis?.startsWith("Listed ADS") || (ticker === "BABA" && annual) ? "per ADS" : undefined,
     usdFundamentals,
+    quarterlyFundamentals: annual ? undefined : {
+      revenue: edgar.revenue, operatingIncome: edgar.operatingIncome, fcf: edgar.freeCashFlow,
+      eps: (asmlEpsIsTtm ? reportedQuarterEps : fundamentalEpsRaw) ?? { ends: [], values: [] },
+    },
+    usdQuarterlyFundamentals: converted ? {
+      revenue: converted.revenue, operatingIncome: converted.operatingIncome, fcf: converted.fcf,
+      eps: asmlEpsIsTtm ? { ends: [], values: [] } : converted.eps,
+      epsPerAdr: converted.epsPerAdr,
+      estimatedEpsEnds: [...converted.estimatedEps],
+    } : undefined,
     price,
     change,
     peTtm,

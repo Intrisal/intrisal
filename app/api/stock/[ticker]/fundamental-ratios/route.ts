@@ -10,7 +10,7 @@ const readRatios = unstable_cache(async (ticker: string, currency: ReportingCurr
   const quoteCurrency = marketstackSymbol(ticker).endsWith(".TO") ? "CAD" : "USD";
   const history = await readCachedPrices(ticker, true).catch(() => null);
   return loadFundamentalRatios(ticker, currency, true, frequency === "annual", history, frequency === "quarterly", false, currency === quoteCurrency);
-}, ["fundamental-ratios-v13"], {
+}, ["fundamental-ratios-v14"], {
   revalidate: 86400, tags: ["fundamental-ratios", "stock-prices"],
 });
 
@@ -29,13 +29,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     return NextResponse.json({ error: "Invalid ticker or currency" }, { status: 400 });
   }
   try {
-    const stored = await readStoredCharts(ticker).catch(() => null);
+    const quarterly = paramsUrl.get("period") === "quarterly";
+    const stored = quarterly ? null : await readStoredCharts(ticker).catch(() => null);
     if (stored?.charts) return NextResponse.json(stored.charts);
     const filing = currency ? null : (await readTicker(ticker))?.edgar_snapshot;
     if (!currency && !filing) return NextResponse.json(null, { status: 404 });
     const frequency = paramsUrl.get("frequency") ?? filing?.periodFrequency;
     const ratios = await readRatios(ticker, currency ?? filing?.reportingCurrency ?? "USD",
-      frequency === "annual" || (frequency === "quarterly" && ticker === "SKHY") ? frequency : null);
+      frequency === "annual" ? "annual" : quarterly || (frequency === "quarterly" && ticker === "SKHY") ? "quarterly" : null);
     const { businessQuality: _businessQuality, roicHistory: _roicHistory, ...charts } = ratios;
     return NextResponse.json(charts);
   } catch {

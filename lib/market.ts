@@ -72,7 +72,7 @@ export const CATALOG: readonly CatalogEntry[] = [
 
 export const DEFAULT_WATCHLIST = ["VFV", "META", "GOOG", "MSFT", "AMZN", "NFLX", "NVDA", "ASML"];
 
-const FUND_TICKERS = new Set(["QQQ", "SPY"]);
+const FUND_TICKERS = new Set(["QQQ", "SPY", "SCHD", "IVV", "VEA", "VUG", "SPYM", "VXUS", "VGT", "SGOV", "GLD"]);
 
 export function isKnownFund(ticker: string) {
   return FUND_TICKERS.has(normalizeTicker(ticker)) || isCanadianFund(ticker);
@@ -141,6 +141,7 @@ const COMPANY_DISPLAY_NAMES: Readonly<Record<string, string | undefined>> = {
   PHM: "PulteGroup",
   QCOM: "Qualcomm",
   SCHW: "Charles Schwab",
+  SPCX: "Space Exploration Technologies",
   TROW: "T. Rowe Price",
   VRSN: "Verisign",
   WRB: "W. R. Berkley",

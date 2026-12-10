@@ -4,6 +4,10 @@
   "outputDirectory": null,
   "crons": [
     {
+      "path": "/api/cron/etf-holdings",
+      "schedule": "30 15 * * 1-6"
+    },
+    {
       "path": "/api/cron/edgar",
       "schedule": "0 13 * * *"
     },

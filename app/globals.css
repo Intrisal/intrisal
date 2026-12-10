@@ -763,6 +763,28 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         box-shadow: var(--shadow); overflow: hidden; display: none; max-height: 380px; overflow-y: auto;
       }
       .results.open { display: block; }
+      @media (prefers-reduced-motion: no-preference) {
+        .results[data-recent="true"] {
+          display: block;
+          visibility: hidden;
+          opacity: 0;
+          translate: 0 -10px;
+          clip-path: inset(0 0 100% 0 round 16px);
+          transition: opacity 160ms ease, translate 200ms ease,
+            clip-path 200ms ease, visibility 0s linear 200ms;
+        }
+        .results[data-recent="true"].open {
+          visibility: visible;
+          opacity: 1;
+          translate: 0 0;
+          clip-path: inset(-28px round 16px);
+          transition: opacity 220ms ease, translate 260ms cubic-bezier(0.22, 1, 0.36, 1),
+            clip-path 260ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+      }
+      .search-recents-heading {
+        padding: 10px 14px 6px; color: var(--ink-2); font-size: 12px; font-weight: 650;
+      }
       .results .result-row {
         display: flex; align-items: center; gap: 10px;
         border-bottom: 1px solid var(--line); padding: 4px 10px 4px 6px; min-height: 56px;
@@ -3750,6 +3772,10 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .stock-analysis-controls:has(.stock-analysis-switch[data-advanced="true"]) {
         grid-template-columns: minmax(0, 1fr) min(50%, 460px) minmax(0, 1fr);
       }
+      .stock-analysis-left-controls {
+        grid-column: 1; grid-row: 1; justify-self: start;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0;
+      }
       .fundamentals-currency-switch {
         position: relative; isolation: isolate; grid-column: 1; grid-row: 1; justify-self: start;
         display: inline-grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; padding: 3px;
@@ -3796,10 +3822,32 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 460px);
       }
       .stock-analysis-switch[data-advanced="true"]::before { width: calc((100% - 8px) / 4); }
-      .stock-analysis-switch[data-graph-only="true"] {
-        grid-template-columns: minmax(0, 1fr); width: min(100%, 146px);
+      @media (prefers-reduced-motion: no-preference) {
+        .stock-analysis-controls {
+          transition: grid-template-columns 320ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .stock-analysis-controls .stock-analysis-switch {
+          width: 100%; max-width: 420px;
+          grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 0fr);
+          transition: grid-template-columns 320ms cubic-bezier(0.22, 1, 0.36, 1),
+            max-width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .stock-analysis-controls .stock-analysis-switch[data-advanced="true"] {
+          max-width: 460px;
+          grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1fr);
+        }
+        .stock-analysis-controls .stock-analysis-switch::before {
+          transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+            width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .stock-analysis-controls .stock-analysis-switch[data-advanced="true"] > button:nth-of-type(4) {
+          animation: stock-advanced-slide-in 280ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+        }
+        @keyframes stock-advanced-slide-in {
+          from { opacity: 0; transform: translateX(8px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
       }
-      .stock-analysis-switch[data-graph-only="true"]::before { width: calc(100% - 8px); }
       .panels.watchlist-panels { gap: 16px; margin-top: 16px; }
       .stock-analysis-switch.watchlist-view-switch {
         grid-column: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 280px);
@@ -3899,7 +3947,17 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         width: min(360px, calc(100vw - 32px)); padding: 16px;
         border: 1px solid var(--line); border-radius: 16px;
         background: var(--panel); color: var(--ink); box-shadow: 0 18px 50px #0008;
-        text-align: left; animation: company-description-in 160ms ease-out both;
+        text-align: left;
+        opacity: 0; visibility: hidden; pointer-events: none;
+        transform: translateY(-5px) scale(.985); transform-origin: top left;
+        transition: opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms;
+      }
+      .company-description-popover[data-open="true"] {
+        opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+        transition-delay: 0s;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .company-description-popover { transition: none; }
       }
       .company-description-popover-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
       .company-description-popover-head strong { font-size: 15px; line-height: 1.35; }
@@ -3915,7 +3973,6 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .company-description-popover .company-description-status { color: var(--ink-3); }
       .company-description-popover a { display: inline-block; margin-top: 12px; color: var(--focus); font-size: 11px; font-weight: 700; text-decoration: none; }
       .company-description-popover a:hover { text-decoration: underline; }
-      @keyframes company-description-in { from { opacity: 0; transform: translateY(-5px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
       .stock-identity-logo {
         position: absolute; right: calc(100% + 12px); top: 50%; translate: 0 -50%;
         display: grid; place-items: center; flex: none;
@@ -3925,6 +3982,10 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .stock-identity-text { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
       .stock-identity strong { font-size: clamp(21px, 2.6vw, 32px); line-height: 1.1; }
+      .stock-identity-placeholder {
+        display: block; width: min(7em, 32vw); height: 1.1em; border-radius: 8px;
+        background: var(--hover);
+      }
       .stock-identity-text > span { color: var(--ink-2); font-size: 12px; font-weight: 650; letter-spacing: 0.08em; }
       .stock-watchlist-button {
         --watchlist-sheen: #aa6944;
@@ -4440,12 +4501,61 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .fundamental-summary dd { margin: 3px 0 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
       .fundamental-summary .fundamental-cagr-label { display: inline; font-size: 11px; }
       .fundamental-summary .fundamental-cagr { display: inline; margin-inline-start: 5px; font-size: 12px; white-space: nowrap; }
-      .fundamental-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+      .fundamental-period-toggle {
+        display: flex; width: fit-content; gap: 3px; padding: 3px;
+        border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
+      }
+      .fundamental-period-toggle button {
+        border: 1px solid transparent; border-radius: 999px; background: transparent;
+        padding: 4px 12px; color: var(--ink-2); font-size: .78rem; font-weight: 650; cursor: pointer;
+      }
+      .fundamental-period-toggle button[aria-pressed="true"] {
+        color: var(--ink); background: var(--panel-2); border-color: var(--line);
+      }
+      .fundamental-period-toggle button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      .fundamental-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 18px; }
+      .fundamental-preliminary { margin-bottom: 16px; padding: 16px 20px; }
+      .fundamental-preliminary header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px; }
+      .fundamental-preliminary h3 { display: inline; margin: 0; font-size: .88rem; }
+      .fundamental-preliminary header a { color: var(--focus); font-size: .75rem; }
+      .fundamental-preliminary-badge {
+        display: inline-block; margin-inline-end: 8px; padding: 3px 8px; border: 1px solid var(--line);
+        border-radius: 999px; font-weight: 700; font-size: .7rem; color: var(--ink-2);
+      }
+      .fundamental-preliminary dl {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+        gap: 10px 14px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line);
+      }
+      .fundamental-preliminary dt { color: var(--ink-3); font-size: .74rem; }
+      .fundamental-preliminary dd { margin: 3px 0 0; font-weight: 750; }
       :is(.fundamental-card, .fundamental-dialog, .advanced-kpis) { --fundamental-bar: #a3670b; }
       [data-theme="dark"] :is(.fundamental-card, .fundamental-dialog, .advanced-kpis) { --fundamental-bar: #f6b644; }
       .fundamental-card {
         min-height: 0; padding: clamp(13px, 1.5vw, 22px);
       }
+      .fundamental-card-loading {
+        display: flex; flex-direction: column; gap: 12px;
+      }
+      .fundamental-card-loading h3 { margin: 0; font-size: 16px; line-height: 1.25; }
+      .fundamental-card-loading :is(span, .fundamental-loading-plot) {
+        display: block; background: color-mix(in srgb, var(--ink) 7%, transparent); border-radius: 8px;
+      }
+      .fundamental-loading-title { width: 36%; height: 20px; }
+      .fundamental-loading-value { width: 23%; height: 30px; }
+      .fundamental-loading-plot { width: 100%; aspect-ratio: 384 / 220; }
+      .fundamental-loading-ranges { width: 100%; height: 42px; margin-top: auto; }
+      .fundamental-card-empty { display: flex; flex-direction: column; gap: 16px; }
+      .fundamental-empty-note {
+        display: flex; align-items: flex-start; gap: 10px; margin-block: auto;
+        padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--hover);
+        color: var(--ink-2); font-size: 12px; line-height: 1.45;
+      }
+      .fundamental-empty-icon {
+        display: grid; place-items: center; width: 28px; height: 28px; flex: 0 0 auto;
+        border: 1px solid var(--line); border-radius: 8px;
+      }
+      .fundamental-empty-note strong { color: var(--ink); font-size: 13px; }
+      .fundamental-empty-note p { margin: 3px 0 0; }
       .fundamental-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
       .fundamental-card-header h3 { margin: 0; font-size: 16px; line-height: 1.25; }
       .fundamental-card-header p,
@@ -5267,6 +5377,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         }
         .layout.stock .stock-analysis-controls > * { pointer-events: auto; }
         .layout.stock .stock-analysis-controls .stock-analysis-switch { backdrop-filter: blur(8px); }
+        .stock-analysis-left-controls { align-self: flex-start; }
         .fundamentals-currency-switch { align-self: flex-start; }
         .layout.stock .stock-overview { grid-row: 2; margin-top: 8px; }
         .layout.stock .section-stage { grid-row: 3; min-width: 0; padding-top: 4px; }
@@ -5360,6 +5471,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
 .stock-detail { --stock-earnings-accent: #5142aa; }
 [data-theme="dark"] .stock-detail { --stock-earnings-accent: #c0b4ff; }
 .stock-chart-controls { display: flex; align-items: center; gap: 8px; }
+.stock-chart-filters { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .stock-earnings-filter {
   padding: 0 12px;
   min-height: 32px;

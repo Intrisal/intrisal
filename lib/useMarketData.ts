@@ -9,6 +9,7 @@ export type StockHistory = {
   ticker: string;
   dates: string[];
   closes: number[];
+  rawCloses?: (number | null)[];
   price: number;
   change: number;
   high52: number;

@@ -1,6 +1,7 @@
 "use client";
 
 import { BusinessQuality } from "@/components/BusinessQuality";
+import { useValuationHistories } from "@/lib/useValuationHistories";
 import { useFundamentalRatios } from "@/lib/useFundamentalRatios";
 import { useEtfOverview } from "@/lib/useEtfOverview";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -166,11 +167,13 @@ export function Dashboard() {
   const [revealHomeWordmark, setRevealHomeWordmark] = useState(false);
   const [analysis, setAnalysis] = useState<StockView>("graph");
   const [kpisByTicker, setKpisByTicker] = useState<Record<string, CompanyKpiHistory[]>>({});
+  const [quarterlyTicker, setQuarterlyTicker] = useState<string | null>(null);
   const [fundamentalsInUsd, setFundamentalsInUsd] = useState(false);
   const [menu, setMenu] = useState<MenuId | null>(null);
   const [query, setQuery] = useState("");
   const [directoryResults, setDirectoryResults] = useState<{ query: string; rows: [string, string][] } | null>(null);
   const [resultsOpen, setResultsOpen] = useState(false);
+  const [searchHistory, setSearchHistory] = useState<{ key: string; rows: [string, string][] } | null>(null);
   const [activeIdx, setActiveIdx] = useState(-1);
   const [sim, setSim] = useState<SimState>(SIM_DEFAULT);
   const [walkthrough, setWalkthrough] = useState<{
@@ -216,6 +219,24 @@ export function Dashboard() {
   const stockReturnScroll = useRef<{ path: string; top: number } | null>(null);
   const { names: watchlistNames } = useQuotes(watchlist);
   const { user, loading: sessionLoading } = useSessionUser();
+  const searchHistoryKey = sessionLoading ? null : "intrisal-recent-searches:" + (user?.id ?? "guest");
+  const recentSearches = searchHistory && searchHistory.key === searchHistoryKey ? searchHistory.rows : [];
+
+  useEffect(() => {
+    if (!searchHistoryKey) return;
+    let rows: [string, string][] = [];
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(searchHistoryKey) ?? "[]");
+      if (Array.isArray(saved)) {
+        rows = saved.filter((entry): entry is [string, string] =>
+          Array.isArray(entry) && entry.length === 2 && entry.every((value) => typeof value === "string" && value.length > 0),
+        ).slice(0, 5);
+      }
+    } catch {
+      // Recent searches still work in memory when storage is unavailable.
+    }
+    setSearchHistory({ key: searchHistoryKey, rows });
+  }, [searchHistoryKey]);
 
   const section: Section | "stock" = routeSection === "home" && stockOpen ? "stock" : routeSection;
   const navIndex = Math.max(0, NAV_ITEMS.findIndex((item) => item.id === routeSection));
@@ -823,12 +844,7 @@ export function Dashboard() {
   function runSearch(value: string) {
     setQuery(value);
     const matches = searchCatalog(value);
-    if (!value.trim()) {
-      setResultsOpen(false);
-      setActiveIdx(-1);
-      return;
-    }
-    setActiveIdx(matches.length ? 0 : -1);
+    setActiveIdx(value.trim() && matches.length ? 0 : -1);
     setResultsOpen(true);
   }
 
@@ -855,26 +871,42 @@ export function Dashboard() {
   const localMatches = searchCatalog(query);
   const remoteMatches = directoryResults?.query === query ? directoryResults.rows : [];
   const includeDerivatives = query.includes("-");
-  const matches = resultsOpen
-    ? [...localMatches.map(([ticker, name]) => [ticker, name] as [string, string]),
+  const showRecentSearches = !query.trim() && !walkthrough.open;
+  const showSearchMenu = resultsOpen && (Boolean(query.trim()) || (showRecentSearches && recentSearches.length > 0));
+  const matches = showRecentSearches ? recentSearches : !showSearchMenu ? []
+    : [...localMatches.map(([ticker, name]) => [ticker, name] as [string, string]),
       ...remoteMatches.filter(([ticker]) => !localMatches.some(([local]) => local === ticker))]
       .filter(([ticker]) => includeDerivatives || !/-(?:P[A-Z0-9]*|W[A-Z0-9]*|UN?|RT?)$/i.test(ticker))
       .map(([ticker, name]) => ({ ticker, name, score: searchMatchScore(query, ticker, name) }))
       .filter(({ score }) => Number.isFinite(score))
       .sort((a, b) => a.score - b.score || a.ticker.localeCompare(b.ticker))
       .slice(0, 8)
-      .map(({ ticker, name }) => [ticker, name] as [string, string])
-    : [];
+      .map(({ ticker, name }) => [ticker, name] as [string, string]);
+
+  function rememberSearch(ticker: string, name: string) {
+    if (!searchHistoryKey || walkthrough.open) return;
+    const entry: [string, string] = [ticker, name];
+    const rows = [entry, ...recentSearches.filter(([recent]) => recent !== ticker)].slice(0, 5);
+    setSearchHistory({ key: searchHistoryKey, rows });
+    try {
+      localStorage.setItem(searchHistoryKey, JSON.stringify(rows));
+    } catch {
+      // The in-memory list is still available.
+    }
+  }
 
   function pickResult(tk: string) {
+    const name = matches.find(([ticker]) => ticker === tk)?.[1] ?? nameOf(tk);
+    rememberSearch(tk, name);
     setWatchlist((list) => (list.includes(tk) ? bumpWatchlist(tk, list) : list));
     setQuery("");
     closeResults();
     showStock(tk);
-    toast(tk + " · " + (matches.find(([ticker]) => ticker === tk)?.[1] ?? nameOf(tk)));
+    toast(tk + " · " + name);
   }
 
   function addResult(tk: string) {
+    rememberSearch(tk, matches.find(([ticker]) => ticker === tk)?.[1] ?? nameOf(tk));
     addToWatchlist(tk);
     setQuery("");
     closeResults();
@@ -885,7 +917,8 @@ export function Dashboard() {
   const { snapshot, loading: snapshotLoading } = useCompanySnapshot(isStock ? selected : "", true);
   const selectedSnapshot = snapshot?.ticker === selected ? snapshot : null;
   const selectedSnapshotLoading = snapshotLoading || (snapshot !== null && selectedSnapshot === null);
-  const selectedCompanyName = selectedSnapshot?.name || displayCompanyName(selected);
+  const selectedCompanyName = displayCompanyName(selected, selectedSnapshot?.name);
+  const companyNamePending = selectedSnapshotLoading && selectedCompanyName === selected;
   const isGraphOnlyCompany = GRAPH_ONLY_COMPANIES.has(normalizeTicker(selected));
   const isFund = isKnownFund(selected) || selectedSnapshot?.isFund === true;
   const analysisUnavailableReason = isFund ? "Unavailable for ETFs"
@@ -914,16 +947,19 @@ export function Dashboard() {
     return () => controller.abort();
   }, [kpiTicker, kpis]);
   const showAdvanced = Boolean(kpis?.length);
-  const canUseCompanyAnalysis = !analysisUnavailableReason && (
-    exchangeOf(selected) !== undefined || selectedSnapshot?.isFund === false || showAdvanced
-  );
+  const canUseCompanyAnalysis = !analysisUnavailableReason;
+  const valuationHistories = useValuationHistories(isStock && canUseCompanyAnalysis && !sessionLoading ? selected : "");
   const stockAnalysis = canUseCompanyAnalysis && (analysis !== "advanced" || showAdvanced) ? analysis : "graph";
   const showBusinessQuality = isStock && Boolean(selected) && !isFund;
-  const fundamentalRatios = useFundamentalRatios(selected, showBusinessQuality && stockAnalysis === "fundamental");
+  const fundamentalRatios = useFundamentalRatios(selected, showBusinessQuality && stockAnalysis === "fundamental", undefined,
+    selectedSnapshot?.filingDates?.revenue.at(-1));
   const etfOverview = useEtfOverview(isStock && isFund && stockAnalysis === "graph" ? selected : null);
   // Start the request while the chart's JavaScript chunk is still downloading.
   const graphHistory = useStockHistory(isStock && stockAnalysis === "graph" ? selected : "");
   const fundamentalsCurrency = selectedSnapshot?.reportingCurrency;
+  const showPeriodSwitch = stockAnalysis === "fundamental" && !selectedSnapshot?.fundamentalFrequency
+    && Boolean(selectedSnapshot?.quarterlyFundamentals);
+  const quarterlyFundamentals = showPeriodSwitch && quarterlyTicker === selected;
   const showCurrencySwitch = stockAnalysis === "fundamental" && !selectedSnapshot?.fundamentalFrequency
     && fundamentalsCurrency && fundamentalsCurrency !== "USD";
   const wordmark = (
@@ -939,9 +975,9 @@ export function Dashboard() {
   function onSearchKey(ev: React.KeyboardEvent<HTMLInputElement>) {
     if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
       ev.preventDefault();
-      if (!matches.length) return;
+      if (!showSearchMenu || !matches.length) return;
       setActiveIdx((idx) => (ev.key === "ArrowDown" ? Math.min(idx + 1, matches.length - 1) : Math.max(idx - 1, 0)));
-    } else if (ev.key === "Enter") {
+    } else if (ev.key === "Enter" && showSearchMenu) {
       const match = matches[Math.max(0, activeIdx)];
       if (match) pickResult(match[0]);
     } else if (ev.key === "Escape") {
@@ -1107,7 +1143,8 @@ export function Dashboard() {
                   spellCheck={false}
                   placeholder="Search stocks: ticker or name"
                   aria-label="Search stocks"
-                  aria-expanded={resultsOpen}
+                  aria-expanded={showSearchMenu}
+                  aria-activedescendant={showSearchMenu && matches[activeIdx] ? "stock-search-result-" + activeIdx : undefined}
                   aria-controls="results"
                   role="combobox"
                   aria-autocomplete="list"
@@ -1118,16 +1155,22 @@ export function Dashboard() {
                   onFocus={(ev) => {
                     runSearch(ev.target.value);
                   }}
+                  onClick={() => setResultsOpen(true)}
                   onKeyDown={onSearchKey}
                 /></div>
-              <div className={"results" + (resultsOpen ? " open" : "")} id="results" role="listbox" aria-label="Search results">
-                {resultsOpen && matches.length === 0 && <div className="empty">No matches for “{query.trim()}”.</div>}
-                {resultsOpen &&
+              <div className={"results" + (showSearchMenu ? " open" : "")} id="results" role="listbox"
+                data-recent={showRecentSearches && recentSearches.length > 0}
+                inert={!showSearchMenu}
+                aria-label={showRecentSearches ? "Recently searched" : "Search results"}>
+                {showRecentSearches && recentSearches.length > 0 && <div className="search-recents-heading" aria-hidden="true">Recently searched</div>}
+                {showSearchMenu && matches.length === 0 && <div className="empty">No matches for “{query.trim()}”.</div>}
+                {(showSearchMenu || showRecentSearches) &&
                   matches.map(function (entry, i) {
                     const inList = watchlist.indexOf(entry[0]) !== -1;
                     return (
                       <div
                         key={entry[0]}
+                        id={"stock-search-result-" + i}
                         role="option"
                         aria-selected={i === activeIdx}
                         className={"result-row" + (i === activeIdx ? " active" : "")}
@@ -1202,7 +1245,9 @@ export function Dashboard() {
                   <h2 className="stock-identity">
                     <span className="stock-identity-logo" aria-hidden="true"><BrandLogo tk={selected} /></span>
                     <span className="stock-identity-text">
-                      <strong>{selectedCompanyName}</strong>
+                      {companyNamePending
+                        ? <strong className="stock-identity-placeholder" aria-hidden="true" />
+                        : <strong>{selectedCompanyName}</strong>}
                       <span>{[selected, exchangeOf(selected) ?? (isCanadianFund(selected) ? "Canada" : undefined)].filter(Boolean).join(" | ")}</span>
                     </span>
                   </h2>
@@ -1218,28 +1263,31 @@ export function Dashboard() {
             ) : null}
             {isStock && selected ? (
               <div className="stock-analysis-controls">
-                {showCurrencySwitch && <div className="fundamentals-currency-switch" data-currency={fundamentalsInUsd ? "usd" : "local"} role="group" aria-label="Fundamentals currency">
-                  <button type="button" aria-pressed={!fundamentalsInUsd} title={"Reported in " + fundamentalsCurrency}
-                    onClick={() => chooseFundamentalsCurrency(false)}>Local currency</button>
-                  <button type="button" aria-pressed={fundamentalsInUsd} onClick={() => chooseFundamentalsCurrency(true)}>USD</button>
+                {(showPeriodSwitch || showCurrencySwitch) && <div className="stock-analysis-left-controls">
+                  {showPeriodSwitch && <div className="fundamental-period-toggle" role="group" aria-label="Fundamental reporting period">
+                    <button type="button" aria-pressed={!quarterlyFundamentals} onClick={() => setQuarterlyTicker(null)}>TTM</button>
+                    <button type="button" aria-pressed={quarterlyFundamentals} onClick={() => setQuarterlyTicker(selected)}>Quarterly</button>
+                  </div>}
+                  {showCurrencySwitch && <div className="fundamentals-currency-switch" data-currency={fundamentalsInUsd ? "usd" : "local"} role="group" aria-label="Fundamentals currency">
+                    <button type="button" aria-pressed={!fundamentalsInUsd} title={"Reported in " + fundamentalsCurrency}
+                      onClick={() => chooseFundamentalsCurrency(false)}>Local currency</button>
+                    <button type="button" aria-pressed={fundamentalsInUsd} onClick={() => chooseFundamentalsCurrency(true)}>USD</button>
+                  </div>}
                 </div>}
                 {showBusinessQuality && <div className="business-quality-slot">
                   <BusinessQuality key={selected} ticker={selected} />
                 </div>}
                 <div className="stock-analysis-switch" role="group" aria-label="Stock analysis"
-                  data-analysis={stockAnalysis} data-advanced={showAdvanced}
-                  data-graph-only={!canUseCompanyAnalysis && !analysisUnavailableReason}>
+                  data-analysis={stockAnalysis} data-advanced={showAdvanced}>
                   <button type="button" aria-pressed={stockAnalysis === "graph"} onClick={() => selectAnalysis("graph")}>Graph Analysis</button>
-                  {(canUseCompanyAnalysis || analysisUnavailableReason) && <>
-                    <button type="button" aria-pressed={stockAnalysis === "valuation"}
-                      aria-disabled={Boolean(analysisUnavailableReason) || undefined}
-                      aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
-                      onClick={canUseCompanyAnalysis ? () => selectAnalysis("valuation") : undefined}>Valuation</button>
-                    <button type="button" aria-pressed={stockAnalysis === "fundamental"}
-                      aria-disabled={Boolean(analysisUnavailableReason) || undefined}
-                      aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
-                      onClick={canUseCompanyAnalysis ? () => selectAnalysis("fundamental") : undefined}>Fundamental</button>
-                  </>}
+                  <button type="button" aria-pressed={stockAnalysis === "valuation"}
+                    aria-disabled={Boolean(analysisUnavailableReason) || undefined}
+                    aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
+                    onClick={canUseCompanyAnalysis ? () => selectAnalysis("valuation") : undefined}>Valuation</button>
+                  <button type="button" aria-pressed={stockAnalysis === "fundamental"}
+                    aria-disabled={Boolean(analysisUnavailableReason) || undefined}
+                    aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
+                    onClick={canUseCompanyAnalysis ? () => selectAnalysis("fundamental") : undefined}>Fundamental</button>
                   {showAdvanced && <button type="button" aria-pressed={stockAnalysis === "advanced"}
                     onClick={() => selectAnalysis("advanced")}>Advanced</button>}
                   {analysisUnavailableReason && <span className="stock-analysis-tooltip" id="stock-analysis-unavailable" role="tooltip">
@@ -1261,12 +1309,12 @@ export function Dashboard() {
                   {canUseCompanyAnalysis && stockAnalysis === "fundamental" &&
                     <div className="stock-analysis-pane">
                       <StockAnalysis mode="fundamental" selected={selected} snapshot={selectedSnapshot}
-                        loading={selectedSnapshotLoading} showUsd={fundamentalsInUsd} ratioState={fundamentalRatios} active={stockAnalysis === "fundamental"} />
+                        loading={selectedSnapshotLoading} showUsd={fundamentalsInUsd} ratioState={fundamentalRatios} quarterlyView={quarterlyFundamentals} />
                     </div>}
                   {canUseCompanyAnalysis && stockAnalysis === "valuation" &&
                     <div className="stock-analysis-pane">
                       <StockAnalysis mode="valuation" selected={selected} snapshot={selectedSnapshot}
-                        loading={selectedSnapshotLoading} active={stockAnalysis === "valuation"} />
+                        loading={selectedSnapshotLoading} valuationHistories={valuationHistories} />
                     </div>}
                   {stockAnalysis === "advanced" && kpis && (
                     <div className="stock-analysis-pane">

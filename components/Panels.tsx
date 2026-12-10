@@ -1,8 +1,10 @@
 "use client";
 
+import type { ValuationHistories } from "@/lib/useValuationHistories";
 import type { FundamentalRatioState } from "@/lib/useFundamentalRatios";
 import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatedNumber, AnimatedPrice } from "@/components/AnimatedPrice";
+import { FundamentalLoading } from "@/components/FundamentalLoading";
 import { BrandLogo } from "@/components/BrandLogo";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
@@ -19,7 +21,9 @@ import { useQuotes } from "@/lib/useMarketData";
 
 export type Section = "home" | "fundamental" | "learn" | "simulation" | "valuation" | "watchlist" | "strong-buys";
 
-const Fundamentals = dynamic(() => import("@/components/Fundamentals").then((module) => module.Fundamentals));
+const Fundamentals = dynamic(() => import("@/components/Fundamentals").then((module) => module.Fundamentals), {
+  loading: FundamentalLoading,
+});
 const Holdings = dynamic(() => import("./Holdings"));
 const ValuationHistory = dynamic(() => import("@/components/ValuationHistory").then((module) => module.ValuationHistory));
 const SimulationPanels = dynamic(() => import("@/components/Simulation").then((module) => module.SimulationPanels));
@@ -448,14 +452,15 @@ function StatsPanel({ selected }: { selected: string }) {
   );
 }
 
-export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, ratioState = { data: null, loading: false }, active = true }: {
+export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, quarterlyView, ratioState = { data: null, loading: false }, valuationHistories }: {
   mode: "fundamental" | "valuation";
   selected: string;
   snapshot: CompanySnapshot | null;
   loading: boolean;
   showUsd?: boolean;
   ratioState?: FundamentalRatioState;
-  active?: boolean;
+  quarterlyView?: boolean;
+  valuationHistories?: ValuationHistories;
 }) {
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
@@ -478,14 +483,14 @@ export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, rati
 
   if (mode === "fundamental") return (
     <section className="panels stock-analysis-panels" data-analysis={mode} aria-label="Stock fundamentals">
-      <Fundamentals ticker={selected} snapshot={snapshot} loading={loading} showUsd={showUsd} ratioState={ratioState} />
+      <Fundamentals ticker={selected} snapshot={snapshot} loading={loading} showUsd={showUsd} quarterlyView={quarterlyView} ratioState={ratioState} />
     </section>
   );
   return (
     <section className="panel panels stock-analysis-panels" data-analysis={mode} data-paired="true" aria-label="Stock valuation">
       <ValuationOverallSignal evGap={evGap} peGap={peGap} />
-      <ValuationHistory ticker={selected} snapshot={snapshot} loading={loading} paired onGapChange={onEvGap} />
-      <ValuationHistory ticker={selected} snapshot={snapshot} loading={loading} paired adjustedPe loadAdjustedHistory={active} onGapChange={onPeGap} />
+      <ValuationHistory ticker={selected} snapshot={snapshot} loading={loading} paired dailyHistory={valuationHistories?.daily} onGapChange={onEvGap} />
+      <ValuationHistory ticker={selected} snapshot={snapshot} loading={loading} paired adjustedPe peHistory={valuationHistories?.adjustedPe} onGapChange={onPeGap} />
     </section>
   );
 }
