@@ -192,6 +192,7 @@ function fetchEntryGraphSignalBundle(
       closes: priceSeries.closes,
       revenueValues,
       revenueEnds,
+      roicHistory: snapshot?.signalRoicHistory,
       peDays,
       dailyEv: dailyEv.map(({ date, point }) => ({
         date,

@@ -13,7 +13,7 @@ const PERIODS = [1, 2, 5, 10, 15] as const;
 type Period = (typeof PERIODS)[number] | "MAX";
 const DEFAULT_PERIOD = 15;
 type Unit = "billions" | "perShare" | "percent" | "peopleBillions" | "units" | "countBillions";
-type RatioMetrics = Awaited<ReturnType<typeof loadFundamentalRatios>>;
+type RatioMetrics = Omit<Awaited<ReturnType<typeof loadFundamentalRatios>>, "roicHistory">;
 type Ratios = RatioMetrics;
 const CURRENCY_PREFIX: Partial<Record<ReportingCurrency, string>> = {
   USD: "$", EUR: "€", TWD: "NT$", CAD: "C$", GBP: "£", JPY: "¥", CNY: "CN¥",
@@ -323,7 +323,11 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
     return (
       <article className="panel fundamental-card">
         <header className="fundamental-card-header">
-          <div><h3>{label.replace(/^TTM\s+/, "")}</h3><p>{sourceNote}</p></div>
+          <div>
+            <h3>{title}</h3>
+            <p>{quarter ? quarter + (isTtm ? " · TTM" : "") : sourceNote}</p>
+            {unit === "percent" && last === 0 && <strong className="fundamental-value">{formatValue(displayedValues[0], unit, 2, currency)}</strong>}
+          </div>
         </header>
         <p className="fundamental-range-label" role={unavailableMessage ? "status" : undefined}>
           {unavailableMessage ?? (missingUsd ? "USD history unavailable for this metric." : "Not enough filing history yet.")}
@@ -452,11 +456,10 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, activ
   active?: boolean;
 }) {
   const localCurrency = snapshot?.reportingCurrency ?? "USD";
-  const annual = snapshot?.fundamentalFrequency === "annual";
   const reportedPeriods = snapshot?.fundamentalFrequency;
   const prefix = reportedPeriods ? "" : "TTM ";
-  const ratiosUrl = snapshot?.ticker === ticker && snapshot.sources.fundamentals === "edgar" && reportedPeriods !== "quarterly"
-    ? `/api/stock/${encodeURIComponent(ticker)}/fundamental-ratios?currency=${localCurrency}${annual ? "&frequency=annual" : ""}`
+  const ratiosUrl = snapshot?.ticker === ticker && snapshot.sources.fundamentals === "edgar"
+    ? `/api/stock/${encodeURIComponent(ticker)}/fundamental-ratios?currency=${localCurrency}${reportedPeriods ? `&frequency=${reportedPeriods}` : ""}`
     : null;
   const [ratioResult, setRatioResult] = useState<{ url: string; data: Ratios | null } | null>(null);
   const ratiosLoaded = ratiosUrl === null || ratioResult?.url === ratiosUrl;
@@ -487,12 +490,12 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, activ
   function ratioMetric(label: string, key: keyof RatioMetrics, formula: string) {
     return {
       label,
-      dates: ratios?.[key].ends ?? [],
-      values: ratios?.[key].values ?? [],
+      dates: ratios?.[key]?.ends ?? [],
+      values: ratios?.[key]?.values ?? [],
       unit: "percent" as const,
       currency: localCurrency,
       sourceNote: formula,
-      unavailableMessage: !ratiosLoaded ? "Loading filing data…" : ratios ? undefined : "Filing data unavailable.",
+      unavailableMessage: !ratiosLoaded ? "Loading filing data…" : ratios ? (key === "grossMargin" ? "Not enough reported gross profit or cost of revenue data." : undefined) : "Filing data unavailable.",
     };
   }
 
@@ -519,6 +522,10 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, activ
     monetaryMetric(prefix + "Free Cash Flow", "fcf", snapshot.fcfHistory, "billions"),
     ratioMetric(prefix + "Profit Margin", "profitMargin", "Net income ÷ revenue"),
     ratioMetric(prefix + "Capex Intensity", "capexIntensity", "Capital expenditures ÷ revenue"),
+    ratioMetric(prefix + "Free Cash Flow Yield", "fcfYield", "Free cash flow divided by fiscal period-end market cap. Uses weighted average shares when period-end shares are unavailable."),
+    ratioMetric(prefix + "Gross Margin", "grossMargin", "Gross profit divided by revenue"),
+    ratioMetric((reportedPeriods === "annual" ? "" : "TTM ") + "ROIC", "roic",
+      "After-tax operating income divided by average invested capital. Uses estimated EBIT when operating income is unreported."),
     monetaryMetric(prefix + "Operating Income", "operatingIncome", snapshot.operatingIncomeHistory, "billions"),
   ];
 

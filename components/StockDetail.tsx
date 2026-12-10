@@ -828,6 +828,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
       closes: history.closes,
       revenueValues,
       revenueEnds,
+      roicHistory: snapshot?.signalRoicHistory,
       peDays: valuationSeries.peDays,
       dailyEv: valuationSeries.dailyEv.map(({ date, point }) => ({
         date,
@@ -850,7 +851,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const dividendYieldPercent = hasFilings ? snapshot.dividendYieldPercent : null;
   const revenueGrowth = hasFilings && !snapshot.isFund
     ? trailingGrowth(snapshot.revenueHistory, snapshot.filingDates?.revenue) : null;
-  const signal = stockSignal(revenueGrowth, history, valuationSide);
+  const signal = stockSignal(revenueGrowth, history, valuationSide, snapshot?.signalRoic);
   const seriesReady = valuationSeries?.ticker === ticker && valuationSeries.snapshotReady;
   // Keep loading until price history, snapshot, and (when applicable) valuation are final —
   // never paint an SMA-only Hold/caution placeholder that later flips to Buy.
@@ -905,6 +906,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
         closes: history.closes,
         revenueValues,
         revenueEnds,
+        roicHistory: snapshot?.signalRoicHistory,
         peDays: valuationSeries.peDays,
         dailyEv: valuationSeries.dailyEv.map(({ date, point }) => ({
           date,

@@ -4,7 +4,7 @@
  */
 
 import { trailingGrowth } from "@/lib/fiscalQuarter";
-import { stockSignal, type StockSignal } from "@/lib/stockSignal";
+import { roicAsOf, signalFromAverages, stockSignal, type StockSignal } from "@/lib/stockSignal";
 import {
   DEFAULT_SIGNAL_MEDIAN_YEARS,
   medianOf,
@@ -25,6 +25,7 @@ export type SignalHistoryInputs = {
   closes: number[];
   revenueValues: number[];
   revenueEnds: string[];
+  roicHistory?: { end: string; available: string; value: number | null }[];
   peDays: { date: string; pe: number | null | undefined }[];
   /** Ascending session dates with optional EV/NOPAT points. */
   dailyEv: { date: string; point: { quarter: string; ev_nopat: number } | null }[];
@@ -80,7 +81,7 @@ export function stockSignalAsOf(inputs: SignalHistoryInputs, dayIndex: number): 
     peDays: peAt,
   })?.side ?? null;
 
-  return stockSignal(revenueGrowth, historyAt, side);
+  return stockSignal(revenueGrowth, historyAt, side, roicAsOf(inputs.roicHistory, asOf));
 }
 
 function monthsBeforeMs(endMs: number, months: number) {
@@ -114,32 +115,6 @@ function sortedRemove(arr: number[], val: number) {
     else hi = mid;
   }
   if (lo < arr.length && arr[lo] === val) arr.splice(lo, 1);
-}
-
-function stockSignalFromSma(
-  revenueGrowth: number | null,
-  price: number,
-  sma50: number,
-  sma200: number,
-  valuation: ValuationOverallSide | null,
-): StockSignal {
-  if (revenueGrowth !== null && Number(revenueGrowth.toFixed(10)) < 5) return "Sell";
-  const below50 = price < sma50;
-  const below200 = price < sma200;
-  if (valuation == null) {
-    if (below50 && below200) return "Strong Buy";
-    if (below50 && !below200) return "Buy";
-    return "Hold";
-  }
-  const growing = revenueGrowth !== null && Number(revenueGrowth.toFixed(10)) >= 5;
-  if (!below50 && !below200) return valuation === "below" && growing ? "Buy" : "Hold";
-  if (below50 && !below200) return valuation === "above" ? "Hold" : "Buy";
-  if (below50 && below200) {
-    if (valuation === "above") return "Hold";
-    if (valuation === "below" && growing) return "Strong Buy";
-    return "Buy";
-  }
-  return valuation === "below" && growing ? "Buy" : "Hold";
 }
 
 /**
@@ -284,12 +259,12 @@ export function stockSignalSeries(inputs: SignalHistoryInputs): Array<StockSigna
 
     const count50 = day < 50 ? day + 1 : 50;
     const count200 = day < 200 ? day + 1 : 200;
-    series[day] = stockSignalFromSma(
+    series[day] = signalFromAverages(
       cachedRevenueGrowth,
-      close,
-      sum50 / count50,
-      sum200 / count200,
+      close < sum50 / count50,
+      close < sum200 / count200,
       side,
+      roicAsOf(inputs.roicHistory, asOf),
     );
   }
 

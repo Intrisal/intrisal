@@ -4,7 +4,7 @@
  */
 
 import { readFile } from "node:fs/promises";
-import { EPS_SPLIT_BASIS_VERSION, fetchEdgarFundamentals, latestFinancialFiling, resolveCik, type EdgarFundamentals, type QuarterlySeries, type ReportingCurrency } from "@/lib/edgar";
+import { EPS_SPLIT_BASIS_VERSION, fetchEdgarFundamentals, loadSignalRoic, latestFinancialFiling, resolveCik, type EdgarFundamentals, type QuarterlySeries, type ReportingCurrency, type RoicSignalPoint } from "@/lib/edgar";
 import { displayCompanyName, isKnownFund, normalizeTicker } from "@/lib/market";
 import { calculateValuations, hasStockStore, isStoredFund, markFilingsChecked, readAdjustedEps, readPrices, readQuarterlyFundamentals, readStoredQuotes, readTicker, readValuationReview, readValuations, saveFundamentals, saveValuationReview, saveValuations, type CurrentValuation, type ValuationPoint } from "@/lib/stockStore";
 import { canReviewValuation, prepareValuationReview, resolveValuationDisplay } from "@/lib/valuationReview";
@@ -59,6 +59,8 @@ export type CompanySnapshot = {
   evNopat: number | null;
   latestDailyValuation?: { date: string; multiple: number } | null;
   signal?: StockSignal | null;
+  signalRoic?: number | null;
+  signalRoicHistory?: RoicSignalPoint[];
   /** Watchlist / overall valuation: 70% EV/NOPAT gap + 30% adjusted P/E gap. */
   overallValuation?: {
     side: ValuationOverallSide;
@@ -359,7 +361,11 @@ async function buildFromEdgar(
   const dividendYieldPercent = dividendPerShare === 0
     ? 0
     : compatiblePriceCurrency && price != null && price > 0 && dividendPerShare != null ? (dividendPerShare / price) * 100 : null;
-  const converted = reportedPeriods ? null : await translateFundamentalsToUsd(edgar, fundamentalEpsRaw, asmlEpsIsTtm);
+  const [converted, signalRoicHistory] = await Promise.all([
+    reportedPeriods ? null : translateFundamentalsToUsd(edgar, fundamentalEpsRaw, asmlEpsIsTtm),
+    loadSignalRoic(ticker, reportingCurrency, annual).catch(() => []),
+  ]);
+  const signalRoic = signalRoicHistory.findLast(({ end }) => end === edgar.revenue.ends.at(-1))?.value ?? null;
   let usdFundamentals: CompanySnapshot["usdFundamentals"];
   if (converted) {
     const usdEps = asmlEpsIsTtm ? converted.eps : rollingTtm(converted.eps, true);
@@ -379,6 +385,8 @@ async function buildFromEdgar(
     name: displayCompanyName(ticker, storedName || edgar.entityName),
     reportingCurrency,
     fundamentalFrequency: reportedPeriods,
+    signalRoic,
+    signalRoicHistory,
     fundamentalEpsShareBasis: edgar.epsSplitBasis?.startsWith("Listed ADS") || (ticker === "BABA" && annual) ? "per ADS" : undefined,
     usdFundamentals,
     price,

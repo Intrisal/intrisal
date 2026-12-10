@@ -3,7 +3,7 @@
  * Avoids full company snapshots / daily valuation rebuilds on each open.
  */
 
-import { EPS_SPLIT_BASIS_VERSION, type EdgarFundamentals, type QuarterlySeries } from "@/lib/edgar";
+import { EPS_SPLIT_BASIS_VERSION, loadSignalRoic, type EdgarFundamentals, type QuarterlySeries } from "@/lib/edgar";
 import { DAY_MS, isFiscalQuarterGap, trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isKnownFund, normalizeTicker } from "@/lib/market";
 import type { CompanySnapshot } from "@/lib/companyData";
@@ -258,11 +258,12 @@ export async function loadWatchlistSnapshots(symbols: string[], strongBuysOnly =
 
     const review = reviews[ticker] ?? { points: [] as ValuationPoint[], current: null as CurrentValuation | null };
     const valuation = valuationFields(ticker, edgar, review.points, review.current, price);
-    const [peDays, dailyEv] = await Promise.all([
+    const [peDays, dailyEv, roicHistory] = await Promise.all([
       loadAdjustedPe(ticker).catch(() => [] as Awaited<ReturnType<typeof loadAdjustedPe>>),
       valuation.valuationReview
         ? loadDailyValuation(ticker).catch(() => [])
         : Promise.resolve([]),
+      loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual").catch(() => []),
     ]);
     const latestAdjustedPe = peDays.at(-1)?.pe ?? null;
     const overall = currentOverallValuation(dailyEv, valuation.valuationPoints, peDays);
@@ -270,6 +271,7 @@ export async function loadWatchlistSnapshots(symbols: string[], strongBuysOnly =
       revenueGrowth,
       signalHistory,
       overall?.side ?? null,
+      roicHistory.findLast(({ end }) => end === edgar.revenue.ends.at(-1))?.value ?? null,
     );
     const marketCapBillions =
       price != null && edgar.sharesOutstandingBillions != null

@@ -19,15 +19,18 @@ export function movingAverage(prices: number[], end: number, days: number) {
 
 /**
  * Trend + valuation signal for Graph Analysis and Watchlist.
- * Revenue growth under 5% TTM is always Sell.
+ * ROIC caps bullish signals and qualifies the sub-5% growth rule.
  * When overall valuation is missing, fall back to the SMA-only rulebook.
  */
 export function stockSignal(
   revenueGrowth: number | null,
   history: { price: number; closes: number[] } | null,
   valuation: ValuationOverallSide | null = null,
+  roic: number | null = null,
 ): StockSignal | null {
-  if (revenueGrowth !== null && Number(revenueGrowth.toFixed(10)) < 5) return "Sell";
+  if (revenueGrowth !== null && Number(revenueGrowth.toFixed(10)) < 5) {
+    return roic !== null && Number.isFinite(roic) && roic >= 15 ? "Hold" : "Sell";
+  }
   if (!history || history.closes.length < 2) return null;
 
   const { price, closes } = history;
@@ -37,35 +40,30 @@ export function stockSignal(
   const below50 = price < sma50;
   const below200 = price < sma200;
 
-  // No overall valuation (missing EV/NOPAT or adjusted P/E) → SMA + revenue only.
-  // Above 50 / below 200 stays Hold (do not treat every below-200 print as Strong Buy).
-  if (valuation == null) {
-    if (below50 && below200) return "Strong Buy";
-    if (below50 && !below200) return "Buy";
-    return "Hold";
+  return signalFromAverages(revenueGrowth, below50, below200, valuation, roic);
+}
+
+export function signalFromAverages(
+  revenueGrowth: number | null, below50: boolean, below200: boolean,
+  valuation: ValuationOverallSide | null, roic: number | null = null,
+): StockSignal {
+  const growth = revenueGrowth === null ? null : Number(revenueGrowth.toFixed(10));
+  const quality = roic !== null && Number.isFinite(roic) ? roic : null;
+  if (growth !== null && growth < 5) return quality !== null && quality >= 15 ? "Hold" : "Sell";
+
+  let signal: StockSignal;
+  if (valuation === null) {
+    signal = below50 ? (below200 ? "Strong Buy" : "Buy") : "Hold";
+  } else if (below50) {
+    signal = valuation === "above" ? "Hold"
+      : below200 && valuation === "below" && growth !== null && growth >= 5 ? "Strong Buy" : "Buy";
+  } else {
+    signal = valuation === "below" && growth !== null && growth >= 5 ? "Buy" : "Hold";
   }
 
-  const growing = revenueGrowth !== null && Number(revenueGrowth.toFixed(10)) >= 5;
-
-  // Above both SMAs → Hold; Buy only if undervalued and growing.
-  if (!below50 && !below200) {
-    return valuation === "below" && growing ? "Buy" : "Hold";
-  }
-
-  // Below 50-day, above 200-day → Buy unless overvalued.
-  if (below50 && !below200) {
-    return valuation === "above" ? "Hold" : "Buy";
-  }
-
-  // Below both SMAs → Strong Buy / Buy / Hold by valuation.
-  if (below50 && below200) {
-    if (valuation === "above") return "Hold";
-    if (valuation === "below" && growing) return "Strong Buy";
-    return "Buy";
-  }
-
-  // Above 50-day, below 200-day → Hold; Buy if undervalued and growing.
-  return valuation === "below" && growing ? "Buy" : "Hold";
+  if (quality !== null && quality < 8) return "Hold";
+  if (quality !== null && quality < 15 && signal === "Strong Buy") return "Buy";
+  return signal;
 }
 
 export function stockSignalClass(signal: StockSignal | null | undefined) {
@@ -91,4 +89,20 @@ export function sanitizeHistory<T extends {
   const year = closes.slice(-252);
   return { ...history, dates, closes, price, change: (price / previous - 1) * 100,
     high52: Math.max(...year), low52: Math.min(...year) };
+}
+
+
+export function roicAsOf(
+  points: readonly { end: string; available: string; value: number | null }[] | undefined,
+  date: string,
+) {
+  if (!points) return null;
+  for (let i = points.length - 1; i >= 0; i--) {
+    const point = points[i];
+    if (point.available < date) {
+      const age = Date.parse(date) - Date.parse(point.end);
+      return age <= 550 * 86_400_000 ? point.value : null;
+    }
+  }
+  return null;
 }

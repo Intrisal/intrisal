@@ -24,7 +24,7 @@ import {
   resolveValuationDisplay,
   valuationHistorySpanYears,
 } from "@/lib/valuationReview";
-import type { EdgarFundamentals, QuarterlySeries } from "@/lib/edgar";
+import { loadSignalRoic, type EdgarFundamentals, type QuarterlySeries, type RoicSignalPoint } from "@/lib/edgar";
 
 const QUARTERLY_FILING_BACKFILLS = new Set(["TSM", "CP", "ENB", "PDD", "RY", "TD", "BMO", "BNS", "CM"]);
 const FILING_LAG_DAYS = 40;
@@ -172,6 +172,7 @@ export async function computeSignalHistory(ticker: string, limit = 5): Promise<S
   const isFund = isKnownFund(ticker) || isStoredFund(stored);
   const edgar = !isFund ? stored?.edgar_snapshot ?? null : null;
 
+  let roicHistory: RoicSignalPoint[] = [];
   let revenueValues: number[] = [];
   let revenueEnds: string[] = [];
   let peDays: { date: string; pe: number | null }[] = [];
@@ -183,6 +184,7 @@ export async function computeSignalHistory(ticker: string, limit = 5): Promise<S
     const revenue = rollingTtm(edgar.revenue, requireConsecutive);
     revenueValues = revenue.values;
     revenueEnds = revenue.ends;
+    roicHistory = await loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual").catch(() => []);
 
     const review = await readValuationReview(ticker);
     const displayPoints = displayValuationPoints(ticker, edgar, review.points, review.current, history.price);
@@ -202,6 +204,7 @@ export async function computeSignalHistory(ticker: string, limit = 5): Promise<S
     closes: history.closes,
     revenueValues,
     revenueEnds,
+    roicHistory,
     peDays,
     dailyEv,
     evQuarters,

@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import { normalizeTicker } from "@/lib/market";
-import { hasStockStore, readSignalHistory } from "@/lib/stockStore";
+import { hasStockStore } from "@/lib/stockStore";
+
+import { unstable_cache } from "next/cache";
+import { computeSignalHistory } from "@/lib/buildSignalHistory";
+
+const readRoicSignalHistory = unstable_cache(computeSignalHistory, ["roic-signal-history-v1"], {
+  revalidate: 3600, tags: ["fundamental-ratios", "stock-prices"],
+});
 
 export async function GET(_request: Request, { params }: { params: Promise<{ ticker: string }> }) {
   const ticker = normalizeTicker((await params).ticker);
@@ -11,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
     return NextResponse.json({ changes: [] });
   }
   try {
-    return NextResponse.json({ changes: await readSignalHistory(ticker) }, {
+    return NextResponse.json({ changes: await readRoicSignalHistory(ticker) }, {
       headers: { "Cache-Control": "private, max-age=300" },
     });
   } catch (error) {

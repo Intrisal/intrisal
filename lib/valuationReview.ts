@@ -32,7 +32,7 @@ export function priceSplits(history: StockHistory) {
 }
 
 /** Match potentially restated share counts to the raw closing price's split basis. */
-function sharesOnPriceBasis(edgar: EdgarFundamentals, history: StockHistory) {
+export function sharesOnPriceBasis(edgar: Pick<EdgarFundamentals, "operatingIncome" | "balances">, history: StockHistory) {
   const splits = priceSplits(history);
   const shares = new Map<string, number>();
   let reference: { date: string; shares: number } | undefined;

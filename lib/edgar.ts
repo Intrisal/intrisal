@@ -1,3 +1,5 @@
+import { sharesOnPriceBasis } from "@/lib/valuationReview";
+import type { StockHistory } from "@/lib/marketstack";
 /**
  * SEC EDGAR / data.sec.gov client.
  * Fair-access: identifying User-Agent, ~2–5 req/s, disk cache, no polling from the UI.
@@ -822,11 +824,236 @@ function cashFlowQuarters(points: FactPoint[]) {
   return [...quarters.values()].sort((a, b) => a.end.localeCompare(b.end));
 }
 
-export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean, annual = false) {
+export type RoicSignalPoint = { end: string; available: string; value: number | null };
+
+export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean, annual = false, history: StockHistory | null = null, quarterly = false, roicOnly = false) {
   const empty = { ends: [], values: [] } satisfies QuarterlySeries;
   const cik = await resolveCik(ticker);
-  if (cik == null) return { profitMargin: empty, capexIntensity: empty };
+  if (cik == null) return { profitMargin: empty, capexIntensity: empty, grossMargin: empty, roic: empty, fcfYield: empty, roicHistory: [] as RoicSignalPoint[] };
   const facts = await loadCompanyFacts(cik);
+  const grossTags = ["GrossProfit"];
+  const costTags = ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold", "CostOfSales"];
+  const operatingTags = ["OperatingIncomeLoss", "ProfitLossFromOperatingActivities"];
+  const taxTags = ["IncomeTaxExpenseBenefit", "IncomeTaxExpenseContinuingOperations", "IncomeTaxExpenseContinuingOperationsNet", "IncomeTaxExpenseBenefitContinuingOperations"];
+  const pretaxTags = ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest", "IncomeLossFromContinuingOperationsBeforeIncomeTaxes",
+    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments", "ProfitLossBeforeTax"];
+  const cfoTags = ["NetCashProvidedByUsedInOperatingActivities", "CashFlowsFromUsedInOperatingActivities"];
+  function instants(tags: string[], unit: string = currency) {
+    const result = new Map<string, number>();
+    const points = tags.flatMap((tag) => pickUnit(facts, [tag], [unit])
+      .filter((point) => !point.start && Number.isFinite(point.val))
+      .sort((a, b) => (b.filed ?? "").localeCompare(a.filed ?? "")));
+    for (const point of points) if (!result.has(point.end)) result.set(point.end, point.val);
+    return result;
+  }
+  const equity = instants(["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest", "StockholdersEquity", "Equity"]);
+  const cash = instants(["CashAndCashEquivalentsAtCarryingValue", "CashAndCashEquivalents"]);
+  const totalDebt = instants(["DebtCurrentAndNoncurrent", "DebtLongtermAndShorttermCombinedAmount", "Borrowings"]);
+  const combinedLongDebt = instants([
+    "LongTermDebt", "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
+    "LongTermDebtAndFinanceLeaseObligations",
+  ]);
+  const longDebt = instants([
+    "LongTermDebtNoncurrent", "LongTermDebtAndFinanceLeaseObligationsNoncurrent",
+    "LongTermDebtAndCapitalLeaseObligationsNoncurrent", "NoncurrentBorrowings", "LongtermBorrowings",
+  ]);
+  const currentDebt = instants([
+    "LongTermDebtCurrent", "LongTermDebtAndFinanceLeaseObligationsCurrent",
+    "LongTermDebtAndCapitalLeaseObligationsCurrent", "CurrentPortionOfLongtermBorrowings",
+  ]);
+  const totalCurrentDebt = instants(["DebtCurrent", "CurrentBorrowings"]);
+  const shortDebt = instants(["ShortTermBorrowings", "ShortTermDebtCurrent", "ShorttermBorrowings"]);
+  function capital(end: string) {
+    const e = equity.get(end);
+    const c = cash.get(end);
+    const long = longDebt.get(end);
+    const reportedCurrent = currentDebt.get(end);
+    const short = shortDebt.get(end);
+    const current = totalCurrentDebt.get(end) ?? (reportedCurrent != null || short != null
+      ? (reportedCurrent ?? 0) + (short ?? 0) : null);
+    const combined = combinedLongDebt.get(end);
+    const debt = totalDebt.get(end) ?? (combined != null ? combined + (short ?? 0) : null) ?? (long != null || current != null
+      ? (long ?? 0) + (current ?? 0) : null);
+    return e != null && c != null && debt != null ? e + debt - c : null;
+  }
+  function trailingCashFlow(tags: string[]) {
+    const trailing = new Map<string, number>();
+    for (const tag of tags) {
+      const years = new Map<string, FactPoint>();
+      const periods = new Map<string, FactPoint>();
+      const points = pickUnit(facts, [tag], [currency]).filter(({ start, val }) => start && Number.isFinite(val))
+        .sort((a, b) => (b.filed ?? "").localeCompare(a.filed ?? ""));
+      for (const point of points) {
+        const length = daysBetween(point.start, point.end);
+        if (length == null || length < 70 || length > 380) continue;
+        const key = point.start + "/" + point.end;
+        if (!periods.has(key)) periods.set(key, point);
+        if (length >= 345 && !years.has(point.start!)) years.set(point.start!, point);
+      }
+      const byStart = new Map([...years.values()].map((year) => {
+        const next = new Date(year.end + "T00:00:00Z");
+        next.setUTCDate(next.getUTCDate() + 1);
+        return [next.toISOString().slice(0, 10), year];
+      }));
+      const byYearStart = new Map<string, FactPoint[]>();
+      for (const point of periods.values()) {
+        const entries = byYearStart.get(point.start!) ?? [];
+        entries.push(point);
+        byYearStart.set(point.start!, entries);
+      }
+      for (const point of periods.values()) {
+        if (trailing.has(point.end)) continue;
+        if (years.get(point.start!) === point) {
+          trailing.set(point.end, point.val);
+          continue;
+        }
+        const priorYear = byStart.get(point.start!);
+        if (!priorYear) continue;
+        const prior = byYearStart.get(priorYear.start!)?.find((candidate) => {
+          const gap = daysBetween(candidate.end, point.end);
+          return gap != null && gap >= 350 && gap <= 380;
+        });
+        if (prior) trailing.set(point.end, priorYear.val + point.val - prior.val);
+      }
+    }
+    return trailing;
+  }
+  function extraRatios(ends: string[], sales: Map<string, number>, amounts: (tags: string[], cashFlow?: boolean) => Map<string, number>) {
+    const gross = roicOnly ? new Map<string, number>() : amounts(grossTags);
+    const costs = roicOnly ? new Map<string, number>() : amounts(costTags);
+    const operating = amounts(operatingTags);
+    const tax = amounts(taxTags);
+    const pretax = amounts(pretaxTags);
+    const continuingIncome = amounts(["IncomeLossFromContinuingOperations", "ProfitLossFromContinuingOperations"]);
+    for (const [end, income] of continuingIncome) {
+      const expense = tax.get(end);
+      if (!pretax.has(end) && expense != null) pretax.set(end, income + expense);
+    }
+    const interest = amounts(["InterestExpense", "InterestExpenseDebt", "InterestAndDebtExpense", "InterestExpenseOnBorrowings"]);
+    const isFinancial = pickUnit(facts, ["InterestExpenseDeposits", "RevenuesNetOfInterestExpense"], [currency]).length > 0;
+    if (!isFinancial) {
+      for (const [end, pre] of pretax) {
+        const expense = interest.get(end);
+        if (!operating.has(end) && expense != null && expense >= 0) operating.set(end, pre + expense);
+      }
+    }
+    const cfo = roicOnly ? new Map<string, number>() : amounts(cfoTags, true);
+    const capexTags = [...CAPEX_CONCEPTS, "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"];
+    const capex = roicOnly ? new Map<string, number>() : amounts(capexTags, true);
+    const ttmCfo = !roicOnly && !annual && !quarterly ? trailingCashFlow(cfoTags) : null;
+    const ttmCapex = !roicOnly && !annual && !quarterly ? trailingCashFlow(capexTags) : null;
+    const reportedShares = history
+      ? instants(["CommonStockSharesOutstanding", "NumberOfSharesOutstanding"], "shares")
+      : new Map<string, number>();
+    const entityShares = facts.facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares ?? [];
+    for (const point of [...entityShares].sort((a, b) => (b.filed ?? "").localeCompare(a.filed ?? ""))) {
+      if (point.val > 0 && !reportedShares.has(point.end)) reportedShares.set(point.end, point.val);
+    }
+    const averageShares = new Map<string, number>();
+    if (history) {
+      for (const tag of ["WeightedAverageNumberOfSharesOutstandingBasic", "WeightedAverageNumberOfDilutedSharesOutstanding"]) {
+        const points = pickUnit(facts, [tag], ["shares"]);
+        const candidates = annual ? points.filter(({ start, end }) => {
+          const duration = daysBetween(start, end);
+          return duration != null && duration >= 345 && duration <= 380;
+        }).sort((a, b) => (b.filed ?? "").localeCompare(a.filed ?? "")) : quarterlyPoints(points, "average");
+        for (const { end, val } of candidates) {
+          if (val > 0 && !averageShares.has(end)) averageShares.set(end, val);
+        }
+      }
+    }
+    const basis = history ? sharesOnPriceBasis({
+      operatingIncome: { ends, values: [] },
+      balances: Object.fromEntries(ends.map((end) => [end, { shares: reportedShares.get(end) ?? averageShares.get(end) ?? null, cash: null, debt: null }])),
+    }, history) : null;
+    const build = (calculate: (period: string[], end: string, i: number) => number | null): QuarterlySeries => {
+      const series: QuarterlySeries = { ends: [], values: [] };
+      ends.forEach((end, i) => {
+        const period = annual || quarterly ? [end] : ends.slice(Math.max(0, i - 3), i + 1);
+        if (!annual && !quarterly && (period.length < 4 || !period.slice(1).every((date, j) =>
+          isFiscalQuarterGap(daysBetween(period[j], date) ?? NaN)))) return;
+        const value = calculate(period, end, i);
+        if (value != null && Number.isFinite(value)) {
+          const last = series.ends.at(-1);
+          const gap = daysBetween(last, end);
+          const consecutive = gap != null && (annual ? gap >= 345 && gap <= 385 : isFiscalQuarterGap(gap));
+          // Keep the most recent uninterrupted history. Never join across a missing period.
+          if (last && !consecutive) {
+            series.ends.length = 0;
+            series.values.length = 0;
+          }
+          series.ends.push(end);
+          series.values.push(value * 100);
+        }
+      });
+      return series;
+    };
+    const sum = (period: string[], values: Map<string, number>) =>
+      period.reduce((result, end) => result + (values.get(end) ?? NaN), 0);
+    const grossByEnd = new Map(ends.map((end) =>
+      [end, gross.get(end) ?? ((sales.get(end) ?? NaN) - (costs.get(end) ?? NaN))]));
+    const calculateRoic = (period: string[], end: string, i: number) => {
+        const previous = ends[i - (annual ? 1 : 4)];
+        const gap = previous ? daysBetween(previous, end) : null;
+        if (gap == null || gap < 345 || gap > 385) return null;
+        const startCapital = capital(previous);
+        const endCapital = capital(end);
+        if (startCapital == null || endCapital == null || startCapital <= 0 || endCapital <= 0) return null;
+        const operatingPeriod = quarterly ? ends.slice(i - 3, i + 1) : period;
+        if (quarterly && ![previous, ...operatingPeriod].slice(1).every((date, j) =>
+          isFiscalQuarterGap(daysBetween(j === 0 ? previous : operatingPeriod[j - 1], date) ?? NaN))) return null;
+        const pretaxIncome = sum(operatingPeriod, pretax);
+        const taxes = sum(operatingPeriod, tax);
+        if (!(pretaxIncome > 0) || !Number.isFinite(taxes)) return null;
+        const rate = Math.max(0, Math.min(1, taxes / pretaxIncome));
+        return sum(operatingPeriod, operating) * (1 - rate) / ((startCapital + endCapital) / 2);
+    };
+    const filingsByEnd = new Map<string, string>();
+    if (roicOnly) {
+      // Delay use until all observed source revisions for the relevant periods were available.
+      for (const taxonomy of Object.values(facts.facts ?? {})) {
+        for (const [tag, fact] of Object.entries(taxonomy)) {
+          if (![...operatingTags, ...taxTags, ...pretaxTags].includes(tag)
+            && !/Equity|Debt|Borrowing|InterestExpense|CashAndCashEquivalents|CashEquivalentsAtCarryingValue|ContinuingOperations/.test(tag)) continue;
+          for (const point of fact.units?.[currency] ?? []) {
+            if (point.filed && point.filed > (filingsByEnd.get(point.end) ?? "")) filingsByEnd.set(point.end, point.filed);
+          }
+        }
+      }
+    }
+    const roicHistory: RoicSignalPoint[] = [];
+    if (roicOnly) ends.forEach((end, i) => {
+      const period = annual ? [end] : ends.slice(Math.max(0, i - 3), i + 1);
+      const inputs = ends.slice(Math.max(0, i - (annual ? 1 : 4)), i + 1);
+      const filed = inputs.map((date) => filingsByEnd.get(date));
+      const available = filed.some((date) => !date) ? "9999-12-31" : filed.sort().at(-1)!;
+      const continuous = annual || (period.length === 4 && period.slice(1).every((date, j) =>
+        isFiscalQuarterGap(daysBetween(period[j], date) ?? NaN)));
+      const value = continuous ? calculateRoic(period, end, i) : null;
+      roicHistory.push({ end, available, value: value != null && Number.isFinite(value) ? value * 100 : null });
+    });
+    return {
+      grossMargin: build((period) => sum(period, sales) > 0 ? sum(period, grossByEnd) / sum(period, sales) : null),
+      roic: build(calculateRoic),
+      roicHistory,
+      fcfYield: build((period, end) => {
+        const shares = basis?.shares.get(end);
+        if (!history || !basis || !shares) return null;
+        let i = history.dates.findIndex((date) => date > end);
+        i = i < 0 ? history.dates.length - 1 : i - 1;
+        const age = daysBetween(history.dates[i] ?? "", end);
+        const close = history.rawCloses?.[i];
+        if (age == null || age > 7 || !close || close <= 0) return null;
+        const marketCap = close * shares * basis.factorAfter(end) / basis.factorAfter(history.dates[i]);
+        const spending = period.reduce((result, date) => result + Math.abs(capex.get(date) ?? NaN), 0);
+        const operatingCash = sum(period, cfo);
+        const trailingSpending = ttmCapex?.get(end);
+        const cashFlow = Number.isFinite(operatingCash) ? operatingCash : ttmCfo?.get(end) ?? NaN;
+        const capitalSpending = Number.isFinite(spending) ? spending : Math.abs(trailingSpending ?? NaN);
+        return (cashFlow - capitalSpending) / marketCap;
+      }),
+    };
+  }
   if (annual) {
     const annualAmounts = (concepts: string[]) => {
       const result = new Map<string, FactPoint>();
@@ -854,6 +1081,9 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       return { ends, values };
     }
     return {
+      ...extraRatios([...revenue.keys()].sort(), new Map([...revenue].map(([end, fact]) => [end, fact.val])),
+        (tags) => new Map([...annualAmounts(tags)].filter(([end, fact]) => revenue.get(end)?.start === fact.start)
+          .map(([end, fact]) => [end, fact.val]))),
       profitMargin: annualRatio(annualAmounts(["NetIncomeLoss", "ProfitLossAttributableToOwnersOfParent", "ProfitLoss"])),
       capexIntensity: includeCapex ? annualRatio(annualAmounts(CAPEX_CONCEPTS), true) : empty,
     };
@@ -890,7 +1120,32 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     return { ends, values };
   }
 
-  return { profitMargin: trailingRatio(income), capexIntensity: trailingRatio(capex) };
+  return {
+    profitMargin: quarterly ? empty : trailingRatio(income), capexIntensity: quarterly ? empty : trailingRatio(capex),
+    ...extraRatios(revenue.ends, new Map(revenue.ends.map((end, i) => [end, revenue.values[i] * 1e9])),
+      (tags, cashFlow) => {
+        if (!cashFlow) return consolidatedQuarters(facts, tags, currency);
+        const result = new Map<string, number>();
+        for (const tag of tags) {
+          for (const { end, val } of cashFlowQuarters(pickUnit(facts, [tag], [currency]))) {
+            if (Number.isFinite(val) && !result.has(end)) result.set(end, val);
+          }
+        }
+        const cumulative = new Map<string, FactPoint>();
+        for (const tag of tags) {
+          for (const point of pickUnit(facts, [tag], [currency])) {
+            if (!point.start || !Number.isFinite(point.val)) continue;
+            const key = point.start + "/" + point.end;
+            const existing = cumulative.get(key);
+            if (!existing || (existing.filed ?? "") < (point.filed ?? "")) cumulative.set(key, point);
+          }
+        }
+        for (const { end, val } of cashFlowQuarters([...cumulative.values()])) {
+          if (!result.has(end)) result.set(end, val);
+        }
+        return result;
+      }),
+  };
 }
 
 export function splitAdjustedEps(facts: CompanyFacts, eps: FactPoint[]) {
@@ -1342,4 +1597,9 @@ export async function fetchEdgarFundamentals(
     lastReportEnd,
     source: "edgar",
   };
+}
+
+export async function loadSignalRoic(ticker: string, currency: ReportingCurrency, annual: boolean) {
+  const data = await loadFundamentalRatios(ticker, currency, false, annual, null, false, true);
+  return data.roicHistory;
 }

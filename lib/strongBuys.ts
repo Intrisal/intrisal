@@ -19,6 +19,7 @@ export function strongBuyRow(snap: CompanySnapshot) {
   const revenueGrowth = trailingGrowth(snap.revenueHistory, snap.filingDates?.revenue);
   return {
     ticker: snap.ticker,
+    signalRuleVersion: 2,
     ...stockClassification(snap.ticker),
     name: displayCompanyName(snap.ticker, snap.name),
     signal: snap.signal,
@@ -133,7 +134,7 @@ export async function getPublishedStrongBuys() {
   const snapshot = await readStrongBuysCache();
   if (!snapshot?.rows || !snapshot.computed_at) return null;
   const hasCurrentSchema = snapshot.rows.every((row) =>
-    row != null && typeof row.signal === "string" && Object.prototype.hasOwnProperty.call(row, "revenueGrowth"));
+    row != null && row.signalRuleVersion === 2 && typeof row.signal === "string" && Object.prototype.hasOwnProperty.call(row, "revenueGrowth"));
   if (!hasCurrentSchema) {
     await requestStrongBuysRefresh().catch(() => undefined);
     return null;

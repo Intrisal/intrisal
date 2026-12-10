@@ -1,10 +1,19 @@
 import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
-import { loadFundamentalRatios, REPORTING_CURRENCIES } from "@/lib/edgar";
+import { loadFundamentalRatios, REPORTING_CURRENCIES, type ReportingCurrency } from "@/lib/edgar";
 import { normalizeTicker } from "@/lib/market";
 
-const readRatios = unstable_cache(loadFundamentalRatios, ["fundamental-ratios"], {
-  revalidate: 86400, tags: ["fundamental-ratios"],
+import { marketstackSymbol } from "@/lib/marketstack";
+import { readCachedPrices } from "@/lib/stockStore";
+
+const readRatios = unstable_cache(async (ticker: string, currency: ReportingCurrency, frequency: string | null) => {
+  const quoteCurrency = marketstackSymbol(ticker).endsWith(".TO") ? "CAD" : "USD";
+  const history = currency === quoteCurrency
+    ? await readCachedPrices(ticker, true).catch(() => null)
+    : null;
+  return loadFundamentalRatios(ticker, currency, true, frequency === "annual", history, frequency === "quarterly");
+}, ["fundamental-ratios-v9"], {
+  revalidate: 86400, tags: ["fundamental-ratios", "stock-prices"],
 });
 
 export async function GET(request: Request, { params }: { params: Promise<{ ticker: string }> }) {
@@ -15,8 +24,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     return NextResponse.json({ error: "Invalid ticker or currency" }, { status: 400 });
   }
   try {
-    const annual = new URL(request.url).searchParams.get("frequency") === "annual";
-    const ratios = await readRatios(ticker, currency, true, annual);
+    const frequency = new URL(request.url).searchParams.get("frequency");
+    const ratios = await readRatios(ticker, currency, frequency === "annual" || frequency === "quarterly" ? frequency : null);
     return NextResponse.json(ratios);
   } catch {
     return NextResponse.json({ error: "Filing data unavailable" }, { status: 503 });
