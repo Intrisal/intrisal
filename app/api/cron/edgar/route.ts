@@ -73,12 +73,13 @@ export async function GET(request: Request) {
 
   const adjustedEps = await adjustedEpsRefresh;
   const changedTickers = new Set([
-    ...results.filter(({ status }) => status === "updated").map(({ ticker }) => ticker),
+    ...results.filter(({ status }) => status === "updated" || status === "projected").map(({ ticker }) => ticker),
     ...(adjustedEps?.results ?? []).filter(({ rows }) => rows > 0).map(({ ticker }) => ticker),
   ]);
   if (changedTickers.size) {
     revalidateTag("fundamental-ratios", { expire: 0 });
     for (const ticker of changedTickers) {
+      revalidateTag("fundamental-projection:" + ticker, { expire: 0 });
       revalidateTag(valuationCacheTag(ticker), { expire: 0 });
       revalidateTag(valuationFilingsTag(ticker), { expire: 0 });
     }

@@ -1,3 +1,4 @@
+import type { FundamentalProjection } from "@/lib/fundamentalProjectionTypes";
 import { unstable_cache } from "next/cache";
 import reviewedDescriptions from "@/data/company-description-summaries.json";
 import type { DebtStatus, EdgarFundamentals, QuarterlySeries, ReportingCurrency } from "@/lib/edgar";
@@ -166,6 +167,18 @@ async function upsert(table: string, key: string, rows: object[]) {
   for (let offset = 0; offset < rows.length; offset += 500) {
     await rest(table, { on_conflict: key }, rows.slice(offset, offset + 500));
   }
+}
+
+export async function readFundamentalProjection(
+  ticker: string, select: "charts" | "quality_summary" | "quality_checks" | "source_accession,latest_period",
+) {
+  const [row] = await rest<Partial<FundamentalProjection>[]>("fundamental_projections",
+    { ticker: "eq." + ticker, select, limit: "1" });
+  return row ?? null;
+}
+
+export async function saveFundamentalProjection(projection: FundamentalProjection) {
+  await upsert("fundamental_projections", "ticker", [{ ...projection, computed_at: new Date().toISOString() }]);
 }
 
 export function readAdjustedEps(ticker: string) {

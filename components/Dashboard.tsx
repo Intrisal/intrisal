@@ -1,5 +1,7 @@
 "use client";
 
+import { BusinessQuality } from "@/components/BusinessQuality";
+import { useFundamentalRatios } from "@/lib/useFundamentalRatios";
 import { useEtfOverview } from "@/lib/useEtfOverview";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
@@ -916,6 +918,8 @@ export function Dashboard() {
     exchangeOf(selected) !== undefined || selectedSnapshot?.isFund === false || showAdvanced
   );
   const stockAnalysis = canUseCompanyAnalysis && (analysis !== "advanced" || showAdvanced) ? analysis : "graph";
+  const showBusinessQuality = isStock && Boolean(selected) && !isFund;
+  const fundamentalRatios = useFundamentalRatios(selected, showBusinessQuality && stockAnalysis === "fundamental");
   const etfOverview = useEtfOverview(isStock && isFund && stockAnalysis === "graph" ? selected : null);
   // Start the request while the chart's JavaScript chunk is still downloading.
   const graphHistory = useStockHistory(isStock && stockAnalysis === "graph" ? selected : "");
@@ -1219,6 +1223,9 @@ export function Dashboard() {
                     onClick={() => chooseFundamentalsCurrency(false)}>Local currency</button>
                   <button type="button" aria-pressed={fundamentalsInUsd} onClick={() => chooseFundamentalsCurrency(true)}>USD</button>
                 </div>}
+                {showBusinessQuality && <div className="business-quality-slot">
+                  <BusinessQuality key={selected} ticker={selected} />
+                </div>}
                 <div className="stock-analysis-switch" role="group" aria-label="Stock analysis"
                   data-analysis={stockAnalysis} data-advanced={showAdvanced}
                   data-graph-only={!canUseCompanyAnalysis && !analysisUnavailableReason}>
@@ -1254,7 +1261,7 @@ export function Dashboard() {
                   {canUseCompanyAnalysis && stockAnalysis === "fundamental" &&
                     <div className="stock-analysis-pane">
                       <StockAnalysis mode="fundamental" selected={selected} snapshot={selectedSnapshot}
-                        loading={selectedSnapshotLoading} showUsd={fundamentalsInUsd} active={stockAnalysis === "fundamental"} />
+                        loading={selectedSnapshotLoading} showUsd={fundamentalsInUsd} ratioState={fundamentalRatios} active={stockAnalysis === "fundamental"} />
                     </div>}
                   {canUseCompanyAnalysis && stockAnalysis === "valuation" &&
                     <div className="stock-analysis-pane">

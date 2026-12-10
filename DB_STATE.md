@@ -2,20 +2,18 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-09 18:24 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
-
-> **Unverified at generation time:** row count for price_history.
+> Generated: **2026-12-10 16:51 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
 | `tickers` | 899 |
-| `price_history` | unverified |
+| `price_history` | 2183462 |
 | `fundamentals_quarterly` | 53632 |
 | `adjusted_eps_history` | 24385 |
 | `valuation_history` | 176 |
-| `valuation_history_review` | 590 |
+| `valuation_history_review` | 591 |
 | `user_watchlists` | 2 |
 | `company_kpi_history` | 11467 |
 | `edgar_filings` | 31098 |
@@ -25,7 +23,10 @@
 | `referrals` | 0 |
 | `app_users` | 6 |
 | `auth_rate_buckets` | 0 |
-| `edgar_refresh_jobs` | 0 |
+| `edgar_refresh_jobs` | 22 |
+| `fundamental_projections` | 598 |
+
+`fundamental_projections` stores one filing-derived chart payload and a separately readable Business Quality summary per ticker. It adds no ticker coverage. Direct access is restricted to the server role.
 
 `strong_buys_cache` stores one replaceable result for the existing Strong Buys calculation. It does not add ticker coverage. The app reads the latest complete result while one worker refreshes it. Price and filing jobs request a refresh after new data arrives.
 
@@ -35,7 +36,7 @@ The account's Holdings display currency is stored in `app_users.holdings_display
 
 Migration `20261206034206_runtime_work_coordination.sql` adds shared sign-in rate counters (`auth_rate_buckets`) and a resumable EDGAR job queue (`edgar_refresh_jobs`). Both tables have row-level security enabled, and all three functions are restricted to the service role. These operational tables add no ticker coverage.
 
-Price history spans **2015-11-30 → 2026-12-09** (? rows).
+Price history spans **2015-11-30 → 2026-12-09** (2183462 rows).
 
 ## Billing and referrals
 
@@ -121,7 +122,7 @@ Backfill scan completed across 899 tracked tickers. Supabase held 801 verified p
 
 ## Valuation review
 
-- `valuation_history_review` holds 590 rows.
+- `valuation_history_review` holds 591 rows.
 - **STALE until Codex re-runs the review.** The live review table still shows pre-fix points for every ticker — split-adjusted EPS, the HON/CFG/BF.B corrections, and the adjusted-EPS data only appear once the review computation is re-run (Codex's step).
 - The old calculator still feeds `valuation_history` — live display does not use it. Codex has suggested retiring the legacy table (~0.09 MB); not yet done.
 

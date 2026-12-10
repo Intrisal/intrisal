@@ -640,7 +640,7 @@ def main():
               "valuation_history_review", "user_watchlists",
               "company_kpi_history", "edgar_filings", "dividend_payment_history",
               "strong_buys_cache", "user_holdings_vaults", "referrals",
-              "app_users", "auth_rate_buckets", "edgar_refresh_jobs"]
+              "app_users", "auth_rate_buckets", "edgar_refresh_jobs", "fundamental_projections"]
     counts = {}
     for t in tables:
         counts[t] = sb_count(t)
@@ -859,6 +859,10 @@ def main():
     lines.append("|---|---|")
     for t in tables:
         lines.append(f"| `{t}` | {counts[t] if counts[t] is not None else 'unverified'} |")
+    lines.append("")
+    lines.append("`fundamental_projections` stores one filing-derived chart payload and "
+                 "a separately readable Business Quality summary per ticker. It adds no ticker coverage. "
+                 "Direct access is restricted to the server role.")
     lines.append("")
     lines.append("`strong_buys_cache` stores one replaceable result for the "
                  "existing Strong Buys calculation. It does not add ticker "

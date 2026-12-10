@@ -1,5 +1,6 @@
 "use client";
 
+import type { FundamentalRatioState } from "@/lib/useFundamentalRatios";
 import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatedNumber, AnimatedPrice } from "@/components/AnimatedPrice";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -447,12 +448,13 @@ function StatsPanel({ selected }: { selected: string }) {
   );
 }
 
-export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, active = true }: {
+export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, ratioState = { data: null, loading: false }, active = true }: {
   mode: "fundamental" | "valuation";
   selected: string;
   snapshot: CompanySnapshot | null;
   loading: boolean;
   showUsd?: boolean;
+  ratioState?: FundamentalRatioState;
   active?: boolean;
 }) {
   const selectedRef = useRef(selected);
@@ -476,7 +478,7 @@ export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, acti
 
   if (mode === "fundamental") return (
     <section className="panels stock-analysis-panels" data-analysis={mode} aria-label="Stock fundamentals">
-      <Fundamentals ticker={selected} snapshot={snapshot} loading={loading} showUsd={showUsd} active={active} />
+      <Fundamentals ticker={selected} snapshot={snapshot} loading={loading} showUsd={showUsd} ratioState={ratioState} />
     </section>
   );
   return (

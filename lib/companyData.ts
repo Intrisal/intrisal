@@ -1,3 +1,4 @@
+import { refreshFundamentalProjection } from "@/lib/fundamentalProjection";
 /**
  * Merge Marketstack EOD prices with EDGAR fundamentals into one snapshot
  * for Graph Analysis / Fundamental / Valuation.
@@ -16,7 +17,7 @@ import type { ValuationOverallLabel, ValuationOverallSide } from "@/lib/valuatio
 const EPS_SPLIT_CHECK_EXEMPT_TICKERS = new Set(["ASML", "CCEP", "FER", "NBIS", "PDD"]);
 // Stored backfills can use a newer adjustment than the EDGAR importer writes.
 const SUPPORTED_EPS_SPLIT_BASIS_VERSIONS = new Set([EPS_SPLIT_BASIS_VERSION, 4, 5]);
-const QUARTERLY_FILING_BACKFILLS = new Map<string, ReportingCurrency>([
+export const QUARTERLY_FILING_BACKFILLS = new Map<string, ReportingCurrency>([
   ["TSM", "TWD"], ["CP", "CAD"], ["ENB", "CAD"], ["PDD", "CNY"],
   ["RY", "CAD"], ["TD", "CAD"], ["BMO", "CAD"], ["BNS", "CAD"], ["CM", "CAD"],
 ]);
@@ -588,8 +589,9 @@ export async function refreshCompanyFilings(ticker: string) {
       const quarter = previous.operatingIncome.ends.at(-1);
       if (quarter && revised.current?.quarter !== quarter) await refreshStoredValuations(ticker, previous);
     }
+    const projected = previous && await refreshFundamentalProjection(ticker, previous);
     await markFilingsChecked(ticker);
-    return previous ? "unchanged" : "unavailable";
+    return projected ? "projected" : previous ? "unchanged" : "unavailable";
   }
   const filing = await fetchEdgarFundamentals(ticker, true, { cik, accession });
   if (!filing || filing.revenue.values.length < 4) {
@@ -598,5 +600,6 @@ export async function refreshCompanyFilings(ticker: string) {
   }
   const merged = await saveFundamentals(ticker, filing);
   await refreshStoredValuations(ticker, merged);
+  await refreshFundamentalProjection(ticker, merged);
   return "updated";
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import type { FundamentalRatioState } from "@/lib/useFundamentalRatios";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { availableChartRanges } from "@/components/ChartRangeControl";
@@ -12,9 +13,9 @@ import { useCompanySnapshot } from "@/lib/useCompanyData";
 const PERIODS = [1, 2, 5, 10, 15] as const;
 type Period = (typeof PERIODS)[number] | "MAX";
 const DEFAULT_PERIOD = 15;
-type Unit = "billions" | "perShare" | "percent" | "peopleBillions" | "units" | "countBillions";
-type RatioMetrics = Omit<Awaited<ReturnType<typeof loadFundamentalRatios>>, "roicHistory">;
-type Ratios = RatioMetrics;
+type Unit = "billions" | "perShare" | "percent" | "peopleBillions" | "units" | "countBillions" | "shareCount";
+type Ratios = Awaited<ReturnType<typeof loadFundamentalRatios>>;
+type RatioMetrics = Omit<Ratios, "roicHistory" | "businessQuality">;
 const CURRENCY_PREFIX: Partial<Record<ReportingCurrency, string>> = {
   USD: "$", EUR: "€", TWD: "NT$", CAD: "C$", GBP: "£", JPY: "¥", CNY: "CN¥",
 };
@@ -44,6 +45,12 @@ export function formatValue(value: number, unit: Unit, decimals = 2, currency: R
   if (unit === "percent") return fmt(value, decimals) + "%";
   if (unit === "peopleBillions") return fmt(value, decimals) + "B";
   if (unit === "countBillions") return fmt(value, decimals) + "B";
+  if (unit === "shareCount") {
+    const magnitude = Math.abs(value);
+    if (magnitude >= 1) return fmt(value, Math.min(decimals, 2)) + "B";
+    if (magnitude >= 0.001) return fmt(value * 1_000, Math.min(decimals, 2)) + "M";
+    return fmt(value * 1e9, 0);
+  }
   if (unit === "units") return fmt(value, 0);
   if (compactScale && unit === "billions" && Math.abs(value) >= 1_000) {
     return (value < 0 ? "-" : "") + (CURRENCY_PREFIX[currency] ?? `${currency} `) + fmt(Math.abs(value) / 1_000, 2) + "T";
@@ -326,7 +333,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
           <div>
             <h3>{title}</h3>
             <p>{quarter ? quarter + (isTtm ? " · TTM" : "") : sourceNote}</p>
-            {unit === "percent" && last === 0 && <strong className="fundamental-value">{formatValue(displayedValues[0], unit, 2, currency)}</strong>}
+            {(unit === "percent" || unit === "shareCount") && last === 0 && <strong className="fundamental-value">{formatValue(displayedValues[0], unit, 2, currency)}</strong>}
           </div>
         </header>
         <p className="fundamental-range-label" role={unavailableMessage ? "status" : undefined}>
@@ -448,45 +455,24 @@ export function FundamentalSummary({ ticker }: { ticker: string }) {
   );
 }
 
-export function Fundamentals({ ticker, snapshot, loading, showUsd = false, active = true }: {
+
+export function Fundamentals({ ticker, snapshot, loading, showUsd = false, ratioState }: {
   ticker: string;
   snapshot: CompanySnapshot | null;
   loading: boolean;
   showUsd?: boolean;
-  active?: boolean;
+  ratioState: FundamentalRatioState;
 }) {
   const localCurrency = snapshot?.reportingCurrency ?? "USD";
   const reportedPeriods = snapshot?.fundamentalFrequency;
   const prefix = reportedPeriods ? "" : "TTM ";
-  const ratiosUrl = snapshot?.ticker === ticker && snapshot.sources.fundamentals === "edgar"
-    ? `/api/stock/${encodeURIComponent(ticker)}/fundamental-ratios?currency=${localCurrency}${reportedPeriods ? `&frequency=${reportedPeriods}` : ""}`
-    : null;
-  const [ratioResult, setRatioResult] = useState<{ url: string; data: Ratios | null } | null>(null);
-  const ratiosLoaded = ratiosUrl === null || ratioResult?.url === ratiosUrl;
-  useEffect(() => {
-    if (!active || !ratiosUrl || ratiosLoaded) return;
-    const controller = new AbortController();
-    async function load(url: string) {
-      try {
-        const response = await fetch(url, { signal: controller.signal });
-        if (!response.ok) throw new Error("Filing data unavailable");
-        const data = await response.json() as Ratios;
-        if (!controller.signal.aborted) setRatioResult({ url, data });
-      } catch {
-        if (!controller.signal.aborted) setRatioResult({ url, data: null });
-      }
-    }
-    void load(ratiosUrl);
-    return () => controller.abort();
-  }, [active, ratiosUrl, ratiosLoaded]);
-
+  const { data: ratios, loading: ratiosLoading } = ratioState;
   if (loading && !snapshot) return <p className="panel" role="status">Loading quarterly filings…</p>;
   if (snapshot?.sources.fundamentals !== "edgar") return <p className="panel">Data unavailable. No fundamental filings for {ticker}.</p>;
   const isUsdView = showUsd && localCurrency !== "USD" && !reportedPeriods;
   const usd = isUsdView ? snapshot.usdFundamentals : undefined;
   const currency = isUsdView ? "USD" : localCurrency;
   const dates = snapshot.filingDates;
-  const ratios = ratiosLoaded ? ratioResult?.data : null;
   function ratioMetric(label: string, key: keyof RatioMetrics, formula: string) {
     return {
       label,
@@ -495,7 +481,7 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, activ
       unit: "percent" as const,
       currency: localCurrency,
       sourceNote: formula,
-      unavailableMessage: !ratiosLoaded ? "Loading filing data…" : ratios ? (key === "grossMargin" ? "Not enough reported gross profit or cost of revenue data." : undefined) : "Filing data unavailable.",
+      unavailableMessage: ratiosLoading ? "Loading filing data…" : ratios ? (key === "grossMargin" ? "Not enough reported gross profit or cost of revenue data." : undefined) : "Filing data unavailable.",
     };
   }
 
@@ -520,7 +506,17 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, activ
       dates: isUsdView ? usd?.eps.ends ?? [] : snapshot.fundamentalEpsDates ?? dates?.eps ?? [],
     },
     monetaryMetric(prefix + "Free Cash Flow", "fcf", snapshot.fcfHistory, "billions"),
-    ratioMetric(prefix + "Profit Margin", "profitMargin", "Net income ÷ revenue"),
+    {
+      label: "Shares Outstanding",
+      shareBasis: "split adjusted",
+      unit: "shareCount" as const,
+      currency: localCurrency,
+      dates: ratios?.sharesOutstanding?.ends ?? [],
+      values: ratios?.sharesOutstanding?.values ?? [],
+      sourceNote: "Split-adjusted reported share counts. Uses a nearby filing count when the fiscal period-end count is unavailable.",
+      unavailableMessage: ratiosLoading ? "Loading share counts…"
+        : ratios?.sharesOutstanding?.values.length ? undefined : "Reported shares or split history unavailable.",
+    },
     ratioMetric(prefix + "Capex Intensity", "capexIntensity", "Capital expenditures ÷ revenue"),
     ratioMetric(prefix + "Free Cash Flow Yield", "fcfYield", "Free cash flow divided by fiscal period-end market cap. Uses weighted average shares when period-end shares are unavailable."),
     ratioMetric(prefix + "Gross Margin", "grossMargin", "Gross profit divided by revenue"),
