@@ -102,7 +102,9 @@ export function SignalAlertButton({
                       <BrandLogo tk={ticker} />
                     </span>
                     <div>
-                      <h3>{ticker} Signal Alert</h3>
+                      <h3>
+                        {ticker} <span className="alert-modal-sep" aria-hidden="true">|</span> Signal Alert
+                      </h3>
                       {companyName && <p>{companyName}</p>}
                     </div>
                   </div>
