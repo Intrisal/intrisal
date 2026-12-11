@@ -244,9 +244,11 @@ function WatchPanel({
                     : quotesLoading ? <WatchLoadingDots /> : "—"}
                 </td>
                 <td className={stockSignalClass(snap?.signal)}>
-                  <span className="stock-signal-row watch-signal">
-                    {snap?.signal ?? missing}
-                    {snap?.signal && (revenue === null || overall === null) && <SignalDataWarning />}
+                  <span className="watch-signal">
+                    <span className="stock-signal-row">
+                      {snap?.signal ?? missing}
+                      {snap?.signal && (revenue === null || overall === null) && <SignalDataWarning />}
+                    </span>
                     {snap?.signal && <CurrentDisruptionBadge ticker={tk} />}
                   </span>
                 </td>

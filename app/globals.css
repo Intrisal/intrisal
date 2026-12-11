@@ -1633,7 +1633,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         .watch-table .watch-row-remove { transition: opacity 130ms ease, transform 220ms ease, background-color 130ms ease; }
         .watch-table.is-editing .watch-row-remove { transition-delay: 70ms, 40ms, 0ms; }
       }
-      .watch-table button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+      .watch-table button:where(:not(.disruption-badge)) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
       .watch-table thead button, .watch-price-heading, .watch-table-title { display: inline-flex; align-items: center; min-height: 2rem; font-weight: 700; line-height: 1.2; }
       .watch-table-title { color: var(--ink); font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; }
       .watchlist-title-group { display: inline-flex; align-items: center; gap: 8px; }
@@ -5190,7 +5190,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       [data-theme="dark"] body:has(.platform-sky) .shell .signal-history-menu li {
         background: rgba(255, 255, 255, 0.035);
       }
-      .watch-signal { display: inline-flex; white-space: nowrap; }
+      .watch-signal { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; white-space: nowrap; }
       .watch-signal .stock-signal-tooltip {
         inset-block: auto calc(100% + 4px); inset-inline-start: 50%;
         transform: translateX(-50%); width: 180px; max-width: none; white-space: normal;
@@ -7271,7 +7271,7 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
 }
 button.disruption-badge { cursor: pointer; }
 .strong-buys-signal .stock-signal-row,
-.watch-signal, .hold-position-signal .stock-signal-row { flex-wrap: wrap; }
+.hold-position-signal .stock-signal-row { flex-wrap: wrap; }
 .stock-current-signal-heading {
   display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
 }
