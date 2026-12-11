@@ -17,7 +17,7 @@ type Period = (typeof PERIODS)[number] | "MAX";
 const DEFAULT_PERIOD = 15;
 type Unit = "billions" | "perShare" | "percent" | "peopleBillions" | "units" | "countBillions" | "shareCount";
 type Ratios = Awaited<ReturnType<typeof loadFundamentalRatios>>;
-type RatioMetrics = Omit<Ratios, "roicHistory" | "businessQuality">;
+type RatioMetrics = Omit<Ratios, "roicHistory">;
 const CURRENCY_PREFIX: Partial<Record<ReportingCurrency, string>> = {
   USD: "$", EUR: "€", TWD: "NT$", CAD: "C$", GBP: "£", JPY: "¥", CNY: "CN¥",
 };
@@ -102,7 +102,7 @@ function formatChange(value: number, unit: Unit) {
   return (value > 0 ? "+" : "") + fmt(value, 1) + (unit === "percent" ? " pts" : "%");
 }
 
-export function MetricChart({ label, values, dates, unit, currency, activeIndex, previewIndex, onPreview, onSelect, expanded = false, wide = false, compare = false }: {
+export function MetricChart({ label, values, dates, unit, currency, activeIndex, previewIndex, onPreview, onSelect, expanded = false, wide = false, compare = false, formatDateLabel }: {
   label: string;
   values: number[];
   dates: string[];
@@ -115,6 +115,7 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
   expanded?: boolean;
   wide?: boolean;
   compare?: boolean;
+  formatDateLabel?: (date: string) => string;
 }) {
   const [keyboardActive, setKeyboardActive] = useState(false);
   const [comparison, setComparison] = useState<{ start: number; end: number; complete: boolean } | null>(null);
@@ -263,7 +264,7 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
         const x = tickCount === 1 ? left + step * 0.4 : lastTick ? right : left + index * step;
         return <text key={tick} x={x} y={210} data-extra-tick={tickCount === 7 && tick % 2 === 1}
           textAnchor={tickCount === 1 ? "middle" : tick === 0 ? "start" : lastTick ? "end" : "middle"}>
-          {dates[index] ? chartPeriodLabel(dates[index], annual) : ""}
+          {dates[index] ? (formatDateLabel?.(dates[index]) ?? chartPeriodLabel(dates[index], annual)) : ""}
         </text>;
       })}
     </svg>

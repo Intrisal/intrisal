@@ -37,6 +37,7 @@ export type CompanyKpiHistory = {
   dates: string[];
   values: number[];
   sourceNote: string;
+  sources?: { url: string; release: boolean }[];
 };
 type TickerIdentity = {
   ticker: string;
@@ -181,7 +182,7 @@ async function upsert(table: string, key: string, rows: object[]) {
 }
 
 export async function readFundamentalProjection(
-  ticker: string, select: "charts" | "quality_summary" | "quality_checks" | "source_accession,latest_period,quality_summary",
+  ticker: string, select: "charts" | "source_accession,latest_period",
 ) {
   const [row] = await rest<Partial<FundamentalProjection>[]>("fundamental_projections",
     { ticker: "eq." + ticker, select, limit: "1" });
@@ -189,7 +190,16 @@ export async function readFundamentalProjection(
 }
 
 export async function saveFundamentalProjection(projection: FundamentalProjection) {
-  await upsert("fundamental_projections", "ticker", [{ ...projection, computed_at: new Date().toISOString() }]);
+  const row = { ...projection, computed_at: new Date().toISOString() };
+  const update = () => rest<{ ticker: string }[]>("fundamental_projections",
+    { ticker: "eq." + row.ticker, select: "ticker" }, row, "PATCH", "return=representation");
+  if ((await update()).length) return;
+
+  // Older schemas still require the retired score columns on inserts.
+  const inserted = await rest<{ ticker: string }[]>("fundamental_projections",
+    { on_conflict: "ticker", select: "ticker" }, [{ ...row, quality_checks: [], quality_summary: {} }],
+    "POST", "resolution=ignore-duplicates,return=representation");
+  if (!inserted.length) await update();
 }
 
 export function readAdjustedEps(ticker: string) {
@@ -297,12 +307,13 @@ export async function readCompanyKpiSeries(ticker: string): Promise<CompanyKpiHi
     unit: CompanyKpiHistory["unit"];
     currency: ReportingCurrency | null;
     source_name: string;
+    source_url: string;
   };
   const series = new Map<string, CompanyKpiHistory>();
   const limit = 500;
   for (let offset = 0; ; offset += limit) {
     const rows = await rest<KpiRow[]>("company_kpi_history", {
-      select: "period_end,metric_name,value,unit,currency,source_name",
+      select: "period_end,metric_name,value,unit,currency,source_name,source_url",
       ticker: "eq." + ticker,
       order: "metric_name.asc,period_end.asc",
       limit: String(limit),
@@ -312,11 +323,15 @@ export async function readCompanyKpiSeries(ticker: string): Promise<CompanyKpiHi
       if (!Number.isFinite(row.value) || !Number.isFinite(Date.parse(row.period_end))) continue;
       let metric = series.get(row.metric_name);
       if (!metric || metric.unit !== row.unit || metric.currency !== row.currency) {
-        metric = { label: row.metric_name, unit: row.unit, currency: row.currency, dates: [], values: [], sourceNote: row.source_name };
+        metric = { label: row.metric_name, unit: row.unit, currency: row.currency, dates: [], values: [], sources: [], sourceNote: row.source_name };
         series.set(row.metric_name, metric);
       }
       metric.dates.push(row.period_end);
       metric.values.push(row.value);
+      metric.sources?.push({
+        url: row.source_url,
+        release: /\b(?:earnings|results)\s+(?:press\s+)?release\b/i.test(row.source_name),
+      });
       metric.sourceNote = row.source_name;
     }
     if (rows.length < limit) break;

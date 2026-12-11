@@ -99,7 +99,7 @@ async function readRelease(cik: number, accession: string, filed: string, curren
   return null;
 }
 
-const readCachedRelease = unstable_cache(readRelease, ["preliminary-earnings-exhibit-v2"], { revalidate: 86400 });
+export const readCachedRelease = unstable_cache(readRelease, ["preliminary-earnings-exhibit-v2"], { revalidate: 86400 });
 
 export const readPreliminaryEarnings = unstable_cache(async (ticker: string, currency: string, storedPeriod: string) => {
   const seed = (avgo as Record<string, PreliminaryEarnings>)[ticker] ?? null;

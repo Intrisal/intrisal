@@ -2,7 +2,6 @@
 
 import { StockHoldingBadge } from "@/components/StockHoldingBadge";
 
-import { BusinessQuality } from "@/components/BusinessQuality";
 import { useValuationHistories } from "@/lib/useValuationHistories";
 import { useFundamentalRatios } from "@/lib/useFundamentalRatios";
 import { useEtfOverview } from "@/lib/useEtfOverview";
@@ -952,8 +951,7 @@ export function Dashboard() {
   const canUseCompanyAnalysis = !analysisUnavailableReason;
   const valuationHistories = useValuationHistories(isStock && canUseCompanyAnalysis && !sessionLoading ? selected : "");
   const stockAnalysis = canUseCompanyAnalysis && (analysis !== "advanced" || showAdvanced) ? analysis : "graph";
-  const showBusinessQuality = isStock && Boolean(selected) && !isFund;
-  const fundamentalRatios = useFundamentalRatios(selected, showBusinessQuality && stockAnalysis === "fundamental", undefined,
+  const fundamentalRatios = useFundamentalRatios(selected, isStock && Boolean(selected) && !isFund && stockAnalysis === "fundamental", undefined,
     selectedSnapshot?.filingDates?.revenue.at(-1));
   const etfOverview = useEtfOverview(isStock && isFund && stockAnalysis === "graph" ? selected : null);
   // Start the request while the chart's JavaScript chunk is still downloading.
@@ -1277,9 +1275,6 @@ export function Dashboard() {
                     <button type="button" aria-pressed={fundamentalsInUsd} onClick={() => chooseFundamentalsCurrency(true)}>USD</button>
                   </div>}
                 </div>
-                {showBusinessQuality && <div className="business-quality-slot">
-                  <BusinessQuality key={selected} ticker={selected} />
-                </div>}
                 <div className="stock-analysis-switch" role="group" aria-label="Stock analysis"
                   data-analysis={stockAnalysis} data-advanced={showAdvanced}>
                   <button type="button" aria-pressed={stockAnalysis === "graph"} onClick={() => selectAnalysis("graph")}>Graph Analysis</button>

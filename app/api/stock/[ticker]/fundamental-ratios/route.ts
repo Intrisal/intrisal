@@ -37,7 +37,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     const frequency = paramsUrl.get("frequency") ?? filing?.periodFrequency;
     const ratios = await readRatios(ticker, currency ?? filing?.reportingCurrency ?? "USD",
       frequency === "annual" ? "annual" : quarterly || (frequency === "quarterly" && ticker === "SKHY") ? "quarterly" : null);
-    const { businessQuality: _businessQuality, roicHistory: _roicHistory, ...charts } = ratios;
+    const { roicHistory: _roicHistory, ...charts } = ratios;
     return NextResponse.json(charts);
   } catch {
     return NextResponse.json({ error: "Filing data unavailable" }, { status: 503 });

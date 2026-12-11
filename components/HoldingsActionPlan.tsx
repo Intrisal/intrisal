@@ -56,10 +56,12 @@ export function HoldingsActionPlanModal({
   );
   const [skipSells, setSkipSells] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [hasOpened, setHasOpened] = useState(false);
 
   // Sync sensible default whenever the drawer opens.
   useEffect(() => {
     if (!open) return;
+    setHasOpened(true);
     setMode("rebalance");
     if (cashBalance >= 1) {
       setSource("cash");
@@ -111,7 +113,7 @@ export function HoldingsActionPlanModal({
     [positions, currentTotal, cashBalance, parsedAmount, source, skipSells],
   );
 
-  if (!open || typeof document === "undefined") return null;
+  if ((!open && !hasOpened) || typeof document === "undefined") return null;
 
   async function copyPlan() {
     if (mode === "rebalance") {
@@ -168,6 +170,9 @@ export function HoldingsActionPlanModal({
   return createPortal(
     <div
       className="hold-plan-backdrop"
+      data-open={open}
+      inert={!open}
+      aria-hidden={!open || undefined}
       role="dialog"
       aria-modal="true"
       aria-label="Deploy cash and rebalance action plan"

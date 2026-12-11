@@ -54,7 +54,7 @@ export function DisruptionBadge({ ticker, results, compact = false }: {
   if (compact) return <span {...style} title={exposure.reason}>{label}</span>;
   return <>
     <button {...style} type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>{label}</button>
-    {mounted && createPortal(<dialog ref={dialog} className="business-quality-menu disruption-dialog" aria-labelledby={id}
+    {mounted && createPortal(<dialog ref={dialog} className="disruption-dialog" aria-labelledby={id}
       onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
       <div className="disruption-window">
         <header className="disruption-header">
