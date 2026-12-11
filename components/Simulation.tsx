@@ -1337,15 +1337,15 @@ export function SimulationPanels({
             type="button"
             className="sim-share-btn"
             disabled={!canShare}
-            title={canShare ? "Create a shareable receipt card" : "Add holdings to share a receipt"}
+            aria-label="Share simulation"
+            title={canShare ? "Share simulation" : "Add holdings to share"}
             onClick={() => setReceiptOpen(true)}
           >
-            <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M10 3.5v9" />
               <path d="m6.5 7 3.5-3.5L13.5 7" />
               <path d="M4.5 11.5v3.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-3.5" />
             </svg>
-            <span>Share receipt</span>
           </button>
           <div className="range-row sim-ranges" data-range={sim.range} role="group" aria-label="Simulation range">
             {SIM_RANGES.map((item) => (

@@ -5,6 +5,7 @@ import { BrandLogo } from "./BrandLogo";
 import { SignalDataWarning } from "./SignalDataWarning";
 import { StockWatchlistButton } from "./StockWatchlistButton";
 import { HoldingsStorageDialog, type PreparedHoldingsKey } from "./HoldingsStorageDialog";
+import { HoldingsShareModal, type HoldingsShareData } from "./HoldingsShareCard";
 import { useHoldingsSession, type HoldingPosition as Position } from "./HoldingsSession";
 import { CATALOG, displayCompanyName, isCanadianFund, normalizeTicker } from "@/lib/market";
 import { decryptHoldings, encryptHoldings, unlockHoldingsKey } from "@/lib/holdingsCrypto";
@@ -315,6 +316,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [fxFailed, setFxFailed] = useState(false);
   const [{ quotes, names, signals }, setCatalog] = useState<QuoteCatalog>(emptyCatalog);
   const [loading, setLoading] = useState(true);
+  const [shareOpen, setShareOpen] = useState(false);
   const locked = !sandbox && mode === "encrypted" && !unlocked;
   const modeKey = storageKey + ".mode";
   const canEdit = ready && !locked && !saving;
@@ -476,6 +478,34 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     : summary, { amount: 0, cost: 0, count: 0 });
   const assigned = visiblePositions.reduce((sum, p) => sum + p.target, 0);
   const displayedAssigned = roundWeight(assigned);
+  const canShare = ready && !locked && !missing && total > 0;
+  const shareData: HoldingsShareData | null = canShare ? (() => {
+    const ranked = rows
+      .flatMap(row => row.value !== null && row.value > 0 ? [{
+        ticker: row.cash ? `${row.cash} CASH` : row.ticker,
+        name: row.cash ? undefined : displayCompanyName(row.ticker, names[row.ticker]),
+        value: row.value,
+      }] : [])
+      .sort((a, b) => b.value - a.value);
+    if (!ranked.length) return null;
+    const slices = ranked.slice(0, allocationColors.length).map((item, index) => ({
+      ticker: item.ticker,
+      name: item.name,
+      percent: (item.value / total) * 100,
+      color: allocationColors[index]!,
+    }));
+    const rest = ranked.slice(allocationColors.length);
+    if (rest.length) {
+      const restValue = rest.reduce((sum, item) => sum + item.value, 0);
+      slices.push({
+        ticker: `Other (${rest.length})`,
+        name: undefined,
+        percent: (restValue / total) * 100,
+        color: "#9ba6b8",
+      });
+    }
+    return { holdingCount: ranked.length, slices };
+  })() : null;
   function clearEditorCloseTimer() {
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
     closeTimer.current = null;
@@ -728,8 +758,24 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           <span>{locked ? "Unlock holdings" : "Lock holdings"}</span>
         </button>}
       </div>
-      <label>Display currency <select className="hold-control" value={currency} disabled={currencyPending} onChange={e => setCurrency(e.target.value as Currency)}>
-        <option>USD</option><option>CAD</option></select></label></header>
+      <div className="hold-head-actions">
+        <label>Display currency <select className="hold-control" value={currency} disabled={currencyPending} onChange={e => setCurrency(e.target.value as Currency)}>
+          <option>USD</option><option>CAD</option></select></label>
+        <button
+          type="button"
+          className="sim-share-btn"
+          disabled={!canShare}
+          aria-label="Share holdings"
+          title={canShare ? "Share holdings allocation" : "Add holdings to share"}
+          onClick={() => setShareOpen(true)}
+        >
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M10 3.5v9" />
+            <path d="m6.5 7 3.5-3.5L13.5 7" />
+            <path d="M4.5 11.5v3.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-3.5" />
+          </svg>
+        </button>
+      </div></header>
     {currencyError && <p role="status">{currencyError}</p>}
     <div className="hold-dashboard">
     <aside className="hold-overview" aria-label="Portfolio overview">
@@ -872,5 +918,10 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       }}
       onFindVault={() => requestVault()} onCreate={createVault} onUnlock={unlockVault}
       onClose={() => { setStorageAction(null); setPromptVault(null); }} />}
+    <HoldingsShareModal
+      open={shareOpen}
+      data={shareData}
+      onClose={() => setShareOpen(false)}
+    />
   </article>;
 }

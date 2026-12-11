@@ -4,10 +4,11 @@
 .hold-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .hold-main-head { flex-wrap: wrap; }
 .hold-title-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.hold-head-actions { display: flex; align-items: center; gap: 10px; }
 .hold-head label, .hold-form label, .holdings-panel small { color: var(--ink-2); font-size: 12px; }
-.holdings-panel :is(input, select, button):where(:not(.stock-watchlist-button, .hold-password-toggle)) { font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); padding: 8px 12px; }
-.holdings-panel button:where(:not(.stock-watchlist-button)) { cursor: pointer; font-size: 13px; }
-.holdings-panel button:where(:not(.stock-watchlist-button)):hover:not(:disabled) { border-color: var(--ink-3); }
+.holdings-panel :is(input, select, button):where(:not(.stock-watchlist-button, .hold-password-toggle, .sim-share-btn)) { font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); padding: 8px 12px; }
+.holdings-panel button:where(:not(.stock-watchlist-button, .sim-share-btn)) { cursor: pointer; font-size: 13px; }
+.holdings-panel button:where(:not(.stock-watchlist-button, .sim-share-btn)):hover:not(:disabled) { border-color: var(--ink-3); }
 .holdings-panel button:disabled {
   opacity: .42;
   cursor: not-allowed;
