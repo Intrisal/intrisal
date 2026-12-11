@@ -241,7 +241,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         align-items: center;
         gap: 8px;
       }
-      .topbar .right { position: relative; }
+      .topbar .right { position: relative; display: inline-flex; align-items: center; gap: 10px; }
       .section-topbar {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -7439,6 +7439,34 @@ button.disruption-badge {
 }
 .notif-sig {
   font-weight: 700;
+}
+.notif-sig.stock-positive,
+.notif-rule-pill.stock-positive {
+  color: #4ade80;
+}
+.notif-sig.stock-neutral,
+.notif-rule-pill.stock-neutral {
+  color: #9ca3af;
+}
+.notif-sig.stock-negative,
+.notif-rule-pill.stock-negative {
+  color: #f87171;
+}
+[data-theme="light"] .notif-sig.stock-positive,
+[data-theme="light"] .notif-rule-pill.stock-positive {
+  color: #15803d;
+}
+[data-theme="light"] .notif-sig.stock-neutral,
+[data-theme="light"] .notif-rule-pill.stock-neutral {
+  color: #6b7280;
+}
+[data-theme="light"] .notif-sig.stock-negative,
+[data-theme="light"] .notif-rule-pill.stock-negative {
+  color: #b91c1c;
+}
+.notif-arrow {
+  opacity: 0.6;
+  font-weight: 600;
 }
 .notif-dot {
   width: 7px;

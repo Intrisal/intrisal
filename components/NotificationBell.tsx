@@ -167,14 +167,21 @@ export function NotificationBell({
                             {item.kind === "rule" ? (
                               <>
                                 {item.name} is{" "}
-                                <b className={"notif-sig " + stockSignalClass(item.signal)}>
+                                <b className={"notif-sig " + (stockSignalClass(item.signal) ?? "")}>
                                   {item.signal}
                                 </b>
                               </>
                             ) : (
                               <>
-                                {item.from ? `${item.from} → ` : ""}
-                                <b className={"notif-sig " + stockSignalClass(item.signal)}>
+                                {item.from ? (
+                                  <>
+                                    <b className={"notif-sig " + (stockSignalClass(item.from) ?? "")}>
+                                      {item.from}
+                                    </b>
+                                    <span className="notif-arrow" aria-hidden="true"> → </span>
+                                  </>
+                                ) : null}
+                                <b className={"notif-sig " + (stockSignalClass(item.signal) ?? "")}>
                                   {item.signal}
                                 </b>
                               </>
