@@ -313,3 +313,350 @@
 @container (max-width: 410px) {
   .hold-breakdown { grid-template-columns: 1fr; }
 }
+
+.holdings-panel .hold-plan-trigger {
+  background: color-mix(in srgb, #76d5b6 16%, var(--panel-2));
+  border-color: color-mix(in srgb, #76d5b6 42%, var(--line));
+  font-weight: 650;
+}
+.holdings-panel .hold-plan-trigger:hover:not(:disabled) {
+  background: color-mix(in srgb, #76d5b6 24%, var(--panel-2));
+  border-color: color-mix(in srgb, #76d5b6 62%, var(--line));
+}
+
+.hold-plan-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(6, 8, 12, 0.72);
+  backdrop-filter: blur(8px);
+}
+.hold-plan-modal {
+  width: min(580px, 100%);
+  max-height: min(88dvh, 760px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+.hold-plan-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hold-plan-head h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+.hold-plan-head p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+.hold-plan-controls {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+}
+.hold-plan-source {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.hold-plan-source button {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hold-plan-source button[aria-pressed="true"] {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+}
+.hold-plan-amount-row {
+  display: grid;
+  gap: 8px;
+}
+.hold-plan-amount-field {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.hold-plan-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.hold-plan-prefix {
+  color: var(--ink-2);
+  font-weight: 650;
+}
+.hold-plan-input-wrap input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+}
+.hold-plan-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hold-plan-presets button {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hold-plan-presets button:hover {
+  color: var(--ink);
+  border-color: var(--ink-3);
+}
+.hold-plan-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+  cursor: pointer;
+  user-select: none;
+}
+.hold-plan-toggle input {
+  width: 15px;
+  height: 15px;
+  accent-color: #76d5b6;
+  cursor: pointer;
+}
+.hold-plan-toggle b {
+  color: var(--ink);
+}
+.hold-plan-body {
+  display: grid;
+  gap: 12px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.hold-plan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.hold-plan-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+}
+.hold-plan-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.hold-plan-identity {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.hold-plan-ticker-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.hold-plan-ticker-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hold-plan-ticker-btn:hover {
+  text-decoration: underline;
+}
+.hold-plan-name {
+  color: var(--ink-2);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hold-plan-shift {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ink-2);
+  margin-top: 2px;
+}
+.hold-plan-shift b {
+  color: var(--ink);
+}
+.hold-plan-arrow {
+  opacity: 0.65;
+}
+.hold-plan-target {
+  padding-left: 4px;
+  opacity: 0.8;
+}
+.hold-plan-right {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.hold-plan-dollars {
+  font-size: 16px;
+  font-weight: 700;
+  color: #4ade80;
+}
+[data-theme="light"] .hold-plan-dollars {
+  color: #15803d;
+}
+.hold-plan-right small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.hold-plan-callout {
+  display: grid;
+  gap: 6px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.hold-plan-callout strong {
+  color: var(--ink);
+  font-size: 12.5px;
+}
+.hold-plan-callout p {
+  margin: 0;
+  line-height: 1.45;
+}
+.hold-plan-callout.is-caution {
+  border-color: color-mix(in srgb, #f87171 38%, var(--line));
+  background: color-mix(in srgb, #f87171 8%, var(--panel-2));
+}
+.hold-plan-callout ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.hold-plan-callout li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hold-plan-empty {
+  padding: 22px 16px;
+  text-align: center;
+  border-radius: 14px;
+  border: 1px dashed var(--line);
+  color: var(--ink-2);
+}
+.hold-plan-empty h4 {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-size: 15px;
+}
+.hold-plan-empty p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.hold-plan-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.hold-plan-foot small {
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.hold-plan-foot-actions {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .hold-plan-backdrop {
+    padding: 10px;
+    align-items: end;
+  }
+  .hold-plan-modal {
+    max-height: 90dvh;
+    padding: 16px;
+    border-radius: 18px;
+  }
+  .hold-plan-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hold-plan-right {
+    justify-items: start;
+    padding-left: 45px;
+  }
+  .hold-plan-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hold-plan-foot-actions .sim-receipt-btn {
+    width: 100%;
+  }
+}

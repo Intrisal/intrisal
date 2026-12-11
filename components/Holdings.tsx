@@ -6,6 +6,7 @@ import { SignalDataWarning } from "./SignalDataWarning";
 import { StockWatchlistButton } from "./StockWatchlistButton";
 import { HoldingsStorageDialog, type PreparedHoldingsKey } from "./HoldingsStorageDialog";
 import { HoldingsShareModal, type HoldingsShareData } from "./HoldingsShareCard";
+import { HoldingsActionPlanModal } from "./HoldingsActionPlan";
 import { useHoldingsSession, type HoldingPosition as Position } from "./HoldingsSession";
 import { CATALOG, displayCompanyName, isCanadianFund, normalizeTicker } from "@/lib/market";
 import { decryptHoldings, encryptHoldings, unlockHoldingsKey } from "@/lib/holdingsCrypto";
@@ -317,6 +318,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [{ quotes, names, signals }, setCatalog] = useState<QuoteCatalog>(emptyCatalog);
   const [loading, setLoading] = useState(true);
   const [shareOpen, setShareOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   const locked = !sandbox && mode === "encrypted" && !unlocked;
   const modeKey = storageKey + ".mode";
   const canEdit = ready && !locked && !saving;
@@ -460,15 +462,16 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     const native = listingCurrency(p.ticker);
     const factor = native === currency ? 1 : fx ? (currency === "CAD" ? fx.cadPerUsd : 1 / fx.cadPerUsd) : null;
     const cash = cashCurrency(p.ticker);
+    const unitPrice = !cash && quote?.source === "marketstack" && Number.isFinite(quote.price) && quote.price > 0 && factor !== null
+      ? quote.price * factor : null;
     const value = p.shares === 0 ? 0
       : cash ? (factor === null ? null : p.shares * factor)
-      : quote?.source === "marketstack" && Number.isFinite(quote.price) && quote.price > 0 && factor !== null
-        ? p.shares * quote.price * factor : null;
+      : unitPrice !== null ? p.shares * unitPrice : null;
     const cost = !cash && p.shares > 0 && p.averagePrice !== undefined && factor !== null
       ? p.averagePrice * p.shares * factor : null;
     const gain = value !== null && cost !== null && Number.isFinite(cost) && cost > 0
       ? { amount: value - cost, cost } : null;
-    return { ...p, value, gain, cash };
+    return { ...p, value, gain, cash, unitPrice };
   }).sort((a, b) => b.target - a.target || (b.value ?? 0) - (a.value ?? 0));
   const missing = rows.filter(r => r.value === null).length;
   const total = rows.reduce((sum, r) => sum + (r.value ?? 0), 0);
@@ -478,6 +481,18 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     : summary, { amount: 0, cost: 0, count: 0 });
   const assigned = visiblePositions.reduce((sum, p) => sum + p.target, 0);
   const displayedAssigned = roundWeight(assigned);
+  const cashBalance = rows.reduce((sum, r) => sum + (r.cash && r.value !== null ? r.value : 0), 0);
+  const canPlan = ready && !locked && !missing && rows.some(r => !r.cash);
+  const actionPlanPositions = rows
+    .filter(r => !r.cash)
+    .map(r => ({
+      ticker: r.ticker,
+      name: displayCompanyName(r.ticker, names[r.ticker]),
+      currentValue: r.value ?? 0,
+      priceInDisplayCurrency: r.unitPrice,
+      targetPct: r.target,
+      signal: signals?.[r.ticker]?.signal,
+    }));
   const canShare = ready && !locked && !missing && total > 0;
   const shareData: HoldingsShareData | null = canShare ? (() => {
     const ranked = rows
@@ -814,6 +829,15 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         {ready && !locked && watchlistReady && missingWatchlistTickers(positions).length > 0 &&
           <StockWatchlistButton addLabel="Add Watchlist" added={false}
             disabled={saving} onAdd={() => start("import")} onRemove={() => {}} />}
+        <button
+          type="button"
+          className="hold-plan-trigger"
+          disabled={!canPlan}
+          title={canPlan ? "Calculate exact buys to deploy cash or rebalance" : "Add holdings to build an action plan"}
+          onClick={() => setPlanOpen(true)}
+        >
+          Action plan
+        </button>
         <button className="hold-control" disabled={!canEdit} aria-expanded={editor === newCash && !editorClosing}
           onClick={() => start("cash")}>Add Cash</button>
         <button className="hold-control" disabled={!canEdit} aria-expanded={editor === "" && !editorClosing}
@@ -922,6 +946,15 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       open={shareOpen}
       data={shareData}
       onClose={() => setShareOpen(false)}
+    />
+    <HoldingsActionPlanModal
+      open={planOpen}
+      currency={currency}
+      currentTotal={total}
+      cashBalance={cashBalance}
+      positions={actionPlanPositions}
+      onSelectTicker={unlocked ? undefined : onSelect}
+      onClose={() => setPlanOpen(false)}
     />
   </article>;
 }
