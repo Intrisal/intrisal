@@ -18,6 +18,7 @@ import type { SimState } from "@/lib/portfolioSim";
 import { stockSignalClass, stockSignalRank } from "@/lib/stockSignal";
 import { useCompanySnapshot, useCompanySnapshots } from "@/lib/useCompanyData";
 import { useQuotes } from "@/lib/useMarketData";
+import { useAccountWatchSort } from "@/lib/useAccountWatchSort";
 
 export type Section = "home" | "fundamental" | "learn" | "simulation" | "valuation" | "watchlist" | "strong-buys";
 
@@ -122,18 +123,20 @@ function WatchPanel({
   selected,
   onSelect,
   onRemove,
+  ownerId,
 }: {
   watchlist: string[];
   selected: string;
   onSelect: (tk: string) => void;
   onRemove: (tk: string) => void;
+  ownerId?: string;
 }) {
   const { quotes, names, loading: quotesLoading } = useQuotes(watchlist);
   const { snapshots, loading } = useCompanySnapshots(watchlist, true);
   const [editing, setEditing] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [sort, setSort] = useState<{ key: WatchSortKey; descending: boolean }>({ key: "value", descending: false });
+  const [sort, setSort] = useAccountWatchSort(ownerId);
   const rows = watchlist.map(tk => {
     const snap = snapshots[tk.toUpperCase()];
     const overall = snap?.overallValuation ?? null;
@@ -283,7 +286,7 @@ function WatchlistViews({ ownerId, watchlistReady, sandbox = false, ...props }: 
           }}>Holdings</button>
       </div>
       <div className="watchlist-view" id="watchlist-view" hidden={view !== "watchlist"} aria-live="polite">
-        <WatchPanel {...props} />
+        <WatchPanel {...props} ownerId={ownerId} />
       </div>
       <div className="watchlist-view" id="holdings-view" hidden={view !== "holdings"}>
         {view === "holdings" && (ownerId || sandbox) && (

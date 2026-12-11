@@ -158,6 +158,19 @@ export async function readHoldingsDisplayCurrency(userId: string) {
   return rows[0]!.holdings_display_currency;
 }
 
+export async function readWatchlistSort(userId: string): Promise<unknown> {
+  const rows = await rest<{ watchlist_sort: unknown }[]>("app_users", {
+    id: "eq." + userId,
+    select: "watchlist_sort",
+  });
+  if (!rows.length) throw new Error("Account unavailable");
+  return rows[0]!.watchlist_sort ?? null;
+}
+
+export async function writeWatchlistSort(userId: string, sort: object) {
+  await rest("app_users", { id: "eq." + userId, select: "watchlist_sort" }, { watchlist_sort: sort }, "PATCH");
+}
+
 export async function writeHoldingsDisplayCurrency(userId: string, currency: HoldingsDisplayCurrency, initialize: boolean) {
   const rows = await rest<{ holdings_display_currency: HoldingsDisplayCurrency }[]>("app_users", {
     id: "eq." + userId,
