@@ -14,6 +14,8 @@ export type HoldingsShareSlice = {
 
 export type HoldingsShareData = {
   holdingCount: number;
+  totalValue: number;
+  currency: "USD" | "CAD";
   slices: HoldingsShareSlice[];
 };
 
@@ -22,6 +24,15 @@ const DATE_FMT = new Intl.DateTimeFormat("en-US", {
   day: "numeric",
   year: "numeric",
 });
+
+function formatMoney(value: number, currency: "USD" | "CAD") {
+  return value.toLocaleString("en-US", {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+    maximumFractionDigits: value >= 1000 ? 0 : 2,
+  });
+}
 
 function formatPct(value: number) {
   return value.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
@@ -170,21 +181,26 @@ function drawDonutChart(
   ctx.fill("evenodd");
   ctx.restore();
 
-  // Slice percentage pills inside large slices (>= 10%).
+  // Slice ticker + percentage pills inside large slices (>= 10%).
   const labelR = (outerR + innerR) / 2;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   for (const spot of labelSpots) {
     const lx = cx + Math.cos(spot.angle) * labelR;
     const ly = cy + Math.sin(spot.angle) * labelR;
-    const label = spot.ticker.length <= 5 ? spot.ticker : `${Math.round(spot.pct)}%`;
-    ctx.font = `700 ${wide ? 12 : 18}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    const tickerLabel = spot.ticker.length <= 6 ? spot.ticker : "";
+    const pctLabel = `${Math.round(spot.pct)}%`;
+    const label = tickerLabel ? `${tickerLabel} ${pctLabel}` : pctLabel;
+    ctx.font = `700 ${wide ? 11.5 : 17}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
     const tw = ctx.measureText(label).width;
-    const pw = tw + (wide ? 12 : 18);
-    const ph = wide ? 22 : 30;
+    const pw = tw + (wide ? 14 : 20);
+    const ph = wide ? 22 : 32;
     roundRect(ctx, lx - pw / 2, ly - ph / 2, pw, ph, 999);
-    ctx.fillStyle = "rgba(9, 11, 16, 0.72)";
+    ctx.fillStyle = "rgba(9, 11, 16, 0.78)";
     ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.fillStyle = "#f9fafb";
     ctx.fillText(label, lx, ly + 0.5);
   }
@@ -315,14 +331,14 @@ function drawHoldingsCanvas(
     const chipH = 56;
     const chips = [
       {
+        label: `TOTAL VALUE · ${data.currency}`,
+        value: formatMoney(data.totalValue, data.currency),
+        accent: "#ffffff",
+      },
+      {
         label: "LARGEST POSITION",
         value: lead ? `${lead.ticker} · ${formatPct(lead.percent)}` : "—",
         accent: lead?.color ?? "#f4f5f7",
-      },
-      {
-        label: slices.length >= 3 ? "TOP 3 WEIGHT" : "ALLOCATED",
-        value: formatPct(top3Pct),
-        accent: "#f4f5f7",
       },
     ];
     chips.forEach((chip, i) => {
@@ -477,6 +493,12 @@ function drawHoldingsCanvas(
     const statW = (innerW - statGap * 2) / 3;
     const stats = [
       {
+        label: `TOTAL VALUE`,
+        value: formatMoney(data.totalValue, data.currency),
+        sub: `${data.currency} · ${data.holdingCount} ${data.holdingCount === 1 ? "holding" : "holdings"}`,
+        accent: "#ffffff",
+      },
+      {
         label: "TOP HOLDING",
         value: lead ? lead.ticker : "—",
         sub: lead ? formatPct(lead.percent) : "",
@@ -486,12 +508,6 @@ function drawHoldingsCanvas(
         label: slices.length >= 3 ? "TOP 3 WEIGHT" : "ALLOCATED",
         value: formatPct(top3Pct),
         sub: slices.length >= 3 ? "Concentration" : "Total weight",
-        accent: "#f8fafc",
-      },
-      {
-        label: "POSITIONS",
-        value: String(data.holdingCount),
-        sub: data.holdingCount === 1 ? "Active holding" : "Active holdings",
         accent: "#f8fafc",
       },
     ];
@@ -662,7 +678,7 @@ function drawHoldingsCanvas(
 
 function buildTextSummary(data: HoldingsShareData) {
   const lines = [
-    `Intrisal Portfolio Allocation (${data.holdingCount} ${data.holdingCount === 1 ? "holding" : "holdings"})`,
+    `Intrisal Portfolio Allocation · ${formatMoney(data.totalValue, data.currency)} ${data.currency} (${data.holdingCount} ${data.holdingCount === 1 ? "holding" : "holdings"})`,
     ...data.slices.map((s) => `${s.ticker}: ${formatPct(s.percent)}`),
     "intrisal.com",
   ];

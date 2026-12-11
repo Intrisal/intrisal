@@ -504,7 +504,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         color: "#9ba6b8",
       });
     }
-    return { holdingCount: ranked.length, slices };
+    return { holdingCount: ranked.length, totalValue: total, currency, slices };
   })() : null;
   function clearEditorCloseTimer() {
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
