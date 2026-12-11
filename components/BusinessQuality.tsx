@@ -37,7 +37,7 @@ export function BusinessQuality({ ticker }: { ticker: string }) {
   const passed = summary?.passed ?? 0;
   const missing = summary?.missing ?? rows.length;
   const groups = [...new Set(rows.map(({ group }) => group))];
-  const badge = summaryLoading ? "Loading…" : complete ? passed + "/" + rows.length : "Score unavailable";
+  const badge = summaryLoading ? "Loading…" : complete ? passed + "/" + rows.length : "Unavailable";
   return (
     <div className="business-quality" data-complete={complete}>
       <button type="button" className="business-quality-trigger" aria-haspopup="dialog"

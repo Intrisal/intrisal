@@ -1148,7 +1148,9 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
         const currentOffset = daysBetween(end, current)!;
         const previous = previousDates.sort((a, b) =>
           Math.abs(daysBetween(fiveYears, a)! - currentOffset) - Math.abs(daysBetween(fiveYears, b)! - currentOffset))[0];
-        if (Math.abs(daysBetween(fiveYears, previous)! - currentOffset) > 14 || history.dates[0] > previous
+        // Cover-page counts sit up to 45 days from their fiscal end (see nearby above), so the two
+        // offsets can differ by more than two weeks, e.g. NVDA's 2026 cover date is 43 days out.
+        if (Math.abs(daysBetween(fiveYears, previous)! - currentOffset) > 45 || history.dates[0] > previous
           || current > (history.dates.at(-1) ?? "")) return null;
         const normalized = sharesOnPriceBasis({
           operatingIncome: { ends: dates.filter((date) => date <= (history.dates.at(-1) ?? "")), values: [] },
