@@ -7275,7 +7275,7 @@ button.disruption-badge { cursor: pointer; }
 .stock-current-signal-heading {
   display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
 }
-.stock-current-signal-heading button.disruption-badge {
+button.disruption-badge {
   min-width: 0; min-height: 0; padding: 2px 5px;
   font-size: 9px; letter-spacing: normal; text-transform: none;
 }
@@ -7320,3 +7320,17 @@ button.disruption-badge { cursor: pointer; }
   color: var(--ink); background: var(--panel); border: 1px solid var(--line);
   border-radius: 8px; font: inherit; padding: 6px 8px;
 }
+
+.stock-holding-badge {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 34px;
+  padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--panel); color: var(--ink-2); font-size: 12px; font-weight: 650;
+  white-space: nowrap; text-decoration: none;
+}
+.stock-holding-badge strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.stock-holding-badge:hover { border-color: var(--line-strong); background: var(--hover); }
+.stock-holding-badge:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.stock-holding-drift { padding: 2px 5px; border-radius: 999px; background: var(--hover); }
+.stock-holding-drift[data-status="Over"] { color: var(--stock-red, #a92d28); }
+.stock-holding-drift[data-status="Under"] { color: var(--stock-amber, #8a550b); }
+.stock-analysis-left-controls:empty { display: none; }

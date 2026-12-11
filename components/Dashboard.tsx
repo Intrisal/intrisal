@@ -1,5 +1,7 @@
 "use client";
 
+import { StockHoldingBadge } from "@/components/StockHoldingBadge";
+
 import { BusinessQuality } from "@/components/BusinessQuality";
 import { useValuationHistories } from "@/lib/useValuationHistories";
 import { useFundamentalRatios } from "@/lib/useFundamentalRatios";
@@ -1263,7 +1265,8 @@ export function Dashboard() {
             ) : null}
             {isStock && selected ? (
               <div className="stock-analysis-controls">
-                {(showPeriodSwitch || showCurrencySwitch) && <div className="stock-analysis-left-controls">
+                <div className="stock-analysis-left-controls">
+                  {user?.id && !walkthrough.open && <StockHoldingBadge key={user.id} ownerId={user.id} ticker={selected} />}
                   {showPeriodSwitch && <div className="fundamental-period-toggle" role="group" aria-label="Fundamental reporting period">
                     <button type="button" aria-pressed={!quarterlyFundamentals} onClick={() => setQuarterlyTicker(null)}>TTM</button>
                     <button type="button" aria-pressed={quarterlyFundamentals} onClick={() => setQuarterlyTicker(selected)}>Quarterly</button>
@@ -1273,7 +1276,7 @@ export function Dashboard() {
                       onClick={() => chooseFundamentalsCurrency(false)}>Local currency</button>
                     <button type="button" aria-pressed={fundamentalsInUsd} onClick={() => chooseFundamentalsCurrency(true)}>USD</button>
                   </div>}
-                </div>}
+                </div>
                 {showBusinessQuality && <div className="business-quality-slot">
                   <BusinessQuality key={selected} ticker={selected} />
                 </div>}

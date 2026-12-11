@@ -9,14 +9,14 @@ import { HoldingsStorageDialog, type PreparedHoldingsKey } from "./HoldingsStora
 import { HoldingsShareModal, type HoldingsShareData } from "./HoldingsShareCard";
 import { HoldingsActionPlanModal } from "./HoldingsActionPlan";
 import { useHoldingsSession, type HoldingPosition as Position } from "./HoldingsSession";
-import { CATALOG, displayCompanyName, isCanadianFund, normalizeTicker } from "@/lib/market";
+import { cashCurrency, cashId, holdingDrift, holdingsStorageKey, holdingValuation, listingCurrency, readLocalHoldings, readPositions, rebalanceZone, roundWeight, type Currency } from "@/lib/holdingsWeights";
+import { CATALOG, displayCompanyName, normalizeTicker } from "@/lib/market";
 import { decryptHoldings, encryptHoldings, unlockHoldingsKey } from "@/lib/holdingsCrypto";
 import type { HoldingsEnvelope, HoldingsVault } from "@/lib/holdingsEnvelope";
 import type { StockQuote } from "@/lib/useMarketData";
 import { stockSignalClass, type StockSignal } from "@/lib/stockSignal";
 import "./holdings.css";
 
-type Currency = "USD" | "CAD";
 type WatchlistActions = {
   watchlist: string[];
   watchlistReady: boolean;
@@ -42,10 +42,6 @@ async function requestVault(write?: { revision: string | null; envelope: Holding
   return result.vault;
 }
 const tickerPattern = /^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/;
-// Cash balances use separate identifiers and store their native amount in shares.
-const cashId = (currency: Currency) => `cash:${currency}`;
-const cashCurrency = (id: string): Currency | null =>
-  id === cashId("USD") ? "USD" : id === cashId("CAD") ? "CAD" : null;
 const newCash = "cash";
 const money = (value: number, currency: Currency, currencyDisplay: "symbol" | "narrowSymbol" = "symbol") =>
   value.toLocaleString("en-US", { style: "currency", currency, currencyDisplay });
@@ -132,17 +128,6 @@ function AllocationChart({ rows, total }: { rows: { ticker: string; value: numbe
 const gainTone = (value: number) => value > 0 ? "positive" : value < 0 ? "negative" : "flat";
 const signedMoney = (value: number, currency: Currency) => (value > 0 ? "+" : "") + money(value, currency);
 const signedPercent = (value: number) => (value > 0 ? "+" : "") + percent(value) + "%";
-const roundWeight = (value: number) => Number(value.toFixed(2));
-
-function rebalanceZone(target: number) {
-  // A zero target means no allocation. Positive targets get at least half a point of room.
-  const tolerance = target === 0 ? 0 : Math.max(0.5, target * 0.2);
-  return {
-    lower: Math.round(Math.max(0, target - tolerance) * 2) / 2,
-    upper: Math.round(Math.min(100, target + tolerance) * 2) / 2,
-  };
-}
-
 const limitShareDecimals = (value: string) => {
   const separator = value.indexOf(".");
   return separator < 0 ? value : value.slice(0, separator + 1) + value.slice(separator + 1).slice(0, 4);
@@ -224,7 +209,7 @@ export default function Holdings({ ownerId, sandbox = false, ...props }: Watchli
 
   return <Portfolio key={sandbox ? "sandbox" : ownerId} ownerId={ownerId} currency={currency} setCurrency={changeCurrency}
     currencyPending={currencyPending} currencyError={currencyError}
-    storageKey={`intrisal.holdings.v1.${ownerId}`} sandbox={sandbox} {...props} />;
+    storageKey={holdingsStorageKey(ownerId)} sandbox={sandbox} {...props} />;
 }
 
 function cacheDisplayCurrency(key: string, currency: Currency) {
@@ -241,44 +226,6 @@ async function saveDisplayCurrency(currency: Currency, initialize = false, signa
   });
   if (!response.ok) throw new Error("Currency could not be saved");
   return (await response.json()).currency;
-}
-
-function listingCurrency(ticker: string): Currency {
-  return cashCurrency(ticker) ?? ((isCanadianFund(ticker) || ticker.endsWith(".TO")) && !/[-.]U(?:\.TO)?$/.test(ticker) ? "CAD" : "USD");
-}
-
-function readPositions(raw: string | null): Position[] {
-  const saved: Position[] = JSON.parse(raw ?? "[]");
-  if (!Array.isArray(saved) || saved.some(p => !p || typeof p.ticker !== "string" ||
-    !Number.isFinite(p.shares) || p.shares < 0 || !Number.isFinite(p.target) || p.target < 0 || p.target > 100 ||
-    (p.averagePrice !== undefined && (!Number.isFinite(p.averagePrice) || p.averagePrice <= 0)))) {
-    throw new Error("Invalid saved holdings");
-  }
-  return saved;
-}
-
-function readLocalHoldings(storageKey: string): Position[] {
-  const unified = localStorage.getItem(storageKey);
-  const saved = unified === null
-    ? [...readPositions(localStorage.getItem(storageKey + ".USD")), ...readPositions(localStorage.getItem(storageKey + ".CAD"))]
-    : readPositions(unified);
-  const byTicker = new Map<string, Position>();
-  for (const position of saved) {
-    const ticker = cashCurrency(position.ticker) ? position.ticker : normalizeTicker(position.ticker);
-    const existing = byTicker.get(ticker);
-    const shares = position.shares + (existing?.shares ?? 0);
-    let averagePrice = position.averagePrice;
-    if (existing && existing.shares > 0) {
-      if (position.shares === 0) averagePrice = existing.averagePrice;
-      else if (existing.averagePrice !== undefined && averagePrice !== undefined) {
-        averagePrice = existing.averagePrice * (existing.shares / shares) + averagePrice * (position.shares / shares);
-      } else {
-        averagePrice = undefined;
-      }
-    }
-    byTicker.set(ticker, { ticker, shares, averagePrice, target: Math.max(position.target, existing?.target ?? 0) });
-  }
-  return [...byTicker.values()];
 }
 
 function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyError, storageKey, watchlist, onSelect, watchlistReady, sandbox = false }: WatchlistActions & {
@@ -459,15 +406,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   }, []);
   const visiblePositions = locked ? [] : positions;
   const rows = visiblePositions.map(p => {
-    const quote = quotes[p.ticker];
-    const native = listingCurrency(p.ticker);
-    const factor = native === currency ? 1 : fx ? (currency === "CAD" ? fx.cadPerUsd : 1 / fx.cadPerUsd) : null;
-    const cash = cashCurrency(p.ticker);
-    const unitPrice = !cash && quote?.source === "marketstack" && Number.isFinite(quote.price) && quote.price > 0 && factor !== null
-      ? quote.price * factor : null;
-    const value = p.shares === 0 ? 0
-      : cash ? (factor === null ? null : p.shares * factor)
-      : unitPrice !== null ? p.shares * unitPrice : null;
+    const { value, cash, unitPrice, factor } = holdingValuation(p, quotes[p.ticker], currency, fx?.cadPerUsd);
     const cost = !cash && p.shares > 0 && p.averagePrice !== undefined && factor !== null
       ? p.averagePrice * p.shares * factor : null;
     const gain = value !== null && cost !== null && Number.isFinite(cost) && cost > 0
@@ -862,7 +801,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       const { lower, upper } = rebalanceZone(row.target);
       const displayedWeight = weight === null ? null : roundWeight(weight);
       const outsideZone = row.cash || displayedWeight === null ? null
-        : displayedWeight > upper ? "Over" : displayedWeight < lower ? "Under" : null;
+        : holdingDrift(displayedWeight, row.target);
       const zone = `${percent(lower)}–${percent(upper)}%`;
       const positionName = row.cash ? `${row.cash} CASH` : row.ticker;
       const signal = row.cash ? undefined : signals?.[row.ticker];
