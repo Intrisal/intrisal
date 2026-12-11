@@ -29,6 +29,9 @@ import {
 } from "@/components/Icons";
 import type { Section } from "@/components/Panels";
 import { StockWatchlistButton } from "@/components/StockWatchlistButton";
+import { NotificationBell } from "@/components/NotificationBell";
+import { SignalAlertButton } from "@/components/SignalAlertButton";
+import { useSignalAlerts } from "@/lib/useSignalAlerts";
 import { PlatformBackdrop } from "@/components/PlatformBackdrop";
 import { displayCompanyName, exchangeOf, isCanadianFund, isKnownFund, nameOf, normalizeTicker, searchCatalog, searchMatchScore } from "@/lib/market";
 import { SIM_DEFAULT, readStoredSimState, writeStoredSimState, type SimState } from "@/lib/portfolioSim";
@@ -193,6 +196,7 @@ export function Dashboard() {
   const [billing, setBilling] = useState<BillingAccessStatus | null>(null);
   const [earnings, setEarnings] = useState<(EarningsInfo & { ticker: string }) | null>(null);
   const [billingModalOpen, setBillingModalOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const onboardingCheckedOwner = useRef<string | null>(null);
   const pendingWelcomeRef = useRef(false);
   const walkthroughSnapshot = useRef<{
@@ -220,6 +224,7 @@ export function Dashboard() {
   const stockReturnScroll = useRef<{ path: string; top: number } | null>(null);
   const { names: watchlistNames } = useQuotes(watchlist);
   const { user, loading: sessionLoading } = useSessionUser();
+  const signalAlerts = useSignalAlerts(user?.id);
   const searchHistoryKey = sessionLoading ? null : "intrisal-recent-searches:" + (user?.id ?? "guest");
   const recentSearches = searchHistory && searchHistory.key === searchHistoryKey ? searchHistory.rows : [];
 
@@ -1090,6 +1095,18 @@ export function Dashboard() {
               ) : null}
             </div>
           </div>{compactSectionHeader && wordmark}<div className="right">
+            {user?.id && (
+              <NotificationBell
+                alerts={signalAlerts}
+                open={notifOpen}
+                onToggle={() => {
+                  setMenu(null);
+                  setNotifOpen((prev) => !prev);
+                }}
+                onClose={() => setNotifOpen(false)}
+                onOpenTicker={(tk) => openStock(tk)}
+              />
+            )}
             <button
               type="button"
               className="icon-btn"
@@ -1098,6 +1115,7 @@ export function Dashboard() {
               title="View this page’s walkthrough"
               onClick={() => {
                 setMenu(null);
+                setNotifOpen(false);
                 startWalkthrough(currentPageScope());
               }}
             >
@@ -1252,13 +1270,30 @@ export function Dashboard() {
                     </span>
                   </h2>
                 </div>
-                <StockWatchlistButton
-                  key={selected}
-                  added={selectedIsWatched}
-                  disabled={!watchlistReady && !walkthrough.open}
-                  onAdd={() => addToWatchlist(selected)}
-                  onRemove={() => removeFromWatchlist(selected)}
-                />
+                <div className="stock-head-actions">
+                  {user?.id && (
+                    <SignalAlertButton
+                      ticker={selected}
+                      companyName={selectedCompanyName}
+                      activeSignals={signalAlerts.getRule(selected)}
+                      onSave={(signals) => {
+                        signalAlerts.setRule(selected, signals);
+                        toast(
+                          signals.length
+                            ? `Alert saved for ${selected}`
+                            : `Alert removed for ${selected}`,
+                        );
+                      }}
+                    />
+                  )}
+                  <StockWatchlistButton
+                    key={selected}
+                    added={selectedIsWatched}
+                    disabled={!watchlistReady && !walkthrough.open}
+                    onAdd={() => addToWatchlist(selected)}
+                    onRemove={() => removeFromWatchlist(selected)}
+                  />
+                </div>
               </div>
             ) : null}
             {isStock && selected ? (
@@ -1334,6 +1369,7 @@ export function Dashboard() {
                   onAdd={addToWatchlist}
                   onRemove={removeFromWatchlist}
                   watchlistReady={watchlistReady}
+                  signalAlerts={signalAlerts}
                   sim={sim}
                   onSim={setSim}
                   onOpenSimTicker={(tk) => openStock(tk)}

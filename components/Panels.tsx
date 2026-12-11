@@ -20,6 +20,8 @@ import { stockSignalClass, stockSignalRank } from "@/lib/stockSignal";
 import { useCompanySnapshot, useCompanySnapshots } from "@/lib/useCompanyData";
 import { useQuotes } from "@/lib/useMarketData";
 import { useAccountWatchSort } from "@/lib/useAccountWatchSort";
+import type { SignalAlertsApi } from "@/lib/useSignalAlerts";
+import { SignalAlertButton } from "@/components/SignalAlertButton";
 
 export type Section = "home" | "fundamental" | "learn" | "simulation" | "valuation" | "watchlist" | "strong-buys";
 
@@ -125,12 +127,14 @@ function WatchPanel({
   onSelect,
   onRemove,
   ownerId,
+  signalAlerts,
 }: {
   watchlist: string[];
   selected: string;
   onSelect: (tk: string) => void;
   onRemove: (tk: string) => void;
   ownerId?: string;
+  signalAlerts?: SignalAlertsApi;
 }) {
   const { quotes, names, loading: quotesLoading } = useQuotes(watchlist);
   const { snapshots, loading } = useCompanySnapshots(watchlist, true);
@@ -248,6 +252,15 @@ function WatchPanel({
                     <span className="stock-signal-row">
                       {snap?.signal ?? missing}
                       {snap?.signal && (revenue === null || overall === null) && <SignalDataWarning />}
+                      {ownerId && signalAlerts && (
+                        <SignalAlertButton
+                          ticker={tk}
+                          companyName={name}
+                          variant="icon"
+                          activeSignals={signalAlerts.getRule(tk)}
+                          onSave={(signals) => signalAlerts.setRule(tk, signals)}
+                        />
+                      )}
                     </span>
                     {snap?.signal && <CurrentDisruptionBadge ticker={tk} />}
                   </span>
@@ -505,6 +518,7 @@ export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, quar
 export function Panels({
   ownerId,
   watchlistReady,
+  signalAlerts,
   section,
   selected,
   watchlist,
@@ -518,6 +532,7 @@ export function Panels({
 }: {
   ownerId?: string;
   watchlistReady: boolean;
+  signalAlerts?: SignalAlertsApi;
   section: Section;
   selected: string;
   watchlist: string[];
@@ -535,6 +550,7 @@ export function Panels({
       <WatchlistViews
         ownerId={ownerId}
         watchlistReady={watchlistReady}
+        signalAlerts={signalAlerts}
         watchlist={watchlist}
         selected={selected}
         onSelect={onSelect}
