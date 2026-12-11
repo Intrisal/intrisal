@@ -1,5 +1,7 @@
 "use client";
 
+import { CurrentDisruptionBadge } from "@/components/DisruptionBadge";
+
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -347,6 +349,7 @@ export function HoldingsActionPlanModal({
                                   </span>
                                 )}
                               </div>
+                              {move.signal && <CurrentDisruptionBadge ticker={move.ticker} />}
                               <small className="hold-plan-name">{move.name}</small>
                               <div className="hold-plan-shift">
                                 <span>{formatPct(move.currentPct)}</span>
@@ -430,6 +433,7 @@ export function HoldingsActionPlanModal({
                               </span>
                             )}
                           </div>
+                          {buy.signal && <CurrentDisruptionBadge ticker={buy.ticker} />}
                           <small className="hold-plan-name">{buy.name}</small>
                           <div className="hold-plan-shift">
                             <span>{formatPct(buy.beforePct)}</span>

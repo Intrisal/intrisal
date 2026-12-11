@@ -1333,6 +1333,7 @@ export function Dashboard() {
                     setAnalysis("graph");
                     openStock(tk);
                   }}
+                  onAdd={addToWatchlist}
                   onRemove={removeFromWatchlist}
                   watchlistReady={watchlistReady}
                   sim={sim}

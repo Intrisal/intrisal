@@ -181,7 +181,7 @@ async function upsert(table: string, key: string, rows: object[]) {
 }
 
 export async function readFundamentalProjection(
-  ticker: string, select: "charts" | "quality_summary" | "quality_checks" | "source_accession,latest_period",
+  ticker: string, select: "charts" | "quality_summary" | "quality_checks" | "source_accession,latest_period,quality_summary",
 ) {
   const [row] = await rest<Partial<FundamentalProjection>[]>("fundamental_projections",
     { ticker: "eq." + ticker, select, limit: "1" });

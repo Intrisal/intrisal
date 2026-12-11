@@ -2,7 +2,16 @@ import type { loadFundamentalRatios } from "@/lib/edgar";
 import type { BusinessQualityCheck } from "@/lib/businessQuality";
 
 export type FundamentalCharts = Omit<Awaited<ReturnType<typeof loadFundamentalRatios>>, "businessQuality" | "roicHistory">;
-export type QualitySummary = { total: number; passed: number; missing: number };
+export type QualitySummary = {
+  version?: number;
+  kind?: "business" | "bank";
+  total: number;
+  applicable?: number;
+  evaluated?: number;
+  passed: number;
+  missing: number;
+  scored?: boolean;
+};
 export type FundamentalProjection = {
   ticker: string;
   source_accession: string | null;

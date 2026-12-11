@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { BrandLogo } from "./BrandLogo";
+import { CurrentDisruptionBadge } from "@/components/DisruptionBadge";
 import { SignalDataWarning } from "./SignalDataWarning";
 import { StockWatchlistButton } from "./StockWatchlistButton";
 import { HoldingsStorageDialog, type PreparedHoldingsKey } from "./HoldingsStorageDialog";
@@ -903,6 +904,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           <small className="hold-mobile-label">Signal</small>
           {signal ? <b className={`stock-signal-row ${stockSignalClass(signal.signal) ?? ""}`}>
             {signal.signal}{signal.caution && <SignalDataWarning />}
+            <CurrentDisruptionBadge ticker={row.ticker} />
           </b> : <small>—</small>}
         </div>
         <button className="hold-control hold-position-edit" disabled={!canEdit} aria-label={(editor === row.ticker && !editorClosing ? "Close edit for " : "Edit ") + positionName}

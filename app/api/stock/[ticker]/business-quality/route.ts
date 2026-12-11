@@ -12,7 +12,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   const column = detail ? "quality_checks" : "quality_summary";
   try {
     const row = await unstable_cache(() => readFundamentalProjection(ticker, column),
-      ["business-quality-v1", ticker, column], {
+      ["business-quality-v2", ticker, column], {
         revalidate: 300, tags: ["fundamental-projection:" + ticker],
       })();
     return NextResponse.json(row?.[column] ?? null);

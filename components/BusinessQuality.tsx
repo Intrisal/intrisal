@@ -33,16 +33,18 @@ export function BusinessQuality({ ticker }: { ticker: string }) {
   const rows = checks ?? unavailableBusinessQuality(loading ? "Loading filing data…" : "Required filing data unavailable.");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const complete = summary?.missing === 0;
+  const scored = summary?.scored ?? summary?.missing === 0;
+  const title = summary?.kind === "bank" ? "Bank scorecard" : "Business Quality";
+  const total = summary?.applicable ?? summary?.total ?? rows.length;
+  const evaluated = summary?.evaluated ?? total - (summary?.missing ?? total);
   const passed = summary?.passed ?? 0;
-  const missing = summary?.missing ?? rows.length;
   const groups = [...new Set(rows.map(({ group }) => group))];
-  const badge = summaryLoading ? "Loading…" : complete ? passed + "/" + rows.length : "Unavailable";
+  const badge = summaryLoading ? "Loading…" : scored ? passed + "/" + evaluated : "Limited data";
   return (
-    <div className="business-quality" data-complete={complete}>
+    <div className="business-quality" data-complete={scored}>
       <button type="button" className="business-quality-trigger" aria-haspopup="dialog"
         onClick={() => { setRequested(true); dialogRef.current?.showModal(); }}>
-        <span>Business Quality</span>
+        <span>{title}</span>
         <strong>{badge}</strong>
         <span className="business-quality-chevron" aria-hidden="true" />
       </button>
@@ -55,19 +57,19 @@ export function BusinessQuality({ ticker }: { ticker: string }) {
             <button type="button" className="business-quality-back" autoFocus onClick={() => dialogRef.current?.close()}>
               <span aria-hidden="true">←</span> Back
             </button>
-            <h3 id={titleId}>Business Quality</h3>
-            <p>{loading ? "Loading filing data…" : complete ? passed + "/" + rows.length + " quality checks passed" : "Score unavailable · " + missing + " of " + rows.length + " checks missing data"}</p>
+            <h3 id={titleId}>{title}</h3>
+            <p>{loading ? "Loading filing data…" : (scored ? passed + " of " + evaluated + " passed" : "Limited data") + " · " + evaluated + " of " + total + " checked"}</p>
           </header>
           <div className="business-quality-checklist">
             {groups.map((group) => (
               <section key={group}>
                 <h4>{group}</h4>
                 <ul>
-                  {rows.filter((check) => check.group === group).map(({ label, passed: result, detail }) => (
+                  {rows.filter((check) => check.group === group).map(({ label, passed: result, detail, notApplicable }) => (
                     <li key={label} data-result={result === null ? "missing" : result ? "pass" : "fail"}>
-                      <span className="business-quality-mark" aria-hidden="true">{result === true ? "✓" : result === false ? "−" : "?"}</span>
+                      <span className="business-quality-mark" aria-hidden="true">{result === true ? "✓" : result === false || notApplicable ? "−" : "?"}</span>
                       <div><strong>{label}</strong><p>{detail}</p></div>
-                      <span className="business-quality-status">{result === null ? "Missing" : result ? "Pass" : "Missed"}</span>
+                      <span className="business-quality-status">{notApplicable ? "Not applicable" : result === null ? "Missing" : result ? "Pass" : "Missed"}</span>
                     </li>
                   ))}
                 </ul>

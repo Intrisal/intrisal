@@ -1,3 +1,4 @@
+import { stockClassification } from "@/lib/sectorCatalog";
 import { assessBusinessQuality, type BusinessQualityCheck } from "@/lib/businessQuality";
 import { sharesOnPriceBasis } from "@/lib/valuationReview";
 import type { StockHistory } from "@/lib/marketstack";
@@ -1108,10 +1109,10 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
         "RealEstateRevenueNet", "HealthCareOrganizationRevenue",
       ];
       const annualSales = [...annualAmounts(revenueTags)]
-        .filter(([date]) => date <= end).sort(([a], [b]) => a.localeCompare(b)).slice(-6);
+        .filter(([date]) => date <= end).sort(([a], [b]) => a.localeCompare(b)).slice(-4);
       const lastAnnualEnd = annualSales.at(-1)?.[0];
       const annualAge = lastAnnualEnd ? daysBetween(lastAnnualEnd, end) : null;
-      const continuousAnnualSales = annualSales.length === 6 && annualAge != null && annualAge < 385;
+      const continuousAnnualSales = annualSales.length === 4 && annualAge != null && annualAge < 385;
       const annualRevenue = continuousAnnualSales && annualSales.slice(1).every(([date], i) => oneYearApart(annualSales[i][0], date))
         ? annualSales.map(([, fact]) => fact.val) : [];
       const grossMargins = [...periods.keys()].flatMap((date) => {
@@ -1125,32 +1126,32 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
         ? currentPeriod.reduce((value, date) => value + Math.abs(capex.get(date) ?? NaN), 0) : NaN;
       const cashFlow = (Number.isFinite(operatingCash) ? operatingCash : ttmCfo?.get(end) ?? NaN)
         - (Number.isFinite(capexCash) ? capexCash : Math.abs(ttmCapex?.get(end) ?? NaN));
-      const fiveYears = ends.find((date) => Math.abs((daysBetween(date, end) ?? Infinity) - 365.25 * 5) <= 31);
+      const threeYears = ends.find((date) => Math.abs((daysBetween(date, end) ?? Infinity) - 365.25 * 3) <= 31);
       const comparableSharePair = () => {
-        if (!fiveYears || !history || history.dates[0] > fiveYears) return null;
+        if (!threeYears || !history || history.dates[0] > threeYears) return null;
         const normalize = (date: string) => {
           const shares = basis?.shares.get(date);
           return shares && basis ? shares * basis.factorAfter(date) : NaN;
         };
-        const exact = [normalize(end), normalize(fiveYears)];
-        if (reportedShares.has(end) && reportedShares.has(fiveYears) && exact.every(Number.isFinite)) {
-          return { current: exact[0], previous: exact[1], dates: [end, fiveYears] };
+        const exact = [normalize(end), normalize(threeYears)];
+        if (reportedShares.has(end) && reportedShares.has(threeYears) && exact.every(Number.isFinite)) {
+          return { current: exact[0], previous: exact[1], dates: [end, threeYears] };
         }
         // Compare fully reported share counts recorded a similar distance from their fiscal ends.
         const dates = [...backedShareCounts.keys()].sort();
         const nearby = (date: string) => dates.filter((candidate) =>
           Math.abs(daysBetween(date, candidate) ?? Infinity) <= 45);
         const currentDates = nearby(end);
-        const previousDates = nearby(fiveYears);
+        const previousDates = nearby(threeYears);
         if (!currentDates.length || !previousDates.length) return null;
         const current = currentDates.sort((a, b) =>
           Math.abs(daysBetween(end, a)!) - Math.abs(daysBetween(end, b)!))[0];
         const currentOffset = daysBetween(end, current)!;
         const previous = previousDates.sort((a, b) =>
-          Math.abs(daysBetween(fiveYears, a)! - currentOffset) - Math.abs(daysBetween(fiveYears, b)! - currentOffset))[0];
+          Math.abs(daysBetween(threeYears, a)! - currentOffset) - Math.abs(daysBetween(threeYears, b)! - currentOffset))[0];
         // Cover-page counts sit up to 45 days from their fiscal end (see nearby above), so the two
         // offsets can differ by more than two weeks, e.g. NVDA's 2026 cover date is 43 days out.
-        if (Math.abs(daysBetween(fiveYears, previous)! - currentOffset) > 45 || history.dates[0] > previous
+        if (Math.abs(daysBetween(threeYears, previous)! - currentOffset) > 45 || history.dates[0] > previous
           || current > (history.dates.at(-1) ?? "")) return null;
         const normalized = sharesOnPriceBasis({
           operatingIncome: { ends: dates.filter((date) => date <= (history.dates.at(-1) ?? "")), values: [] },
@@ -1164,14 +1165,31 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       };
       const shares = comparableSharePair();
       const netIncome = total(end, net);
+      const income = Number.isFinite(netIncome) ? netIncome : ttmNet?.get(end) ?? NaN;
+      const bank = stockClassification(ticker).industry === "Banks" ? (() => {
+        const assets = instants(["Assets"]);
+        const currentAssets = assets.get(end) ?? NaN;
+        const previousAssets = assets.get(previous ?? "") ?? NaN;
+        const averageAssets = currentAssets > 0 && previousAssets > 0 ? (currentAssets + previousAssets) / 2 : NaN;
+        const commonEquity = instants(["StockholdersEquity", "EquityAttributableToOwnersOfParent", "Equity"]);
+        const cet1 = instants(["CommonEquityTierOneCapitalRatio", "CommonEquityTier1CapitalRatio"], "pure");
+        const netInterestMargin = instants(["NetInterestMargin"], "pure");
+        return {
+          roa: income / averageAssets * 100,
+          netInterestMargin: (netInterestMargin.get(end) ?? NaN) * 100,
+          priorNetInterestMargin: (netInterestMargin.get(previous ?? "") ?? NaN) * 100,
+          cet1: (cet1.get(end) ?? NaN) * 100,
+          equityAssets: currentAssets > 0 ? (commonEquity.get(end) ?? NaN) / currentAssets * 100 : NaN,
+        };
+      })() : undefined;
       const stockComp = total(end, sbc);
       const priorSales = total(previous, sales);
       return assessBusinessQuality({
-        end, annual, currency, annualRevenue, latestSales, priorSales,
+        end, priorEnd: previous, investedCapital: capital(end) ?? undefined, bank, currency, annualRevenue, latestSales, priorSales,
         eps: total(end, eps), priorEps: total(previous, eps),
         roic: currentPeriod.length ? calculateRoic(currentPeriod, end, ends.length - 1) : null,
         grossMargins, operating: total(end, operating), priorOperating: total(previous, operating),
-        cashFlow, income: Number.isFinite(netIncome) ? netIncome : ttmNet?.get(end) ?? NaN, stockComp: Number.isFinite(stockComp) ? stockComp : ttmSbc?.get(end) ?? NaN,
+        cashFlow, income, stockComp: Number.isFinite(stockComp) ? stockComp : ttmSbc?.get(end) ?? NaN,
         shares: shares?.current ?? NaN, priorShares: shares?.previous ?? NaN, shareDates: shares?.dates,
       });
     }
@@ -1758,4 +1776,35 @@ export async function fetchEdgarFundamentals(
 export async function loadSignalRoic(ticker: string, currency: ReportingCurrency, annual: boolean) {
   const data = await loadFundamentalRatios(ticker, currency, false, annual, null, false, true);
   return data.roicHistory;
+}
+
+/** Reporting data for the disruption pilot. No signal or valuation inputs. */
+export async function loadDisruptionQuarters(ticker: string): Promise<import("@/lib/disruptionWatch").DisruptionQuarter[]> {
+  const cik = await resolveCik(ticker);
+  if (cik === null) return [];
+  const facts = await loadCompanyFacts(cik);
+  const series = (tags: string[]) =>
+    quarterlyPoints(pickBestUnit(facts, tags, ["USD"]));
+  const byEnd = (points: FactPoint[]) => new Map(points.map(point => [point.end, point.val]));
+  const operating = byEnd(series(["OperatingIncomeLoss"]));
+  const income = byEnd(series(["NetIncomeLoss"]));
+  const cfo = byEnd(cashFlowQuarters(pickUnit(facts, ["NetCashProvidedByUsedInOperatingActivities"], ["USD"])));
+  const capex = byEnd(cashFlowQuarters(pickBestUnit(facts, CAPEX_CONCEPTS, ["USD"])));
+  for (const concept of CAPEX_CONCEPTS) {
+    for (const point of cashFlowQuarters(pickUnit(facts, [concept], ["USD"]))) {
+      if (!capex.has(point.end)) capex.set(point.end, point.val);
+    }
+  }
+  const revenueTags = ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet"];
+  const revenue = new Map(series(revenueTags).map(point => [point.end, point]));
+  for (const tag of revenueTags) {
+    for (const point of series([tag])) {
+      if (!revenue.has(point.end)) revenue.set(point.end, point);
+    }
+  }
+  return [...revenue.values()]
+    .sort((a, b) => a.end.localeCompare(b.end)).map(({ end, val }) => ({
+      end, revenue: val, operating: operating.get(end), income: income.get(end),
+      fcf: cfo.has(end) && capex.has(end) ? cfo.get(end)! - Math.abs(capex.get(end)!) : undefined,
+    }));
 }

@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { AnimatedNumber, AnimatedPrice } from "@/components/AnimatedPrice";
 import { BrandLogo } from "@/components/BrandLogo";
 import { SearchIcon } from "@/components/Icons";
+import { DisruptionBadge, useDisruptionResults } from "@/components/DisruptionBadge";
+import { isDisruptionTicker } from "@/lib/disruptionWatch";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { fmt } from "@/lib/market";
 import { stockSignalClass } from "@/lib/stockSignal";
@@ -91,30 +93,58 @@ const DEFAULT_SIGNAL_FILTERS: SignalFilter[] = ["Strong Buy", "Buy"];
 const SECTOR_OPTIONS = [...STOCK_SECTORS, "Unclassified"] as const;
 type SectorFilter = (typeof SECTOR_OPTIONS)[number];
 
+type DisruptionFilter = "all" | "watch" | "warning";
+
+// The panel unmounts when opening a stock. Keep selections for this browser tab.
+let rememberedFilters = {
+  sort: "marketCap" as StrongBuySort,
+  selectedSignals: new Set<SignalFilter>(DEFAULT_SIGNAL_FILTERS),
+  selectedSectors: new Set<SectorFilter>(),
+  selectedIndustry: "",
+  disruptionFilter: "all" as DisruptionFilter,
+  includeCaution: true,
+  revenueGrowthEnabled: false,
+  minimumRevenueGrowth: 5,
+};
+
 export function StrongBuysPanel({
-  onSelect,
+  onSelect, onAdd, watchlist, watchlistReady,
 }: {
   onSelect: (ticker: string) => void;
+  onAdd: (ticker: string) => void;
+  watchlist: string[];
+  watchlistReady: boolean;
 }) {
+  const watched = new Set(watchlist);
   const [result, setResult] = useState(cachedRows);
   const [partial, setPartial] = useState<StrongBuyRow[]>([]);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [sort, setSort] = useState<StrongBuySort>("marketCap");
+  const [sort, setSort] = useState(rememberedFilters.sort);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [selectedSignals, setSelectedSignals] = useState<Set<SignalFilter>>(() => new Set(DEFAULT_SIGNAL_FILTERS));
-  const [selectedSectors, setSelectedSectors] = useState<Set<SectorFilter>>(() => new Set());
+  const [selectedSignals, setSelectedSignals] = useState(rememberedFilters.selectedSignals);
+  const [selectedSectors, setSelectedSectors] = useState(rememberedFilters.selectedSectors);
   const [sectorsOpen, setSectorsOpen] = useState(false);
   const [sectorSearchOpen, setSectorSearchOpen] = useState(false);
   const [sectorQuery, setSectorQuery] = useState("");
   const sectorSearchRef = useRef<HTMLInputElement>(null);
-  const [selectedIndustry, setSelectedIndustry] = useState("");
-  const [includeCaution, setIncludeCaution] = useState(true);
-  const [revenueGrowthEnabled, setRevenueGrowthEnabled] = useState(false);
-  const [minimumRevenueGrowth, setMinimumRevenueGrowth] = useState(5);
+  const [selectedIndustry, setSelectedIndustry] = useState(rememberedFilters.selectedIndustry);
+  const [disruptionFilter, setDisruptionFilter] = useState(rememberedFilters.disruptionFilter);
+  const disruptionResults = useDisruptionResults(true);
+  const [includeCaution, setIncludeCaution] = useState(rememberedFilters.includeCaution);
+  const [revenueGrowthEnabled, setRevenueGrowthEnabled] = useState(rememberedFilters.revenueGrowthEnabled);
+  const [minimumRevenueGrowth, setMinimumRevenueGrowth] = useState(rememberedFilters.minimumRevenueGrowth);
   const filtersRef = useRef<HTMLDivElement>(null);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const hadCacheOnMount = useRef(cachedRows !== null);
+
+  useEffect(() => {
+    rememberedFilters = {
+      sort, selectedSignals, selectedSectors, selectedIndustry, disruptionFilter,
+      includeCaution, revenueGrowthEnabled, minimumRevenueGrowth,
+    };
+  }, [sort, selectedSignals, selectedSectors, selectedIndustry, disruptionFilter,
+    includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
 
   useEffect(() => {
     function onPointerDown(event: PointerEvent) {
@@ -235,15 +265,17 @@ export function StrongBuysPanel({
     selectedSignals.has(row.signal)
       && (!selectedSectors.size || selectedSectors.has(row.sector ?? "Unclassified"))
       && (!selectedIndustry || row.industry === selectedIndustry)
+      && (disruptionFilter === "all" || (isDisruptionTicker(row.ticker)
+        && (disruptionFilter === "watch" || disruptionResults[row.ticker]?.warning === true)))
       && (includeCaution || !row.caution)
       && (!revenueGrowthEnabled || (row.revenueGrowth != null && row.revenueGrowth >= minimumRevenueGrowth)),
-  ), sort), [allRows, sort, selectedSignals, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
+  ), sort), [allRows, sort, disruptionFilter, disruptionResults, selectedSignals, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
   const stillBootstrapping = result === null;
 
   const usesDefaultSignals = selectedSignals.size === DEFAULT_SIGNAL_FILTERS.length
     && DEFAULT_SIGNAL_FILTERS.every((signal) => selectedSignals.has(signal));
   const activeFilterCount = Number(revenueGrowthEnabled) + Number(!usesDefaultSignals) + Number(!includeCaution)
-    + Number(selectedSectors.size > 0) + Number(Boolean(selectedIndustry));
+    + Number(selectedSectors.size > 0) + Number(Boolean(selectedIndustry)) + Number(disruptionFilter !== "all");
 
   function closeFilters() {
     setFiltersOpen(false);
@@ -251,6 +283,7 @@ export function StrongBuysPanel({
   }
 
   function clearFilters() {
+    setDisruptionFilter("all");
     setSelectedSignals(new Set(DEFAULT_SIGNAL_FILTERS));
     setSelectedSectors(new Set());
     setSectorQuery("");
@@ -326,6 +359,14 @@ export function StrongBuysPanel({
                   </div>
                 </div>
                 <div className="signal-history-filter-section signal-history-filter-settings">
+                  <label className="disruption-filter">
+                    <span>Disruption Watch</span>
+                    <select value={disruptionFilter} onChange={event => setDisruptionFilter(event.target.value as typeof disruptionFilter)}>
+                      <option value="all">All companies</option>
+                      <option value="watch">Watched companies</option>
+                      <option value="warning">Warnings only</option>
+                    </select>
+                  </label>
                   <label className="signal-history-toggle-row">
                     <span>Include stocks with a caution flag</span>
                     <input type="checkbox" role="switch" checked={includeCaution} onChange={(event) => setIncludeCaution(event.target.checked)} />
@@ -490,7 +531,7 @@ export function StrongBuysPanel({
       ) : rows.length ? (
         <ul className="strong-buys-list">
           {rows.map((row, index) => (
-              <li key={row.ticker}>
+              <li key={row.ticker} className="strong-buys-list-item">
                 <button
                   type="button"
                   className={"strong-buys-row" + (hadCacheOnMount.current ? " is-cached" : "")}
@@ -508,6 +549,7 @@ export function StrongBuysPanel({
                     <span className="stock-signal-row">
                       {row.signal}
                       {row.caution ? <SignalDataWarning /> : null}
+                      {isDisruptionTicker(row.ticker) && <DisruptionBadge compact ticker={row.ticker} results={disruptionResults} />}
                     </span>
                   </span>
                   <span className="strong-buys-growth" data-growth={row.revenueGrowth == null ? "unavailable" : row.revenueGrowth >= 0 ? "positive" : "negative"}>
@@ -551,6 +593,17 @@ export function StrongBuysPanel({
                       <small className="strong-buys-muted">—</small>
                     )}
                   </span>
+                </button>
+                <button type="button" className="strong-buys-watch"
+                  data-watched={watched.has(row.ticker)}
+                  disabled={!watchlistReady || watched.has(row.ticker)}
+                  aria-label={watched.has(row.ticker) ? row.ticker + " is on your watchlist" : "Add " + row.ticker + " to watchlist"}
+                  title={watched.has(row.ticker) ? "On your watchlist" : "Add to watchlist"}
+                  onClick={() => onAdd(row.ticker)}>
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+                    strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d={watched.has(row.ticker) ? "m3 8 3 3 7-7" : "M8 3v10M3 8h10"} />
+                  </svg>
                 </button>
               </li>
           ))}

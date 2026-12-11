@@ -4,6 +4,8 @@ import { useCallback, useId, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { AnimatedPrice, AnimatedReturn, formatReturn } from "@/components/AnimatedPrice";
 import { ChartReveal } from "@/components/ChartReveal";
 import { EtfHoldingsPanel } from "@/components/EtfHoldingsPanel";
+import { DisruptionBadge, useDisruptionResults } from "@/components/DisruptionBadge";
+import { isDisruptionTicker } from "@/lib/disruptionWatch";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { availableChartRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, STOCK_RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
 import { fmt } from "@/lib/market";
@@ -859,6 +861,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const seriesReady = valuationSeries?.ticker === ticker && valuationSeries.snapshotReady;
   // Keep loading until price history, snapshot, and (when applicable) valuation are final —
   // never paint an SMA-only Hold/caution placeholder that later flips to Buy.
+  const disruptionResults = useDisruptionResults(isDisruptionTicker(ticker));
   const signalLoading =
     loading
     || snapshotLoading
@@ -1217,7 +1220,10 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
       <aside className="stock-snapshot" aria-label="Signal and market statistics">
         <dl>
           <div ref={signalHistoryRef}>
-            <dt>Current signal</dt>
+            <dt className="stock-current-signal-heading">
+              <span>Current signal</span>
+              {!signalLoading && isDisruptionTicker(ticker) && <DisruptionBadge ticker={ticker} results={disruptionResults} />}
+            </dt>
             <dd
               aria-busy={signalLoading}
               className={[

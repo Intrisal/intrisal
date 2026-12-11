@@ -9,6 +9,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { RemoveIcon } from "@/components/Icons";
+import { CurrentDisruptionBadge } from "@/components/DisruptionBadge";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { ValuationOverallSignal } from "@/components/ValuationOverallSignal";
 import type { CompanySnapshot } from "@/lib/companyData";
@@ -246,6 +247,7 @@ function WatchPanel({
                   <span className="stock-signal-row watch-signal">
                     {snap?.signal ?? missing}
                     {snap?.signal && (revenue === null || overall === null) && <SignalDataWarning />}
+                    {snap?.signal && <CurrentDisruptionBadge ticker={tk} />}
                   </span>
                 </td>
                 <td className="watch-valuation" data-side={overall?.side}>{overall && value != null ? <>
@@ -506,6 +508,7 @@ export function Panels({
   watchlist,
   onSelect,
   onRemove,
+  onAdd,
   sim,
   onSim,
   onOpenSimTicker,
@@ -518,6 +521,7 @@ export function Panels({
   watchlist: string[];
   onSelect: (tk: string) => void;
   onRemove: (tk: string) => void;
+  onAdd: (tk: string) => void;
   sim: SimState;
   onSim: (next: SimState) => void;
   onOpenSimTicker?: (tk: string) => void;
@@ -542,6 +546,9 @@ export function Panels({
       <StrongBuysPanel
         key="strong-buys"
         onSelect={onSelect}
+        onAdd={onAdd}
+        watchlist={watchlist}
+        watchlistReady={watchlistReady || sandbox}
       />
     );
   } else if (section === "valuation") {

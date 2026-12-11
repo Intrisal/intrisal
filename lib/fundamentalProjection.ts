@@ -1,5 +1,6 @@
 import { loadFundamentalRatios, type EdgarFundamentals } from "@/lib/edgar";
-import { unavailableBusinessQuality } from "@/lib/businessQuality";
+import { stockClassification } from "@/lib/sectorCatalog";
+import { BUSINESS_QUALITY_VERSION, summarizeBusinessQuality, unavailableBusinessQuality } from "@/lib/businessQuality";
 import type { FundamentalProjection } from "@/lib/fundamentalProjectionTypes";
 import { marketstackSymbol, type StockHistory } from "@/lib/marketstack";
 import { readFundamentalProjection, readPrices, saveFundamentalProjection } from "@/lib/stockStore";
@@ -21,18 +22,14 @@ export async function buildFundamentalProjection(
     latest_period: filing.revenue.ends.at(-1) ?? null,
     charts,
     quality_checks,
-    quality_summary: {
-      total: quality_checks.length,
-      passed: quality_checks.filter(({ passed }) => passed === true).length,
-      missing: quality_checks.filter(({ passed }) => passed === null).length,
-    },
+    quality_summary: summarizeBusinessQuality(quality_checks, stockClassification(ticker).industry === "Banks"),
   };
 }
 
 export async function refreshFundamentalProjection(ticker: string, filing: EdgarFundamentals, force = false) {
   if (!force) {
-    const previous = await readFundamentalProjection(ticker, "source_accession,latest_period");
-    if (previous && previous.source_accession === (filing.filingAccession ?? null)
+    const previous = await readFundamentalProjection(ticker, "source_accession,latest_period,quality_summary");
+    if (previous?.quality_summary?.version === BUSINESS_QUALITY_VERSION && previous.source_accession === (filing.filingAccession ?? null)
       && previous.latest_period === (filing.revenue.ends.at(-1) ?? null)) return false;
   }
   await saveFundamentalProjection(await buildFundamentalProjection(ticker, filing));
