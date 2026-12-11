@@ -4525,20 +4525,6 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .fundamental-period-toggle button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
       .fundamental-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 18px; }
-      .fundamental-preliminary { margin-bottom: 16px; padding: 16px 20px; }
-      .fundamental-preliminary header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 18px; }
-      .fundamental-preliminary h3 { display: inline; margin: 0; font-size: .88rem; }
-      .fundamental-preliminary header a { color: var(--focus); font-size: .75rem; }
-      .fundamental-preliminary-badge {
-        display: inline-block; margin-inline-end: 8px; padding: 3px 8px; border: 1px solid var(--line);
-        border-radius: 999px; font-weight: 700; font-size: .7rem; color: var(--ink-2);
-      }
-      .fundamental-preliminary dl {
-        display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
-        gap: 10px 14px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line);
-      }
-      .fundamental-preliminary dt { color: var(--ink-3); font-size: .74rem; }
-      .fundamental-preliminary dd { margin: 3px 0 0; font-weight: 750; }
       :is(.fundamental-card, .fundamental-dialog, .advanced-kpis) { --fundamental-bar: #a3670b; }
       [data-theme="dark"] :is(.fundamental-card, .fundamental-dialog, .advanced-kpis) { --fundamental-bar: #f6b644; }
       .fundamental-card {

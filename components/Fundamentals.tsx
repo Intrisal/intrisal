@@ -578,38 +578,12 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
     monetaryMetric(prefix + "Operating Income", "operatingIncome", snapshot.operatingIncomeHistory, "billions"),
   ];
 
-  const preliminaryMetrics = preliminary ? [
-    { label: "Revenue", value: preliminary.revenue, perShare: false },
-    { label: "Diluted EPS", value: preliminary.dilutedEps, perShare: true },
-    { label: "Operating Income", value: preliminary.operatingIncome, perShare: false },
-    { label: "Net Income", value: preliminary.netIncome, perShare: false },
-  ].filter((metric): metric is { label: string; value: number; perShare: boolean } => metric.value !== undefined) : [];
-
   return (
-    <>
-      {preliminary && (
-        <section className="panel fundamental-preliminary" aria-label="Preliminary GAAP earnings">
-          <header>
-            <div><span className="fundamental-preliminary-badge">Preliminary</span>
-              <h3>GAAP earnings · quarter ended {preliminary.periodEnd}</h3></div>
-            <a href={preliminary.source} target="_blank" rel="noreferrer">SEC earnings release ↗</a>
-          </header>
-          <dl>
-            {preliminaryMetrics.map(({ label, value, perShare }) => (
-              <div key={label}><dt>{label}</dt><dd>{new Intl.NumberFormat("en-US", {
-                style: "currency", currency: preliminary.currency,
-                notation: perShare ? "standard" : "compact", maximumFractionDigits: 2,
-              }).format(value)}</dd></div>
-            ))}
-          </dl>
-        </section>
-      )}
-      <div className="fundamental-grid">
-        {metrics.map((metric) => (
-          <MetricCard key={metric.label} {...metric} frequency={quarterly ? "quarterly" : reportedPeriods} />
-        ))}
-      </div>
-    </>
+    <div className="fundamental-grid">
+      {metrics.map((metric) => (
+        <MetricCard key={metric.label} {...metric} frequency={quarterly ? "quarterly" : reportedPeriods} />
+      ))}
+    </div>
   );
 }
 
