@@ -382,6 +382,30 @@
   border: 1px solid var(--line);
   background: var(--panel);
 }
+.hold-plan-mode {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+}
+.hold-plan-mode button {
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 12px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hold-plan-mode button[aria-selected="true"] {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+}
 .hold-plan-source button {
   border: 0;
   border-radius: 999px;
@@ -561,6 +585,16 @@
 }
 [data-theme="light"] .hold-plan-dollars {
   color: #15803d;
+}
+.hold-plan-dollars.is-trim {
+  color: #f87171;
+}
+[data-theme="light"] .hold-plan-dollars.is-trim {
+  color: #b91c1c;
+}
+.hold-plan-dollars.is-flat {
+  color: var(--ink-2);
+  font-size: 14px;
 }
 .hold-plan-right small {
   font-size: 12px;

@@ -49,6 +49,47 @@ export type ActionPlanResult = {
   overweight: ActionPlanOverweight[];
 };
 
+export type RebalanceMove = {
+  ticker: string;
+  name: string;
+  signal?: StockSignal;
+  deltaDollars: number; // positive = add, negative = remove
+  estimatedShares: number | null;
+  currentPct: number;
+  targetPct: number;
+};
+
+export function computeRebalancePlan({
+  positions,
+  currentTotal,
+}: {
+  positions: ActionPlanPosition[];
+  currentTotal: number;
+}): RebalanceMove[] {
+  if (currentTotal <= 0) return [];
+  return positions
+    .filter((p) => p.targetPct > 0 || p.currentValue > 0)
+    .map((pos) => {
+      const currentPct = (pos.currentValue / currentTotal) * 100;
+      const targetValue = currentTotal * (pos.targetPct / 100);
+      const deltaDollars = targetValue - pos.currentValue;
+      const estimatedShares =
+        pos.priceInDisplayCurrency && pos.priceInDisplayCurrency > 0
+          ? Math.abs(deltaDollars) / pos.priceInDisplayCurrency
+          : null;
+      return {
+        ticker: pos.ticker,
+        name: pos.name,
+        signal: pos.signal,
+        deltaDollars,
+        estimatedShares,
+        currentPct,
+        targetPct: pos.targetPct,
+      };
+    })
+    .sort((a, b) => Math.abs(b.deltaDollars) - Math.abs(a.deltaDollars));
+}
+
 export function computeHoldingsActionPlan({
   positions,
   currentTotal,
