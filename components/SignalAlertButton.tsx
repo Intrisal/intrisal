@@ -6,6 +6,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { BellIcon } from "@/components/Icons";
 import { ALERT_SIGNALS } from "@/lib/signalAlerts";
 import { stockSignalClass, type StockSignal } from "@/lib/stockSignal";
+import { usePresence } from "@/lib/usePresence";
 
 export function SignalAlertButton({
   ticker,
@@ -23,6 +24,7 @@ export function SignalAlertButton({
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const { mounted, closing } = usePresence(open, 170);
   const [draft, setDraft] = useState<StockSignal[]>(activeSignals);
   const hasAlert = activeSignals.length > 0;
 
@@ -71,6 +73,8 @@ export function SignalAlertButton({
             : "stock-alert-button" + (hasAlert ? " is-active" : "")
         }
         disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         aria-label={label}
         title={label}
         onClick={(e) => {
@@ -84,10 +88,10 @@ export function SignalAlertButton({
         )}
       </button>
 
-      {open && typeof document !== "undefined"
+      {mounted && typeof document !== "undefined"
         ? createPortal(
             <div
-              className="alert-modal-backdrop"
+              className={"alert-modal-backdrop" + (closing ? " is-closing" : "")}
               role="dialog"
               aria-modal="true"
               aria-label={`Signal alert for ${ticker}`}

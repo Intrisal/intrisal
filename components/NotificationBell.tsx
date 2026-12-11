@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { BellIcon } from "@/components/Icons";
 import { stockSignalClass } from "@/lib/stockSignal";
+import { usePresence } from "@/lib/usePresence";
 import type { SignalAlertsApi } from "@/lib/useSignalAlerts";
 
 function formatShortDate(iso?: string) {
@@ -32,6 +33,7 @@ export function NotificationBell({
 }) {
   const [tab, setTab] = useState<"feed" | "rules">("feed");
   const rootRef = useRef<HTMLDivElement>(null);
+  const { mounted, closing } = usePresence(open, 170);
 
   useEffect(() => {
     if (!open) return;
@@ -80,9 +82,9 @@ export function NotificationBell({
         )}
       </button>
 
-      {open && (
+      {mounted && (
         <div
-          className="notif-popover"
+          className={"notif-popover" + (closing ? " is-closing" : "")}
           role="dialog"
           aria-label="Notifications"
           onClick={(e) => e.stopPropagation()}
