@@ -1270,30 +1270,13 @@ export function Dashboard() {
                     </span>
                   </h2>
                 </div>
-                <div className="stock-head-actions">
-                  {user?.id && (
-                    <SignalAlertButton
-                      ticker={selected}
-                      companyName={selectedCompanyName}
-                      activeSignals={signalAlerts.getRule(selected)}
-                      onSave={(signals) => {
-                        signalAlerts.setRule(selected, signals);
-                        toast(
-                          signals.length
-                            ? `Alert saved for ${selected}`
-                            : `Alert removed for ${selected}`,
-                        );
-                      }}
-                    />
-                  )}
-                  <StockWatchlistButton
-                    key={selected}
-                    added={selectedIsWatched}
-                    disabled={!watchlistReady && !walkthrough.open}
-                    onAdd={() => addToWatchlist(selected)}
-                    onRemove={() => removeFromWatchlist(selected)}
-                  />
-                </div>
+                <StockWatchlistButton
+                  key={selected}
+                  added={selectedIsWatched}
+                  disabled={!watchlistReady && !walkthrough.open}
+                  onAdd={() => addToWatchlist(selected)}
+                  onRemove={() => removeFromWatchlist(selected)}
+                />
               </div>
             ) : null}
             {isStock && selected ? (
@@ -1327,6 +1310,23 @@ export function Dashboard() {
                     {analysisUnavailableReason}
                   </span>}
                 </div>
+                {user?.id && stockAnalysis === "graph" && (
+                  <div className="stock-analysis-right-controls">
+                    <SignalAlertButton
+                      ticker={selected}
+                      companyName={selectedCompanyName}
+                      activeSignals={signalAlerts.getRule(selected)}
+                      onSave={(signals) => {
+                        signalAlerts.setRule(selected, signals);
+                        toast(
+                          signals.length
+                            ? `Alert saved for ${selected}`
+                            : `Alert removed for ${selected}`,
+                        );
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             ) : null}
             {/* Key stock vs panels only — do not remount on every learn/sim/watchlist hop. */}
