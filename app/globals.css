@@ -1633,7 +1633,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         .watch-table .watch-row-remove { transition: opacity 130ms ease, transform 220ms ease, background-color 130ms ease; }
         .watch-table.is-editing .watch-row-remove { transition-delay: 70ms, 40ms, 0ms; }
       }
-      .watch-table button:where(:not(.disruption-badge)) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+      .watch-table button:where(:not(.disruption-badge, .watch-alert-chip, .watch-alert-btn)) { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
       .watch-table thead button, .watch-price-heading, .watch-table-title { display: inline-flex; align-items: center; min-height: 2rem; font-weight: 700; line-height: 1.2; }
       .watch-table-title { color: var(--ink); font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; }
       .watchlist-title-group { display: inline-flex; align-items: center; gap: 8px; }
@@ -7586,6 +7586,69 @@ button.disruption-badge {
   color: #15803d;
 }
 
+.watch-alert-heading {
+  text-align: right !important;
+}
+.watch-alert-cell {
+  text-align: right;
+  width: 1%;
+  white-space: nowrap;
+}
+.watch-alert-chip {
+  --watch-alert-accent: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  opacity: 0.72;
+  transition: opacity 140ms ease, background 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+.watch-table tbody tr:hover .watch-alert-chip {
+  opacity: 1;
+}
+.watch-alert-chip svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  opacity: 0.85;
+}
+.watch-alert-chip-label {
+  line-height: 1;
+}
+.watch-alert-chip:hover {
+  opacity: 1;
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: var(--hover);
+}
+.watch-alert-chip.is-active {
+  opacity: 1;
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--watch-alert-accent) 42%, var(--line));
+  background: color-mix(in srgb, var(--watch-alert-accent) 10%, transparent);
+}
+.watch-alert-chip.is-active svg {
+  color: var(--watch-alert-accent);
+  opacity: 1;
+}
+.watch-alert-chip.stock-positive { --watch-alert-accent: #4ade80; }
+.watch-alert-chip.stock-neutral { --watch-alert-accent: #9ca3af; }
+.watch-alert-chip.stock-negative { --watch-alert-accent: #f87171; }
+[data-theme="light"] .watch-alert-chip.stock-positive { --watch-alert-accent: #15803d; }
+[data-theme="light"] .watch-alert-chip.stock-neutral { --watch-alert-accent: #6b7280; }
+[data-theme="light"] .watch-alert-chip.stock-negative { --watch-alert-accent: #b91c1c; }
+
 .watch-alert-btn {
   display: inline-flex;
   align-items: center;
@@ -7788,17 +7851,20 @@ button.disruption-badge {
 }
 .notif-btn:active,
 .stock-alert-button:active,
-.watch-alert-btn:active {
+.watch-alert-btn:active,
+.watch-alert-chip:active {
   transform: scale(0.94);
 }
 .notif-btn svg,
 .stock-alert-button svg,
-.watch-alert-btn svg {
+.watch-alert-btn svg,
+.watch-alert-chip svg {
   transform-origin: 50% 15%;
 }
 .notif-btn[aria-expanded="true"] svg,
 .stock-alert-button[aria-expanded="true"] svg,
-.watch-alert-btn[aria-expanded="true"] svg {
+.watch-alert-btn[aria-expanded="true"] svg,
+.watch-alert-chip[aria-expanded="true"] svg {
   animation: bellSwing 620ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 .alert-modal-backdrop {
@@ -7823,8 +7889,21 @@ button.disruption-badge {
   .alert-modal-backdrop.is-closing .alert-modal,
   .notif-btn svg,
   .stock-alert-button svg,
-  .watch-alert-btn svg {
+  .watch-alert-btn svg,
+  .watch-alert-chip svg {
     animation: none !important;
+  }
+}
+@media (max-width: 760px) {
+  .watch-alert-chip-label {
+    display: none;
+  }
+  .watch-alert-chip {
+    width: 30px;
+    padding: 0;
+  }
+  .watch-alert-heading small {
+    display: none;
   }
 }
 @media (max-width: 640px) {

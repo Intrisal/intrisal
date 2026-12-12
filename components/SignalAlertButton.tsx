@@ -8,6 +8,13 @@ import { ALERT_SIGNALS } from "@/lib/signalAlerts";
 import { stockSignalClass, type StockSignal } from "@/lib/stockSignal";
 import { usePresence } from "@/lib/usePresence";
 
+const SHORT_SIGNAL: Record<StockSignal, string> = {
+  "Strong Buy": "Strong Buy",
+  Buy: "Buy",
+  Hold: "Hold",
+  Sell: "Sell",
+};
+
 export function SignalAlertButton({
   ticker,
   companyName,
@@ -20,13 +27,14 @@ export function SignalAlertButton({
   companyName?: string;
   activeSignals: StockSignal[];
   onSave: (signals: StockSignal[]) => void;
-  variant?: "pill" | "icon";
+  variant?: "pill" | "icon" | "chip";
   disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const { mounted, closing } = usePresence(open, 170);
   const [draft, setDraft] = useState<StockSignal[]>(activeSignals);
   const hasAlert = activeSignals.length > 0;
+  const leadSignal = activeSignals[0];
 
   useEffect(() => {
     if (open) setDraft(activeSignals);
@@ -63,15 +71,20 @@ export function SignalAlertButton({
     ? `Alert active for ${ticker}: ${activeSignals.join(", ")}`
     : `Set signal alert for ${ticker}`;
 
+  const className =
+    variant === "chip"
+      ? "watch-alert-chip" +
+        (hasAlert ? " is-active" : "") +
+        (leadSignal ? " " + (stockSignalClass(leadSignal) ?? "") : "")
+      : variant === "icon"
+        ? "watch-alert-btn" + (hasAlert ? " is-active" : "")
+        : "stock-alert-button" + (hasAlert ? " is-active" : "");
+
   return (
     <>
       <button
         type="button"
-        className={
-          variant === "icon"
-            ? "watch-alert-btn" + (hasAlert ? " is-active" : "")
-            : "stock-alert-button" + (hasAlert ? " is-active" : "")
-        }
+        className={className}
         disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -85,6 +98,17 @@ export function SignalAlertButton({
         <BellIcon filled={hasAlert} />
         {variant === "pill" && (
           <span>{hasAlert ? `Alert (${activeSignals.length})` : "Alert"}</span>
+        )}
+        {variant === "chip" && (
+          <span className="watch-alert-chip-label">
+            {hasAlert
+              ? activeSignals.length === 1
+                ? SHORT_SIGNAL[activeSignals[0]!]
+                : activeSignals.length === 2
+                  ? activeSignals.map((s) => SHORT_SIGNAL[s]).join(" · ")
+                  : `${activeSignals.length} signals`
+              : "Set alert"}
+          </span>
         )}
       </button>
 

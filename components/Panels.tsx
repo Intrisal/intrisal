@@ -222,11 +222,18 @@ function WatchPanel({
                     {watchMetrics[key]} <span aria-hidden="true">{key !== sort.key ? "↕" : sort.descending ? "↓" : "↑"}</span>
                   </button><small>{key === "value" ? "EV/NOPAT & adj. P/E" : key === "revenue" ? "TTM year over year" : "latest multiple"}</small>
                 </th>)}
+              {ownerId && signalAlerts ? (
+                <th scope="col" className="watch-alert-heading">
+                  <span className="watch-price-heading">Alert</span>
+                  <small>notify on signal</small>
+                </th>
+              ) : null}
             </tr></thead>
             <tbody>{visibleRows.length ? visibleRows.map(({ tk, snap, overall, value, revenue, pe }, index) => {
               const quote = quotes[tk]?.source === "marketstack" ? quotes[tk] : null;
               const name = names[tk] ?? snap?.name ?? nameOf(tk);
               const missing = loading && !snap ? <WatchLoadingDots /> : "—";
+              const alertSignals = ownerId && signalAlerts ? signalAlerts.getRule(tk) : [];
               return <tr key={tk} style={{
                 "--watch-row-delay": `${48 + Math.min(index, 7) * 22}ms`,
                 "--watch-loading-row": index % 12,
@@ -252,15 +259,6 @@ function WatchPanel({
                     <span className="stock-signal-row">
                       {snap?.signal ?? missing}
                       {snap?.signal && (revenue === null || overall === null) && <SignalDataWarning />}
-                      {ownerId && signalAlerts && (
-                        <SignalAlertButton
-                          ticker={tk}
-                          companyName={name}
-                          variant="icon"
-                          activeSignals={signalAlerts.getRule(tk)}
-                          onSave={(signals) => signalAlerts.setRule(tk, signals)}
-                        />
-                      )}
                     </span>
                     {snap?.signal && <CurrentDisruptionBadge ticker={tk} />}
                   </span>
@@ -273,8 +271,19 @@ function WatchPanel({
                 <td className={revenue == null || revenue === 0 ? "" : revenue > 0 ? "chg-up" : "chg-dn"}>
                   {revenue == null ? missing : <AnimatedPercent value={revenue} decimals={1} />}
                 </td>
+                {ownerId && signalAlerts ? (
+                  <td className="watch-alert-cell">
+                    <SignalAlertButton
+                      ticker={tk}
+                      companyName={name}
+                      variant="chip"
+                      activeSignals={alertSignals}
+                      onSave={(signals) => signalAlerts.setRule(tk, signals)}
+                    />
+                  </td>
+                ) : null}
               </tr>;
-            }) : <tr><td className="watch-search-empty" colSpan={7}>No matching stocks.</td></tr>}</tbody>
+            }) : <tr><td className="watch-search-empty" colSpan={ownerId && signalAlerts ? 8 : 7}>No matching stocks.</td></tr>}</tbody>
           </table>
         </div>}
     </article>
