@@ -246,6 +246,7 @@ function TrendHistoryMenu({
 function DividendHistoryMenu({ ticker, isFund, allowDiscovery }: { ticker: string; isFund: boolean; allowDiscovery: boolean }) {
   const [open, setOpen] = useState(false);
   const [payments, setPayments] = useState<DividendPayment[]>([]);
+  const [checking, setChecking] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -273,18 +274,20 @@ function DividendHistoryMenu({ ticker, isFund, allowDiscovery }: { ticker: strin
 
   useEffect(() => {
     const controller = new AbortController();
-    const query = allowDiscovery ? "" : "?storedOnly=1";
+    const query = open ? "?refresh=1" : "?storedOnly=1";
+    if (open) setChecking(true);
     void fetch(`/api/stock/${encodeURIComponent(ticker)}/dividends${query}`, { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("Dividend history unavailable");
         return (await response.json() as { payments: DividendPayment[] }).payments;
       })
       .then((rows) => { if (!controller.signal.aborted) setPayments(rows); })
-      .catch(() => { if (!controller.signal.aborted) setPayments([]); });
+      .catch(() => undefined)
+      .finally(() => { if (!controller.signal.aborted) setChecking(false); });
     return () => controller.abort();
-  }, [ticker, allowDiscovery]);
+  }, [ticker, open]);
 
-  if (!payments.length) return null;
+  if (!payments.length && !allowDiscovery) return null;
 
   return (
     <div className="signal-history" ref={root}>
@@ -295,7 +298,7 @@ function DividendHistoryMenu({ ticker, isFund, allowDiscovery }: { ticker: strin
       {open && (
         <div ref={menuRef} className={`signal-history-menu ${placement}`} id={menuId} role="region" aria-label={heading}>
           <p className="signal-history-heading">{heading}</p>
-          <ul>
+          {payments.length ? <ul>
             {payments.map(({ date, amount, currency }) => (
               <li key={`${date}-${amount}-${currency}`}>
                 <span className="signal-history-transition">
@@ -305,7 +308,9 @@ function DividendHistoryMenu({ ticker, isFund, allowDiscovery }: { ticker: strin
                 <time dateTime={date}>{CLOSE_DATE_FORMAT.format(new Date(date + "T00:00:00Z"))}</time>
               </li>
             ))}
-          </ul>
+          </ul> : <p className="signal-history-empty" role="status">
+            {checking ? "Checking payment history…" : "No verified payments available."}
+          </p>}
         </div>
       )}
     </div>

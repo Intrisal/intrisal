@@ -937,13 +937,13 @@ def main():
         above_five = sum(1 for n in dividend_counts.values() if n > 5)
         future = sum(1 for r in dividend_rows
                      if r.get("payment_date") and r["payment_date"] > stamp[:10])
-        lines.append(f"Backfill scan completed across {len(tick_rows)} tracked "
-                     f"tickers. Supabase held {sum(dividend_counts.values()):,} "
-                     f"verified payments across {len(dividend_counts):,} tickers "
+        lines.append(f"Supabase held {sum(dividend_counts.values()):,} stored cash "
+                     f"payments across {len(dividend_counts):,} of {len(tick_rows)} tracked tickers "
                      f"at the final check, with {above_five} tickers above five "
-                     f"payments and {future} future payment dates. The dropdown "
-                     f"shows up to five. A zero count means no stored verified "
-                     f"history.\n")
+                     f"payments and {future} future payment dates. The daily refresh "
+                     f"checks due tickers. The dropdown shows up to five payments "
+                     f"that have already been paid, newest first. A zero count means "
+                     f"no verified payment history is stored.\n")
     else:
         lines.append("- Dividend payment coverage could not be read this run.\n")
 

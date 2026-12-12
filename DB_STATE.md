@@ -2,16 +2,14 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-11 20:57 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
-
-> **Unverified at generation time:** row count for price_history.
+> Generated: **2026-12-11 22:26 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
 | `tickers` | 899 |
-| `price_history` | unverified |
+| `price_history` | 2184229 |
 | `fundamentals_quarterly` | 53632 |
 | `adjusted_eps_history` | 24385 |
 | `valuation_history` | 176 |
@@ -19,7 +17,7 @@
 | `user_watchlists` | 2 |
 | `company_kpi_history` | 11467 |
 | `edgar_filings` | 31098 |
-| `dividend_payment_history` | 801 |
+| `dividend_payment_history` | 2137 |
 | `strong_buys_cache` | 1 |
 | `user_holdings_vaults` | 2 |
 | `referrals` | 0 |
@@ -41,7 +39,7 @@ The account's Holdings display currency is stored in `app_users.holdings_display
 
 Migration `20261206034206_runtime_work_coordination.sql` adds shared sign-in rate counters (`auth_rate_buckets`) and a resumable EDGAR job queue (`edgar_refresh_jobs`). Both tables have row-level security enabled, and all three functions are restricted to the service role. These operational tables add no ticker coverage.
 
-Price history spans **2015-11-30 → 2026-12-11** (? rows).
+Price history spans **2015-11-30 → 2026-12-11** (2184229 rows).
 
 ## Billing and referrals
 
@@ -54,7 +52,7 @@ Billing migration `20261205010000_billing_and_referrals.sql` was applied in the 
 
 ## Dividend payment history
 
-Backfill scan completed across 899 tracked tickers. Supabase held 801 verified payments across 196 tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The dropdown shows up to five. A zero count means no stored verified history.
+Supabase held 2,137 stored cash payments across 486 of 899 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
 
 ## Company descriptions
 

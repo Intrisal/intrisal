@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
-import { readDividendPayments, readStoredDividendPayments } from "@/lib/dividendHistory";
+import { after, NextResponse } from "next/server";
+import { canRefreshDividendHistory, readDividendPayments, readStoredDividendPayments } from "@/lib/dividendHistory";
 import { normalizeTicker } from "@/lib/market";
 
 export const maxDuration = 60;
@@ -11,9 +11,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   }
   try {
     const stored = await readStoredDividendPayments(ticker);
-    const storedOnly = new URL(request.url).searchParams.get("storedOnly") === "1";
-    const payments = storedOnly || stored.length ? stored : await readDividendPayments(ticker);
-    return NextResponse.json({ payments });
+    const params = new URL(request.url).searchParams;
+    const storedOnly = params.get("storedOnly") === "1";
+    const due = !storedOnly && await canRefreshDividendHistory(ticker).catch(() => false);
+    if (due && (params.get("refresh") === "1" || !stored.length)) {
+      const payments = await readDividendPayments(ticker).catch(() => stored);
+      return NextResponse.json({ payments }, { headers: { "Cache-Control": "private, no-store" } });
+    }
+    if (due && stored.length) {
+      after(() => readDividendPayments(ticker).then(() => undefined).catch(error => {
+        console.error("Could not refresh dividend history for " + ticker, error);
+      }));
+    }
+    return NextResponse.json({ payments: stored }, { headers: { "Cache-Control": "private, no-store" } });
   } catch {
     return NextResponse.json({ error: "Dividend history unavailable" }, { status: 503 });
   }

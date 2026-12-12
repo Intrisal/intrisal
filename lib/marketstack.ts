@@ -58,7 +58,9 @@ export function hasMarketstackKey() {
 
 export class MarketstackQuotaError extends Error {}
 
-async function marketstackGet<T>(pathName: string, params: Record<string, string>, timeout = 6_000): Promise<T> {
+async function marketstackGet<T>(pathName: string, params: Record<string, string>, timeout = 6_000,
+  onResponse?: (headers: Headers) => void,
+): Promise<T> {
   if (marketstackRequestsPaused()) {
     throw new Error("Marketstack requests are temporarily paused");
   }
@@ -76,6 +78,7 @@ async function marketstackGet<T>(pathName: string, params: Record<string, string
     cache: "no-store",
     signal: AbortSignal.timeout(timeout),
   });
+  onResponse?.(res.headers);
 
   if (res.status === 429) throw new MarketstackQuotaError("Marketstack rate or usage limit reached");
   const body = (await res.json()) as T & { error?: { code?: string; message?: string } };
@@ -87,6 +90,19 @@ async function marketstackGet<T>(pathName: string, params: Record<string, string
     throw new Error(message);
   }
   return body;
+}
+
+export async function fetchMarketstackDividendPayments(symbols: string[], dateFrom: string) {
+  let remaining: number | null = null;
+  const result = await marketstackGet<{
+    data?: { symbol?: string; payment_date?: string | null; dividend?: number }[];
+    pagination?: { total?: number };
+  }>("/dividends", { symbols: symbols.join(","), date_from: dateFrom, limit: "1000", sort: "DESC" }, 8_000,
+  headers => {
+    const quota = headers.get("x-quota-remaining");
+    if (quota && /^\d+$/.test(quota)) remaining = Number(quota);
+  });
+  return { rows: result.data ?? [], remaining, total: result.pagination?.total };
 }
 
 type EodResponse = {

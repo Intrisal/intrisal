@@ -360,6 +360,7 @@ export async function listAsmlEarningsFilings(since: string): Promise<FinancialF
 
 export async function listFinancialFilings(cik: number, since: string, includeAmendments = false, options: {
   includeForeignAnnual?: boolean; recentOnly?: boolean; includeSixK?: boolean; includeEarningsReleases?: boolean; includeDividendNotices?: boolean;
+  includeOtherEvents?: boolean;
 } = {}): Promise<FinancialFiling[]> {
   const root = "https://data.sec.gov/submissions/";
   const response = await secFetch(root + "CIK" + String(cik).padStart(10, "0") + ".json");
@@ -376,7 +377,8 @@ export async function listFinancialFilings(cik: number, since: string, includeAm
     const date = page.reportDate[index];
     const amendment = form.endsWith("/A");
     const earningsRelease = Boolean(options.includeEarningsReleases && form === "8-K" &&
-      (/\b2\.02\b/.test(page.items?.[index] ?? "") || (options.includeDividendNotices !== false && /dividend/i.test(page.primaryDocument[index]))));
+      (/\b2\.02\b/.test(page.items?.[index] ?? "") || (options.includeDividendNotices !== false && /dividend/i.test(page.primaryDocument[index]))
+        || (options.includeOtherEvents && /\b(?:7\.01|8\.01)\b/.test(page.items?.[index] ?? ""))));
     const periodic = (PERIODIC_FORMS.test(form) && (options.includeForeignAnnual || form.startsWith("10-")) ||
       options.includeSixK && form === "6-K" ||
       earningsRelease) &&

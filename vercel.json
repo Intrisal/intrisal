@@ -8,6 +8,10 @@
       "schedule": "30 15 * * 1-6"
     },
     {
+      "path": "/api/cron/dividends",
+      "schedule": "0 16 * * *"
+    },
+    {
       "path": "/api/cron/edgar",
       "schedule": "0 13 * * *"
     },
