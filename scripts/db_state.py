@@ -861,13 +861,14 @@ def main():
     for t in tables:
         lines.append(f"| `{t}` | {counts[t] if counts[t] is not None else 'unverified'} |")
     lines.append("")
-    lines.append("`fundamental_projections` stores one filing-derived chart payload and "
-                 "a separately readable Business Quality summary per ticker. It adds no ticker coverage. "
-                 "Direct access is restricted to the server role.")
+    lines.append("`fundamental_projections` stores filing-derived TTM and quarterly chart payloads per ticker. "
+                 "It adds no ticker coverage. Direct access is restricted to the server role.")
     lines.append("")
     lines.append("`current_stock_ratings` stores the shared rating and caution flag for "
                  "Graph Analysis and Watchlist. Price and financial input changes queue a "
-                 "recalculation. This is derived from existing ticker data and adds no ticker coverage. "
+                 "recalculation. The same rows store the revisioned Graph Analysis overview, both "
+                 "valuation histories, and the verified Advanced earnings dates. "
+                 "These projections use existing ticker data and add no ticker coverage. "
                  "Direct access is restricted to the server role.\n")
     lines.append("`strong_buys_cache` stores one replaceable result for the "
                  "existing Strong Buys calculation. It does not add ticker "

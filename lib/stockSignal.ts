@@ -17,6 +17,15 @@ export function movingAverage(prices: number[], end: number, days: number) {
   return slice.reduce((sum, price) => sum + price, 0) / slice.length;
 }
 
+export function movingAverageSeries(prices: number[], days: number) {
+  let sum = 0;
+  return prices.map((price, index) => {
+    sum += price;
+    if (index >= days) sum -= prices[index - days];
+    return sum / Math.min(index + 1, days);
+  });
+}
+
 /**
  * Trend + valuation signal for Graph Analysis and Watchlist.
  * ROIC caps bullish signals and qualifies the sub-5% growth rule.

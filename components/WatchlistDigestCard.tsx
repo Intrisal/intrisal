@@ -92,15 +92,6 @@ export function WatchlistDigestCard({
 
   useEffect(() => {
     if (sandbox) return;
-    function onSynced() {
-      void loadDigest(false);
-    }
-    window.addEventListener("intrisal:strong-buys-sync", onSynced);
-    return () => window.removeEventListener("intrisal:strong-buys-sync", onSynced);
-  }, [sandbox]);
-
-  useEffect(() => {
-    if (sandbox) return;
     setClosing(false);
     setOpen(false);
   }, [sandbox]);
@@ -133,7 +124,7 @@ export function WatchlistDigestCard({
   function openPanel() {
     setClosing(false);
     setOpen(true);
-    // Pull a fresh window so Graph Analysis flips land in the panel immediately.
+    // Read the latest recorded signal changes when the panel opens.
     void loadDigest(false);
   }
 

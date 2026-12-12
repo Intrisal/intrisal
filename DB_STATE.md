@@ -2,14 +2,16 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-11 20:33 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-11 20:57 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+
+> **Unverified at generation time:** row count for price_history.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
 | `tickers` | 899 |
-| `price_history` | 2184229 |
+| `price_history` | unverified |
 | `fundamentals_quarterly` | 53632 |
 | `adjusted_eps_history` | 24385 |
 | `valuation_history` | 176 |
@@ -27,9 +29,9 @@
 | `fundamental_projections` | 598 |
 | `current_stock_ratings` | 899 |
 
-`fundamental_projections` stores one filing-derived chart payload and a separately readable Business Quality summary per ticker. It adds no ticker coverage. Direct access is restricted to the server role.
+`fundamental_projections` stores filing-derived TTM and quarterly chart payloads per ticker. It adds no ticker coverage. Direct access is restricted to the server role.
 
-`current_stock_ratings` stores the shared rating and caution flag for Graph Analysis and Watchlist. Price and financial input changes queue a recalculation. This is derived from existing ticker data and adds no ticker coverage. Direct access is restricted to the server role.
+`current_stock_ratings` stores the shared rating and caution flag for Graph Analysis and Watchlist. Price and financial input changes queue a recalculation. The same rows store the revisioned Graph Analysis overview, both valuation histories, and the verified Advanced earnings dates. These projections use existing ticker data and add no ticker coverage. Direct access is restricted to the server role.
 
 `strong_buys_cache` stores one replaceable result for the existing Strong Buys calculation. It does not add ticker coverage. The app reads the latest complete result while one worker refreshes it. Price and filing jobs request a refresh after new data arrives.
 
@@ -39,7 +41,7 @@ The account's Holdings display currency is stored in `app_users.holdings_display
 
 Migration `20261206034206_runtime_work_coordination.sql` adds shared sign-in rate counters (`auth_rate_buckets`) and a resumable EDGAR job queue (`edgar_refresh_jobs`). Both tables have row-level security enabled, and all three functions are restricted to the service role. These operational tables add no ticker coverage.
 
-Price history spans **2015-11-30 → 2026-12-11** (2184229 rows).
+Price history spans **2015-11-30 → 2026-12-11** (? rows).
 
 ## Billing and referrals
 

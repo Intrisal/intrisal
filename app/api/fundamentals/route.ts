@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCompanySnapshot } from "@/lib/companyData";
-import { loadWatchlistSnapshots } from "@/lib/watchlistMetrics";
+import { loadCompactWatchlist, loadWatchlistSnapshots } from "@/lib/watchlistMetrics";
 import { normalizeWatchlist } from "@/lib/watchlistStore";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +24,10 @@ export async function GET(request: Request) {
 
   try {
     if (includeWatchlistMetrics) {
-      const snapshots = await loadWatchlistSnapshots(normalizeWatchlist(symbols));
+      const tickers = normalizeWatchlist(symbols);
+      const snapshots = url.searchParams.has("compact")
+        ? await loadCompactWatchlist(tickers)
+        : await loadWatchlistSnapshots(tickers);
       return NextResponse.json(
         { snapshots },
         { headers: { "Cache-Control": "private, no-store" } },

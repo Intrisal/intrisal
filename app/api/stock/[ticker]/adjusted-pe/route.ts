@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { loadAdjustedPeHistory } from "@/lib/adjustedPe";
 import { normalizeTicker } from "@/lib/market";
+import { readStockValuationPart } from "@/lib/stockStore";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ ticker: string }> }) {
   const ticker = normalizeTicker((await params).ticker);
@@ -8,7 +9,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
     return NextResponse.json({ error: "Invalid ticker" }, { status: 400 });
   }
   try {
-    return NextResponse.json(await loadAdjustedPeHistory(ticker), {
+    const history = await readStockValuationPart(ticker, "adjustedPe").catch(() => null) ?? await loadAdjustedPeHistory(ticker);
+    return NextResponse.json({ daily: history.daily, latestUnavailable: history.latestUnavailable }, {
       headers: { "Cache-Control": "private, max-age=300" },
     });
   } catch (error) {

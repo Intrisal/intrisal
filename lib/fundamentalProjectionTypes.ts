@@ -6,4 +6,6 @@ export type FundamentalProjection = {
   source_accession: string | null;
   latest_period: string | null;
   charts: FundamentalCharts;
+  quarterly_charts?: FundamentalCharts | null;
+  quarterly_currency?: string | null;
 };

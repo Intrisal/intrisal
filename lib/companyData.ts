@@ -45,7 +45,16 @@ type FundamentalSeries = {
   fcf: QuarterlySeries;
 };
 
+export type ValuationSnapshot = Pick<CompanySnapshot, "ticker" | "reportingCurrency" | "valuationPoints" |
+  "valuationReview" | "currentValuationUnavailable" | "evNopat" | "valuationPriceAsOf" |
+  "valuationEarningsRelease" | "valuationDebtEstimate" | "unavailableValuationQuarters">;
+
+export type GraphOverview = ValuationSnapshot & Pick<CompanySnapshot, "name" | "isFund" | "sources" | "price" |
+  "priceAsOf" | "signal" | "signalCaution" | "marketCapBillions" | "dividendYieldPercent" |
+  "revenueHistory" | "filingDates" | "signalRoicHistory" | "hasAdvancedKpis"> & { view: "overview"; format: 1 };
+
 export type CompanySnapshot = {
+  hasAdvancedKpis?: boolean;
   ticker: string;
   /** Display name for the identity header (company name, not ticker). */
   name: string;

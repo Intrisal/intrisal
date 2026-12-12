@@ -3,12 +3,14 @@ import { listFinancialFilings } from "@/lib/edgar";
 import { DAY_MS } from "@/lib/fiscalQuarter";
 import { isStoredFund, readCachedPrices, readMarketSessions, readTicker } from "@/lib/stockStore";
 import { cacheStockValuation, valuationFilingsTag } from "@/lib/valuationCache";
+import { valuationInputHash } from "@/lib/valuationAppend";
 import { canReviewValuation, prepareValuationReview, type DailyValuation } from "@/lib/valuationReview";
 
 export type DailyValuationHistory = {
   daily: DailyValuation[];
   unavailable?: { reason: string; breakDate?: string; availableSince?: string };
 };
+export type DailyValuationProjection = DailyValuationHistory & { filingHash?: string; sessionHash?: string };
 
 const valuationBreakReasons: Record<string, string> = {
   "nonpositive NOPAT": "Trailing 12-month operating profit after tax was zero or negative.",
@@ -70,7 +72,10 @@ function continuousDailyHistory(daily: DailyValuation[], latest: string, marketD
     : { daily: [], unavailable: { reason, breakDate, availableSince } };
 }
 
-async function buildDailyValuationHistory(ticker: string, prices?: ReturnType<typeof readCachedPrices>): Promise<DailyValuationHistory> {
+export async function buildDailyValuationHistory(
+  ticker: string, prices?: ReturnType<typeof readCachedPrices>,
+  prior?: { asOf: string; daily: DailyValuationProjection },
+): Promise<DailyValuationProjection> {
   const stored = await readTicker(ticker);
   const edgar = stored?.edgar_snapshot;
   const cik = edgar?.cik ?? stored?.cik;
@@ -96,8 +101,13 @@ async function buildDailyValuationHistory(ticker: string, prices?: ReturnType<ty
     includeForeignAnnual: true,
     includeSixK: true,
   });
-  const daily = prepareValuationReview(ticker, edgar, history).dailyHistory(filings, true);
-  return continuousDailyHistory(daily, history.asOf, marketDates, history.dates[0]);
+  const filingHash = valuationInputHash([edgar, filings]);
+  const sessionHash = valuationInputHash(marketDates.filter(date => date <= history.asOf));
+  const canAppend = prior && prior.daily.daily.length > 0 && prior.daily.filingHash === filingHash
+    && prior.daily.sessionHash === valuationInputHash(marketDates.filter(date => date <= prior.asOf));
+  const tail = prepareValuationReview(ticker, edgar, history).dailyHistory(filings, true, canAppend ? prior.asOf : undefined);
+  const daily = canAppend ? [...prior.daily.daily, ...tail] : tail;
+  return { ...continuousDailyHistory(daily, history.asOf, marketDates, history.dates[0]), filingHash, sessionHash };
 }
 
 export const loadDailyValuationHistory = cacheStockValuation("daily-valuation-v4", buildDailyValuationHistory);

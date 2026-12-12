@@ -25,7 +25,7 @@ function cutoffFor(time: number, range: Exclude<Range, "MAX">) {
   return monthsBefore(new Date(time), RANGE_MONTHS[range]).getTime();
 }
 
-export function AdvancedKpis({ ticker, metrics }: { ticker: string; metrics: CompanyKpiHistory[] }) {
+export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker: string; metrics: CompanyKpiHistory[]; initialEarningsDates?: Record<string, string> }) {
   const [selection, setSelection] = useState(preferredMetric[ticker]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [preferredRange, setPreferredRange] = useState<Range>("MAX");
@@ -57,22 +57,11 @@ export function AdvancedKpis({ ticker, metrics }: { ticker: string; metrics: Com
   const period = displayed?.date;
   const [earningsDates, setEarningsDates] = useState<Record<string, string | null>>({});
   const dateKey = ticker + ":" + period;
-  const release = earningsDates[dateKey];
+  const release = earningsDates[dateKey] ?? (period ? initialEarningsDates?.[period] : undefined);
+
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/stock/" + encodeURIComponent(ticker) + "/kpis?earningsDates=1", { signal: controller.signal })
-      .then(response => response.ok ? response.json() as Promise<{ earningsDates: Record<string, string> }> : null)
-      .then(data => {
-        if (!data || controller.signal.aborted) return;
-        const entries = Object.entries(data.earningsDates).map(([day, date]) => [ticker + ":" + day, date]);
-        setEarningsDates(previous => ({ ...previous, ...Object.fromEntries(entries) }));
-      }).catch(() => undefined);
-    return () => controller.abort();
-  }, [ticker]);
-
-  useEffect(() => {
-    if (!period || release !== undefined) return;
+    if (!period || release !== undefined || earningsDates[dateKey] === null) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       const url = "/api/stock/" + encodeURIComponent(ticker) + "/kpis?earningsPeriod=" + encodeURIComponent(period);
@@ -87,7 +76,7 @@ export function AdvancedKpis({ ticker, metrics }: { ticker: string; metrics: Com
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [ticker, period, dateKey, release]);
+  }, [ticker, period, dateKey, release, earningsDates]);
 
   if (!metric || !latest || !displayed) return null;
   const currency = metric.currency ?? "USD";
@@ -167,7 +156,7 @@ export function AdvancedKpis({ ticker, metrics }: { ticker: string; metrics: Com
       <table>
         <thead><tr><th scope="col">Earnings date</th><th scope="col">{metric.label}</th></tr></thead>
         <tbody>{visible.slice().reverse().map(({ date, value }) => {
-          const earningsDate = earningsDates[ticker + ":" + date];
+          const earningsDate = earningsDates[ticker + ":" + date] ?? initialEarningsDates?.[date];
           return <tr key={date}><th scope="row">
             {earningsDate ? <time dateTime={earningsDate}>{dateFormat.format(Date.parse(earningsDate))}</time>
               : <span aria-label="Earnings date unavailable">—</span>}

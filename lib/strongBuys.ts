@@ -5,8 +5,8 @@ import { stockClassification } from "@/lib/sectorCatalog";
 import { readQuoteCatalog } from "@/lib/quoteCatalog";
 import {
   claimStrongBuysRefresh, listSignalHistoryTickers, publishStrongBuysCache,
+  patchStrongBuysRows, readPendingScreenerRatings,
   readStrongBuysCache, releaseStrongBuysLease, requestStrongBuysRefresh,
-  upsertStrongBuysCacheTicker,
 } from "@/lib/stockStore";
 import { loadWatchlistSnapshots } from "@/lib/watchlistMetrics";
 
@@ -149,19 +149,13 @@ export function subscribeStrongBuys(listener: (progress: ScanProgress) => void) 
   return () => { scanListeners.delete(listener); };
 }
 
-/**
- * After Graph Analysis settles a Current signal for one ticker, recompute that
- * ticker with the same snapshot path the screener uses and patch the published
- * cache immediately so Signal Screener shows the new value without waiting for
- * the next 24h universe rescan.
- */
-export async function syncStrongBuyTicker(ticker: string) {
-  const snapshots = await loadWatchlistSnapshots([ticker]);
-  const snapshot = snapshots[ticker];
-  const row = snapshot ? strongBuyRow(snapshot) : null;
-  const patch = await upsertStrongBuysCacheTicker(ticker, row);
-  if (patch.reason === "empty") {
-    await requestStrongBuysRefresh().catch(() => undefined);
-  }
-  return { ticker, row, ...patch };
+export async function syncChangedScreenerRows(limit: number) {
+  const pending = await readPendingScreenerRatings(limit);
+  if (!pending.length) return 0;
+  const snapshots = await loadWatchlistSnapshots(pending.map(row => row.ticker));
+  const rows = Object.values(snapshots).filter(snapshot => snapshot.ticker !== "TEST").map(strongBuyRow)
+    .filter(row => row !== null);
+  const versions = Object.fromEntries(pending.map(({ ticker, revision }) => [ticker, revision]));
+  await patchStrongBuysRows(rows, versions);
+  return pending.length;
 }

@@ -13,19 +13,33 @@ export async function buildFundamentalProjection(
     ticker, currency, true, filing.periodFrequency === "annual", history,
     ticker === "SKHY" && filing.periodFrequency === "quarterly", false, currency === quoteCurrency,
   );
+  let quarterlyCharts: FundamentalProjection["quarterly_charts"] = null;
+  if (filing.periodFrequency !== "annual") {
+    if (ticker === "SKHY" && filing.periodFrequency === "quarterly") {
+      quarterlyCharts = charts;
+    } else {
+      const { roicHistory: _quarterlyRoic, ...ratios } = await loadFundamentalRatios(
+        ticker, currency, true, false, history, true, false, currency === quoteCurrency,
+      );
+      quarterlyCharts = ratios;
+    }
+  }
   return {
     ticker,
     source_accession: filing.filingAccession ?? null,
     latest_period: filing.revenue.ends.at(-1) ?? null,
     charts,
+    quarterly_charts: quarterlyCharts,
+    quarterly_currency: quarterlyCharts ? currency : null,
   };
 }
 
 export async function refreshFundamentalProjection(ticker: string, filing: EdgarFundamentals, force = false) {
   if (!force) {
-    const previous = await readFundamentalProjection(ticker, "source_accession,latest_period");
+    const previous = await readFundamentalProjection(ticker, "source_accession,latest_period,quarterly_charts");
     if (previous && previous.source_accession === (filing.filingAccession ?? null)
-      && previous.latest_period === (filing.revenue.ends.at(-1) ?? null)) return false;
+      && previous.latest_period === (filing.revenue.ends.at(-1) ?? null)
+      && (filing.periodFrequency === "annual" || previous.quarterly_charts)) return false;
   }
   await saveFundamentalProjection(await buildFundamentalProjection(ticker, filing));
   return true;

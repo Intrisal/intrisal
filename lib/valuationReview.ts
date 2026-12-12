@@ -178,7 +178,7 @@ export function prepareValuationReview(ticker: string, edgar: EdgarFundamentals,
       return point ? { ...point, priceAsOf: history.asOf } : null;
     },
     quarterlyResults,
-    dailyHistory(filings: { date: string; filed?: string }[], includeFullHistory = false): DailyValuation[] {
+    dailyHistory(filings: { date: string; filed?: string }[], includeFullHistory = false, after?: string): DailyValuation[] {
       if (!eligible || !history || !basis) return [];
       const latest = history.asOf;
       const start = includeFullHistory ? null : `${Number(latest.slice(0, 4)) - 10}${latest.slice(4)}`;
@@ -198,6 +198,7 @@ export function prepareValuationReview(ticker: string, edgar: EdgarFundamentals,
       let period: typeof disclosures[number] | undefined;
       const quarterInputs = ends.map((_, index) => fundamentalsAt(index));
       return history.dates.flatMap<DailyValuation>((date, priceIndex) => {
+        if (after && date <= after) return [];
         if (start && date < start) return [];
         // Start at the next trading close so an after-hours filing never affects an earlier close.
         while (disclosures[next] && disclosures[next].filed < date) {

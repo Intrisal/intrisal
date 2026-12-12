@@ -170,7 +170,7 @@ export function Dashboard() {
   const [stockOpen, setStockOpen] = useState(false);
   const [revealHomeWordmark, setRevealHomeWordmark] = useState(false);
   const [analysis, setAnalysis] = useState<StockView>("graph");
-  const [kpisByTicker, setKpisByTicker] = useState<Record<string, CompanyKpiHistory[]>>({});
+  const [kpisByTicker, setKpisByTicker] = useState<Record<string, { metrics: CompanyKpiHistory[]; earningsDates: Record<string, string> }>>({});
   const [quarterlyTicker, setQuarterlyTicker] = useState<string | null>(null);
   const [fundamentalsInUsd, setFundamentalsInUsd] = useState(false);
   const [menu, setMenu] = useState<MenuId | null>(null);
@@ -842,7 +842,9 @@ export function Dashboard() {
     ensureNvidiaKpis: () => {
       void import("@/components/AdvancedKpis").catch(() => {});
       setKpisByTicker((existing) =>
-        existing.NVDA?.length ? existing : { ...existing, NVDA: DEMO_NVDA_FALLBACK_KPIS },
+        existing.NVDA?.metrics.length ? existing : {
+          ...existing, NVDA: { metrics: DEMO_NVDA_FALLBACK_KPIS, earningsDates: {} },
+        },
       );
     },
   };
@@ -920,8 +922,9 @@ export function Dashboard() {
 
   const hideSearch = section === "simulation";
   const selectedIsWatched = watchlist.includes(selected);
-  const { snapshot, loading: snapshotLoading } = useCompanySnapshot(isStock ? selected : "", true);
+  const { snapshot, loading: snapshotLoading } = useCompanySnapshot(isStock ? selected : "", true, analysis !== "fundamental");
   const selectedSnapshot = snapshot?.ticker === selected ? snapshot : null;
+  const fullSnapshot = selectedSnapshot && !("view" in selectedSnapshot) ? selectedSnapshot : null;
   const selectedSnapshotLoading = snapshotLoading || (snapshot !== null && selectedSnapshot === null);
   const selectedCompanyName = displayCompanyName(selected, selectedSnapshot?.name);
   const companyNamePending = selectedSnapshotLoading && selectedCompanyName === selected;
@@ -931,19 +934,20 @@ export function Dashboard() {
     : isGraphOnlyCompany ? "Unavailable for holdings companies" : null;
   // KPI availability is independent of the company snapshot and price chart.
   const kpiTicker = isStock && selected && !analysisUnavailableReason ? selected : null;
-  const kpis = kpiTicker ? kpisByTicker[kpiTicker] : undefined;
+  const kpiData = kpiTicker ? kpisByTicker[kpiTicker] : undefined;
+  const kpis = kpiData?.metrics;
   useEffect(() => {
-    if (!kpiTicker || kpis) return;
+    if (!kpiTicker || analysis !== "advanced" || kpis || selectedSnapshot?.hasAdvancedKpis === false) return;
     const controller = new AbortController();
     const ticker = kpiTicker;
     async function loadKpis() {
       try {
-        const response = await fetch(`/api/stock/${encodeURIComponent(ticker)}/kpis`, { signal: controller.signal });
+        const response = await fetch(`/api/stock/${encodeURIComponent(ticker)}/kpis?includeDates=1`, { signal: controller.signal });
         if (!response.ok) return;
-        const { metrics } = await response.json() as { metrics: CompanyKpiHistory[] };
+        const data = await response.json() as { metrics: CompanyKpiHistory[]; earningsDates: Record<string, string> };
         if (!controller.signal.aborted) {
-          if (metrics.length) void import("@/components/AdvancedKpis").catch(() => {});
-          setKpisByTicker((existing) => ({ ...existing, [ticker]: metrics }));
+          if (data.metrics.length) void import("@/components/AdvancedKpis").catch(() => {});
+          setKpisByTicker((existing) => ({ ...existing, [ticker]: data }));
         }
       } catch {
         // The tab is only shown after KPI history is available.
@@ -951,21 +955,24 @@ export function Dashboard() {
     }
     void loadKpis();
     return () => controller.abort();
-  }, [kpiTicker, kpis]);
-  const showAdvanced = Boolean(kpis?.length);
+  }, [kpiTicker, kpis, analysis, selectedSnapshot?.hasAdvancedKpis]);
+  const showAdvanced = Boolean(selectedSnapshot?.hasAdvancedKpis || kpis?.length);
   const canUseCompanyAnalysis = !analysisUnavailableReason;
-  const valuationHistories = useValuationHistories(isStock && canUseCompanyAnalysis && !sessionLoading ? selected : "");
-  const stockAnalysis = canUseCompanyAnalysis && (analysis !== "advanced" || showAdvanced) ? analysis : "graph";
+  const valuationSource = selectedSnapshot?.priceAsOf
+    ? selectedSnapshot.priceAsOf + ":" + (selectedSnapshot.filingDates?.revenue.at(-1) ?? "") : undefined;
+  const valuationHistories = useValuationHistories(
+    isStock && canUseCompanyAnalysis && !sessionLoading ? selected : "", valuationSource);
+  const stockAnalysis = canUseCompanyAnalysis && (analysis !== "advanced" || showAdvanced || selectedSnapshotLoading) ? analysis : "graph";
   const fundamentalRatios = useFundamentalRatios(selected, isStock && Boolean(selected) && !isFund && stockAnalysis === "fundamental", undefined,
     selectedSnapshot?.filingDates?.revenue.at(-1));
   const etfOverview = useEtfOverview(isStock && isFund && stockAnalysis === "graph" ? selected : null);
   // Start the request while the chart's JavaScript chunk is still downloading.
   const graphHistory = useStockHistory(isStock && stockAnalysis === "graph" ? selected : "", selectedSnapshot?.priceAsOf);
-  const fundamentalsCurrency = selectedSnapshot?.reportingCurrency;
-  const showPeriodSwitch = stockAnalysis === "fundamental" && !selectedSnapshot?.fundamentalFrequency
-    && Boolean(selectedSnapshot?.quarterlyFundamentals);
+  const fundamentalsCurrency = fullSnapshot?.reportingCurrency;
+  const showPeriodSwitch = stockAnalysis === "fundamental" && !fullSnapshot?.fundamentalFrequency
+    && Boolean(fullSnapshot?.quarterlyFundamentals);
   const quarterlyFundamentals = showPeriodSwitch && quarterlyTicker === selected;
-  const showCurrencySwitch = stockAnalysis === "fundamental" && !selectedSnapshot?.fundamentalFrequency
+  const showCurrencySwitch = stockAnalysis === "fundamental" && !fullSnapshot?.fundamentalFrequency
     && fundamentalsCurrency && fundamentalsCurrency !== "USD";
   const wordmark = (
     <h1 className="wordmark" data-home-reveal={revealHomeWordmark}>
@@ -1335,13 +1342,13 @@ export function Dashboard() {
                 <>
                   {stockAnalysis === "graph" && <div className="stock-analysis-pane">
                     <StockDetail ticker={selected} isFund={isFund} etfOverview={etfOverview} snapshot={selectedSnapshot} snapshotLoading={selectedSnapshotLoading}
-                      priceHistory={graphHistory} earnings={earnings?.ticker === selected ? earnings : undefined} />
+                      priceHistory={graphHistory} valuationHistories={valuationHistories} earnings={earnings?.ticker === selected ? earnings : undefined} />
                     {!isFund && (selectedSnapshot?.isFund === false || exchangeOf(selected) !== undefined) &&
                       <EdgarFilings key={selected} ticker={selected} onEarnings={setEarnings} />}
                   </div>}
                   {canUseCompanyAnalysis && stockAnalysis === "fundamental" &&
                     <div className="stock-analysis-pane">
-                      <StockAnalysis mode="fundamental" selected={selected} snapshot={selectedSnapshot}
+                      <StockAnalysis mode="fundamental" selected={selected} snapshot={fullSnapshot}
                         loading={selectedSnapshotLoading} showUsd={fundamentalsInUsd} ratioState={fundamentalRatios} quarterlyView={quarterlyFundamentals} />
                     </div>}
                   {canUseCompanyAnalysis && stockAnalysis === "valuation" &&
@@ -1349,9 +1356,10 @@ export function Dashboard() {
                       <StockAnalysis mode="valuation" selected={selected} snapshot={selectedSnapshot}
                         loading={selectedSnapshotLoading} valuationHistories={valuationHistories} />
                     </div>}
-                  {stockAnalysis === "advanced" && kpis && (
+                  {stockAnalysis === "advanced" && (
                     <div className="stock-analysis-pane">
-                      <AdvancedKpis key={selected} ticker={selected} metrics={kpis} />
+                      {kpis?.length ? <AdvancedKpis key={selected} ticker={selected} metrics={kpis} initialEarningsDates={kpiData?.earningsDates} />
+                        : <p className="panel" role="status">{kpis ? "KPI data unavailable." : "Loading Advanced data…"}</p>}
                     </div>
                   )}
                 </>

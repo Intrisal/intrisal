@@ -5,7 +5,7 @@ import { ChartReveal } from "@/components/ChartReveal";
 import { availableChartRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
 import { fittedChartAxis } from "@/lib/chartAxis";
 import { fmt } from "@/lib/market";
-import type { CompanySnapshot } from "@/lib/companyData";
+import type { ValuationSnapshot } from "@/lib/companyData";
 import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 import { quarterLabelFromEnd } from "@/components/Fundamentals";
 import type { DailyValuationHistory } from "@/lib/dailyValuation";
@@ -39,7 +39,7 @@ const DEFAULT_PLOT_HEIGHT = 278;
 
 export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false, paired = false, dailyHistory, peHistory, onGapChange }: {
   ticker: string;
-  snapshot: CompanySnapshot | null;
+  snapshot: ValuationSnapshot | null;
   loading: boolean;
   adjustedPe?: boolean;
   paired?: boolean;

@@ -87,32 +87,6 @@ export function requestStrongBuysRefresh() {
   return rest("strong_buys_cache", { id: "eq.true" }, { refresh_at: new Date().toISOString() }, "PATCH", "return=minimal");
 }
 
-/** Replace one ticker in the published Strong Buys cache without starting a full universe rescan. */
-export async function upsertStrongBuysCacheTicker(
-  ticker: string,
-  row: NonNullable<StoredStrongBuys["rows"]>[number] | null,
-) {
-  const snapshot = await readStrongBuysCache();
-  if (!snapshot?.rows || !snapshot.computed_at) return { updated: false as const, reason: "empty" as const };
-  const previous = snapshot.rows.find((entry) => entry.ticker === ticker) ?? null;
-  const same = previous && row
-    && previous.signal === row.signal
-    && previous.revenueGrowth === row.revenueGrowth
-    && previous.gap === row.gap
-    && previous.label === row.label
-    && previous.caution === row.caution
-    && previous.marketCapBillions === row.marketCapBillions
-    && previous.price === row.price
-    && previous.change === row.change
-    && previous.name === row.name;
-  if (same) return { updated: false as const, reason: "unchanged" as const };
-  if (!previous && !row) return { updated: false as const, reason: "unchanged" as const };
-  const rows = snapshot.rows.filter((entry) => entry.ticker !== ticker);
-  if (row) rows.push(row);
-  await rest("strong_buys_cache", { id: "eq.true" }, { rows }, "PATCH", "return=minimal");
-  return { updated: true as const, reason: "patched" as const };
-}
-
 export async function publishStrongBuysCache(lease: string, snapshot: {
   rows: StoredStrongBuys["rows"]; tickerCount: number; computedAt: string;
 }) {
@@ -143,7 +117,100 @@ export type CurrentStockRating = {
   caution: boolean;
   overallValuation: ReturnType<typeof import("@/lib/valuationSignal").currentOverallValuation>;
   adjustedTtmPe: number | null;
+  priceAsOf?: string;
 };
+
+export type StockValuationProjection = {
+  daily: import("@/lib/dailyValuation").DailyValuationProjection;
+  adjustedPe: import("@/lib/adjustedPe").AdjustedPeProjection;
+  inputs?: { asOf: string; priceHash: string };
+};
+
+export type StockKpiProjection = { earningsDates: Record<string, string> };
+
+export async function readGraphOverview(ticker: string) {
+  const [row] = await rest<{
+    revision: number; kpi_revision: number; overview_revision: number | null;
+    overview_projection: import("@/lib/companyData").GraphOverview | null;
+  }[]>("current_stock_ratings", {
+    ticker: "eq." + ticker, select: "revision,kpi_revision,overview_revision,overview_projection", limit: "1",
+  });
+  return row;
+}
+
+export function saveGraphOverview(ticker: string, revision: number, kpiRevision: number,
+  projection: import("@/lib/companyData").GraphOverview,
+) {
+  return rest("current_stock_ratings", {
+    ticker: "eq." + ticker, revision: "eq." + revision, kpi_revision: "eq." + kpiRevision, dirty_at: "is.null",
+  }, { overview_revision: revision, overview_projection: projection }, "PATCH", "return=minimal");
+}
+
+export function readPendingScreenerRatings(limit: number) {
+  return rest<{ticker: string; revision: number}[]>("rpc/pending_screener_ratings", {},
+    { batch_size: limit }, "POST", "return=representation");
+}
+
+export function patchStrongBuysRows(rows: import("@/lib/strongBuys").StrongBuyRow[], versions: Record<string, number>) {
+  return rest("rpc/patch_strong_buys_rows", {}, { incoming: rows, versions });
+}
+
+export function readPendingAdvancedKpiProjections(limit: number) {
+  return rest<{ ticker: string }[]>("rpc/pending_advanced_kpi_projections", {},
+    { batch_size: limit }, "POST", "return=representation");
+}
+
+export async function readStockValuationProjection(ticker: string) {
+  const [row] = await rest<{
+    revision: number; valuation_revision: number | null; valuation_projection: StockValuationProjection | null;
+  }[]>("current_stock_ratings", {
+    ticker: "eq." + ticker, select: "revision,valuation_revision,valuation_projection", limit: "1",
+  });
+  return row;
+}
+
+export async function readStockValuationVersion(ticker: string) {
+  const [row] = await rest<{revision: number; valuation_revision: number | null}[]>("current_stock_ratings", {
+    ticker: "eq." + ticker, select: "revision,valuation_revision", limit: "1",
+  });
+  return row;
+}
+
+export async function readStockValuationPart<K extends "daily" | "adjustedPe">(ticker: string, part: K) {
+  const [row] = await rest<{
+    revision: number; valuation_revision: number | null; result: StockValuationProjection[K] | null;
+  }[]>("current_stock_ratings", {
+    ticker: "eq." + ticker, select: "revision,valuation_revision,result:valuation_projection->" + part, limit: "1",
+  });
+  return row && row.revision === row.valuation_revision ? row.result : null;
+}
+
+export async function saveStockValuationProjection(ticker: string, revision: number, projection: StockValuationProjection) {
+  const updated = await rest<{ticker: string}[]>("current_stock_ratings", {
+    ticker: "eq." + ticker, revision: "eq." + revision, select: "ticker",
+  }, { valuation_revision: revision, valuation_projection: projection }, "PATCH", "return=representation");
+  return updated.length > 0;
+}
+
+export async function readStockKpiProjection(ticker: string) {
+  const [row] = await rest<{kpi_revision: number; kpi_projection: StockKpiProjection | null}[]>("current_stock_ratings", {
+    ticker: "eq." + ticker, select: "kpi_revision,kpi_projection", limit: "1",
+  });
+  return row;
+}
+
+export async function saveStockKpiProjection(ticker: string, revision: number, projection: StockKpiProjection) {
+  const updated = await rest<{ticker: string}[]>("current_stock_ratings", {
+    ticker: "eq." + ticker, kpi_revision: "eq." + revision, select: "ticker",
+  }, { kpi_projection: projection }, "PATCH", "return=representation");
+  return updated.length > 0;
+}
+
+export async function hasCompanyKpis(ticker: string) {
+  const rows = await rest<{ ticker: string }[]>("company_kpi_history",
+    { ticker: "eq." + ticker, select: "ticker", limit: "1" });
+  return rows.length > 0;
+}
 
 type CurrentStockRatingRow = {
   ticker: string;
@@ -229,7 +296,7 @@ async function upsert(table: string, key: string, rows: object[]) {
 }
 
 export async function readFundamentalProjection(
-  ticker: string, select: "charts" | "source_accession,latest_period",
+  ticker: string, select: "charts" | "quarterly_charts,quarterly_currency,latest_period" | "source_accession,latest_period,quarterly_charts",
 ) {
   const [row] = await rest<Partial<FundamentalProjection>[]>("fundamental_projections",
     { ticker: "eq." + ticker, select, limit: "1" });
@@ -566,6 +633,13 @@ export async function readTickers(tickers: string[]) {
   if (!tickers.length) return [] as StoredTicker[];
   return rest<StoredTicker[]>("tickers", {
     select: "ticker,name,cik,edgar_snapshot,edgar_fetched_at,prices_fetched_at",
+    ticker: tickerInFilter(tickers),
+  });
+}
+
+export function readWatchlistCompanyFields(tickers: string[]) {
+  return rest<(TickerIdentity & { revenue: QuarterlySeries | null })[]>("tickers", {
+    select: "ticker,name,cik,revenue:edgar_snapshot->revenue",
     ticker: tickerInFilter(tickers),
   });
 }
@@ -931,24 +1005,6 @@ export function saveSignalHistory(ticker: string, changes: StoredSignalHistory["
     changes: changes.slice(0, 5),
     computed_at: new Date().toISOString(),
   }]);
-}
-
-/** Persist a live Graph Analysis flip immediately so Weekly Digest can see it. */
-export async function prependSignalHistoryChange(
-  ticker: string,
-  change: StoredSignalHistory["changes"][number],
-) {
-  const existing = await readSignalHistory(ticker);
-  const top = existing[0];
-  if (top && top.date === change.date && top.from === change.from && top.to === change.to) {
-    return existing;
-  }
-  const next = [
-    change,
-    ...existing.filter((row) => !(row.date === change.date && row.from === change.from && row.to === change.to)),
-  ].slice(0, 5);
-  await saveSignalHistory(ticker, next);
-  return next;
 }
 
 /** All listed tickers for signal-history backfill (skips TEST). */

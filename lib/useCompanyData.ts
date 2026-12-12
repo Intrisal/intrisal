@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { CompanySnapshot } from "@/lib/companyData";
+import type { CompanySnapshot, GraphOverview } from "@/lib/companyData";
+import type { WatchlistRow } from "@/lib/watchlistMetrics";
 
-type State = {
-  snapshot: CompanySnapshot | null;
+type State<T = CompanySnapshot> = {
+  snapshot: T | null;
   loading: boolean;
   error: string | null;
 };
 
-type BatchState = {
-  snapshots: Record<string, CompanySnapshot>;
+type BatchState<T = CompanySnapshot> = {
+  snapshots: Record<string, T>;
   loading: boolean;
   error: string | null;
 };
@@ -30,12 +31,15 @@ function recheckWhileVisible(load: () => Promise<void>) {
 }
 
 /** Loads merged Marketstack + EDGAR data and optionally rechecks an open stock page. */
-export function useCompanySnapshot(ticker: string, refreshWhileVisible = false): State {
-  const [snapshot, setSnapshot] = useState<CompanySnapshot | null>(null);
+export function useCompanySnapshot(ticker: string, refreshWhileVisible?: boolean): State;
+export function useCompanySnapshot(ticker: string, refreshWhileVisible: boolean, overview: boolean): State<CompanySnapshot | GraphOverview>;
+export function useCompanySnapshot(ticker: string, refreshWhileVisible = false, overview = false): State<CompanySnapshot | GraphOverview> {
+  const [snapshot, setSnapshot] = useState<CompanySnapshot | GraphOverview | null>(null);
   const [settledTicker, setSettledTicker] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const id = ticker.trim().toUpperCase();
+  const requestKey = id + (overview ? "?view=overview" : "");
   useEffect(() => {
     if (!id) {
       setSnapshot(null);
@@ -51,13 +55,13 @@ export function useCompanySnapshot(ticker: string, refreshWhileVisible = false):
       if (inFlight) return;
       inFlight = true;
       try {
-        const res = await fetch("/api/stock/" + encodeURIComponent(id), {
+        const res = await fetch("/api/stock/" + encodeURIComponent(id) + (overview ? "?view=overview" : ""), {
           cache: "no-store", signal: controller.signal,
         });
         const body = await res.json();
         if (!res.ok) throw new Error(body.error || res.statusText);
         if (controller.signal.aborted) return;
-        setSnapshot(body as CompanySnapshot);
+        setSnapshot(body as CompanySnapshot | GraphOverview);
         setError(null);
       } catch (err) {
         if (controller.signal.aborted) return;
@@ -65,7 +69,7 @@ export function useCompanySnapshot(ticker: string, refreshWhileVisible = false):
         setError(err instanceof Error ? err.message : "Failed to load fundamentals");
       } finally {
         inFlight = false;
-        if (!controller.signal.aborted) setSettledTicker(id);
+        if (!controller.signal.aborted) setSettledTicker(requestKey);
       }
     }
 
@@ -75,13 +79,21 @@ export function useCompanySnapshot(ticker: string, refreshWhileVisible = false):
       controller.abort();
       stopRechecking?.();
     };
-  }, [id, refreshWhileVisible]);
+  }, [id, overview, requestKey, refreshWhileVisible]);
 
-  return { snapshot, loading: id !== settledTicker, error };
+  return { snapshot, loading: requestKey !== settledTicker, error };
 }
 
 /** Batch load for watchlist / valuation tables. Watchlist reads stored metrics in one request. */
-export function useCompanySnapshots(tickers: string[], includeWatchlistMetrics = false): BatchState {
+export function useCompanySnapshots(tickers: string[]) {
+  return useBatchSnapshots<CompanySnapshot>(tickers, false);
+}
+
+export function useWatchlistRows(tickers: string[]) {
+  return useBatchSnapshots<WatchlistRow>(tickers, true);
+}
+
+function useBatchSnapshots<T>(tickers: string[], includeWatchlistMetrics: boolean): BatchState<T> {
   const key = useMemo(
     () =>
       [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))]
@@ -89,7 +101,7 @@ export function useCompanySnapshots(tickers: string[], includeWatchlistMetrics =
         .join(","),
     [tickers],
   );
-  const [snapshots, setSnapshots] = useState<Record<string, CompanySnapshot>>({});
+  const [snapshots, setSnapshots] = useState<Record<string, T>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -112,10 +124,10 @@ export function useCompanySnapshots(tickers: string[], includeWatchlistMetrics =
         if (watchlistInFlight) return;
         watchlistInFlight = true;
         try {
-          const params = new URLSearchParams({ symbols: key, view: "watchlist" });
+          const params = new URLSearchParams({ symbols: key, view: "watchlist", compact: "1" });
           const res = await fetch("/api/fundamentals?" + params, { signal: controller.signal });
           if (!res.ok) throw new Error("Failed to load fundamentals");
-          const { snapshots: next } = await res.json() as { snapshots: Record<string, CompanySnapshot> };
+          const { snapshots: next } = await res.json() as { snapshots: Record<string, T> };
           if (!cancelled) {
             setSnapshots(next);
             setError(null);
@@ -140,7 +152,7 @@ export function useCompanySnapshots(tickers: string[], includeWatchlistMetrics =
           const params = new URLSearchParams({ symbols: batch });
           const res = await fetch("/api/fundamentals?" + params, { signal: controller.signal });
           if (!res.ok) throw new Error("Failed to load fundamentals");
-          const { snapshots: next } = await res.json() as { snapshots: Record<string, CompanySnapshot> };
+          const { snapshots: next } = await res.json() as { snapshots: Record<string, T> };
           if (!cancelled) setSnapshots((prev) => ({ ...prev, ...next }));
         } catch (err) {
           if (!cancelled) setError(err instanceof Error ? err.message : "Failed to load fundamentals");

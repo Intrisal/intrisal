@@ -1,16 +1,22 @@
-import { NextResponse } from "next/server";
-import { getCompanySnapshot } from "@/lib/companyData";
+import { after, NextResponse } from "next/server";
+import { getCompanySnapshot, type GraphOverview } from "@/lib/companyData";
 import { lookupStockKind } from "@/lib/edgar";
 import { exchangeOf, isKnownFund, normalizeTicker } from "@/lib/market";
-import { hasStockStore, readStoredStockKind } from "@/lib/stockStore";
+import { hasCompanyKpis, hasStockStore, readGraphOverview, readStoredStockKind, saveGraphOverview } from "@/lib/stockStore";
 import { loadCurrentStockRatings } from "@/lib/watchlistMetrics";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ ticker: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ ticker: string }> }) {
   const ticker = normalizeTicker((await params).ticker);
   if (!/^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/.test(ticker)) {
     return NextResponse.json({ error: "Invalid ticker" }, { status: 400 });
+  }
+  const headers = { "Cache-Control": "private, no-store" };
+  const overview = new URL(request.url).searchParams.get("view") === "overview";
+  const savedOverview = overview && hasStockStore() ? await readGraphOverview(ticker).catch(() => null) : null;
+  if (savedOverview?.overview_projection?.format === 1 && savedOverview.revision === savedOverview.overview_revision) {
+    return NextResponse.json(savedOverview.overview_projection, { headers });
   }
   let isFund = isKnownFund(ticker);
   if (!isFund && !exchangeOf(ticker)) {
@@ -23,12 +29,35 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
       return NextResponse.json({ error: "Stock lookup unavailable" }, { status: 503 });
     }
   }
-  const snapshot = await getCompanySnapshot(ticker, isFund);
+  const [snapshot, hasAdvancedKpis] = await Promise.all([
+    getCompanySnapshot(ticker, isFund),
+    !isFund && hasStockStore() ? hasCompanyKpis(ticker).catch(() => undefined) : false,
+  ]);
   const ratings = await loadCurrentStockRatings([ticker]).catch((error) => {
     console.error("Could not read current rating for " + ticker, error);
     return null;
   });
   const rating = ratings?.[ticker];
-  return NextResponse.json({ ...snapshot, signal: rating?.signal ?? null, signalCaution: rating?.caution ?? false },
-    { headers: { "Cache-Control": "private, no-store" } });
+  const signal = rating?.signal ?? null;
+  const signalCaution = rating?.caution ?? false;
+  if (overview) {
+    const { name, isFund, sources, price, priceAsOf, marketCapBillions, dividendYieldPercent,
+      revenueHistory, filingDates, signalRoicHistory, valuationPoints, reportingCurrency,
+      valuationReview, currentValuationUnavailable, evNopat, valuationPriceAsOf, valuationEarningsRelease,
+      valuationDebtEstimate, unavailableValuationQuarters } = snapshot;
+    const projection = { view: "overview", format: 1, ticker, name, isFund, sources, price, priceAsOf,
+      marketCapBillions, dividendYieldPercent, revenueHistory, filingDates, signalRoicHistory,
+      valuationPoints, signal, signalCaution, hasAdvancedKpis, reportingCurrency,
+      valuationReview, currentValuationUnavailable, evNopat, valuationPriceAsOf, valuationEarningsRelease,
+      valuationDebtEstimate, unavailableValuationQuarters } satisfies GraphOverview;
+    if (savedOverview && ratings && projection.hasAdvancedKpis !== undefined) {
+      after(async () => {
+        await saveGraphOverview(ticker, savedOverview.revision, savedOverview.kpi_revision, projection).catch((error) => {
+          console.error("Could not cache Graph Analysis overview for " + ticker, error);
+        });
+      });
+    }
+    return NextResponse.json(projection, { headers });
+  }
+  return NextResponse.json({ ...snapshot, signal, signalCaution, hasAdvancedKpis }, { headers });
 }

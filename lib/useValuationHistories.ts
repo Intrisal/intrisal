@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AdjustedPeHistory } from "@/lib/adjustedPe";
 import type { DailyValuationHistory } from "@/lib/dailyValuation";
 
@@ -18,26 +18,25 @@ async function fetchHistory<T>(url: string, signal: AbortSignal): Promise<T | nu
   }
 }
 
-export function useValuationHistories(ticker: string): ValuationHistories {
-  const [daily, setDaily] = useState<{ ticker: string; history: DailyValuationHistory | null }>();
-  const [adjustedPe, setAdjustedPe] = useState<{ ticker: string; history: AdjustedPeHistory | null }>();
-
+export function useValuationHistories(ticker: string, sourceVersion?: string): ValuationHistories {
+  const [result, setResult] = useState<{ ticker: string; histories: ValuationHistories }>();
+  const observedVersion = useRef<{ ticker: string; sourceVersion: string } | undefined>(undefined);
+  const [refresh, setRefresh] = useState(0);
+  useEffect(() => {
+    if (!ticker || !sourceVersion) return;
+    const previous = observedVersion.current;
+    if (previous?.ticker === ticker && previous.sourceVersion !== sourceVersion) setRefresh(count => count + 1);
+    observedVersion.current = { ticker, sourceVersion };
+  }, [ticker, sourceVersion]);
   useEffect(() => {
     if (!ticker) return;
     const controller = new AbortController();
     const { signal } = controller;
-    const path = "/api/stock/" + encodeURIComponent(ticker);
-    void fetchHistory<DailyValuationHistory>(path + "/valuation-daily?details=1", signal).then((history) => {
-      if (!signal.aborted) setDaily({ ticker, history });
-    });
-    void fetchHistory<AdjustedPeHistory>(path + "/adjusted-pe?details=1", signal).then((history) => {
-      if (!signal.aborted) setAdjustedPe({ ticker, history });
+    const path = "/api/stock/" + encodeURIComponent(ticker) + "/valuation";
+    void fetchHistory<ValuationHistories>(path, signal).then((histories) => {
+      if (!signal.aborted) setResult({ ticker, histories: histories ?? { daily: null, adjustedPe: null } });
     });
     return () => controller.abort();
-  }, [ticker]);
-
-  return {
-    daily: daily?.ticker === ticker ? daily.history : undefined,
-    adjustedPe: adjustedPe?.ticker === ticker ? adjustedPe.history : undefined,
-  };
+  }, [ticker, refresh]);
+  return result?.ticker === ticker ? result.histories : {};
 }

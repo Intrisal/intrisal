@@ -12,7 +12,8 @@ import {
   isStoredFund,
   publishCurrentStockRating,
   readCurrentStockRatings,
-  readPrices,
+  readRecentPriceRows,
+  readWatchlistCompanyFields,
   readRecentPriceHistories,
   readStoredQuotes,
   readTickers,
@@ -22,8 +23,7 @@ import {
   type ValuationPoint,
 } from "@/lib/stockStore";
 import { canReviewValuation, prepareValuationReview, resolveValuationDisplay } from "@/lib/valuationReview";
-import { loadAdjustedPe } from "@/lib/adjustedPe";
-import { loadDailyValuation } from "@/lib/dailyValuation";
+import { loadStockValuation } from "@/lib/stockValuationProjection";
 import { sanitizeHistory, stockSignal } from "@/lib/stockSignal";
 import { currentOverallValuation } from "@/lib/valuationSignal";
 
@@ -193,6 +193,46 @@ function valuationFields(
 /** Keep each request inside serverless / Supabase timeouts. */
 const WATCHLIST_SNAPSHOT_BATCH = 20;
 
+export type WatchlistRow = {
+  name: string;
+  price: number | null;
+  change: number | null;
+  priceAsOf?: string;
+  signal: CurrentStockRating["signal"];
+  signalCaution: boolean;
+  overallValuation: CurrentStockRating["overallValuation"];
+  adjustedTtmPe: number | null;
+  revenueGrowth: number | null;
+};
+
+export async function loadCompactWatchlist(tickers: string[]): Promise<Record<string, WatchlistRow>> {
+  if (!tickers.length) return {};
+  const [companies, prices, ratings] = await Promise.all([
+    readWatchlistCompanyFields(tickers),
+    readRecentPriceRows(tickers, 2),
+    loadCurrentStockRatings(tickers),
+  ]);
+  const identities = new Map(companies.map(company => [company.ticker, company]));
+  return Object.fromEntries(tickers.map(ticker => {
+    const company = identities.get(ticker);
+    const [last, previous] = prices.get(ticker) ?? [];
+    const rating = ratings[ticker];
+    const revenue = company?.revenue && !isKnownFund(ticker) && !isStoredFund(company)
+      ? rollingTtm(company.revenue, QUARTERLY_FILING_BACKFILLS.has(ticker)) : null;
+    return [ticker, {
+      name: displayCompanyName(ticker, company?.name),
+      price: last?.close ?? null,
+      change: last ? (last.close / (previous?.close ?? last.close) - 1) * 100 : null,
+      priceAsOf: last?.date,
+      signal: rating?.signal ?? null,
+      signalCaution: rating?.caution ?? false,
+      overallValuation: rating?.overallValuation ?? null,
+      adjustedTtmPe: rating?.adjustedTtmPe ?? null,
+      revenueGrowth: revenue ? trailingGrowth(revenue.values, revenue.ends) : null,
+    } satisfies WatchlistRow];
+  }));
+}
+
 const pendingRatings = new Map<string, Promise<CurrentStockRating | null>>();
 
 function missingSecHistory(error: unknown): [] {
@@ -221,6 +261,7 @@ export async function loadCurrentStockRatings(symbols: string[]) {
             caution: snapshot.signalCaution ?? false,
             overallValuation: snapshot.overallValuation ?? null,
             adjustedTtmPe: snapshot.adjustedTtmPe ?? null,
+            priceAsOf: snapshot.priceAsOf,
           };
           if (await publishCurrentStockRating(row, rating)) return rating;
           return (await readCurrentStockRatings([ticker]))[0]?.rating ?? null;
@@ -306,16 +347,16 @@ async function buildWatchlistSnapshots(
     const valuation = valuationFields(ticker, edgar, review.points, review.current, price);
     let rating = saved;
     if (!ratings) {
-      const prices = readPrices(ticker, Infinity);
       // A filing job can update the database from a different server instance.
       // Accept Company Facts fetched in the minute leading up to that write.
       const factsNotBefore = stored?.edgar_fetched_at ? Date.parse(stored.edgar_fetched_at) - 60_000 : 0;
-      const [peDays, dailyEv, roicHistory] = await Promise.all([
-        loadAdjustedPe(ticker, prices),
-        valuation.valuationReview ? loadDailyValuation(ticker, prices).catch(missingSecHistory) : [],
+      const [projection, roicHistory] = await Promise.all([
+        loadStockValuation(ticker, true),
         loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual", factsNotBefore)
           .catch(missingSecHistory),
       ]);
+      const peDays = projection.adjustedPe.daily;
+      const dailyEv = valuation.valuationReview ? projection.daily.daily : [];
       const overallValuation = currentOverallValuation(dailyEv, valuation.valuationPoints, peDays);
       const signal = stockSignal(
         revenueGrowth,

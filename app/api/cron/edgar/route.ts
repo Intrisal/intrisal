@@ -8,6 +8,8 @@ import { loadRecentEarningsIndexes } from "@/lib/edgar";
 import { valuationCacheTag, valuationFilingsTag } from "@/lib/valuationCache";
 import { claimEdgarRefreshJobs, finishEdgarRefreshJobs, hasStockStore, requestStrongBuysRefresh, trackedFilingIssuers, trackedTickers } from "@/lib/stockStore";
 import { loadCurrentStockRatings } from "@/lib/watchlistMetrics";
+import { loadAdvancedKpiDates } from "@/lib/advancedKpiProjection";
+import { syncChangedScreenerRows } from "@/lib/strongBuys";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -89,8 +91,13 @@ export async function GET(request: Request) {
     after(async () => {
       const tickers = [...changedTickers];
       for (let i = 0; i < tickers.length && Date.now() - startedAt < TIME_BUDGET_MS; i += 8) {
-        await loadCurrentStockRatings(tickers.slice(i, i + 8));
+        const batch = tickers.slice(i, i + 8);
+        await loadCurrentStockRatings(batch);
+        if (Date.now() < TIME_BUDGET_MS + startedAt) {
+          await Promise.allSettled(batch.map(ticker => loadAdvancedKpiDates(ticker)));
+        }
       }
+      if (Date.now() < TIME_BUDGET_MS + startedAt) await syncChangedScreenerRows(40);
     });
   }
   const queueSaved = await finishEdgarRefreshJobs(lease,

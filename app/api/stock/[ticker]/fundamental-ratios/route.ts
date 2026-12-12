@@ -14,8 +14,9 @@ const readRatios = unstable_cache(async (ticker: string, currency: ReportingCurr
   revalidate: 86400, tags: ["fundamental-ratios", "stock-prices"],
 });
 
-function readStoredCharts(ticker: string) {
-  return unstable_cache(() => readFundamentalProjection(ticker, "charts"), ["fundamental-charts-v3", ticker], {
+function readStoredCharts(ticker: string, quarterly: boolean) {
+  const select = quarterly ? "quarterly_charts,quarterly_currency,latest_period" : "charts";
+  return unstable_cache(() => readFundamentalProjection(ticker, select), ["fundamental-charts-v4", ticker, select], {
     revalidate: 300, tags: ["fundamental-projection:" + ticker],
   })();
 }
@@ -30,8 +31,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   }
   try {
     const quarterly = paramsUrl.get("period") === "quarterly";
-    const stored = quarterly ? null : await readStoredCharts(ticker).catch(() => null);
+    const stored = await readStoredCharts(ticker, quarterly).catch(() => null);
     if (stored?.charts) return NextResponse.json(stored.charts);
+    const asOf = paramsUrl.get("asOf");
+    if (stored?.quarterly_charts && (!currency || stored.quarterly_currency === currency)
+      && (!asOf || (stored.latest_period ?? "") >= asOf)) return NextResponse.json(stored.quarterly_charts);
     const filing = currency ? null : (await readTicker(ticker))?.edgar_snapshot;
     if (!currency && !filing) return NextResponse.json(null, { status: 404 });
     const frequency = paramsUrl.get("frequency") ?? filing?.periodFrequency;

@@ -4,6 +4,7 @@ import { listFinancialFilings, loadCompanyFacts, loadRecentEarningsIndexes, spli
 import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 import { insertAdjustedEps, readAdjustedEps, readAdjustedEpsAccessionsSince, readAdjustedEpsIssuers, readCachedPrices, type AdjustedEpsRecord } from "@/lib/stockStore";
 import { priceSplits } from "@/lib/valuationReview";
+import { valuationInputHash } from "@/lib/valuationAppend";
 
 const GOOGLE_SPLIT = "2022-07-18";
 const AMAZON_SPLIT = "2022-06-06";
@@ -238,7 +239,11 @@ export async function refreshBackfilledAdjustedEps(
   return { results, indexErrors, enrolled: issuers.length, deferredIssuers: candidates.length - next };
 }
 
-async function buildAdjustedPeHistory(ticker: string, prices = readCachedPrices(ticker)): Promise<AdjustedPeHistory> {
+export type AdjustedPeProjection = AdjustedPeHistory & { earningsHash?: string };
+
+export async function buildAdjustedPeHistory(
+  ticker: string, prices = readCachedPrices(ticker), prior?: { asOf: string; adjustedPe: AdjustedPeProjection },
+): Promise<AdjustedPeProjection> {
   const [history, periods] = await Promise.all([prices, readAdjustedEps(ticker)]);
   if (!history?.dates.length) return {
     daily: [],
@@ -249,14 +254,16 @@ async function buildAdjustedPeHistory(ticker: string, prices = readCachedPrices(
   // Stored EPS is on the latest share basis. Only adjust closes for splits
   // that are still present in the raw price series, excluding dividends.
   const marketSplits = priceSplits(history);
+  const earningsHash = valuationInputHash(periods);
+  const canAppend = prior && prior.adjustedPe.earningsHash === earningsHash && prior.adjustedPe.daily.length > 0;
   const cutoff = new Date(history.asOf);
   cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 10);
   const startDate = cutoff.toISOString().slice(0, 10);
 
   let active: typeof periods[number] | undefined;
   let next = 0;
-  const daily = history.dates.flatMap<AdjustedPeDay>((date, index) => {
-    if (date < startDate) return [];
+  const tail = history.dates.flatMap<AdjustedPeDay>((date, index) => {
+    if (date < startDate || (canAppend && date <= prior.asOf)) return [];
     // Use the next trading close so after-hours filings never change an earlier close.
     while (periods[next] && periods[next].filed_on < date) active = periods[next++];
     const close = history.rawCloses?.[index];
@@ -270,8 +277,9 @@ async function buildAdjustedPeHistory(ticker: string, prices = readCachedPrices(
       reportedEps: active.reported_ttm_eps,
       pe: pe != null && Number.isFinite(pe) ? pe : null }];
   });
+  const daily = canAppend ? [...prior.adjustedPe.daily.filter(point => point.date >= startDate), ...tail] : tail;
   const latest = daily.at(-1);
-  if (latest?.date === history.asOf && latest.pe != null) return { daily };
+  if (latest?.date === history.asOf && latest.pe != null) return { daily, earningsHash };
   if (!active) return { daily, latestUnavailable: "No adjusted EPS filing predates the available trading dates." };
   if (latest?.date !== history.asOf) return { daily, latestUnavailable: "A usable closing price is missing for the latest trading date." };
   if (day(history.asOf) - day(active.ttm_quarter) > 225) {

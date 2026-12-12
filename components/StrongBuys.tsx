@@ -32,17 +32,6 @@ export type StrongBuyRow = {
 
 let cachedRows: StrongBuyRow[] | null = null;
 
-/** Apply a Graph Analysis → screener sync to the in-memory list without waiting for the next poll. */
-function applySyncedRow(ticker: string, row: StrongBuyRow | null) {
-  if (!cachedRows) {
-    if (row) cachedRows = [row];
-    return cachedRows;
-  }
-  const without = cachedRows.filter((entry) => entry.ticker !== ticker);
-  cachedRows = row ? [...without, row] : without;
-  return cachedRows;
-}
-
 function sortStrongBuys(rows: StrongBuyRow[], sort: StrongBuySort) {
   return [...rows].sort((a, b) => {
     if (sort === "marketCap") {
@@ -161,20 +150,6 @@ export function StrongBuysPanel({
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, []);
-
-  useEffect(() => {
-    function onSynced(event: Event) {
-      const detail = (event as CustomEvent<{ ticker?: string; row?: StrongBuyRow | null }>).detail;
-      if (!detail?.ticker) return;
-      const next = applySyncedRow(detail.ticker, detail.row ?? null);
-      if (next) {
-        setResult(next);
-        setError(null);
-      }
-    }
-    window.addEventListener("intrisal:strong-buys-sync", onSynced);
-    return () => window.removeEventListener("intrisal:strong-buys-sync", onSynced);
   }, []);
 
   useEffect(() => {

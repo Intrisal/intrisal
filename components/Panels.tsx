@@ -13,12 +13,10 @@ import { CurrentDisruptionBadge } from "@/components/DisruptionBadge";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { ValuationOverallSignal } from "@/components/ValuationOverallSignal";
 import type { CompanySnapshot } from "@/lib/companyData";
-import { trailingGrowth } from "@/lib/fiscalQuarter";
 import { fmt, nameOf } from "@/lib/market";
 import type { SimState } from "@/lib/portfolioSim";
 import { stockSignalClass, stockSignalRank } from "@/lib/stockSignal";
-import { useCompanySnapshot, useCompanySnapshots } from "@/lib/useCompanyData";
-import { useQuotes } from "@/lib/useMarketData";
+import { useCompanySnapshot, useCompanySnapshots, useWatchlistRows } from "@/lib/useCompanyData";
 import { useAccountWatchSort } from "@/lib/useAccountWatchSort";
 import type { SignalAlertsApi } from "@/lib/useSignalAlerts";
 import { SignalAlertButton } from "@/components/SignalAlertButton";
@@ -136,8 +134,7 @@ function WatchPanel({
   ownerId?: string;
   signalAlerts?: SignalAlertsApi;
 }) {
-  const { quotes, names, loading: quotesLoading } = useQuotes(watchlist);
-  const { snapshots, loading } = useCompanySnapshots(watchlist, true);
+  const { snapshots, loading } = useWatchlistRows(watchlist);
   const [editing, setEditing] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -149,7 +146,7 @@ function WatchPanel({
     return {
       tk, snap, overall, value,
       signal: stockSignalRank(snap?.signal),
-      revenue: snap && !snap.isFund ? trailingGrowth(snap.revenueHistory, snap.filingDates?.revenue) : null,
+      revenue: snap?.revenueGrowth ?? null,
       pe: snap?.adjustedTtmPe ?? null,
     };
   }).sort((left, right) => {
@@ -160,7 +157,7 @@ function WatchPanel({
     return sort.descending ? b - a : a - b;
   });
   const visibleRows = searchQuery.trim()
-    ? rows.filter(({ tk, snap }) => `${tk} ${names[tk] ?? snap?.name ?? nameOf(tk)}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    ? rows.filter(({ tk, snap }) => `${tk} ${snap?.name ?? nameOf(tk)}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))
     : rows;
 
   function toggleSort(key: WatchSortKey) {
@@ -230,8 +227,7 @@ function WatchPanel({
               ) : null}
             </tr></thead>
             <tbody>{visibleRows.length ? visibleRows.map(({ tk, snap, overall, value, revenue, pe }, index) => {
-              const quote = quotes[tk]?.source === "marketstack" ? quotes[tk] : null;
-              const name = names[tk] ?? snap?.name ?? nameOf(tk);
+              const name = snap?.name ?? nameOf(tk);
               const missing = loading && !snap ? <WatchLoadingDots /> : "—";
               const alertSignals = ownerId && signalAlerts ? signalAlerts.getRule(tk) : [];
               return <tr key={tk} style={{
@@ -250,9 +246,9 @@ function WatchPanel({
                   <span className="watch-card-logo" aria-hidden="true"><BrandLogo tk={tk} /></span>
                   <span><strong>{tk}</strong><small>{name}</small></span>
                 </button></th>
-                <td title={quote ? "Close as of " + quote.date : undefined}>
-                  {quote ? <><AnimatedPrice price={quote.price} /><small><Chg c={quote.change} /></small></>
-                    : quotesLoading ? <WatchLoadingDots /> : "—"}
+                <td title={snap?.priceAsOf ? "Close as of " + snap.priceAsOf : undefined}>
+                  {snap?.price != null ? <><AnimatedPrice price={snap.price} />{snap.change != null && <small><Chg c={snap.change} /></small>}</>
+                    : loading ? <WatchLoadingDots /> : "—"}
                 </td>
                 <td className={stockSignalClass(snap?.signal)}>
                   <span className="watch-signal">
@@ -482,15 +478,16 @@ function StatsPanel({ selected }: { selected: string }) {
 }
 
 export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, quarterlyView, ratioState = { data: null, loading: false }, valuationHistories }: {
-  mode: "fundamental" | "valuation";
   selected: string;
-  snapshot: CompanySnapshot | null;
   loading: boolean;
   showUsd?: boolean;
   ratioState?: FundamentalRatioState;
   quarterlyView?: boolean;
   valuationHistories?: ValuationHistories;
-}) {
+} & (
+  | { mode: "fundamental"; snapshot: CompanySnapshot | null }
+  | { mode: "valuation"; snapshot: import("@/lib/companyData").ValuationSnapshot | null }
+)) {
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
   const [valuationGaps, setValuationGaps] = useState<{
