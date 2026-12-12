@@ -34,9 +34,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     const metrics = await readCompanyKpiSeries(ticker);
     const query = new URL(request.url).searchParams;
     if (query.has("earningsDates")) {
-      const first = metrics.flatMap(metric => metric.dates).sort()[0];
-      const data = first ? await readEarningsFilings(ticker, first) : null;
-      const earningsDates = data ? matchAdvancedEarningsDates(ticker, metrics, data.filings).dates : {};
+      const periods = [...new Set(metrics.flatMap(metric => metric.dates))].sort();
+      const first = periods.find(period => !issuerEarningsDate(ticker, period));
+      const data = first ? await readEarningsFilings(ticker, first).catch(() => null) : null;
+      const earningsDates = matchAdvancedEarningsDates(ticker, metrics, data?.filings ?? []).dates;
       return NextResponse.json({ earningsDates });
     }
     const period = query.get("earningsPeriod");

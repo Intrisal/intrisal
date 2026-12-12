@@ -60,9 +60,10 @@ function cacheHistory(id: string, history: StockHistory) {
 }
 
 /** Live daily history for one ticker (charts, SMAs, 52-week range). */
-export function useStockHistory(ticker: string): HistoryState {
+export function useStockHistory(ticker: string, latestCloseDate?: string): HistoryState {
   const id = ticker.trim().toUpperCase();
   const cached = stockHistoryCache.get(id)?.history ?? null;
+  const needsNewClose = Boolean(latestCloseDate && cached && (cached.asOf ?? "") < latestCloseDate);
   const [history, setHistory] = useState<StockHistory | null>(cached);
   const [loading, setLoading] = useState(Boolean(id) && !cached);
   const [error, setError] = useState<string | null>(null);
@@ -100,10 +101,10 @@ export function useStockHistory(ticker: string): HistoryState {
       setLoading(true);
     }
     setError(null);
-    if (entry && Date.now() - entry.fetchedAt < HISTORY_FRESH_MS) return;
+    if (entry && !needsNewClose && Date.now() - entry.fetchedAt < HISTORY_FRESH_MS) return;
 
     const view = warm && warm.earliestDate === undefined ? "" : "&view=chart";
-    fetch("/api/market/history?symbol=" + encodeURIComponent(nextId) + view, { signal: controller.signal })
+    fetch("/api/market/history?symbol=" + encodeURIComponent(nextId) + view, { cache: "no-store", signal: controller.signal })
       .then(async (res) => {
         const body = await res.json();
         if (!res.ok) throw new Error(body.error || res.statusText);
@@ -112,7 +113,8 @@ export function useStockHistory(ticker: string): HistoryState {
       .then((data) => {
         if (cancelled) return;
         const current = stockHistoryCache.get(nextId)?.history;
-        if (data.hasOlder && current && current.earliestDate === undefined) {
+        if (current && ((current.asOf ?? "") > (data.asOf ?? "") ||
+          (data.hasOlder && current.earliestDate === undefined && current.asOf === data.asOf))) {
           setHistory(current);
           setLoading(false);
           return;
@@ -132,14 +134,14 @@ export function useStockHistory(ticker: string): HistoryState {
       cancelled = true;
       controller.abort();
     };
-  }, [ticker]);
+  }, [ticker, needsNewClose]);
 
   useEffect(() => {
     if (!id || olderRequest?.id !== id || !history?.hasOlder) return;
     const controller = new AbortController();
     setLoadingOlder(true);
     setError(null);
-    fetch("/api/market/history?symbol=" + encodeURIComponent(id), { signal: controller.signal })
+    fetch("/api/market/history?symbol=" + encodeURIComponent(id), { cache: "no-store", signal: controller.signal })
       .then(async (res) => {
         const body = await res.json();
         if (!res.ok) throw new Error(body.error || res.statusText);

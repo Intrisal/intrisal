@@ -106,6 +106,12 @@ function userAgent() {
   return raw || "Intrisal contact@intrisal.com";
 }
 
+export class SecRequestError extends Error {
+  constructor(readonly status: number, url: string) {
+    super(`SEC ${status} for ${url}`);
+  }
+}
+
 export async function secFetch(url: string, allowMissing = false): Promise<Response> {
   const now = Date.now();
   const requestAt = Math.max(now, nextRequestAt);
@@ -123,7 +129,7 @@ export async function secFetch(url: string, allowMissing = false): Promise<Respo
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok && !(allowMissing && res.status === 404)) {
-    throw new Error(`SEC ${res.status} for ${url}`);
+    throw new SecRequestError(res.status, url);
   }
   return res;
 }
@@ -265,10 +271,10 @@ export type CompanyFacts = {
   facts?: Record<string, Record<string, { units?: Record<string, FactPoint[]> }>>;
 };
 
-export async function loadCompanyFacts(cik: number, refresh = false): Promise<CompanyFacts> {
+export async function loadCompanyFacts(cik: number, refresh = false, notBefore = 0): Promise<CompanyFacts> {
   const file = path.join(FACTS_DIR, `CIK${String(cik).padStart(10, "0")}.json`);
   const cached = readJsonFile<{ at: number; body: CompanyFacts }>(file);
-  if (!refresh && cached && Date.now() - cached.at < FACTS_TTL_MS) return cached.body;
+  if (!refresh && cached && cached.at >= notBefore && Date.now() - cached.at < FACTS_TTL_MS) return cached.body;
 
   const res = await secFetch(FACTS_URL(cik));
   const body = (await res.json()) as CompanyFacts;
@@ -276,7 +282,7 @@ export async function loadCompanyFacts(cik: number, refresh = false): Promise<Co
   return body;
 }
 
-export type FinancialFiling = { accession: string; date: string; document: string; filed?: string; amendment?: boolean; earningsRelease?: boolean; sixK?: boolean };
+export type FinancialFiling = { accession: string; date: string; document: string; filed?: string; form?: string; amendment?: boolean; earningsRelease?: boolean; sixK?: boolean };
 const PERIODIC_FORMS = /^(10-K|10-Q|20-F|40-F)(\/A)?$/;
 export const ASML_CIK = 937966;
 const DAILY_INDEX_ROOT = "https://www.sec.gov/Archives/edgar/daily-index/";
@@ -377,7 +383,7 @@ export async function listFinancialFilings(cik: number, since: string, includeAm
       (!amendment || (includeAmendments && page.isXBRL?.[index] !== 0 && page.isXBRL?.[index] !== false));
     return periodic && date >= since && page.primaryDocument[index]
       ? [{ accession: page.accessionNumber[index], date, document: page.primaryDocument[index],
-        filed: page.filingDate?.[index], amendment, ...(form === "6-K" ? { sixK: true } : {}), ...(earningsRelease ? { earningsRelease } : {}) }] : [];
+        filed: page.filingDate?.[index], form, amendment, ...(form === "6-K" ? { sixK: true } : {}), ...(earningsRelease ? { earningsRelease } : {}) }] : [];
   }));
 }
 
@@ -848,12 +854,12 @@ export function reportedShareObservations(facts: CompanyFacts): ShareObservation
 
 export type RoicSignalPoint = { end: string; available: string; value: number | null };
 
-export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean, annual = false, history: StockHistory | null = null, quarterly = false, roicOnly = false, priceCurrencyMatches = true) {
+export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean, annual = false, history: StockHistory | null = null, quarterly = false, roicOnly = false, priceCurrencyMatches = true, factsNotBefore = 0) {
   const empty = { ends: [], values: [] } satisfies QuarterlySeries;
   const cik = await resolveCik(ticker);
   if (cik == null) return { profitMargin: empty, capexIntensity: empty, grossMargin: empty, roic: empty, fcfYield: empty, sharesOutstanding: empty, roicHistory: [] as RoicSignalPoint[] };
   const [facts, savedShareData] = await Promise.all([
-    loadCompanyFacts(cik),
+    loadCompanyFacts(cik, false, factsNotBefore),
     roicOnly || !history ? null : import("../data/shares-outstanding.json", { with: { type: "json" } }),
   ]);
   const grossTags = ["GrossProfit"];
@@ -1645,8 +1651,8 @@ export async function fetchEdgarFundamentals(
   };
 }
 
-export async function loadSignalRoic(ticker: string, currency: ReportingCurrency, annual: boolean) {
-  const data = await loadFundamentalRatios(ticker, currency, false, annual, null, false, true);
+export async function loadSignalRoic(ticker: string, currency: ReportingCurrency, annual: boolean, factsNotBefore = 0) {
+  const data = await loadFundamentalRatios(ticker, currency, false, annual, null, false, true, true, factsNotBefore);
   return data.roicHistory;
 }
 

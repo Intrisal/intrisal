@@ -3,6 +3,7 @@ import { getCompanySnapshot } from "@/lib/companyData";
 import { lookupStockKind } from "@/lib/edgar";
 import { exchangeOf, isKnownFund, normalizeTicker } from "@/lib/market";
 import { hasStockStore, readStoredStockKind } from "@/lib/stockStore";
+import { loadCurrentStockRatings } from "@/lib/watchlistMetrics";
 
 export const dynamic = "force-dynamic";
 
@@ -22,5 +23,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
       return NextResponse.json({ error: "Stock lookup unavailable" }, { status: 503 });
     }
   }
-  return NextResponse.json(await getCompanySnapshot(ticker, isFund));
+  const snapshot = await getCompanySnapshot(ticker, isFund);
+  const ratings = await loadCurrentStockRatings([ticker]).catch((error) => {
+    console.error("Could not read current rating for " + ticker, error);
+    return null;
+  });
+  const rating = ratings?.[ticker];
+  return NextResponse.json({ ...snapshot, signal: rating?.signal ?? null, signalCaution: rating?.caution ?? false },
+    { headers: { "Cache-Control": "private, no-store" } });
 }

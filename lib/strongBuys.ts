@@ -1,7 +1,6 @@
 import type { CompanySnapshot } from "@/lib/companyData";
 import { trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isKnownFund } from "@/lib/market";
-import type { StockSignal } from "@/lib/stockSignal";
 import { stockClassification } from "@/lib/sectorCatalog";
 import { readQuoteCatalog } from "@/lib/quoteCatalog";
 import {
@@ -10,8 +9,6 @@ import {
   upsertStrongBuysCacheTicker,
 } from "@/lib/stockStore";
 import { loadWatchlistSnapshots } from "@/lib/watchlistMetrics";
-
-const LIVE_SIGNALS = new Set<StockSignal>(["Strong Buy", "Buy", "Hold", "Sell"]);
 
 export function strongBuyRow(snap: CompanySnapshot) {
   if (!snap.signal || snap.isFund) return null;
@@ -30,7 +27,7 @@ export function strongBuyRow(snap: CompanySnapshot) {
     label: overall?.label ?? null,
     marketCapBillions: snap.marketCapBillions != null && Number.isFinite(snap.marketCapBillions)
       ? snap.marketCapBillions : null,
-    caution: revenueGrowth === null || overall === null,
+    caution: snap.signalCaution ?? (revenueGrowth === null || overall === null),
   };
 }
 
@@ -158,13 +155,10 @@ export function subscribeStrongBuys(listener: (progress: ScanProgress) => void) 
  * cache immediately so Signal Screener shows the new value without waiting for
  * the next 24h universe rescan.
  */
-export async function syncStrongBuyTicker(ticker: string, liveSignal?: StockSignal | null) {
+export async function syncStrongBuyTicker(ticker: string) {
   const snapshots = await loadWatchlistSnapshots([ticker]);
   const snapshot = snapshots[ticker];
-  // Prefer the Graph Analysis Current signal when the client just settled it.
-  const preferred = liveSignal && LIVE_SIGNALS.has(liveSignal) ? liveSignal : null;
-  const forRow = snapshot && preferred ? { ...snapshot, signal: preferred } : snapshot;
-  const row = forRow ? strongBuyRow(forRow) : null;
+  const row = snapshot ? strongBuyRow(snapshot) : null;
   const patch = await upsertStrongBuysCacheTicker(ticker, row);
   if (patch.reason === "empty") {
     await requestStrongBuysRefresh().catch(() => undefined);

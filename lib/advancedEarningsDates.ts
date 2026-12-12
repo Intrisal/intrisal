@@ -1,3 +1,4 @@
+import releases from "@/data/advanced-earnings-releases.json";
 import type { FinancialFiling } from "@/lib/edgar";
 import type { CompanyKpiHistory } from "@/lib/stockStore";
 
@@ -38,10 +39,11 @@ const issuerDates: Record<string, Record<string, string>> = {
 };
 
 export function issuerEarningsDate(ticker: string, period: string) {
-  return issuerDates[ticker]?.[period];
+  const backfilled: Record<string, Record<string, { date: string; source: string }>> = releases;
+  return issuerDates[ticker]?.[period] ?? backfilled[ticker]?.[period]?.date;
 }
 
-export function matchAdvancedEarningsDates(ticker: string, metrics: CompanyKpiHistory[], filings: FinancialFiling[]) {
+export function matchAdvancedEarningsDates(ticker: string, metrics: CompanyKpiHistory[], filings: FinancialFiling[], includeBackfill = true) {
   const releases = filings.filter(filing => filing.earningsRelease && filing.filed && filing.date <= filing.filed);
   const byAccession = new Map(releases.map(filing => [filing.accession.replaceAll("-", ""), earningsAnnouncementDate(filing)]));
   const direct: Record<string, string> = {};
@@ -68,7 +70,7 @@ export function matchAdvancedEarningsDates(ticker: string, metrics: CompanyKpiHi
     if (nearby.size === 1 && (!inferred[report.date] || date < inferred[report.date])) inferred[report.date] = date;
   }
   for (const period of periods) {
-    const date = issuerEarningsDate(ticker, period);
+    const date = includeBackfill ? issuerEarningsDate(ticker, period) : issuerDates[ticker]?.[period];
     if (date) {
       direct[period] = date;
       delete inferred[period];

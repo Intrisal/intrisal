@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { refreshBackfilledAdjustedEps } from "@/lib/adjustedPe";
 import { authorizedCron } from "@/lib/cronAuth";
@@ -7,6 +7,7 @@ import { canRefreshCompanyFilings, refreshCompanyFilings } from "@/lib/companyDa
 import { loadRecentEarningsIndexes } from "@/lib/edgar";
 import { valuationCacheTag, valuationFilingsTag } from "@/lib/valuationCache";
 import { claimEdgarRefreshJobs, finishEdgarRefreshJobs, hasStockStore, requestStrongBuysRefresh, trackedFilingIssuers, trackedTickers } from "@/lib/stockStore";
+import { loadCurrentStockRatings } from "@/lib/watchlistMetrics";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -84,6 +85,13 @@ export async function GET(request: Request) {
       revalidateTag(valuationFilingsTag(ticker), { expire: 0 });
     }
     await requestStrongBuysRefresh().catch((error) => console.error("Could not mark Strong Buys stale", error));
+    // Inbox writes already queued every ticker; use any remaining time to publish the new ratings.
+    after(async () => {
+      const tickers = [...changedTickers];
+      for (let i = 0; i < tickers.length && Date.now() - startedAt < TIME_BUDGET_MS; i += 8) {
+        await loadCurrentStockRatings(tickers.slice(i, i + 8));
+      }
+    });
   }
   const queueSaved = await finishEdgarRefreshJobs(lease,
     results.filter(({ status }) => status !== "error").map(({ ticker }) => ticker),

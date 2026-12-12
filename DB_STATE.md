@@ -2,14 +2,14 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-11 01:35 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-11 20:33 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
 | `tickers` | 899 |
-| `price_history` | 2183843 |
+| `price_history` | 2184229 |
 | `fundamentals_quarterly` | 53632 |
 | `adjusted_eps_history` | 24385 |
 | `valuation_history` | 176 |
@@ -23,10 +23,13 @@
 | `referrals` | 0 |
 | `app_users` | 6 |
 | `auth_rate_buckets` | 0 |
-| `edgar_refresh_jobs` | 22 |
+| `edgar_refresh_jobs` | 25 |
 | `fundamental_projections` | 598 |
+| `current_stock_ratings` | 899 |
 
 `fundamental_projections` stores one filing-derived chart payload and a separately readable Business Quality summary per ticker. It adds no ticker coverage. Direct access is restricted to the server role.
+
+`current_stock_ratings` stores the shared rating and caution flag for Graph Analysis and Watchlist. Price and financial input changes queue a recalculation. This is derived from existing ticker data and adds no ticker coverage. Direct access is restricted to the server role.
 
 `strong_buys_cache` stores one replaceable result for the existing Strong Buys calculation. It does not add ticker coverage. The app reads the latest complete result while one worker refreshes it. Price and filing jobs request a refresh after new data arrives.
 
@@ -36,7 +39,7 @@ The account's Holdings display currency is stored in `app_users.holdings_display
 
 Migration `20261206034206_runtime_work_coordination.sql` adds shared sign-in rate counters (`auth_rate_buckets`) and a resumable EDGAR job queue (`edgar_refresh_jobs`). Both tables have row-level security enabled, and all three functions are restricted to the service role. These operational tables add no ticker coverage.
 
-Price history spans **2015-11-30 → 2026-12-10** (2183843 rows).
+Price history spans **2015-11-30 → 2026-12-11** (2184229 rows).
 
 ## Billing and referrals
 

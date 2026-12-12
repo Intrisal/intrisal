@@ -69,6 +69,7 @@ export type CompanySnapshot = {
   evNopat: number | null;
   latestDailyValuation?: { date: string; multiple: number } | null;
   signal?: StockSignal | null;
+  signalCaution?: boolean;
   signalRoic?: number | null;
   signalRoicHistory?: RoicSignalPoint[];
   /** Watchlist / overall valuation: 70% EV/NOPAT gap + 30% adjusted P/E gap. */

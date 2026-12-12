@@ -24,7 +24,8 @@ const tickers = [...new Set(readFileSync("DB_TICKERS.csv", "utf8").split(/\r?\n/
   .filter(line => line.includes(",Stock,")).map(line => line.split(",")[0]))];
 const results = [];
 const errors = [];
-const filter = process.argv.slice(2);
+const details = process.argv.includes("--details");
+const filter = process.argv.slice(2).filter(value => value !== "--details");
 const selected = filter.length ? tickers.filter(ticker => filter.includes(ticker)) : tickers;
 for (let i = 0; i < selected.length; i += 8) {
   await Promise.all(selected.slice(i, i + 8).map(async ticker => {
@@ -49,4 +50,5 @@ console.log(JSON.stringify({ tracked: selected.length, advanced: results.length,
   direct: results.reduce((sum, row) => sum + row.direct, 0),
   paired: results.reduce((sum, row) => sum + row.paired, 0),
   missing: results.reduce((sum, row) => sum + row.missing.length, 0),
-  examples: results.filter(row => row.latest), errors }));
+  examples: results.filter(row => row.latest),
+  ...(details ? { results: results.sort((a, b) => a.ticker.localeCompare(b.ticker)) } : {}), errors }));

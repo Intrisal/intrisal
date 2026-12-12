@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCompanySnapshot } from "@/lib/companyData";
 import { loadWatchlistSnapshots } from "@/lib/watchlistMetrics";
+import { normalizeWatchlist } from "@/lib/watchlistStore";
 
 export const dynamic = "force-dynamic";
 /** Strong Buys watchlist batches need headroom beyond the default serverless limit. */
@@ -23,18 +24,10 @@ export async function GET(request: Request) {
 
   try {
     if (includeWatchlistMetrics) {
-      // Strong Buys scans ~25/request; hard cap stays modest for URL + runtime.
-      const snapshots = await loadWatchlistSnapshots(symbols.slice(0, 40));
-      const fresh = url.searchParams.has("fresh");
+      const snapshots = await loadWatchlistSnapshots(normalizeWatchlist(symbols));
       return NextResponse.json(
         { snapshots },
-        {
-          headers: {
-            "Cache-Control": fresh
-              ? "private, no-store"
-              : "private, max-age=120, must-revalidate",
-          },
-        },
+        { headers: { "Cache-Control": "private, no-store" } },
       );
     }
 

@@ -3,17 +3,21 @@
  * Avoids full company snapshots / daily valuation rebuilds on each open.
  */
 
-import { EPS_SPLIT_BASIS_VERSION, loadSignalRoic, type EdgarFundamentals, type QuarterlySeries } from "@/lib/edgar";
+import { EPS_SPLIT_BASIS_VERSION, loadSignalRoic, SecRequestError, type EdgarFundamentals, type QuarterlySeries } from "@/lib/edgar";
 import { DAY_MS, isFiscalQuarterGap, trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isKnownFund, normalizeTicker } from "@/lib/market";
 import type { CompanySnapshot } from "@/lib/companyData";
 import {
   hasStockStore,
   isStoredFund,
+  publishCurrentStockRating,
+  readCurrentStockRatings,
+  readPrices,
   readRecentPriceHistories,
   readStoredQuotes,
   readTickers,
   readValuationReviews,
+  type CurrentStockRating,
   type CurrentValuation,
   type ValuationPoint,
 } from "@/lib/stockStore";
@@ -189,8 +193,53 @@ function valuationFields(
 /** Keep each request inside serverless / Supabase timeouts. */
 const WATCHLIST_SNAPSHOT_BATCH = 20;
 
-/** Load only the fields the Watchlist table needs, from stored tickers / reviews / prices. */
-export async function loadWatchlistSnapshots(symbols: string[], strongBuysOnly = false): Promise<Record<string, CompanySnapshot>> {
+const pendingRatings = new Map<string, Promise<CurrentStockRating | null>>();
+
+function missingSecHistory(error: unknown): [] {
+  if (error instanceof SecRequestError && error.status === 404) return [];
+  throw error;
+}
+
+export async function loadCurrentStockRatings(symbols: string[]) {
+  const tickers = [...new Set(symbols.map(normalizeTicker).filter(Boolean))];
+  if (!tickers.length || !hasStockStore()) return {};
+  const rows = await readCurrentStockRatings(tickers);
+  return Object.fromEntries(await Promise.all(rows.map(async (row) => {
+    if (!row.dirty_at || (row.retry_after && Date.parse(row.retry_after) > Date.now())) {
+      return [row.ticker, row.rating] as const;
+    }
+    const { ticker, revision } = row;
+    const key = `${ticker}:${revision}`;
+    let pending = pendingRatings.get(key);
+    if (!pending) {
+      pending = (async () => {
+        try {
+          const snapshot = (await buildWatchlistSnapshots([ticker]))[ticker];
+          if (!snapshot) throw new Error("Missing inputs for stock rating");
+          const rating: CurrentStockRating = {
+            signal: snapshot.signal ?? null,
+            caution: snapshot.signalCaution ?? false,
+            overallValuation: snapshot.overallValuation ?? null,
+            adjustedTtmPe: snapshot.adjustedTtmPe ?? null,
+          };
+          if (await publishCurrentStockRating(row, rating)) return rating;
+          return (await readCurrentStockRatings([ticker]))[0]?.rating ?? null;
+        } catch (error) {
+          console.error("Current stock rating refresh failed for " + ticker, error);
+          await publishCurrentStockRating(row, null).catch((error) => {
+            console.error("Could not record rating retry for " + ticker, error);
+          });
+          return (await readCurrentStockRatings([ticker]))[0]?.rating ?? null;
+        }
+      })().finally(() => pendingRatings.delete(key));
+      pendingRatings.set(key, pending);
+    }
+    return [ticker, await pending] as const;
+  })));
+}
+
+/** Load Watchlist metrics with the same published rating the stock page reads. */
+export async function loadWatchlistSnapshots(symbols: string[]): Promise<Record<string, CompanySnapshot>> {
   const tickers = [...new Set(symbols.map(normalizeTicker).filter(Boolean))];
   if (!tickers.length || !hasStockStore()) return {};
 
@@ -199,24 +248,22 @@ export async function loadWatchlistSnapshots(symbols: string[], strongBuysOnly =
   if (tickers.length > WATCHLIST_SNAPSHOT_BATCH) {
     const out: Record<string, CompanySnapshot> = {};
     for (let i = 0; i < tickers.length; i += WATCHLIST_SNAPSHOT_BATCH) {
-      Object.assign(out, await loadWatchlistSnapshots(tickers.slice(i, i + WATCHLIST_SNAPSHOT_BATCH), strongBuysOnly));
+      Object.assign(out, await loadWatchlistSnapshots(tickers.slice(i, i + WATCHLIST_SNAPSHOT_BATCH)));
     }
     return out;
   }
 
-  const candidateHistories = strongBuysOnly ? await readRecentPriceHistories(tickers, true) : null;
-  const requested = candidateHistories ? tickers.filter((ticker) => {
-    const history = candidateHistories.get(ticker);
-    return !isKnownFund(ticker) && stockSignal(null, history ? sanitizeHistory(history) : null, null) === "Strong Buy";
-  }) : tickers;
-  if (!requested.length) return {};
+  return buildWatchlistSnapshots(tickers, await loadCurrentStockRatings(tickers));
+}
 
-  type WatchlistReviews = Awaited<ReturnType<typeof readValuationReviews>>;
-  const emptyReviews: WatchlistReviews = {};
+async function buildWatchlistSnapshots(
+  requested: string[], ratings?: Record<string, CurrentStockRating | null>,
+): Promise<Record<string, CompanySnapshot>> {
   const [storedRows, reviews, histories] = await Promise.all([
     readTickers(requested),
-    readValuationReviews(requested).catch(() => emptyReviews),
-    candidateHistories ?? readRecentPriceHistories(requested),
+    ratings ? readValuationReviews(requested).catch(() => ({} as Awaited<ReturnType<typeof readValuationReviews>>))
+      : readValuationReviews(requested),
+    readRecentPriceHistories(requested, !ratings),
   ]);
   const byTicker = new Map(storedRows.map((row) => [row.ticker, row]));
   const withoutHistory = requested.filter((ticker) => !histories.get(ticker));
@@ -235,19 +282,18 @@ export async function loadWatchlistSnapshots(symbols: string[], strongBuysOnly =
     const name = displayCompanyName(ticker, stored?.name ?? quote?.name);
     const edgar = !isFund ? stored?.edgar_snapshot ?? null : null;
     const signalHistory = history ? sanitizeHistory(history) : null;
-    if (strongBuysOnly && isFund) return null;
+    const saved = ratings?.[ticker];
 
     if (!edgar) {
       const base = emptyWatchSnapshot(ticker, name, isFund, price, change, priceAsOf);
       // Funds and filing-less names still get an SMA signal from stored prices.
-      const signal = stockSignal(null, signalHistory, null);
-      return [ticker, { ...base, signal }] as const;
+      const signal = ratings ? saved?.signal ?? null : stockSignal(null, signalHistory, null);
+      return [ticker, { ...base, signal, signalCaution: ratings ? saved?.caution ?? false : signal !== null }] as const;
     }
 
     const requireConsecutive = QUARTERLY_FILING_BACKFILLS.has(ticker);
     const revenue = rollingTtm(edgar.revenue, requireConsecutive);
     const revenueGrowth = trailingGrowth(revenue.values, revenue.ends);
-    if (strongBuysOnly && stockSignal(revenueGrowth, signalHistory, null) !== "Strong Buy") return null;
     const epsSeries = canUseDilutedEps(ticker, edgar) ? edgar.dilutedEps : null;
     const asmlEpsIsTtm = ticker === "ASML" && edgar.source === "edgar-6k";
     const eps = epsSeries
@@ -258,21 +304,30 @@ export async function loadWatchlistSnapshots(symbols: string[], strongBuysOnly =
 
     const review = reviews[ticker] ?? { points: [] as ValuationPoint[], current: null as CurrentValuation | null };
     const valuation = valuationFields(ticker, edgar, review.points, review.current, price);
-    const [peDays, dailyEv, roicHistory] = await Promise.all([
-      loadAdjustedPe(ticker).catch(() => [] as Awaited<ReturnType<typeof loadAdjustedPe>>),
-      valuation.valuationReview
-        ? loadDailyValuation(ticker).catch(() => [])
-        : Promise.resolve([]),
-      loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual").catch(() => []),
-    ]);
-    const latestAdjustedPe = peDays.at(-1)?.pe ?? null;
-    const overall = currentOverallValuation(dailyEv, valuation.valuationPoints, peDays);
-    const signal = stockSignal(
-      revenueGrowth,
-      signalHistory,
-      overall?.side ?? null,
-      roicHistory.findLast(({ end }) => end === edgar.revenue.ends.at(-1))?.value ?? null,
-    );
+    let rating = saved;
+    if (!ratings) {
+      const prices = readPrices(ticker, Infinity);
+      // A filing job can update the database from a different server instance.
+      // Accept Company Facts fetched in the minute leading up to that write.
+      const factsNotBefore = stored?.edgar_fetched_at ? Date.parse(stored.edgar_fetched_at) - 60_000 : 0;
+      const [peDays, dailyEv, roicHistory] = await Promise.all([
+        loadAdjustedPe(ticker, prices),
+        valuation.valuationReview ? loadDailyValuation(ticker, prices).catch(missingSecHistory) : [],
+        loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual", factsNotBefore)
+          .catch(missingSecHistory),
+      ]);
+      const overallValuation = currentOverallValuation(dailyEv, valuation.valuationPoints, peDays);
+      const signal = stockSignal(
+        revenueGrowth,
+        signalHistory,
+        overallValuation?.side ?? null,
+        roicHistory.findLast(({ end }) => end === edgar.revenue.ends.at(-1))?.value ?? null,
+      );
+      rating = {
+        signal, overallValuation, adjustedTtmPe: peDays.at(-1)?.pe ?? null,
+        caution: signal !== null && (revenueGrowth === null || overallValuation === null),
+      };
+    }
     const marketCapBillions =
       price != null && edgar.sharesOutstandingBillions != null
         ? price * edgar.sharesOutstandingBillions
@@ -289,14 +344,15 @@ export async function loadWatchlistSnapshots(symbols: string[], strongBuysOnly =
         eps: eps.ends,
         fcf: [],
       },
-      signal,
-      overallValuation: overall,
-      adjustedTtmPe: latestAdjustedPe,
+      signal: rating?.signal ?? null,
+      signalCaution: rating?.caution ?? false,
+      overallValuation: rating?.overallValuation ?? null,
+      adjustedTtmPe: rating?.adjustedTtmPe ?? null,
       marketCapBillions,
       ...valuation,
     };
     return [ticker, snapshot] as const;
   }));
 
-  return Object.fromEntries(snapshots.filter((entry) => entry !== null));
+  return Object.fromEntries(snapshots);
 }

@@ -16,6 +16,10 @@
       "schedule": "15 22 * * 1-5"
     },
     {
+      "path": "/api/cron/current-stock-ratings",
+      "schedule": "45 22 * * *"
+    },
+    {
       "path": "/api/cron/strong-buys",
       "schedule": "0 23 * * *"
     },

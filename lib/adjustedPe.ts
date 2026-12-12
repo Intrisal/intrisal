@@ -238,8 +238,8 @@ export async function refreshBackfilledAdjustedEps(
   return { results, indexErrors, enrolled: issuers.length, deferredIssuers: candidates.length - next };
 }
 
-export const loadAdjustedPeHistory = cacheStockValuation<AdjustedPeHistory>("adjusted-pe-stored-eps-v7", async (ticker) => {
-  const [history, periods] = await Promise.all([readCachedPrices(ticker), readAdjustedEps(ticker)]);
+async function buildAdjustedPeHistory(ticker: string, prices = readCachedPrices(ticker)): Promise<AdjustedPeHistory> {
+  const [history, periods] = await Promise.all([prices, readAdjustedEps(ticker)]);
   if (!history?.dates.length) return {
     daily: [],
     latestUnavailable: periods.length ? "Daily closing prices are missing." : "Daily closing prices and adjusted EPS records are missing.",
@@ -280,8 +280,10 @@ export const loadAdjustedPeHistory = cacheStockValuation<AdjustedPeHistory>("adj
   if (latest.adjustedEps == null) return { daily, latestUnavailable: "Adjusted EPS is missing for the latest trailing 12-month period." };
   if (latest.adjustedEps <= 0) return { daily, latestUnavailable: "Trailing 12-month adjusted EPS is zero or negative." };
   return { daily, latestUnavailable: "Adjusted P/E could not be calculated from the latest price and EPS." };
-});
+}
 
-export async function loadAdjustedPe(ticker: string) {
-  return (await loadAdjustedPeHistory(ticker)).daily;
+export const loadAdjustedPeHistory = cacheStockValuation("adjusted-pe-stored-eps-v7", buildAdjustedPeHistory);
+
+export async function loadAdjustedPe(ticker: string, prices?: Parameters<typeof buildAdjustedPeHistory>[1]) {
+  return (await (prices ? buildAdjustedPeHistory(ticker, prices) : loadAdjustedPeHistory(ticker))).daily;
 }

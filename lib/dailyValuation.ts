@@ -70,7 +70,7 @@ function continuousDailyHistory(daily: DailyValuation[], latest: string, marketD
     : { daily: [], unavailable: { reason, breakDate, availableSince } };
 }
 
-export const loadDailyValuationHistory = cacheStockValuation<DailyValuationHistory>("daily-valuation-v4", async (ticker) => {
+async function buildDailyValuationHistory(ticker: string, prices?: ReturnType<typeof readCachedPrices>): Promise<DailyValuationHistory> {
   const stored = await readTicker(ticker);
   const edgar = stored?.edgar_snapshot;
   const cik = edgar?.cik ?? stored?.cik;
@@ -83,13 +83,13 @@ export const loadDailyValuationHistory = cacheStockValuation<DailyValuationHisto
   }
   if (!canReviewValuation(ticker, edgar)) return { daily: [], unavailable: { reason: "EV/NOPAT history is unavailable for this stock." } };
   if (edgar.operatingIncome.ends.length < 4) return { daily: [], unavailable: { reason: "Fewer than four quarters of operating income are available." } };
-  const [history, marketDates] = await Promise.all([readCachedPrices(ticker, true), readMarketSessions()]);
+  const [history, marketDates] = await Promise.all([prices ?? readCachedPrices(ticker, true), readMarketSessions()]);
   if (!history?.dates.length) return { daily: [], unavailable: { reason: "Daily closing prices are missing." } };
   const start = `${Number(history.dates[0].slice(0, 4)) - 1}-01-01`;
   // Foreign issuers can disclose quarterly financials on 6-Ks rather than 10-Qs.
   // prepareValuationReview maps only filings whose report date matches a usable
   // operating-income quarter, so unrelated 6-K announcements are ignored.
-  const readFilings = unstable_cache(listFinancialFilings, ["daily-valuation-sec-filings-v2", ticker], {
+  const readFilings = unstable_cache(listFinancialFilings, ["daily-valuation-sec-filings-v3", ticker, edgar.filingAccession ?? ""], {
     revalidate: 3600, tags: [valuationFilingsTag(ticker)],
   });
   const filings = await readFilings(cik, start, false, {
@@ -98,8 +98,10 @@ export const loadDailyValuationHistory = cacheStockValuation<DailyValuationHisto
   });
   const daily = prepareValuationReview(ticker, edgar, history).dailyHistory(filings, true);
   return continuousDailyHistory(daily, history.asOf, marketDates, history.dates[0]);
-});
+}
 
-export async function loadDailyValuation(ticker: string) {
-  return (await loadDailyValuationHistory(ticker)).daily;
+export const loadDailyValuationHistory = cacheStockValuation("daily-valuation-v4", buildDailyValuationHistory);
+
+export async function loadDailyValuation(ticker: string, prices?: ReturnType<typeof readCachedPrices>) {
+  return (await (prices ? buildDailyValuationHistory(ticker, prices) : loadDailyValuationHistory(ticker))).daily;
 }

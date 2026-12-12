@@ -22,7 +22,7 @@ function parseChange(raw: unknown): SignalChange | null {
 
 /** PATCH one ticker into Signal Screener after Graph Analysis settles its Current signal. */
 export async function POST(request: Request) {
-  let body: { ticker?: string; signal?: StockSignal | null; change?: SignalChange | null } = {};
+  let body: { ticker?: string; change?: SignalChange | null } = {};
   try {
     body = await request.json() as typeof body;
   } catch {
@@ -32,7 +32,6 @@ export async function POST(request: Request) {
   if (!/^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/.test(ticker)) {
     return NextResponse.json({ error: "Invalid ticker" }, { status: 400 });
   }
-  const liveSignal = body.signal && LIVE_SIGNALS.has(body.signal) ? body.signal : null;
   const liveChange = parseChange(body.change);
 
   try {
@@ -40,7 +39,7 @@ export async function POST(request: Request) {
     if (liveChange) {
       await prependSignalHistoryChange(ticker, liveChange);
     }
-    const result = await syncStrongBuyTicker(ticker, liveSignal);
+    const result = await syncStrongBuyTicker(ticker);
     after(async () => {
       try {
         await rebuildSignalHistory(ticker);

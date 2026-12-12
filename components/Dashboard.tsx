@@ -960,7 +960,7 @@ export function Dashboard() {
     selectedSnapshot?.filingDates?.revenue.at(-1));
   const etfOverview = useEtfOverview(isStock && isFund && stockAnalysis === "graph" ? selected : null);
   // Start the request while the chart's JavaScript chunk is still downloading.
-  const graphHistory = useStockHistory(isStock && stockAnalysis === "graph" ? selected : "");
+  const graphHistory = useStockHistory(isStock && stockAnalysis === "graph" ? selected : "", selectedSnapshot?.priceAsOf);
   const fundamentalsCurrency = selectedSnapshot?.reportingCurrency;
   const showPeriodSwitch = stockAnalysis === "fundamental" && !selectedSnapshot?.fundamentalFrequency
     && Boolean(selectedSnapshot?.quarterlyFundamentals);

@@ -640,7 +640,8 @@ def main():
               "valuation_history_review", "user_watchlists",
               "company_kpi_history", "edgar_filings", "dividend_payment_history",
               "strong_buys_cache", "user_holdings_vaults", "referrals",
-              "app_users", "auth_rate_buckets", "edgar_refresh_jobs", "fundamental_projections"]
+              "app_users", "auth_rate_buckets", "edgar_refresh_jobs", "fundamental_projections",
+              "current_stock_ratings"]
     counts = {}
     for t in tables:
         counts[t] = sb_count(t)
@@ -864,6 +865,10 @@ def main():
                  "a separately readable Business Quality summary per ticker. It adds no ticker coverage. "
                  "Direct access is restricted to the server role.")
     lines.append("")
+    lines.append("`current_stock_ratings` stores the shared rating and caution flag for "
+                 "Graph Analysis and Watchlist. Price and financial input changes queue a "
+                 "recalculation. This is derived from existing ticker data and adds no ticker coverage. "
+                 "Direct access is restricted to the server role.\n")
     lines.append("`strong_buys_cache` stores one replaceable result for the "
                  "existing Strong Buys calculation. It does not add ticker "
                  "coverage. The app reads the latest complete result while "

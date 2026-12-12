@@ -258,7 +258,7 @@ function WatchPanel({
                   <span className="watch-signal">
                     <span className="stock-signal-row">
                       {snap?.signal ?? missing}
-                      {snap?.signal && (revenue === null || overall === null) && <SignalDataWarning />}
+                      {snap?.signal && snap.signalCaution && <SignalDataWarning />}
                     </span>
                     {snap?.signal && <CurrentDisruptionBadge ticker={tk} />}
                   </span>

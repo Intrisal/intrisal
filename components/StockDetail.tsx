@@ -11,15 +11,11 @@ import { availableChartRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, ST
 import { fmt } from "@/lib/market";
 import { priceChartAxis } from "@/lib/chartAxis";
 import type { CompanySnapshot } from "@/lib/companyData";
-import { DAY_MS, trailingGrowth } from "@/lib/fiscalQuarter";
-import { movingAverage, stockSignal, stockSignalClass, type StockSignal } from "@/lib/stockSignal";
+import { DAY_MS } from "@/lib/fiscalQuarter";
+import { movingAverage, stockSignalClass, type StockSignal } from "@/lib/stockSignal";
 import { recentSignalChanges, stockSignalAsOf, type SignalChange } from "@/lib/signalHistory";
 import { recentTrendChanges, trendClass, type TrendChange } from "@/lib/trendHistory";
 import type { HistoryState } from "@/lib/useMarketData";
-import {
-  currentOverallValuation,
-  type ValuationOverallSide,
-} from "@/lib/valuationSignal";
 import { priceSplits, type DailyValuation } from "@/lib/valuationReview";
 import type { AdjustedPeDay } from "@/lib/adjustedPe";
 import type { DividendPayment } from "@/lib/dividendHistory";
@@ -709,7 +705,6 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const [signalHistoryLoading, setSignalHistoryLoading] = useState(false);
   const [valuationSeries, setValuationSeries] = useState<{
     ticker: string;
-    side: ValuationOverallSide | null;
     peDays: AdjustedPeDay[];
     dailyEv: DailyValuation[];
     /** Snapshot had finished loading when this result was built. */
@@ -720,7 +715,6 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const settledSignalRef = useRef<{ ticker: string; signal: StockSignal | null }>({ ticker: "", signal: null });
   const syncedScreenerRef = useRef<{ ticker: string; signal: StockSignal | null }>({ ticker: "", signal: null });
   const { history, loading, error, loadOlder, loadingOlder } = priceHistory;
-  const valuationSide = valuationSeries?.ticker === ticker ? valuationSeries.side : null;
 
   useEffect(() => {
     setHistoryOpen(false);
@@ -758,7 +752,6 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     if (!snapshot || snapshot.isFund) {
       setValuationSeries({
         ticker,
-        side: null,
         peDays: [],
         dailyEv: [],
         snapshotReady: true,
@@ -767,7 +760,6 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     }
 
     const canLoadEv = snapshot.valuationReview === true;
-    const valuationPoints = snapshot.valuationPoints ?? [];
     const controller = new AbortController();
     async function loadValuationSide() {
       try {
@@ -782,11 +774,9 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
 
         const dailyEv = dailyRes ? (await dailyRes.json() as { daily: DailyValuation[] }).daily : [];
         const { daily: peDays } = await peRes.json() as { daily: AdjustedPeDay[] };
-        const overall = currentOverallValuation(dailyEv, valuationPoints, peDays);
         if (!controller.signal.aborted) {
           setValuationSeries({
             ticker,
-            side: overall?.side ?? null,
             peDays,
             dailyEv,
             snapshotReady: true,
@@ -797,7 +787,6 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
           // Final empty result for this ticker — show caution rather than keep spinning forever.
           setValuationSeries({
             ticker,
-            side: null,
             peDays: [],
             dailyEv: [],
             snapshotReady: true,
@@ -849,28 +838,18 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     };
   }, [history, snapshot, ticker, valuationSeries]);
 
-  const price = history?.price ?? (snapshot?.sources.prices === "marketstack" ? snapshot.price : null);
-  const priceDate = history?.asOf ?? snapshot?.priceAsOf;
+  const quote = snapshot?.sources.prices === "marketstack" && snapshot.price != null ? snapshot : null;
+  const newerQuote = quote && (!history || (quote.priceAsOf ?? "") > (history.asOf ?? "")) ? quote : null;
+  const price = newerQuote?.price ?? history?.price ?? null;
+  const priceDate = newerQuote?.priceAsOf ?? history?.asOf;
   const hasFilings = snapshot?.sources.fundamentals === "edgar";
   // Never substitute sample placeholders for filing-backed fields — show N/A instead of a fake number.
   const marketCapBillions = hasFilings ? snapshot.marketCapBillions : null;
   const dividendYieldPercent = hasFilings ? snapshot.dividendYieldPercent : null;
-  const revenueGrowth = hasFilings && !snapshot.isFund
-    ? trailingGrowth(snapshot.revenueHistory, snapshot.filingDates?.revenue) : null;
-  const signal = stockSignal(revenueGrowth, history, valuationSide, snapshot?.signalRoic);
-  const seriesReady = valuationSeries?.ticker === ticker && valuationSeries.snapshotReady;
-  // Keep loading until price history, snapshot, and (when applicable) valuation are final —
-  // never paint an SMA-only Hold/caution placeholder that later flips to Buy.
+  const signal = snapshot?.signal ?? null;
   const disruptionResults = useDisruptionResults(isDisruptionTicker(ticker));
-  const signalLoading =
-    loading
-    || snapshotLoading
-    || !snapshot
-    || !seriesReady;
-  // Caution whenever revenue growth and/or valuation side could not be factored in —
-  // including stocks with no valuation review (valuationSide stays null).
-  const showSignalWarning = !signalLoading && signal !== null &&
-    (revenueGrowth === null || valuationSide === null);
+  const signalLoading = snapshotLoading;
+  const showSignalWarning = signal !== null && snapshot?.signalCaution;
   // First open for a ticker: prefer the stored backfill, else compute once and keep it.
   useEffect(() => {
     if (!historyOpen) return;
@@ -967,7 +946,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   // Chain reaction: once Graph Analysis settles a Current signal, patch that ticker
   // into Signal Screener + Weekly Digest immediately instead of waiting for a backfill.
   useEffect(() => {
-    if (signalLoading || snapshot?.isFund) return;
+    if (signalLoading || !snapshot || snapshot.isFund) return;
     const settled = signal ?? null;
     const previous = syncedScreenerRef.current;
     if (previous.ticker === ticker && previous.signal === settled) return;
@@ -983,7 +962,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     void fetch("/api/signals/strong-buys/sync", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ticker, signal: settled, change: liveChange }),
+      body: JSON.stringify({ ticker, change: liveChange }),
       cache: "no-store",
     })
       .then(async (response) => {
@@ -1010,7 +989,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
       .catch(() => {
         // Screener / digest stay on their last published cache if the sync fails.
       });
-  }, [ticker, signal, signalLoading, snapshot?.isFund, priceDate, history]);
+  }, [ticker, signal, signalLoading, snapshot, priceDate, history]);
   const graphDataLoading = loading || snapshotLoading;
   const etfAssets = etfOverview?.facts?.assets;
   const etfExpenseRatio = etfOverview?.facts?.expenseRatio;

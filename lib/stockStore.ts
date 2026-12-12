@@ -138,6 +138,53 @@ export function hasStockStore() {
   return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
+export type CurrentStockRating = {
+  signal: import("@/lib/stockSignal").StockSignal | null;
+  caution: boolean;
+  overallValuation: ReturnType<typeof import("@/lib/valuationSignal").currentOverallValuation>;
+  adjustedTtmPe: number | null;
+};
+
+type CurrentStockRatingRow = {
+  ticker: string;
+  revision: number;
+  rating: CurrentStockRating | null;
+  dirty_at: string | null;
+  retry_after: string | null;
+};
+
+export function readCurrentStockRatings(tickers: string[]) {
+  return rest<CurrentStockRatingRow[]>("current_stock_ratings", {
+    ticker: tickerInFilter(tickers),
+    select: "ticker,revision,rating,dirty_at,retry_after",
+  });
+}
+
+export async function readPendingStockRatings(limit: number) {
+  return rest<Pick<CurrentStockRatingRow, "ticker">[]>("current_stock_ratings", {
+    dirty_at: "not.is.null",
+    or: `(retry_after.is.null,retry_after.lte.${new Date().toISOString()})`,
+    order: "dirty_at.asc,ticker.asc",
+    select: "ticker",
+    limit: String(limit),
+  });
+}
+
+export async function publishCurrentStockRating(
+  row: CurrentStockRatingRow, rating: CurrentStockRating | null,
+) {
+  // A concurrent refresh or input write wins. A failed calculation keeps the last rating.
+  const updated = await rest<Pick<CurrentStockRatingRow, "ticker">[]>("current_stock_ratings", {
+    ticker: "eq." + row.ticker,
+    revision: "eq." + row.revision,
+    dirty_at: "not.is.null",
+    select: "ticker",
+  }, rating ? { rating, dirty_at: null, retry_after: null } : {
+    retry_after: new Date(Date.now() + 5 * 60_000).toISOString(),
+  }, "PATCH", "return=representation");
+  return updated.length > 0;
+}
+
 async function rest<T>(
   table: string, query: Record<string, string>, rows?: object | object[],
   method = rows ? "POST" : "GET", prefer = "resolution=merge-duplicates,return=minimal",
@@ -618,16 +665,16 @@ function cacheAvailablePriceHistory(
   key: string,
   load: (ticker: string, fullHistory: boolean) => Promise<StockHistory | null>,
 ) {
-  const cached = unstable_cache(async (ticker: string, fullHistory: boolean) => {
+  const cached = unstable_cache(async (ticker: string, fullHistory: boolean, _closeVersion?: string) => {
     const history = await load(ticker, fullHistory);
     // An empty lookup must be retried after the first historical import.
     if (!history) throw new PriceHistoryMissing();
     return history;
   }, [key], { revalidate: 3600, tags: ["stock-prices"] });
 
-  return async (ticker: string, fullHistory = false) => {
+  return async (ticker: string, fullHistory = false, closeVersion?: string) => {
     try {
-      return await cached(ticker, fullHistory);
+      return await cached(ticker, fullHistory, closeVersion);
     } catch (error) {
       if (error instanceof PriceHistoryMissing) return null;
       throw error;
@@ -662,7 +709,7 @@ export function readCachedPrices(ticker: string, fullHistory = false): Promise<S
   return request;
 }
 
-export const readCachedAllTimeClosingHigh = unstable_cache(async (ticker: string) => {
+const readCachedAllTimeClosingHigh = unstable_cache(async (ticker: string, _closeVersion: string) => {
   const filter = { ticker: "eq." + ticker, limit: "1" };
   const [adjusted, unadjusted] = await Promise.all([
     rest<Pick<PriceRow, "adjusted_close">[]>("price_history", {
@@ -677,7 +724,7 @@ export const readCachedAllTimeClosingHigh = unstable_cache(async (ticker: string
 }, ["stock-all-time-closing-high-v1"], { revalidate: 3600, tags: ["stock-prices"] });
 
 /** Enough sessions for the default one-year graph and the 200-day SMA warm-up. */
-export const readChartPrices = cacheAvailablePriceHistory("stock-price-chart-v2", async (ticker) => {
+const readChartPrices = cacheAvailablePriceHistory("stock-price-chart-v2", async (ticker) => {
   const [rows, [first]] = await Promise.all([
     priceRows(ticker, 512),
     rest<{ date: string }[]>("price_history", {
@@ -690,6 +737,18 @@ export const readChartPrices = cacheAvailablePriceHistory("stock-price-chart-v2"
     ? { ...history, earliestDate: first.date, hasOlder: true }
     : history;
 });
+
+export async function readLatestChartHistory(ticker: string, shortChart: boolean) {
+  // Match the Watchlist's stored close even when prices were imported outside the Next.js cron.
+  const recent = await priceRows(ticker, 2);
+  if (!recent.length) return null;
+  const closeVersion = JSON.stringify(recent);
+  const [history, allTimeClosingHigh] = await Promise.all([
+    (shortChart ? readChartPrices : cachedPrices)(ticker, false, closeVersion),
+    readCachedAllTimeClosingHigh(ticker, closeVersion).catch(() => null),
+  ]);
+  return history ? { ...history, allTimeClosingHigh } : null;
+}
 
 const cachedMarketSessions = unstable_cache(async () => {
   const dates: string[] = [];
