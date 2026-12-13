@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { issuerEarningsDate } from "@/lib/advancedEarningsDates";
 import { loadAdvancedKpiDates, readEarningsDate } from "@/lib/advancedKpiProjection";
+import { segmentRevenueName } from "@/lib/companyKpiMetrics";
 import { normalizeTicker } from "@/lib/market";
 import { readCompanyKpiSeries } from "@/lib/stockStore";
 
@@ -16,7 +17,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     }
     const period = query.get("earningsPeriod");
     if (!period) return NextResponse.json({ metrics });
-    const metric = metrics.find(metric => metric.dates.includes(period));
+    const metric = metrics.find(metric => !segmentRevenueName(metric.label) && metric.dates.includes(period));
     const earningsDate = metric ? issuerEarningsDate(ticker, period) ??
       (await loadAdvancedKpiDates(ticker, metrics).catch(() => null))?.[period] ??
       await readEarningsDate(ticker, period, metric.currency ?? "USD") : null;

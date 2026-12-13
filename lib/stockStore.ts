@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import reviewedDescriptions from "@/data/company-description-summaries.json";
 import type { DebtStatus, EdgarFundamentals, QuarterlySeries, ReportingCurrency } from "@/lib/edgar";
 import { formatCompanyDescription } from "@/lib/companyDescription";
+import { companyKpiTicker, normalizeSegmentRevenueLabel } from "@/lib/companyKpiMetrics";
 import { displayCompanyName, isCanadianFund, isKnownFund } from "@/lib/market";
 import { marketstackSymbol, type StockHistory, type StockQuote } from "@/lib/marketstack";
 import { canReviewValuation, prepareValuationReview } from "@/lib/valuationReview";
@@ -208,7 +209,7 @@ export async function saveStockKpiProjection(ticker: string, revision: number, p
 
 export async function hasCompanyKpis(ticker: string) {
   const rows = await rest<{ ticker: string }[]>("company_kpi_history",
-    { ticker: "eq." + ticker, select: "ticker", limit: "1" });
+    { ticker: "eq." + companyKpiTicker(ticker), select: "ticker", limit: "1" });
   return rows.length > 0;
 }
 
@@ -428,17 +429,19 @@ export async function readCompanyKpiSeries(ticker: string): Promise<CompanyKpiHi
   for (let offset = 0; ; offset += limit) {
     const rows = await rest<KpiRow[]>("company_kpi_history", {
       select: "period_end,metric_name,value,unit,currency,source_name,source_url",
-      ticker: "eq." + ticker,
-      order: "metric_name.asc,period_end.asc",
+      ticker: "eq." + companyKpiTicker(ticker),
+      order: "period_end.asc,filed_on.desc.nullslast,metric_name.asc",
       limit: String(limit),
       offset: String(offset),
     });
     for (const row of rows) {
       if (!Number.isFinite(row.value) || !Number.isFinite(Date.parse(row.period_end))) continue;
-      let metric = series.get(row.metric_name);
+      const label = normalizeSegmentRevenueLabel(ticker, row.metric_name);
+      let metric = series.get(label);
+      if (metric?.dates.at(-1) === row.period_end) continue;
       if (!metric || metric.unit !== row.unit || metric.currency !== row.currency) {
-        metric = { label: row.metric_name, unit: row.unit, currency: row.currency, dates: [], values: [], sources: [], sourceNote: row.source_name };
-        series.set(row.metric_name, metric);
+        metric = { label, unit: row.unit, currency: row.currency, dates: [], values: [], sources: [], sourceNote: row.source_name };
+        series.set(label, metric);
       }
       metric.dates.push(row.period_end);
       metric.values.push(row.value);
@@ -450,7 +453,7 @@ export async function readCompanyKpiSeries(ticker: string): Promise<CompanyKpiHi
     }
     if (rows.length < limit) break;
   }
-  return [...series.values()];
+  return [...series.values()].sort((a, b) => a.label.localeCompare(b.label));
 }
 
 export async function readCompanyKpiHistory(ticker: string): Promise<CompanyKpiHistory | null> {

@@ -4130,6 +4130,11 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         transform: none;
         transition-delay: 0s;
       }
+      .advanced-kpi-picker-heading {
+        margin: 8px 10px 4px;
+        color: var(--muted);
+        font: 600 .75rem var(--font-display), system-ui, sans-serif;
+      }
       @media (prefers-reduced-motion: reduce) {
         .search-explore-menu.advanced-kpi-picker { transition: none; }
       }

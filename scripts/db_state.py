@@ -31,6 +31,7 @@ OUT = OUT_DIR / "DB_STATE.md"
 OUT_TICKERS_MD = OUT_DIR / "DB_TICKERS.md"
 OUT_TICKERS_CSV = OUT_DIR / "DB_TICKERS.csv"
 COMPANY_DESCRIPTION_PROGRESS = DATA_DIR / "company_descriptions_coverage.json"
+SEGMENT_REVENUE_PROGRESS = DATA_DIR / "segment_revenue_coverage.json"
 CUTOFF_15Y = "2011-11-28"  # 15 years before 2026-11-28
 
 _key = None
@@ -965,6 +966,25 @@ def main():
                  f"{', '.join(f'{form} {n:,}' for form, n in sorted(desc_forms.items())) if desc_forms else 'none'}. "
                  f"Tickers without a suitable SEC source show an unavailable "
                  f"state in the popup.")
+    lines.append("")
+
+    h("Reported segment revenue")
+    segment_rows = [
+        row for row in kpi_rows
+        if re.search(r" Segment Revenue(?: \(Annual\))?$", row["metric_name"])
+    ]
+    if kpi_rows:
+        segment_tickers = {row["ticker"] for row in segment_rows}
+        lines.append(f"- Live KPI storage contains **{len(segment_rows):,} observations** "
+                     f"across **{len(segment_tickers):,} tickers** with reported segment revenue. "
+                     "Annual and standalone quarterly series are separate.")
+    if SEGMENT_REVENUE_PROGRESS.exists():
+        segment_scan = json.loads(SEGMENT_REVENUE_PROGRESS.read_text(encoding="utf-8"))
+        lines.append(f"- Latest backfill reviewed **{segment_scan['issuers_scanned']:,} issuers** "
+                     f"and staged reconciled observations for **{segment_scan['issuers_with_rows']:,} issuers**. "
+                     f"**{segment_scan['filing_errors']:,} filing requests or parses failed**. "
+                     "The scan uses indexed SEC filings and requires the tagged segments to reconcile "
+                     "with consolidated revenue. Missing results do not establish that a company has no disclosures.")
     lines.append("")
 
     h("Per-ticker coverage")

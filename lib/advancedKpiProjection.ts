@@ -1,5 +1,6 @@
 import { earningsAnnouncementDate, issuerEarningsDate, matchAdvancedEarningsDates } from "@/lib/advancedEarningsDates";
 import { unstable_cache } from "next/cache";
+import { segmentRevenueName } from "@/lib/companyKpiMetrics";
 import { listFinancialFilings, resolveCik } from "@/lib/edgar";
 import { readCachedRelease } from "@/lib/preliminaryEarnings";
 import { readCompanyKpiSeries, readStockKpiProjection, saveStockKpiProjection, type CompanyKpiHistory } from "@/lib/stockStore";
@@ -29,7 +30,7 @@ export const readEarningsDate = unstable_cache(async (ticker: string, period: st
 export async function loadAdvancedKpiDates(ticker: string, metrics?: CompanyKpiHistory[]) {
   const stored = await readStockKpiProjection(ticker);
   if (stored?.kpi_projection) return stored.kpi_projection.earningsDates;
-  const series = metrics ?? await readCompanyKpiSeries(ticker);
+  const series = (metrics ?? await readCompanyKpiSeries(ticker)).filter(metric => !segmentRevenueName(metric.label));
   const periods = [...new Set(series.flatMap(metric => metric.dates))].sort();
   const first = periods.find(period => !issuerEarningsDate(ticker, period));
   const data = first ? await readEarningsFilings(ticker, first).catch(() => null) : null;
