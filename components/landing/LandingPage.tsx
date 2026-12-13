@@ -1,91 +1,66 @@
 "use client";
 
-import Lenis from "lenis";
-import { useEffect, useLayoutEffect, useState } from "react";
-import { LandingClose, LandingDemos } from "@/components/landing/LandingDemos";
-import { LandingHeroActions } from "@/components/landing/LandingHeroActions";
-import { LandingTopbar } from "@/components/landing/LandingTopbar";
-import { decideLandingSky, LANDING_INTRO_MS, SKY_PAN_MS } from "@/components/landing/intro";
-import { WordmarkIntro } from "@/components/landing/WordmarkIntro";
-import "lenis/dist/lenis.css";
-import "@/components/landing/landing.css";
-import "@/components/landing/pricing.css";
+import { useEffect, useState } from "react";
+import type { BillingAccessStatus } from "@/lib/billing";
+import { useSessionUser } from "@/lib/useSessionUser";
+import Link from "next/link";
+import { LandingHeroActions } from "./LandingHeroActions";
+import { LandingTopbar } from "./LandingTopbar";
+import { ResearchDemo, Screener, Portfolio, EncryptedHoldings } from "./LandingDemos";
+import "./market.css";
 
-type SkyMode = "pending" | "intro" | "pan-left";
-
-/**
- * Public Intrisal landing — a brand-first hero, then
- * demos sampled from the platform. Product dashboard files stay untouched; app lives at /home.
- */
 export function LandingPage() {
-  const [ready, setReady] = useState(false);
-  const [skyMode, setSkyMode] = useState<SkyMode>("pending");
+  const { user, loading } = useSessionUser();
+  const [billing, setBilling] = useState<BillingAccessStatus | null>();
 
   useEffect(() => {
-    const lenis = new Lenis({
-      autoRaf: true,
-      anchors: true,
-      stopInertiaOnNavigate: true,
-    });
-
-    return () => lenis.destroy();
-  }, []);
-
-  useLayoutEffect(() => {
-    // Cached decision survives Strict Mode remount — prevents back→twirl.
-    setSkyMode(decideLandingSky());
-  }, []);
-
-  useEffect(() => {
-    if (skyMode === "pending") return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
-      setReady(true);
+    if (!user?.id) {
+      setBilling(undefined);
       return;
     }
-    const wait = skyMode === "pan-left" ? SKY_PAN_MS : LANDING_INTRO_MS;
-    const timer = window.setTimeout(() => setReady(true), wait);
-    return () => window.clearTimeout(timer);
-  }, [skyMode]);
+    let cancelled = false;
+    fetch("/api/billing/status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: BillingAccessStatus | null) => {
+        if (!cancelled) setBilling(data);
+      })
+      .catch(() => {
+        if (!cancelled) setBilling(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
-  // Pending / pan returns must not park the brand large — that caused the choppy shrink.
-  const skipIntro = skyMode !== "intro";
+  const hasAccess = billing?.hasAccess === true;
+  const pending = loading || (!!user && billing === undefined);
+  const action = pending ? "loading" : hasAccess ? "open" : user && (!billing || billing.trialUsed) ? "pricing" : "trial";
 
   return (
-    <div
-      className={
-        "landing landing-home" +
-        (skyMode === "pending" ? " is-sky-hold" : "") +
-        (skyMode === "intro" ? " is-sky-intro" : "") +
-        (skyMode === "pan-left" ? " is-sky-pan-left" : "") +
-        (ready ? " is-ready" : "")
-      }
-      data-theme="dark"
-    >
-      <div className="landing-blue-backdrop" aria-hidden="true" />
-      <LandingTopbar />
-      <div className="landing-scroll">
-        <main>
-          <section className="landing-hero" aria-label="Intrisal">
-            <div className="landing-hero-inner">
-              <WordmarkIntro ready={ready} skipIntro={skipIntro} />
-              <div className="landing-hero-rest">
-                <h2 className="landing-headline">Explore rule-based research signals.</h2>
-                <p className="landing-support">
-                  Watchlists, signal screener, and portfolio tracking, kept readable.
-                </p>
-                <LandingHeroActions />
-              </div>
-            </div>
-            <a className="landing-scroll-cue" href="#graph-analysis">
-              <span>See it work</span>
-              <i aria-hidden="true" />
-            </a>
-          </section>
-          <LandingDemos />
-        </main>
-        <LandingClose />
-      </div>
+    <div className="market-page" data-theme="dark">
+      <LandingTopbar user={user} billing={billing} />
+      <main>
+        <ResearchDemo>
+          <LandingHeroActions action={action} />
+        </ResearchDemo>
+        <div className="market-features" id="features">
+          <Screener />
+          <Portfolio />
+          <EncryptedHoldings />
+        </div>
+        <section className="market-close">
+          <h2>Ready to research <em>your next stock?</em></h2>
+          <LandingHeroActions action={action} closing />
+        </section>
+      </main>
+      <footer className="market-footer">
+        <Link href="/" className="market-brand">Intrisal</Link>
+        <p>Sample data for illustration. Intrisal provides educational tools, not investment advice.</p>
+        <nav aria-label="Legal">
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+        </nav>
+      </footer>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { displayCompanyName } from "@/lib/market";
+
 /**
  * Landing-only sample market data.
  *
@@ -18,16 +20,9 @@ export type DemoStock = {
   shortSma: number[];
   longSma: number[];
   price: number;
-  /** Latest session change, percent. */
-  change: number;
   /** Return over the 252 sessions shown, percent. */
   yearReturn: number;
-  low: number;
-  high: number;
-  /** Where the latest price sits in the 52-week range, 0–100. */
-  position: number;
   signal: DemoSignal;
-  reason: string;
 };
 
 type Leg = readonly [sessions: number, drift: number];
@@ -48,12 +43,6 @@ const YEAR = 252;
 const SHORT = 50;
 const LONG = 200;
 const TOTAL = YEAR + LONG - 1;
-
-export const SIGNAL_REASON: Record<DemoSignal, string> = {
-  "Strong Buy": "SMA + Valuation + Fundamental",
-  Buy: "SMA + Valuation + Fundamental",
-  Hold: "SMA + Valuation + Fundamental",
-};
 
 function mulberry32(seed: number) {
   let a = seed >>> 0;
@@ -108,26 +97,18 @@ function build(spec: Spec): DemoStock {
   const longSma = movingAverage(history, LONG).map(round2);
 
   const price = closes[closes.length - 1];
-  const previous = closes[closes.length - 2];
-  const low = Math.min(...closes);
-  const high = Math.max(...closes);
   const signal = signalFor(price, shortSma[shortSma.length - 1], longSma[longSma.length - 1]);
 
   return {
     ticker: spec.ticker,
-    name: spec.name,
+    name: displayCompanyName(spec.ticker, spec.name),
     exchange: spec.exchange,
     closes,
     shortSma,
     longSma,
     price,
-    change: (price / previous - 1) * 100,
     yearReturn: (price / closes[0] - 1) * 100,
-    low,
-    high,
-    position: high > low ? ((price - low) / (high - low)) * 100 : 50,
     signal,
-    reason: SIGNAL_REASON[signal],
   };
 }
 
@@ -189,9 +170,6 @@ const SPECS: readonly Spec[] = [
 ];
 
 export const DEMO_STOCKS: readonly DemoStock[] = SPECS.map(build);
-
-/** The three names the chart demo switches between — one per signal. */
-export const CHART_TICKERS = ["NVDA", "MSFT", "COST"] as const;
 
 export function demoStock(ticker: string): DemoStock {
   return DEMO_STOCKS.find((stock) => stock.ticker === ticker) ?? DEMO_STOCKS[0];

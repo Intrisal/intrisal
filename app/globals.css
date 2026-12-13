@@ -4767,7 +4767,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         --stock-red: #b33529;
         --stock-neutral: #626b78;
       }
-      [data-theme="dark"] :is(.stock-detail, .watch-panel, .strong-buys-panel, .holdings-panel, .advanced-kpis, .fundamental-card, .fundamental-dialog) {
+      [data-theme="dark"] :is(.stock-detail, .watch-panel, .strong-buys-panel, .holdings-panel, .advanced-kpis, .fundamental-card, .fundamental-dialog, .market-page) {
         --stock-gold: #f6b644;
         --stock-green: #65d29f;
         --stock-red: #ff8c7c;

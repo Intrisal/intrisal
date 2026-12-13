@@ -5,42 +5,49 @@ import { useEffect, useState } from "react";
 import { ProfileIcon } from "@/components/Icons";
 import type { BillingAccessStatus } from "@/lib/billing";
 import { navigateWithCurtain } from "@/lib/routeTransition";
-import { signOutAndReload, useSessionUser } from "@/lib/useSessionUser";
+import { signOutAndReload, type SessionUser } from "@/lib/useSessionUser";
 
-/**
- * Landing top bar: signed-in users get a profile menu; guests only see pricing / sign-in.
- */
-export function LandingTopbar() {
+type Props = {
+  user: SessionUser | null;
+  billing: BillingAccessStatus | null | undefined;
+};
+
+export function LandingTopbar({ user, billing }: Props) {
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-  const { user, loading } = useSessionUser();
-  const [billing, setBilling] = useState<BillingAccessStatus | null>(null);
+  const [section, setSection] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const compact = !!section && !expanded && !open;
 
   useEffect(() => {
-    if (!user?.id) {
-      setBilling(null);
-      setOpen(false);
-      return;
+    const sections = [
+      ["#graph-analysis", "Analysis"],
+      [".screener", "Screener"],
+      [".simulation", "Simulation"],
+      [".vault", "Holdings"],
+      [".market-close", "Get started"],
+    ].map(([selector, label]) => ({ element: document.querySelector(selector), label }));
+    function update() {
+      let current = window.scrollY > 96 ? "Intrisal" : "";
+      for (const { element, label } of sections) {
+        if (element && element.getBoundingClientRect().top <= window.innerHeight * 0.35) current = label;
+      }
+      setSection(current);
     }
-    let cancelled = false;
-    fetch("/api/billing/status", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: BillingAccessStatus | null) => {
-        if (!cancelled) setBilling(data);
-      })
-      .catch(() => {
-        if (!cancelled) setBilling(null);
-      });
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
     return () => {
-      cancelled = true;
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
     };
-  }, [user?.id]);
+  }, []);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open && !expanded) return;
     function onDoc(ev: MouseEvent) {
       const target = ev.target instanceof Element ? ev.target : null;
-      if (target?.closest(".landing-topbar-menu")) return;
+      if (!target?.closest(".market-nav")) setExpanded(false);
+      if (target?.closest(".account-menu")) return;
       setOpen(false);
     }
     function onKey(ev: KeyboardEvent) {
@@ -52,149 +59,144 @@ export function LandingTopbar() {
       document.removeEventListener("click", onDoc);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
-
-  // The hero and the closing band carry their own call to action, so the bar only repeats it in between.
-  useEffect(() => {
-    let frame = 0;
-    function measure() {
-      frame = 0;
-      const view = window.innerHeight;
-      const pastHero = window.scrollY > view * 0.6;
-      const atClose = window.scrollY + view > document.documentElement.scrollHeight - view * 0.45;
-      setScrolled(pastHero && !atClose);
-    }
-    function onScroll() {
-      if (!frame) frame = window.requestAnimationFrame(measure);
-    }
-    measure();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, []);
+  }, [open, expanded]);
 
   const hasAccess = billing?.hasAccess === true;
-  const showPricing =
-    !user ||
-    (billing != null &&
-      billing.reason !== "subscribed" &&
-      billing.reason !== "exempt");
+  const pricingLabel = billing && !billing.trialUsed ? "Start free trial" : "View pricing";
+  const showPricing = !user || (hasAccess && billing.reason === "trial");
 
   return (
-    <header className={"landing-topbar" + (scrolled ? " is-scrolled" : "")}>
-      {!loading && user ? (
-        <div className="landing-topbar-menu">
-          <button
-            type="button"
-            className="landing-profile-btn"
-            aria-label="Profile"
-            aria-haspopup="true"
-            aria-expanded={open}
-            onClick={(ev) => {
-              ev.stopPropagation();
-              setOpen((value) => !value);
-            }}
-          >
-            <ProfileIcon />
+    <header className="market-nav-wrap">
+      <nav
+        aria-label="Main"
+        className={compact ? "market-nav compact" : "market-nav"}
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") setExpanded(true);
+        }}
+        onPointerLeave={() => setExpanded(false)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setExpanded(false);
+        }}
+      >
+        {compact && (
+          <button type="button" className="nav-section" aria-label={section + ", open navigation"}
+            onClick={(event) => {
+              event.stopPropagation();
+              const nav = event.currentTarget.parentElement;
+              setExpanded(true);
+              if (event.detail === 0) requestAnimationFrame(() => nav?.querySelector("a")?.focus());
+            }}>
+            {section}
           </button>
-          {open ? (
-            <div className="landing-profile-menu" role="menu" aria-label="Profile menu" onClick={(ev) => ev.stopPropagation()}>
-              <p className="landing-profile-kicker">Signed in</p>
-              <p className="landing-profile-user">{user.name}</p>
-              <p className="landing-profile-email">{user.email}</p>
-              {hasAccess ? (
+        )}
+        <div className="nav-content" inert={compact}>
+            <Link href="/" className="market-brand">Intrisal</Link>
+            {user ? (
+              <div className="account-menu">
                 <button
                   type="button"
-                  className="landing-profile-link"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpen(false);
-                    void navigateWithCurtain("/home", "to-platform");
+                  className="landing-profile-btn"
+                  aria-label="Profile"
+                  aria-haspopup="true"
+                  aria-expanded={open}
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    setOpen((value) => !value);
                   }}
                 >
-                  Open platform
+                  <ProfileIcon />
                 </button>
+                {open ? (
+                  <div className="landing-profile-menu" role="menu" aria-label="Profile menu" onClick={(ev) => ev.stopPropagation()}>
+                    <p className="landing-profile-kicker">Signed in</p>
+                    <p className="landing-profile-user">{user.name}</p>
+                    <p className="landing-profile-email">{user.email}</p>
+                    {hasAccess ? (
+                      <button
+                        type="button"
+                        className="landing-profile-link"
+                        role="menuitem"
+                        onClick={() => {
+                          setOpen(false);
+                          void navigateWithCurtain("/home", "to-platform");
+                        }}
+                      >
+                        Open platform
+                      </button>
+                    ) : (
+                      <Link
+                        className="landing-profile-link"
+                        href="/pricing"
+                        role="menuitem"
+                        onClick={() => setOpen(false)}
+                      >
+                        {pricingLabel}
+                      </Link>
+                    )}
+                    <div className="landing-profile-signout-block">
+                      <button
+                        type="button"
+                        className="landing-profile-signout"
+                        role="menuitem"
+                        onClick={() => {
+                          setOpen(false);
+                          void signOutAndReload();
+                        }}
+                      >
+                        Sign out
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            <div className="nav-links">
+              <a className="nav-features" href="#features">Features</a>
+              {showPricing ? (
+                <Link href="/pricing" prefetch={true} className="nav-pricing">
+                  Pricing
+                </Link>
+              ) : null}
+              {user ? (
+                hasAccess ? (
+                  <button
+                    type="button"
+                    className="market-button small"
+                    onClick={() => void navigateWithCurtain("/home", "to-platform")}
+                  >
+                    Open platform
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 8h10M9 4l4 4-4 4" />
+                    </svg>
+                  </button>
+                ) : (
+                  <Link
+                    className="market-button small"
+                    href="/pricing"
+                  >
+                    {pricingLabel}
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M3 8h10M9 4l4 4-4 4" />
+                    </svg>
+                  </Link>
+                )
               ) : (
                 <Link
-                  className="landing-profile-link"
-                  href="/pricing"
-                  role="menuitem"
-                  onClick={() => setOpen(false)}
+                  className="market-button small"
+                  href="/login"
                 >
-                  Start free trial
+                  Sign in
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 8h10M9 4l4 4-4 4" />
+                  </svg>
                 </Link>
               )}
-              <div className="landing-profile-signout-block">
-                <button
-                  type="button"
-                  className="landing-profile-signout"
-                  role="menuitem"
-                  onClick={() => {
-                    setOpen(false);
-                    void signOutAndReload();
-                  }}
-                >
-                  Sign out
-                </button>
-              </div>
             </div>
-          ) : null}
         </div>
-      ) : null}
-      <div className="landing-topbar-right">
-        {showPricing ? (
-          <Link href="/pricing" prefetch={true} className="landing-topbar-pricing">
-            View pricing
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M3 8h10M9 4l4 4-4 4" />
-            </svg>
-          </Link>
-        ) : null}
-        {user ? (
-          hasAccess ? (
-            <button
-              type="button"
-              className="landing-topbar-cta"
-              tabIndex={scrolled ? undefined : -1}
-              aria-hidden={scrolled ? undefined : true}
-              onClick={() => void navigateWithCurtain("/home", "to-platform")}
-            >
-              Open platform
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 8h10M9 4l4 4-4 4" />
-              </svg>
-            </button>
-          ) : (
-            <Link
-              className="landing-topbar-cta"
-              href="/pricing"
-              tabIndex={scrolled ? undefined : -1}
-              aria-hidden={scrolled ? undefined : true}
-            >
-              Start free trial
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M3 8h10M9 4l4 4-4 4" />
-              </svg>
-            </Link>
-          )
-        ) : (
-          <Link
-            className="landing-topbar-cta"
-            href="/login"
-            tabIndex={scrolled ? undefined : -1}
-            aria-hidden={scrolled ? undefined : true}
-          >
-            Sign in
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M3 8h10M9 4l4 4-4 4" />
-            </svg>
-          </Link>
-        )}
-      </div>
+      </nav>
     </header>
   );
 }
