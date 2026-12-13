@@ -224,6 +224,7 @@ html:has(.market-page) { scroll-behavior: smooth; }
   color: #3c4960;
 }
 .market-actions { gap: 12px; justify-content: center; min-height: 52px; }
+.hero-stocks { display: contents; }
 .market-page .floating-stock {
   position: absolute;
   --stock-green: #117654;
@@ -710,15 +711,29 @@ html:has(.market-page) { scroll-behavior: smooth; }
   .feature-copy h2 em { display: block; }
   .market-close { padding-block: 65px; }
   .market-footer { gap: 18px; padding-block: 28px; }
-  .market-intro { padding: 105px 12px 130px; }
+  .market-intro { padding: 44px 12px 28px; }
   .market-intro p { margin: 18px auto 24px; width: min(96%, 390px); }
-  .market-page .floating-stock { padding: 7px 10px; border-radius: 14px; font-size: 13px; }
-  .floating-stock .market-logo { width: 26px; }
-  .floating-stock .stock-signal-row { font-size: 11px; }
-  .stock-GOOG { top: 18px; left: 7%; }
-  .stock-NVDA { top: 14px; right: 8%; }
-  .stock-MSFT { top: auto; bottom: 9%; left: 11%; }
-  .stock-COST { top: auto; bottom: 9%; right: 10%; }
+  .hero-stocks {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    max-width: 400px;
+    margin: 30px auto 0;
+  }
+  .market-page .floating-stock {
+    position: static;
+    flex-direction: column;
+    padding: 4px 0;
+    gap: 6px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    rotate: none;
+    animation: none;
+    font-size: 13px;
+  }
+  .floating-stock .market-logo { width: 36px; box-shadow: 0 3px 10px #273e6614; }
+  .market-page .floating-stock .signal-name { text-align: center; justify-items: center; }
+  .floating-stock .stock-signal-row { font-size: 11px; justify-content: center; }
   .research-frame {
     width: min(410px, 94%);
     padding: 6px;
@@ -773,7 +788,7 @@ html:has(.market-page) { scroll-behavior: smooth; }
 }
 @media (max-width: 520px) {
   .market-nav-wrap:has(.account-menu) .nav-features { display: none; }
-  .market-nav, .market-nav .nav-links { gap: 12px; }
+  .market-nav, .market-nav .nav-links { gap: 16px; }
   .market-page .market-nav .market-brand { font-size: 19px; gap: 4px; }
   .market-nav .market-brand::before { width: 25px; }
   .market-nav .nav-links svg { display: none; }

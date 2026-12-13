@@ -245,6 +245,10 @@ export function ResearchDemo({ children }: { children: React.ReactNode }) {
   return (
     <div className="market-stage">
       <section className="market-intro">
+        <h1>Find the <em>signal.</em></h1>
+        <p>Explore stock signals, research companies, and test your portfolio before you invest.</p>
+        {children}
+        <div className="hero-stocks">
         {floatingTickers.map(symbol => {
           const stock = demoStock(symbol);
           return (
@@ -256,9 +260,7 @@ export function ResearchDemo({ children }: { children: React.ReactNode }) {
             </a>
           );
         })}
-        <h1>Find the <em>signal.</em></h1>
-        <p>Explore stock signals, research companies, and test your portfolio before you invest.</p>
-        {children}
+        </div>
       </section>
       <section className="research-frame" id="graph-analysis" aria-label="Interactive stock research demo" data-nosnippet="">
         <div className="research-browser" aria-hidden="true">
