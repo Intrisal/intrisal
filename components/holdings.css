@@ -214,6 +214,173 @@
 }
 .hold-recovery-key { padding: 10px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; user-select: all; }
 .hold-storage-dialog [role="alert"] { margin-top: 12px; }
+.hold-vault-dialog {
+  width: min(440px, calc(100% - 28px));
+  margin: auto;
+  padding: clamp(20px, 5vw, 28px);
+  border-radius: 23px;
+  border-color: #394659;
+  background: radial-gradient(ellipse at 50% 0%, #242f43, transparent 74%), #141922;
+  box-shadow: 0 24px 90px #0009, inset 0 1px 0 #ffffff12;
+}
+.hold-vault-dialog::backdrop {
+  background: #050810c9;
+  backdrop-filter: blur(9px);
+}
+.hold-vault-heading h3 {
+  margin: 0;
+  font-size: clamp(19px, 5vw, 23px);
+  line-height: 1.25;
+}
+.hold-vault-heading p {
+  max-width: 32ch;
+  margin: 9px auto 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.is-unlock .hold-vault-heading { text-align: center; }
+.hold-vault-emblem {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 16px;
+  border: 1px solid #6985ad6b;
+  border-radius: 17px;
+  background: #8eb8ff16;
+  color: #c0d8ff;
+}
+.hold-vault-emblem svg { width: 34px; }
+.hold-vault-emblem .hold-vault-shackle { transform-origin: 32px 45px; }
+.hold-vault-dialog.is-unlocked .hold-vault-heading p,
+.hold-vault-dialog.is-unlocked form {
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.hold-vault-dialog.is-unlocked .hold-vault-heading h3 {
+  animation: hold-vault-unlocked-title 270ms 315ms ease both;
+}
+.hold-vault-dialog.is-unlocked .hold-vault-emblem {
+  animation: hold-vault-emblem-grow 300ms cubic-bezier(.2, .75, .25, 1) both;
+}
+.hold-vault-dialog.is-unlocked .hold-vault-shackle {
+  animation: hold-vault-open 280ms 235ms ease both;
+}
+.hold-vault-dialog.is-unlock .hold-storage-choices { margin-top: 23px; gap: 13px; }
+.hold-vault-dialog.is-unlock label {
+  gap: 7px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hold-vault-dialog.is-unlock input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid #435065;
+  border-radius: 11px;
+  background: #0e141f;
+  color: var(--ink);
+  font-size: 16px;
+}
+.hold-vault-dialog :is(input, button):focus-visible {
+  outline: 2px solid #a6c8ff;
+  outline-offset: 2px;
+}
+.hold-vault-dialog.is-unlock .hold-vault-recovery {
+  justify-self: start;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #bacff0;
+  text-underline-offset: 4px;
+}
+.hold-vault-dialog.is-unlock .hold-vault-recovery:hover:not(:disabled) { text-decoration: underline; }
+.hold-vault-dialog.is-unlock .hold-storage-actions {
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+.hold-vault-dialog.is-unlock .hold-storage-actions button {
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 1px solid #3d4859;
+  border-radius: 10px;
+  background: #ffffff08;
+  color: var(--ink);
+  font-weight: 600;
+}
+.hold-vault-dialog.is-unlock .hold-storage-actions .hold-add-button:not(:disabled) {
+  border-color: #d1e3ff;
+  background: #d5e4fc;
+  color: #101b2c;
+}
+.hold-vault-dialog.is-unlock .hold-storage-actions .hold-add-button:hover:not(:disabled) { background: #eef5ff; }
+.hold-vault-dialog [role="alert"] { color: #ffb3ac; font-size: 14px; }
+.hold-vault-motion {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  pointer-events: none;
+  color: #e8f0ff;
+  background: radial-gradient(ellipse at center, #172c48, #070b14 68%);
+}
+.hold-vault-motion-content {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  text-align: center;
+  font-size: clamp(20px, 5vw, 26px);
+}
+.hold-vault-motion-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(106px, 24vw, 138px);
+  aspect-ratio: 1;
+  border: 1px solid #9bbef261;
+  border-radius: 35%;
+  color: #b9d5ff;
+  background: #82b6ff14;
+  box-shadow: 0 0 65px #649bfa38, inset 0 1px 0 #ffffff20;
+}
+.hold-vault-motion-icon svg { width: 68%; overflow: visible; }
+.hold-vault-motion .hold-vault-shackle { transform-origin: 32px 45px; }
+@media (prefers-reduced-motion: no-preference) {
+  .hold-vault-dialog[open] { animation: hold-vault-dialog-enter 250ms cubic-bezier(.2, .75, .25, 1) both; }
+  .hold-vault-dialog[open]::backdrop { animation: hold-vault-fade-in 230ms ease both; }
+  .hold-vault-dialog[open].is-closing { animation: hold-vault-dialog-exit 240ms ease both; }
+  .hold-vault-dialog[open].is-closing::backdrop { animation: hold-vault-fade-out 240ms ease both; }
+  .hold-vault-motion { animation: hold-vault-screen 1100ms ease both; }
+  .hold-vault-motion-content { animation: hold-vault-dialog-enter 380ms cubic-bezier(.2, .75, .25, 1) both; }
+  .hold-vault-motion .hold-vault-shackle { animation: hold-vault-open 390ms 170ms ease reverse both; }
+}
+@keyframes hold-vault-dialog-enter {
+  from { opacity: 0; transform: translateY(10px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes hold-vault-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hold-vault-dialog-exit {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(6px) scale(.985); }
+}
+@keyframes hold-vault-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes hold-vault-emblem-grow {
+  from { transform: none; }
+  to { transform: translateY(52px) scale(1.65); box-shadow: 0 0 32px #80b9ff35; }
+}
+@keyframes hold-vault-unlocked-title {
+  from { opacity: 0; transform: translateY(72px); }
+  to { opacity: 1; transform: translateY(76px); }
+}
+@keyframes hold-vault-screen { 0%, 100% { opacity: 0; } 18%, 74% { opacity: 1; } }
+@keyframes hold-vault-open {
+  from { transform: none; }
+  to { transform: translateY(-5px) rotate(-24deg); }
+}
 .hold-allocation-current { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .hold-rebalance-badge {
   background: color-mix(in srgb, currentColor 12%, transparent);

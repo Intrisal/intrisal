@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { HoldingsLockIcon } from "./HoldingsVaultMotion";
 import { prepareHoldingsKey } from "@/lib/holdingsCrypto";
 import type { HoldingsVault } from "@/lib/holdingsEnvelope";
 
@@ -12,11 +13,15 @@ export function HoldingsStorageDialog({ ownerId, initialVault, onLocal, onFindVa
   onLocal: () => void;
   onFindVault: () => Promise<HoldingsVault | null>;
   onCreate: (prepared: PreparedHoldingsKey) => Promise<void>;
-  onUnlock: (vault: HoldingsVault, secret: string, recovery: boolean) => Promise<void>;
+  onUnlock: (vault: HoldingsVault, secret: string, recovery: boolean) => Promise<(() => void) | undefined>;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
+  const description = useId();
+  const closeTimer = useRef<number | null>(null);
+  const unlockTimer = useRef<number | null>(null);
+  const finishUnlock = useRef<(() => void) | null>(null);
   const [step, setStep] = useState<"choice" | "setup" | "recovery" | "unlock">(initialVault ? "unlock" : "choice");
   const [secret, setSecret] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -25,11 +30,36 @@ export function HoldingsStorageDialog({ ownerId, initialVault, onLocal, onFindVa
   const [savedKey, setSavedKey] = useState(false);
   const [vault, setVault] = useState(initialVault);
   const [busy, setBusy] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [unlockSucceeded, setUnlockSucceeded] = useState(false);
   const [error, setError] = useState("");
   const [showSecret, setShowSecret] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => {
+      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+      if (unlockTimer.current !== null) window.clearTimeout(unlockTimer.current);
+      element?.close();
+    };
+  }, []);
+
+  function fadeOut(finish: () => void) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finish();
+      return;
+    }
+    setClosing(true);
+    // Fall back if the browser interrupts the exit animation.
+    closeTimer.current = window.setTimeout(finish, 450);
+  }
+
+  function cancel() {
+    if (busy || unlockSucceeded || closeTimer.current !== null) return;
+    fadeOut(onClose);
+  }
 
   async function run(action: () => Promise<void>, fallback: string) {
     setBusy(true);
@@ -53,6 +83,7 @@ export function HoldingsStorageDialog({ ownerId, initialVault, onLocal, onFindVa
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy || closing || unlockSucceeded) return;
     if (step === "setup") {
       const password = secret.trim();
       const confirmed = confirmation.trim();
@@ -77,27 +108,51 @@ export function HoldingsStorageDialog({ ownerId, initialVault, onLocal, onFindVa
         setError("Enter your password or recovery key.");
         return;
       }
-      void run(() => onUnlock(vault, secret, useRecovery), "Could not unlock holdings with that key.");
+      void run(async () => {
+        const finish = await onUnlock(vault, secret, useRecovery);
+        if (!finish) return;
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          finish();
+          return;
+        }
+        finishUnlock.current = finish;
+        setSecret("");
+        setUnlockSucceeded(true);
+        unlockTimer.current = window.setTimeout(() => fadeOut(finish), 670);
+      }, "Could not unlock holdings with that key.");
     }
   }
 
   const setupReady = secret.trim().length > 0 && confirmation.trim().length > 0 && secret === confirmation;
   const unlockReady = secret.trim().length > 0;
 
-  return <dialog ref={dialog} className="hold-storage-dialog" aria-labelledby={title}
-    onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
-    <h3 id={title}>{step === "choice" ? "How should your holdings be stored?"
-      : step === "setup" ? "Create a holdings password"
-      : step === "recovery" ? "Save your recovery key" : "Unlock encrypted holdings"}</h3>
+  return <dialog ref={dialog}
+    className={`hold-storage-dialog hold-vault-dialog${step === "unlock" ? " is-unlock" : ""}${unlockSucceeded ? " is-unlocked" : ""}${closing ? " is-closing" : ""}`}
+    aria-labelledby={title} aria-describedby={step === "unlock" && !unlockSucceeded ? description : undefined}
+    onAnimationEnd={event => {
+      if (closing && event.target === event.currentTarget && event.animationName === "hold-vault-dialog-exit") {
+        if (closeTimer.current === null) return;
+        window.clearTimeout(closeTimer.current);
+        (finishUnlock.current ?? onClose)();
+      }
+    }}
+    onCancel={event => { event.preventDefault(); cancel(); }}>
+    <header className="hold-vault-heading">
+      {step === "unlock" && <span className="hold-vault-emblem"><HoldingsLockIcon /></span>}
+      <h3 id={title}>{step === "choice" ? "How should your holdings be stored?"
+        : step === "setup" ? "Create a holdings password"
+        : step === "recovery" ? "Save your recovery key" : unlockSucceeded ? "Holdings unlocked" : "Unlock encrypted holdings"}</h3>
+      {step === "unlock" && <p id={description}>Enter your portfolio password or recovery key to open your holdings.</p>}
+    </header>
     {step === "choice" ? <div className="hold-storage-choices">
-      <button type="button" disabled={busy} onClick={onLocal}>
+      <button type="button" disabled={busy || closing} onClick={onLocal}>
         <strong>Local only</strong><small>Keep this portfolio in this browser. Clearing browser data can remove it.</small>
       </button>
-      <button type="button" disabled={busy} onClick={chooseSync}>
+      <button type="button" disabled={busy || closing} onClick={chooseSync}>
         <strong>Encrypted sync</strong><small>Access holdings on other devices with a portfolio password. Intrisal can’t decrypt the stored portfolio.</small>
       </button>
-      <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
-    </div> : <form onSubmit={submit} className="hold-storage-choices">
+      <button type="button" disabled={busy || closing} onClick={cancel}>Cancel</button>
+    </div> : <form onSubmit={submit} className="hold-storage-choices" inert={unlockSucceeded}>
       {step === "setup" && <>
         <label>Password
           <span className="hold-password-field">
@@ -130,18 +185,19 @@ export function HoldingsStorageDialog({ ownerId, initialVault, onLocal, onFindVa
         <label>{useRecovery ? "Recovery key" : "Password"}
           <input autoFocus required type="password" autoComplete="off" maxLength={256} value={secret}
             onChange={event => { setSecret(event.target.value); setError(""); }} /></label>
-        <button type="button" disabled={busy} onClick={() => { setUseRecovery(!useRecovery); setSecret(""); setError(""); }}>
+        <button type="button" className="hold-vault-recovery" disabled={busy || closing}
+          onClick={() => { setUseRecovery(!useRecovery); setSecret(""); setError(""); }}>
           {useRecovery ? "Use password" : "Use recovery key"}
         </button>
       </>}
       <div className="hold-storage-actions">
-        <button type="button" disabled={busy} onClick={onClose}>Cancel</button>
+        <button type="button" disabled={busy || closing} onClick={cancel}>Cancel</button>
         <button type="submit" className="hold-add-button" aria-disabled={step === "recovery" && !savedKey}
-          disabled={busy
+          disabled={busy || closing
             || (step === "setup" && !setupReady)
             || (step === "unlock" && !unlockReady)
             || (step === "recovery" && !savedKey)}>
-          {busy ? "Working…" : step === "unlock" ? "Unlock" : step === "setup" ? "Continue" : "Start encrypted sync"}
+          {busy ? (step === "unlock" ? "Unlocking…" : "Working…") : step === "unlock" ? "Unlock holdings" : step === "setup" ? "Continue" : "Start encrypted sync"}
         </button>
       </div>
     </form>}

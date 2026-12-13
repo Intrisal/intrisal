@@ -6,6 +6,7 @@ import { CurrentDisruptionBadge } from "@/components/DisruptionBadge";
 import { SignalDataWarning } from "./SignalDataWarning";
 import { StockWatchlistButton } from "./StockWatchlistButton";
 import { HoldingsStorageDialog, type PreparedHoldingsKey } from "./HoldingsStorageDialog";
+import { HoldingsVaultMotion } from "./HoldingsVaultMotion";
 import { HoldingsShareModal, type HoldingsShareData } from "./HoldingsShareCard";
 import { HoldingsActionPlanModal } from "./HoldingsActionPlan";
 import { useHoldingsSession, type HoldingPosition as Position } from "./HoldingsSession";
@@ -245,6 +246,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const positions = unlocked?.positions ?? localPositions;
   const [mode, setMode] = useState<StorageMode | null>(sandbox ? "local" : unlocked ? "encrypted" : null);
   const [storageAction, setStorageAction] = useState<StorageAction | null>(null);
+  const [showLockMotion, setShowLockMotion] = useState(false);
   const [savingLocal, setSavingLocal] = useState(false);
   const saving = savingLocal || !!unlocked?.saving;
   const saveInFlight = useRef(false);
@@ -272,6 +274,11 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [shareOpen, setShareOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const locked = !sandbox && mode === "encrypted" && !unlocked;
+  useEffect(() => {
+    if (!showLockMotion) return;
+    const timer = window.setTimeout(() => setShowLockMotion(false), 1100);
+    return () => window.clearTimeout(timer);
+  }, [showLockMotion]);
   const modeKey = storageKey + ".mode";
   const canEdit = ready && !locked && !saving;
   const needsFx = positions.some(p => p.shares > 0 && listingCurrency(p.ticker) !== currency);
@@ -592,10 +599,16 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     setPortfolio(active);
     setLocalPositions([]);
     rememberEncrypted();
-    continueAction(current, active);
     if (!locked && positions.length && storageAction !== "import") {
       setMessage("Opened your synced portfolio. Existing local holdings were kept in this browser.");
     }
+    return () => {
+      if (generation.current === openedAt) continueAction(current, active);
+      else {
+        setStorageAction(null);
+        setPromptVault(null);
+      }
+    };
   }
   function open(p?: Position, addingCash = false) {
     const nextEditor = p?.ticker ?? (addingCash ? newCash : "");
@@ -698,12 +711,14 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       <div className="hold-title-group">
         <h2 className="watch-table-title">Holdings</h2>
         {(unlocked || locked) && <button type="button" className="stock-watchlist-button" data-added="false"
-          disabled={!ready || saving} onClick={() => {
+          disabled={!ready || saving} aria-disabled={showLockMotion} onClick={() => {
+            if (showLockMotion) return;
             if (locked) {
               start("settings");
               return;
             }
             setPortfolio(null);
+            setShowLockMotion(true);
             pendingEditor.current = null;
             clearEditorCloseTimer();
             setEditor(null);
@@ -910,6 +925,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       }}
       onFindVault={() => requestVault()} onCreate={createVault} onUnlock={unlockVault}
       onClose={() => { setStorageAction(null); setPromptVault(null); }} />}
+    {showLockMotion && <HoldingsVaultMotion />}
     <HoldingsShareModal
       open={shareOpen}
       data={shareData}
