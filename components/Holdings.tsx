@@ -15,6 +15,8 @@ import { decryptHoldings, encryptHoldings, unlockHoldingsKey } from "@/lib/holdi
 import type { HoldingsEnvelope, HoldingsVault } from "@/lib/holdingsEnvelope";
 import type { StockQuote } from "@/lib/useMarketData";
 import { stockSignalClass, type StockSignal } from "@/lib/stockSignal";
+import type { SimState } from "@/lib/portfolioSim";
+import { simStateFromHoldingsPortfolio } from "@/lib/portfolioSim";
 import "./holdings.css";
 
 type WatchlistActions = {
@@ -145,8 +147,9 @@ const SANDBOX_HOLDINGS: Position[] = [
   { ticker: "cash:USD", shares: 1250, target: 0 },
 ];
 
-export default function Holdings({ ownerId, sandbox = false, ...props }: WatchlistActions & {
+export default function Holdings({ ownerId, sandbox = false, onBacktest, ...props }: WatchlistActions & {
   ownerId: string; onSelect: (ticker: string) => void; sandbox?: boolean;
+  onBacktest?: (state: SimState) => void;
 }) {
   const [currency, setCurrency] = useState<Currency>("USD");
   const [currencyPending, setCurrencyPending] = useState(!sandbox);
@@ -209,7 +212,7 @@ export default function Holdings({ ownerId, sandbox = false, ...props }: Watchli
 
   return <Portfolio key={sandbox ? "sandbox" : ownerId} ownerId={ownerId} currency={currency} setCurrency={changeCurrency}
     currencyPending={currencyPending} currencyError={currencyError}
-    storageKey={holdingsStorageKey(ownerId)} sandbox={sandbox} {...props} />;
+    storageKey={holdingsStorageKey(ownerId)} sandbox={sandbox} onBacktest={onBacktest} {...props} />;
 }
 
 function cacheDisplayCurrency(key: string, currency: Currency) {
@@ -228,11 +231,12 @@ async function saveDisplayCurrency(currency: Currency, initialize = false, signa
   return (await response.json()).currency;
 }
 
-function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyError, storageKey, watchlist, onSelect, watchlistReady, sandbox = false }: WatchlistActions & {
+function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyError, storageKey, watchlist, onSelect, watchlistReady, sandbox = false, onBacktest }: WatchlistActions & {
   ownerId: string; currency: Currency; setCurrency: (value: Currency) => void; storageKey: string;
   currencyPending: boolean; currencyError: string;
   onSelect: (ticker: string) => void;
   sandbox?: boolean;
+  onBacktest?: (state: SimState) => void;
 }) {
   const { portfolio, setPortfolio, generation } = useHoldingsSession();
   const unlocked = !sandbox && portfolio?.ownerId === ownerId ? portfolio : null;
@@ -434,6 +438,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       signal: signals?.[r.ticker]?.signal,
     }));
   const canShare = ready && !locked && !missing && total > 0;
+  const canBacktest = Boolean(onBacktest) && canShare && rows.some((row) => !row.cash && (row.value ?? 0) > 0);
   const shareData: HoldingsShareData | null = canShare ? (() => {
     const ranked = rows
       .flatMap(row => row.value !== null && row.value > 0 ? [{
@@ -778,6 +783,28 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         >
           Action plan
         </button>
+        {onBacktest && (
+          <button
+            type="button"
+            className="hold-backtest-trigger"
+            disabled={!canBacktest}
+            title={canBacktest
+              ? "Load this portfolio’s capital and weights into Simulation"
+              : "Add valued holdings to backtest them"}
+            onClick={() => {
+              const state = simStateFromHoldingsPortfolio(
+                rows
+                  .filter((row) => !row.cash && row.value !== null && row.value > 0)
+                  .map((row) => ({ ticker: row.ticker, value: row.value as number })),
+                total,
+              );
+              if (!state.holdings.length) return;
+              onBacktest(state);
+            }}
+          >
+            Backtest
+          </button>
+        )}
         <button className="hold-control" disabled={!canEdit} aria-expanded={editor === newCash && !editorClosing}
           onClick={() => start("cash")}>Add Cash</button>
         <button className="hold-control" disabled={!canEdit} aria-expanded={editor === "" && !editorClosing}

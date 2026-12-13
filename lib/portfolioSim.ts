@@ -94,6 +94,33 @@ export function emptySimWorkspace(): SimState {
   };
 }
 
+/**
+ * Build a simulation from a live Holdings portfolio.
+ * Stock market values become dollar allocations; cash stays unallocated capital.
+ */
+export function simStateFromHoldingsPortfolio(
+  positions: { ticker: string; value: number }[],
+  totalValue: number,
+  options?: { range?: SimRange; showSpy?: boolean },
+): SimState {
+  const holdings = positions
+    .filter((row) => row.ticker && Number.isFinite(row.value) && row.value > 0)
+    .map((row) => ({
+      ticker: row.ticker.trim().toUpperCase(),
+      amount: Math.round(row.value * 100) / 100,
+    }))
+    .filter((row) => row.ticker && row.amount > 0);
+  const capital = Number.isFinite(totalValue) && totalValue > 0
+    ? Math.round(totalValue * 100) / 100
+    : allocatedAmount(holdings);
+  return {
+    capital,
+    holdings,
+    range: options?.range && isSimRange(options.range) ? options.range : SIM_DEFAULT.range,
+    showSpy: Boolean(options?.showSpy),
+  };
+}
+
 export function cloneSimState(state: SimState): SimState {
   const dcaAmount = typeof state.dcaAmount === "number" && Number.isFinite(state.dcaAmount) && state.dcaAmount > 0
     ? Math.round(state.dcaAmount * 100) / 100

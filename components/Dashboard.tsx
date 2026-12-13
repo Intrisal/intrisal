@@ -1376,6 +1376,16 @@ export function Dashboard() {
                   }}
                   onAdd={addToWatchlist}
                   onRemove={removeFromWatchlist}
+                  onBacktest={(state) => {
+                    setSim((prev) => ({
+                      ...state,
+                      range: prev.range,
+                      showSpy: prev.showSpy,
+                    }));
+                    const simulation = NAV_ITEMS.find((item) => item.id === "simulation");
+                    if (simulation) goToSection(simulation);
+                    toast("Loaded your holdings into Simulation");
+                  }}
                   watchlistReady={watchlistReady}
                   signalAlerts={signalAlerts}
                   sim={sim}

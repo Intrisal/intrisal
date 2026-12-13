@@ -286,10 +286,11 @@ function WatchPanel({
   );
 }
 
-function WatchlistViews({ ownerId, watchlistReady, sandbox = false, ...props }: Parameters<typeof WatchPanel>[0] & {
+function WatchlistViews({ ownerId, watchlistReady, sandbox = false, onBacktest, ...props }: Parameters<typeof WatchPanel>[0] & {
   ownerId?: string;
   watchlistReady: boolean;
   sandbox?: boolean;
+  onBacktest?: (state: SimState) => void;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -319,6 +320,7 @@ function WatchlistViews({ ownerId, watchlistReady, sandbox = false, ...props }: 
             onSelect={props.onSelect}
             watchlistReady={watchlistReady}
             sandbox={sandbox}
+            onBacktest={onBacktest}
           />
         )}
       </div>
@@ -531,6 +533,7 @@ export function Panels({
   onSelect,
   onRemove,
   onAdd,
+  onBacktest,
   sim,
   onSim,
   onOpenSimTicker,
@@ -545,6 +548,7 @@ export function Panels({
   onSelect: (tk: string) => void;
   onRemove: (tk: string) => void;
   onAdd: (tk: string) => void;
+  onBacktest?: (state: SimState) => void;
   sim: SimState;
   onSim: (next: SimState) => void;
   onOpenSimTicker?: (tk: string) => void;
@@ -561,6 +565,7 @@ export function Panels({
         selected={selected}
         onSelect={onSelect}
         onRemove={onRemove}
+        onBacktest={onBacktest}
         sandbox={sandbox}
       />
     );
