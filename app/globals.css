@@ -2264,12 +2264,16 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
       .sim-chart-toggles {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
         gap: 10px 18px;
       }
       .sim-chart-toggles .sim-watchlist-button {
         margin-left: auto;
+        width: auto;
+        flex: 0 0 auto;
+        justify-self: auto;
+        align-self: center;
       }
       .sim-signal-card-wide {
         grid-template-columns: auto minmax(0, 1fr);
@@ -2304,6 +2308,9 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         border-left: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
       }
       @media (max-width: 720px) {
+        .sim-chart-toggles {
+          flex-wrap: wrap;
+        }
         .sim-chart-toggles .sim-watchlist-button {
           margin-left: 0;
         }
