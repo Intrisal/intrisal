@@ -46,7 +46,11 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
       [".market-close", "Get started"],
     ].map(([selector, label]) => ({ element: document.querySelector(selector), label }));
     function update() {
-      let current = window.scrollY > 96 ? "Intrisal" : "";
+      if (window.scrollY <= 96) {
+        setSection("");
+        return;
+      }
+      let current = "Intrisal";
       for (const { element, label } of sections) {
         if (element && element.getBoundingClientRect().top <= window.innerHeight * 0.35) current = label;
       }

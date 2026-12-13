@@ -15,6 +15,19 @@ export function LandingPage() {
   const [billing, setBilling] = useState<BillingAccessStatus | null>();
 
   useEffect(() => {
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const { hash, pathname, search } = window.location;
+    if (navigation?.type !== "reload" || hash !== "#graph-analysis") return;
+
+    // Keep the demo anchor usable from links, but start at the hero on refresh.
+    window.history.replaceState(window.history.state, "", pathname + search);
+    const scrollToHero = () => window.scrollTo({ top: 0, behavior: "instant" });
+    scrollToHero();
+    window.addEventListener("pageshow", scrollToHero, { once: true });
+    return () => window.removeEventListener("pageshow", scrollToHero);
+  }, []);
+
+  useEffect(() => {
     if (!user?.id) {
       setBilling(undefined);
       return;
