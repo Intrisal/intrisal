@@ -241,8 +241,9 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   onBacktest?: (state: SimState) => void;
 }) {
   const { portfolio, setPortfolio, generation } = useHoldingsSession();
-  const viewOwner = sandbox ? "sandbox" : ownerId;
-  const view = useSyncExternalStore(subscribeHoldingsView, () => readHoldingsView(viewOwner), () => "detailed");
+  const savedView = useSyncExternalStore(subscribeHoldingsView, () => readHoldingsView(ownerId), () => "detailed");
+  const [demoView, setDemoView] = useState<"simple" | "detailed">("detailed");
+  const view = sandbox ? demoView : savedView;
   const simple = view === "simple";
   const unlocked = !sandbox && portfolio?.ownerId === ownerId ? portfolio : null;
   const openedUnlocked = useRef(!!unlocked);
@@ -791,14 +792,14 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         <div className="hold-view-switch" role="group" aria-label="Holdings view">
           {(["simple", "detailed"] as const).map(option => (
             <button key={option} type="button" aria-pressed={view === option}
-              onClick={() => saveHoldingsView(viewOwner, option)}>
+              onClick={() => sandbox ? setDemoView(option) : saveHoldingsView(ownerId, option)}>
               {option === "simple" ? "Simple" : "Detailed"}
             </button>
           ))}
         </div>
       </div>
       <div className="hold-position-actions">
-        {!unlocked && !locked && <button type="button" disabled={!ready} onClick={() => start("settings")}>
+        {!unlocked && !locked && <button type="button" className="hold-storage-trigger" disabled={!ready} onClick={() => start("settings")}>
           Storage options
         </button>}
         {ready && !locked && watchlistReady && missingWatchlistTickers(positions).length > 0 &&

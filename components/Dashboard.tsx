@@ -71,20 +71,20 @@ export type StockView = (typeof STOCK_VIEWS)[number];
 
 const DEMO_NVDA_FALLBACK_KPIS: CompanyKpiHistory[] = [
   {
-    label: "Data Center Revenue",
+    label: "Data Center Segment Revenue (Annual)",
     unit: "billions",
     currency: "USD",
-    dates: ["2023-01-29", "2024-01-28", "2025-01-26", "2026-01-25", "2026-10-25"],
-    values: [15.01, 47.53, 115.19, 168.4, 212.8],
-    sourceNote: "SEC filings · segment revenue",
+    dates: ["2023-01-29", "2024-01-28", "2025-01-26"],
+    values: [15.01, 47.53, 115.19],
+    sourceNote: "Walkthrough sample",
   },
   {
-    label: "Gaming Revenue",
+    label: "Gaming Segment Revenue (Annual)",
     unit: "billions",
     currency: "USD",
-    dates: ["2023-01-29", "2024-01-28", "2025-01-26", "2026-01-25", "2026-10-25"],
-    values: [9.07, 10.45, 11.35, 12.6, 13.8],
-    sourceNote: "SEC filings · segment revenue",
+    dates: ["2023-01-29", "2024-01-28", "2025-01-26"],
+    values: [9.07, 10.45, 11.35],
+    sourceNote: "Walkthrough sample",
   },
 ];
 
@@ -843,14 +843,6 @@ export function Dashboard() {
     setSim: (updater) => {
       setSim((prev) => (typeof updater === "function" ? updater(prev) : updater));
     },
-    ensureNvidiaKpis: () => {
-      void import("@/components/AdvancedKpis").catch(() => {});
-      setKpisByTicker((existing) =>
-        existing.NVDA?.metrics.length ? existing : {
-          ...existing, NVDA: { metrics: DEMO_NVDA_FALLBACK_KPIS, earningsDates: {} },
-        },
-      );
-    },
   };
 
   function runSearch(value: string) {
@@ -960,7 +952,9 @@ export function Dashboard() {
     void loadKpis();
     return () => controller.abort();
   }, [kpiTicker, kpis, analysis, selectedSnapshot?.hasAdvancedKpis]);
-  const showAdvanced = Boolean(selectedSnapshot?.hasAdvancedKpis || kpis?.length);
+  const advancedMetrics = walkthrough.open && selected === "NVDA"
+    ? DEMO_NVDA_FALLBACK_KPIS : kpis;
+  const showAdvanced = Boolean(selectedSnapshot?.hasAdvancedKpis || advancedMetrics?.length);
   const canUseCompanyAnalysis = !analysisUnavailableReason;
   const valuationSource = selectedSnapshot?.priceAsOf
     ? selectedSnapshot.priceAsOf + ":" + (selectedSnapshot.filingDates?.revenue.at(-1) ?? "") : undefined;
@@ -1389,7 +1383,7 @@ export function Dashboard() {
                     </div>}
                   {stockAnalysis === "advanced" && (
                     <div className="stock-analysis-pane">
-                      {kpis?.length ? <AdvancedKpis key={selected} ticker={selected} metrics={kpis} initialEarningsDates={kpiData?.earningsDates} />
+                      {advancedMetrics?.length ? <AdvancedKpis key={selected} ticker={selected} metrics={advancedMetrics} initialEarningsDates={kpiData?.earningsDates} />
                         : <p className="panel" role="status">{kpis ? "KPI data unavailable." : "Loading Advanced data…"}</p>}
                     </div>
                   )}
