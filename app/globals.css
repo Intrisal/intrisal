@@ -337,85 +337,79 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .menu.menu-compact {
         min-width: 240px;
         max-width: min(300px, calc(100vw - 32px));
-        padding: 10px;
-        max-height: min(320px, calc(100dvh - 96px));
+        padding: 10px 8px;
+        max-height: min(360px, calc(100dvh - 96px));
         overflow: auto;
       }
       .menu h3 { margin: 0 0 4px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
       .menu p { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
       .menu .profile-user-name {
-        margin: 0;
+        margin: 0 4px;
         font-size: 14px;
         font-weight: 650;
         letter-spacing: -0.02em;
         color: var(--ink);
       }
       .menu .profile-user-email {
-        margin: 2px 0 8px;
+        margin: 2px 4px 4px;
         font-size: 12px;
         color: var(--ink-3);
         word-break: break-word;
       }
-      .menu.menu-compact .menu-link {
-        margin: 0 0 4px;
-        padding: 8px 10px;
-        white-space: nowrap;
-      }
       .menu .row-label { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); margin: 8px 0 4px; }
+      .profile-menu-list {
+        display: flex;
+        flex-direction: column;
+        margin: 4px 0 0;
+        padding: 6px 0 0;
+        border-top: 1px solid var(--line);
+      }
       .menu-signout-block {
-        margin-top: 8px;
-        padding-top: 8px;
+        margin-top: 4px;
+        padding-top: 6px;
         border-top: 1px solid var(--line);
       }
       .menu-link {
         display: block;
         width: 100%;
-        margin: 0 0 6px;
-        padding: 10px 12px;
-        border-radius: 10px;
-        border: 1px solid var(--line);
+        margin: 0;
+        padding: 9px 10px;
+        border-radius: 8px;
+        border: none;
         background: transparent;
         color: var(--ink);
         font: inherit;
         font-size: 13.5px;
-        font-weight: 600;
+        font-weight: 550;
         text-decoration: none;
         text-align: left;
         cursor: pointer;
-        transition: background 0.15s ease, border-color 0.15s ease;
+        white-space: nowrap;
+        transition: background 0.12s ease, color 0.12s ease;
       }
       .menu-link.menu-signout {
-        margin: 0;
-        border-color: color-mix(in srgb, #b33529 38%, var(--line));
         color: #b33529;
-        background: color-mix(in srgb, #b33529 8%, transparent);
       }
       .menu-link.menu-signout:hover,
       .menu-link.menu-signout:focus-visible {
-        border-color: color-mix(in srgb, #b33529 58%, var(--line));
-        background: color-mix(in srgb, #b33529 14%, transparent);
+        background: color-mix(in srgb, #b33529 10%, transparent);
         color: #8f2a21;
       }
       [data-theme="dark"] .menu-link.menu-signout {
-        border-color: color-mix(in srgb, #ff8c7c 42%, var(--line));
         color: #ff8c7c;
-        background: color-mix(in srgb, #ff8c7c 10%, transparent);
       }
       [data-theme="dark"] .menu-link.menu-signout:hover,
       [data-theme="dark"] .menu-link.menu-signout:focus-visible {
-        border-color: color-mix(in srgb, #ff8c7c 70%, var(--line));
-        background: color-mix(in srgb, #ff8c7c 18%, transparent);
+        background: color-mix(in srgb, #ff8c7c 14%, transparent);
         color: #ffb4a8;
       }
       .menu-link:hover,
       .menu-link:focus-visible {
         background: var(--hover);
-        border-color: var(--line-strong);
         outline: none;
       }
       .menu-link[aria-current="page"] {
         background: var(--hover);
-        border-color: var(--line-strong);
       }
       .seg {
         position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));

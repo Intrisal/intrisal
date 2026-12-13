@@ -1089,34 +1089,36 @@ export function Dashboard() {
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                className="menu-link"
-                role="menuitem"
-                onClick={() => {
-                  setMenu(null);
-                  void navigateWithCurtain("/", "to-landing");
-                }}
-              >
-                Back to Home
-              </button>
-              {user && billing ? (
+              <div className="profile-menu-list">
                 <button
                   type="button"
                   className="menu-link"
                   role="menuitem"
                   onClick={() => {
                     setMenu(null);
-                    setBillingModalOpen(true);
+                    void navigateWithCurtain("/", "to-landing");
                   }}
                 >
-                  {billing.reason === "trial"
-                    ? `Billing & Referrals · ${billing.trialDaysLeft}d left`
-                    : "Billing & Referrals"}
+                  Back to Home
                 </button>
-              ) : null}
-              <Link href="/terms" className="menu-link" role="menuitem" onClick={() => setMenu(null)}>Terms of Service</Link>
-              <Link href="/privacy" className="menu-link" role="menuitem" onClick={() => setMenu(null)}>Privacy Policy</Link>
+                {user && billing ? (
+                  <button
+                    type="button"
+                    className="menu-link"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenu(null);
+                      setBillingModalOpen(true);
+                    }}
+                  >
+                    {billing.reason === "trial"
+                      ? `Billing & Referrals · ${billing.trialDaysLeft}d left`
+                      : "Billing & Referrals"}
+                  </button>
+                ) : null}
+                <Link href="/terms" className="menu-link" role="menuitem" onClick={() => setMenu(null)}>Terms of Service</Link>
+                <Link href="/privacy" className="menu-link" role="menuitem" onClick={() => setMenu(null)}>Privacy Policy</Link>
+              </div>
               {user ? (
                 <div className="menu-signout-block">
                   <button
