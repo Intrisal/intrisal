@@ -3,7 +3,7 @@ import { ForgotPasswordForm } from "@/components/landing/ForgotPasswordForm";
 
 export default function ForgotPasswordPage() {
   return (
-    <AuthPageShell title="Forgot password" showBack>
+    <AuthPageShell title="Forgot password">
       <ForgotPasswordForm />
     </AuthPageShell>
   );

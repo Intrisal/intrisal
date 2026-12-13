@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { ProfileIcon, HelpIcon, HomeIcon, LearnIcon, SimulationIcon, SignalHistoryIcon, WatchlistIcon, SearchIcon } from "../Icons";
 import { stockSignalClass } from "@/lib/stockSignal";
 import { BrandLogo } from "@/components/BrandLogo";
 import { GoogleMark } from "./GoogleAuthButton";
@@ -10,7 +11,7 @@ import {
 } from "./demoData";
 
 // Play once while the preview is visible. A visitor taking control ends the tour.
-function useScrollDemo(duration: number, update: (ms: number) => void, threshold = 0.45) {
+function useScrollDemo(duration: number, update: (ms: number) => void, threshold = 0.45, loop = false) {
   const ref = useRef<HTMLDivElement>(null);
   const [started, setStarted] = useState(false);
   const stop = useRef(() => {});
@@ -28,6 +29,7 @@ function useScrollDemo(duration: number, update: (ms: number) => void, threshold
       if (previous) elapsed += Math.min(now - previous, 80);
       previous = now;
       renderFrame(Math.min(elapsed, duration));
+      if (loop && elapsed >= duration) elapsed = 0;
       if (elapsed < duration) frame = requestAnimationFrame(tick);
       else finish();
     }
@@ -51,7 +53,7 @@ function useScrollDemo(duration: number, update: (ms: number) => void, threshold
     motion.addEventListener("change", finish);
     observer.observe(node);
     return finish;
-  }, [duration, threshold]);
+  }, [duration, threshold, loop]);
 
   return { ref, started, stop: () => stop.current() };
 }
@@ -92,16 +94,18 @@ function Sparkline({ stock }: { stock: DemoStock }) {
 
 const ranges = { "1M": 21, "3M": 63, "6M": 126, "1Y": 252 };
 
-function PricePlot({ values, comparison, label, preview = null }: {
+function PricePlot({ values, comparison, label, longAverage, preview = null }: {
+  longAverage?: number[];
   preview?: number | null;
   values: number[];
   comparison: number[];
   label: string;
 }) {
   const id = useId();
-  const low = Math.min(...values, ...comparison);
-  const high = Math.max(...values, ...comparison);
+  const low = Math.min(...values, ...comparison, ...(longAverage ?? []));
+  const high = Math.max(...values, ...comparison, ...(longAverage ?? []));
   const line = points(values, low, high);
+  const baseline = 228 - 216 * (values[0] - low) / (high - low || 1);
   const [cursor, setCursor] = useState<number | null>(null);
   const position = cursor ?? preview;
   const index = position === null ? null : Math.round(position * (values.length - 1));
@@ -119,14 +123,32 @@ function PricePlot({ values, comparison, label, preview = null }: {
             <stop stopColor="currentColor" stopOpacity=".23" />
             <stop offset="1" stopColor="currentColor" stopOpacity="0" />
           </linearGradient>
+          {longAverage && <linearGradient id={id + "-price"} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="240">
+            <stop offset={baseline / 240} stopColor="#60d6a4" />
+            <stop offset={baseline / 240} stopColor="#ff8375" />
+          </linearGradient>}
+          <clipPath id={id + "-reveal"}>
+            <rect className="plot-reveal" width="800" height="240" />
+          </clipPath>
         </defs>
-        <polygon fill={`url(#${id})`} points={`0,240 ${line} 800,240`} />
-        <polyline className="compare-line" points={points(comparison, low, high)} />
-        <polyline className="primary-line" points={line} />
+        <g clipPath={`url(#${id}-reveal)`}>
+          {longAverage ? <>
+            <polygon fill={`url(#${id}-price)`} opacity=".13" points={`0,${baseline} ${line} 800,${baseline}`} />
+            <line x1="0" x2="800" y1={baseline} y2={baseline} stroke="#b7bfcd" strokeDasharray="2 4" />
+            <polyline style={{ stroke: "#ffbb39" }} points={points(comparison, low, high)} />
+            <polyline className="compare-line" style={{ stroke: "#77baff" }} points={points(longAverage, low, high)} />
+            <polyline className="primary-line" style={{ stroke: `url(#${id}-price)` }} points={line} />
+          </> : <>
+          <polygon fill={`url(#${id})`} points={`0,240 ${line} 800,240`} />
+          <polyline className="compare-line" points={points(comparison, low, high)} />
+          <polyline className="primary-line" points={line} />
+          </>}
+        </g>
       </svg>
       {index !== null && (
         <div className="plot-cursor" style={{ left: (index / (values.length - 1)) * 100 + "%" }}>
-          <i style={{ top: (95 - 90 * (values[index] - low) / (high - low || 1)) + "%" }} />
+          <i data-demo-pointer={cursor === null && preview !== null}
+            style={{ top: (95 - 90 * (values[index] - low) / (high - low || 1)) + "%" }} />
           <span style={{ right: index > values.length / 2 ? 6 : "auto" }}>
             ${formatPrice(values[index])} · {index === values.length - 1 ? "Latest" : "Day " + (index + 1)}
           </span>
@@ -141,55 +163,78 @@ function PricePlot({ values, comparison, label, preview = null }: {
   );
 }
 
-function StockChart({ stock }: { stock: DemoStock }) {
+const demoSequence = ["MSFT", "NVDA", "GOOG", "AMZN"];
+const demoIcons = [HomeIcon, LearnIcon, SimulationIcon, SignalHistoryIcon, WatchlistIcon];
+
+function PlatformDemo({ initialTicker }: { initialTicker: string }) {
+  const [ticker, setTicker] = useState(initialTicker);
   const [range, setRange] = useState<keyof typeof ranges>("1Y");
-  const [average, setAverage] = useState(50);
   const [preview, setPreview] = useState<number | null>(null);
-  const tour = useScrollDemo(3800, ms => {
-    setPreview(ms < 850 || ms >= 3800 ? null : 0.1 + 0.78 * ease(ms, 850, 2250));
-  }, 0.8);
-  function stopTour() {
+  const tour = useScrollDemo(demoSequence.length * 8000, ms => {
+    const phase = ms % 8000;
+    const step = Math.floor(ms / 8000) % demoSequence.length;
+    setTicker(step === 0 ? initialTicker : demoSequence[step]);
+    setRange(phase < 4250 ? "1Y" : "3M");
+    const sweep = phase < 4250 ? phase : phase - 4250;
+    setPreview(sweep < 650 || sweep > 3450 ? null : .08 + .82 * ease(sweep, 650, 2600));
+  }, .35, true);
+
+  function takeControl() {
     tour.stop();
     setPreview(null);
   }
+
+  const stock = demoStock(ticker);
   const prices = stock.closes.slice(-ranges[range]);
-  const comparison = average === 50 ? stock.shortSma : stock.longSma;
+  const low = Math.min(...stock.closes);
+  const high = Math.max(...stock.closes);
+  const bullish = stock.shortSma.at(-1)! > stock.longSma.at(-1)!;
   return (
-    <article className="research-chart" onFocusCapture={stopTour} onPointerMove={event => { if (event.pointerType === "mouse") stopTour(); }}>
-      <div className="quote-head">
-        <Logo ticker={stock.ticker} />
-        <div>
-          <h2>{stock.name}</h2>
-          <small>{stock.exchange} · {stock.ticker}</small>
+    <div className="research-window" ref={tour.ref} data-started={tour.started}
+      onPointerDownCapture={takeControl} onFocusCapture={takeControl}
+      onPointerMove={event => { if (event.pointerType === "mouse") takeControl(); }}>
+      <div className="demo-toolbar" aria-hidden="true">
+        <ProfileIcon /><span><SearchIcon />Search stocks: ticker or name</span><HelpIcon />
+      </div>
+      <div className="demo-company"><Logo ticker={ticker} /><div><h2>{stock.name}</h2><small>{ticker} &middot; {stock.exchange}</small></div></div>
+      <div className="demo-tabs" aria-hidden="true"><b>Graph Analysis</b><span>Valuation</span><span>Fundamental</span><span>Advanced</span></div>
+      <div className="demo-workspace">
+        <div className="demo-rail" aria-hidden="true">{demoIcons.map((Icon, i) => <Icon key={i} />)}</div>
+        <div className="demo-panel">
+          <article className="research-chart">
+            <div className="demo-quote">
+              <div><small>{ticker} / Closing price</small><strong>${formatPrice(stock.price)}</strong></div>
+              <div>
+                <div className="market-options" role="group" aria-label="Chart range">
+                  {(Object.keys(ranges) as (keyof typeof ranges)[]).map(key => (
+                    <button key={key} aria-pressed={range === key} onClick={() => setRange(key)}>{key}</button>
+                  ))}
+                </div>
+                <Change value={(stock.price / prices[0] - 1) * 100} />
+              </div>
+            </div>
+            <PricePlot key={ticker + range} values={prices} comparison={stock.shortSma.slice(-ranges[range])}
+              longAverage={stock.longSma.slice(-ranges[range])} preview={preview}
+              label={`${stock.name} closing price and moving averages over ${range}`} />
+            <div className="demo-key"><span>Closing price</span><span>50-day SMA</span><span>200-day SMA</span></div>
+          </article>
+          <aside className="demo-stats">
+            <div className={"featured-signal " + stockSignalClass(stock.signal)}><small>Current signal</small><Signal signal={stock.signal} /></div>
+            <div><small>Market trend</small><strong className={bullish ? "gain" : "loss"}>{bullish ? "Bullish" : "Bearish"} Trend</strong></div>
+            <div><small>1Y return</small><Change value={stock.yearReturn} /></div>
+            <div><small>52-week range</small>
+              <div className="demo-track"><i style={{ left: (stock.price - low) / (high - low || 1) * 100 + "%" }} /></div>
+              <div className="demo-bounds"><span>${formatPrice(low)}</span><span>${formatPrice(high)}</span></div>
+            </div>
+          </aside>
         </div>
-        <div className={"featured-signal " + stockSignalClass(stock.signal)}>
-          <small>Sample signal</small>
-          <Signal signal={stock.signal} />
+        <div className="demo-rail demo-tickers" role="group" aria-label="Watchlist">
+          {DEMO_STOCKS.map(item => <button key={item.ticker} aria-label={item.name} title={item.name}
+            aria-pressed={ticker === item.ticker} onClick={() => setTicker(item.ticker)}><Logo ticker={item.ticker} /></button>)}
         </div>
       </div>
-      <div className="price-row">
-        <strong>${formatPrice(stock.price)}</strong>
-        <Change value={(stock.price / prices[0] - 1) * 100} />
-        <div className="market-options" role="group" aria-label="Chart range">
-          {(Object.keys(ranges) as (keyof typeof ranges)[]).map(key => (
-            <button key={key} aria-pressed={range === key} onClick={() => setRange(key)}>{key}</button>
-          ))}
-        </div>
-      </div>
-      <div ref={tour.ref} data-started={tour.started}>
-        <PricePlot key={stock.ticker + range} values={prices} comparison={comparison.slice(-ranges[range])}
-          preview={preview} label={`${stock.name} price and ${average}-day moving average over ${range}`} />
-      </div>
-      <div className="plot-legend">
-        <span>Closing price</span>
-        <label>
-          <select aria-label="Moving average" value={average} onChange={e => setAverage(Number(e.target.value))}>
-            <option value="50">50-day average</option>
-            <option value="200">200-day average</option>
-          </select>
-        </label>
-      </div>
-    </article>
+      <small className="demo-caption">Sample data</small>
+    </div>
   );
 }
 
@@ -216,25 +261,14 @@ export function ResearchDemo({ children }: { children: React.ReactNode }) {
         {children}
       </section>
       <section className="research-frame" id="graph-analysis" aria-label="Interactive stock research demo" data-nosnippet="">
-        <div className="research-window">
-          <StockChart key={ticker} stock={demoStock(ticker)} />
-          <aside className="research-watch">
-            <div className="watch-title"><h3>Watchlist</h3><small>1Y · Sample data</small></div>
-            {DEMO_STOCKS.map(stock => (
-              <button key={stock.ticker} aria-pressed={stock.ticker === ticker} onClick={() => {
-                setTicker(stock.ticker);
-                if (window.matchMedia("(max-width: 760px)").matches) {
-                  document.getElementById("graph-analysis")?.scrollIntoView();
-                }
-              }}>
-                <Logo ticker={stock.ticker} />
-                <div className="signal-name"><strong>{stock.ticker}</strong><Signal signal={stock.signal} /></div>
-                <Sparkline stock={stock} />
-                <div>${formatPrice(stock.price)}<Change value={stock.yearReturn} /></div>
-              </button>
-            ))}
-          </aside>
+        <div className="research-browser" aria-hidden="true">
+          <span className="research-lights" />
+          <span className="research-address">intrisal.com</span>
         </div>
+        <div className="research-phone-top" aria-hidden="true"><span /></div>
+        <PlatformDemo key={ticker} initialTicker={ticker} />
+        <div className="research-phone-bottom" aria-hidden="true" />
+        <div className="research-base" aria-hidden="true" />
       </section>
     </div>
   );

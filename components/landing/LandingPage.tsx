@@ -7,6 +7,7 @@ import Link from "next/link";
 import { LandingHeroActions } from "./LandingHeroActions";
 import { LandingTopbar } from "./LandingTopbar";
 import { ResearchDemo, Screener, Portfolio, EncryptedHoldings } from "./LandingDemos";
+import "./market-theme.css";
 import "./market.css";
 
 export function LandingPage() {

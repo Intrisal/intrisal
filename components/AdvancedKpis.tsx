@@ -149,9 +149,9 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
           : <span className="stock-chart-return-label">Data unavailable</span>}
       </div>
     </div>
-    <MetricChart key={JSON.stringify([metric.label, range])} label={metric.label} values={visible.map(({ value }) => value)}
+    <MetricChart key={JSON.stringify([ticker, metric.label, range])} label={metric.label} values={visible.map(({ value }) => value)}
       dates={visible.map(({ date }) => date)} unit={metric.unit} currency={currency} wide formatDateLabel={date => axisDateFormat.format(Date.parse(date))}
-      activeIndex={activeIndex} previewIndex={previewIndex} onPreview={setPreviewIndex} onSelect={setSelectedIndex} />
+      activeIndex={activeIndex} previewIndex={previewIndex} onPreview={setPreviewIndex} onSelect={setSelectedIndex} compare />
     <div className="advanced-kpi-history" tabIndex={0} role="region" aria-label="Reported values">
       <table>
         <thead><tr><th scope="col">Earnings date</th><th scope="col">{metric.label}</th></tr></thead>

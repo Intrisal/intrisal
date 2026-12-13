@@ -1,0 +1,25 @@
+html[data-theme="light"]:has(.platform-sky),
+.market-page,
+.public-page {
+  --ink: #101c38;
+  --muted: #4d5971;
+  --accent: #2358c9;
+  --line: #d9e1dc;
+  --paper: #f7f1e4;
+  --surface: #fff;
+  --market-nav-background: #0b101c;
+  --market-action: #2459cf;
+  --market-action-hover: #173eaa;
+  --market-mist: #d6e3f5;
+  --market-gradient: linear-gradient(
+    180deg,
+    var(--paper) 0%,
+    #e7eaf0 12%,
+    var(--market-mist) 24%,
+    #e1e8f4 38%,
+    #f4eee4 53%,
+    #dde7f5 72%,
+    var(--market-mist) 88%,
+    var(--paper) 100%
+  );
+}

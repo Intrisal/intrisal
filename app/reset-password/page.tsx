@@ -3,7 +3,7 @@ import { ResetPasswordForm } from "@/components/landing/ResetPasswordForm";
 
 export default function ResetPasswordPage() {
   return (
-    <AuthPageShell title="Reset password" showBack>
+    <AuthPageShell title="Reset password">
       <ResetPasswordForm />
     </AuthPageShell>
   );

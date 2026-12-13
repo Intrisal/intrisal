@@ -3,16 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import {
-  markComingFromAuth,
-  resetLandingSkyDecision,
-} from "@/components/landing/intro";
-import { Stars } from "@/components/Stars";
+import { PublicPageShell } from "./PublicPageShell";
 import type { BillingAccessStatus } from "@/lib/billing";
 import type { BillingPlan } from "@/lib/stripe";
 import { ResearchDisclaimer } from "@/components/ResearchDisclaimer";
 import { useSessionUser } from "@/lib/useSessionUser";
-import "@/components/landing/landing.css";
 import "@/components/landing/pricing.css";
 
 const PLAN_FEATURES = [
@@ -31,11 +26,6 @@ export function PricingPage() {
   const [billingLoading, setBillingLoading] = useState(false);
   const [busyPlan, setBusyPlan] = useState<BillingPlan | "portal" | "trial" | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    resetLandingSkyDecision();
-    markComingFromAuth();
-  }, []);
 
   useEffect(() => {
     if (!user?.id) {
@@ -201,33 +191,11 @@ export function PricingPage() {
   }
 
   return (
-    <div className="landing pricing-page is-ready" data-theme="dark">
-      <div className="landing-cosmos" aria-hidden="true">
-        <Stars />
-        <div className="aurora" />
-        <div className="landing-sky" />
-      </div>
-
+    <PublicPageShell className="pricing-page">
       <main className="pricing-inner">
-        <div className="pricing-topbar">
-          <Link
-            href="/"
-            className="auth-page-back-btn pricing-back-btn"
-            onClick={() => {
-              resetLandingSkyDecision();
-              markComingFromAuth();
-            }}
-          >
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M13 8H3M7 4 3 8l4 4" />
-            </svg>
-            Back
-          </Link>
-        </div>
-
         <header className="pricing-hero">
           <p className="pricing-kicker">Simple, transparent pricing</p>
-          <h1 className="pricing-title">Full access to Intrisal. One plan, two ways to pay.</h1>
+          <h1 className="public-title">Full access to Intrisal. <em>One plan, two ways to pay.</em></h1>
           <p className="pricing-sub">
             {canStartTrial ? (
               <>
@@ -373,6 +341,6 @@ export function PricingPage() {
           </div>
         </section>
       </main>
-    </div>
+    </PublicPageShell>
   );
 }

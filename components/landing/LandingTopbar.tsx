@@ -1,22 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { ProfileIcon } from "@/components/Icons";
 import type { BillingAccessStatus } from "@/lib/billing";
 import { navigateWithCurtain } from "@/lib/routeTransition";
 import { signOutAndReload, type SessionUser } from "@/lib/useSessionUser";
 
 type Props = {
+  publicPage?: boolean;
   user: SessionUser | null;
   billing: BillingAccessStatus | null | undefined;
 };
 
-export function LandingTopbar({ user, billing }: Props) {
-  const [open, setOpen] = useState(false);
+export function LandingTopbar({ user, billing, publicPage }: Props) {
+  const onLogin = usePathname() === "/login";
+  const [profileMenu, setProfileMenu] = useState<"closed" | "open" | "closing">("closed");
+  const profileTrigger = useRef<HTMLButtonElement>(null);
+  const profileMenuId = useId();
+  const open = profileMenu === "open";
   const [section, setSection] = useState("");
   const [expanded, setExpanded] = useState(false);
-  const compact = !!section && !expanded && !open;
+  const compact = !!section && !expanded;
+
+  function closeProfileMenu() {
+    const next = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "closed" : "closing";
+    setProfileMenu(current => current === "open" ? next : current);
+  }
+
+  const dismissProfileMenu = useEffectEvent(closeProfileMenu);
+
+  useEffect(() => {
+    if (profileMenu !== "closing") return;
+    const timer = window.setTimeout(() => setProfileMenu("closed"), 180);
+    return () => window.clearTimeout(timer);
+  }, [profileMenu]);
 
   useEffect(() => {
     const sections = [
@@ -48,10 +67,13 @@ export function LandingTopbar({ user, billing }: Props) {
       const target = ev.target instanceof Element ? ev.target : null;
       if (!target?.closest(".market-nav")) setExpanded(false);
       if (target?.closest(".account-menu")) return;
-      setOpen(false);
+      dismissProfileMenu();
     }
     function onKey(ev: KeyboardEvent) {
-      if (ev.key === "Escape") setOpen(false);
+      if (ev.key === "Escape" && open) {
+        dismissProfileMenu();
+        profileTrigger.current?.focus();
+      }
     }
     document.addEventListener("click", onDoc);
     document.addEventListener("keydown", onKey);
@@ -61,12 +83,77 @@ export function LandingTopbar({ user, billing }: Props) {
     };
   }, [open, expanded]);
 
-  const hasAccess = billing?.hasAccess === true;
+  const openPlatform = billing?.hasAccess === true || (publicPage && billing === undefined);
   const pricingLabel = billing && !billing.trialUsed ? "Start free trial" : "View pricing";
-  const showPricing = !user || (hasAccess && billing.reason === "trial");
+  const showPricing = !user || (billing?.hasAccess && billing.reason === "trial");
 
   return (
     <header className="market-nav-wrap">
+      {user ? (
+        <div className="account-menu">
+          <button
+            type="button"
+            className="landing-profile-btn"
+            ref={profileTrigger}
+            aria-label="Profile"
+            aria-haspopup="true"
+            aria-expanded={open}
+            aria-controls={profileMenu !== "closed" ? profileMenuId : undefined}
+            onClick={(ev) => {
+              ev.stopPropagation();
+              if (open) closeProfileMenu();
+              else setProfileMenu("open");
+            }}
+          >
+            <ProfileIcon />
+          </button>
+          {profileMenu !== "closed" ? (
+            <div id={profileMenuId} className="landing-profile-menu" data-open={open} inert={!open}
+              role="menu" aria-label="Profile menu" onClick={(ev) => ev.stopPropagation()}>
+              <p className="landing-profile-kicker">Signed in</p>
+              <p className="landing-profile-user">{user.name}</p>
+              <p className="landing-profile-email">{user.email}</p>
+              {openPlatform ? (
+                <button
+                  type="button"
+                  className="landing-profile-link"
+                  role="menuitem"
+                  onClick={() => {
+                    closeProfileMenu();
+                    void navigateWithCurtain("/home", "to-platform");
+                  }}
+                >
+                  Open platform
+                </button>
+              ) : (
+                <Link
+                  className="landing-profile-link"
+                  href="/pricing"
+                  role="menuitem"
+                  onClick={closeProfileMenu}
+                >
+                  {pricingLabel}
+                </Link>
+              )}
+              <Link href="/terms" role="menuitem" onClick={closeProfileMenu}>Terms of Service</Link>
+              <Link href="/privacy" role="menuitem" onClick={closeProfileMenu}>Privacy Policy</Link>
+              <div className="landing-profile-signout-block">
+                <button
+                  type="button"
+                  className="landing-profile-signout"
+                  role="menuitem"
+                  onClick={() => {
+                    closeProfileMenu();
+                    void signOutAndReload();
+                  }}
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       <nav
         aria-label="Main"
         className={compact ? "market-nav compact" : "market-nav"}
@@ -94,74 +181,15 @@ export function LandingTopbar({ user, billing }: Props) {
         )}
         <div className="nav-content" inert={compact}>
             <Link href="/" className="market-brand">Intrisal</Link>
-            {user ? (
-              <div className="account-menu">
-                <button
-                  type="button"
-                  className="landing-profile-btn"
-                  aria-label="Profile"
-                  aria-haspopup="true"
-                  aria-expanded={open}
-                  onClick={(ev) => {
-                    ev.stopPropagation();
-                    setOpen((value) => !value);
-                  }}
-                >
-                  <ProfileIcon />
-                </button>
-                {open ? (
-                  <div className="landing-profile-menu" role="menu" aria-label="Profile menu" onClick={(ev) => ev.stopPropagation()}>
-                    <p className="landing-profile-kicker">Signed in</p>
-                    <p className="landing-profile-user">{user.name}</p>
-                    <p className="landing-profile-email">{user.email}</p>
-                    {hasAccess ? (
-                      <button
-                        type="button"
-                        className="landing-profile-link"
-                        role="menuitem"
-                        onClick={() => {
-                          setOpen(false);
-                          void navigateWithCurtain("/home", "to-platform");
-                        }}
-                      >
-                        Open platform
-                      </button>
-                    ) : (
-                      <Link
-                        className="landing-profile-link"
-                        href="/pricing"
-                        role="menuitem"
-                        onClick={() => setOpen(false)}
-                      >
-                        {pricingLabel}
-                      </Link>
-                    )}
-                    <div className="landing-profile-signout-block">
-                      <button
-                        type="button"
-                        className="landing-profile-signout"
-                        role="menuitem"
-                        onClick={() => {
-                          setOpen(false);
-                          void signOutAndReload();
-                        }}
-                      >
-                        Sign out
-                      </button>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
             <div className="nav-links">
-              <a className="nav-features" href="#features">Features</a>
+              <a className="nav-features" href={publicPage ? "/#features" : "#features"}>Features</a>
               {showPricing ? (
                 <Link href="/pricing" prefetch={true} className="nav-pricing">
                   Pricing
                 </Link>
               ) : null}
               {user ? (
-                hasAccess ? (
+                openPlatform ? (
                   <button
                     type="button"
                     className="market-button small"
@@ -186,9 +214,9 @@ export function LandingTopbar({ user, billing }: Props) {
               ) : (
                 <Link
                   className="market-button small"
-                  href="/login"
+                  href={onLogin ? "/signup" : "/login"}
                 >
-                  Sign in
+                  {onLogin ? "Sign up" : "Sign in"}
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M3 8h10M9 4l4 4-4 4" />
                   </svg>

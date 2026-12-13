@@ -807,13 +807,21 @@ export type SignalFollowResult = {
   years: number;
   buys: number;
   sells: number;
+  trades: Array<{
+    ticker: string;
+    date: string;
+    side: "buy" | "sell";
+    close: number;
+    signal: StockSignal | null;
+    reason?: "Reallocated proceeds" | "Funded re-entry";
+  }>;
 };
 
 /**
  * Simulate following Intrisal Graph Analysis signals over the aligned `dates` axis:
- * enters (buys) at the close when signal is in `rule.buyOn`, and exits to cash when
- * signal is in `rule.sellOn`. Respects each holding's allocation weight and optional
- * entry/exit bounds without using margin.
+ * Trades at the close and temporarily invests available sale proceeds equally
+ * across other buy-eligible holdings. The proceeds and any gains or losses
+ * remain attributable to the original holding to fund its next entry.
  */
 export function buildSignalFollowPath(
   capital: number,
@@ -830,6 +838,7 @@ export function buildSignalFollowPath(
   if (!active.length || dates.length < 2 || !(total > 0)) return null;
 
   type Sleeve = {
+    ticker: string;
     weight: number;
     priceMap: Map<string, number>;
     signalMap: Map<string, StockSignal | null>;
@@ -838,6 +847,8 @@ export function buildSignalFollowPath(
     lastPrice: number;
     shares: number;
     budget: number;
+    saleCash: number;
+    reallocatedShares: Map<Sleeve, number>;
   };
 
   const start = dates[0]!;
@@ -875,6 +886,7 @@ export function buildSignalFollowPath(
 
     const weight = holdingWeight(row.amount, total);
     sleeves.push({
+      ticker: row.ticker,
       weight,
       priceMap,
       signalMap,
@@ -883,6 +895,8 @@ export function buildSignalFollowPath(
       lastPrice: seedPrice,
       shares: 0,
       budget: weight,
+      saleCash: 0,
+      reallocatedShares: new Map(),
     });
   }
 
@@ -894,7 +908,20 @@ export function buildSignalFollowPath(
   let contributedScaled = 100;
   let buys = 0;
   let sells = 0;
+  const trades: SignalFollowResult["trades"] = [];
   const values: number[] = [];
+
+  function recordTrade(
+    sleeve: Sleeve,
+    date: string,
+    side: "buy" | "sell",
+    signal: StockSignal | null,
+    reason?: SignalFollowResult["trades"][number]["reason"],
+  ) {
+    if (side === "buy") buys += 1;
+    else sells += 1;
+    trades.push({ ticker: sleeve.ticker, date, side, close: sleeve.lastPrice, signal, reason });
+  }
 
   for (const date of dates) {
     for (const sleeve of sleeves) {
@@ -902,17 +929,26 @@ export function buildSignalFollowPath(
       if (px != null) sleeve.lastPrice = px;
     }
 
-    // 1. Sells settle into cash first (either matching sell signal or custom exitDate reached).
+    const eligible = new Map<Sleeve, StockSignal>();
     for (const sleeve of sleeves) {
-      if (sleeve.shares <= 0) continue;
       const sig = sleeve.signalMap.get(date);
       const hitExitBound = Boolean(sleeve.sellBound && date >= sleeve.sellBound);
+      if (!hitExitBound && date >= sleeve.buyBound && sig != null && buySet.has(sig) && !sellSet.has(sig)) {
+        eligible.set(sleeve, sig);
+      }
+      if (sleeve.shares <= 0 && !sleeve.reallocatedShares.size) continue;
       if (hitExitBound || (sig != null && sellSet.has(sig))) {
         const proceeds = sleeve.shares * sleeve.lastPrice;
         cashLedger += proceeds;
-        sleeve.budget = proceeds;
+        sleeve.saleCash += proceeds;
         sleeve.shares = 0;
-        sells += 1;
+        for (const [owner, shares] of sleeve.reallocatedShares) {
+          const returned = shares * sleeve.lastPrice;
+          owner.saleCash += returned;
+          cashLedger += returned;
+        }
+        sleeve.reallocatedShares.clear();
+        recordTrade(sleeve, date, "sell", hitExitBound ? null : sig ?? null);
       }
     }
 
@@ -921,41 +957,67 @@ export function buildSignalFollowPath(
     if (dcaDates && dcaDates.has(date)) {
       cashLedger += dcaScaled;
       contributedScaled += dcaScaled;
+      let remainingContribution = dcaScaled;
       for (const sleeve of sleeves) {
-        const slice = dcaScaled * (sleeve.weight / 100);
+        const slice = Math.min(remainingContribution, dcaScaled * (sleeve.weight / 100));
         if (slice <= 0) continue;
+        remainingContribution -= slice;
         if (sleeve.shares > 0 && sleeve.lastPrice > 0) {
-          const spend = Math.min(slice, Math.max(0, cashLedger));
-          if (spend > 0) {
-            cashLedger -= spend;
-            sleeve.shares += spend / sleeve.lastPrice;
-          }
+          cashLedger -= slice;
+          sleeve.shares += slice / sleeve.lastPrice;
         } else {
           sleeve.budget += slice;
         }
       }
     }
 
-    // 2. Buys deploy each sleeve's budget when signal matches `buySet` inside its window.
-    for (const sleeve of sleeves) {
+    // Reclaim only the shares bought with this holding's earlier sale proceeds.
+    const reservedProceeds = sleeves.reduce((sum, sleeve) => sum + sleeve.saleCash, 0);
+    let unreservedCash = Math.max(0, cashLedger - reservedProceeds);
+    for (const [sleeve, signal] of eligible) {
       if (sleeve.shares > 0) continue;
-      if (date < sleeve.buyBound) continue;
-      if (sleeve.sellBound && date >= sleeve.sellBound) continue;
-      const sig = sleeve.signalMap.get(date);
-      if (sig != null && buySet.has(sig) && !sellSet.has(sig)) {
-        const spend = Math.min(sleeve.budget, Math.max(0, cashLedger));
-        if (spend > 0 && sleeve.lastPrice > 0) {
-          cashLedger -= spend;
-          sleeve.shares = spend / sleeve.lastPrice;
-          buys += 1;
-        }
+      for (const recipient of sleeves) {
+        const shares = recipient.reallocatedShares.get(sleeve);
+        if (shares === undefined) continue;
+        const returned = shares * recipient.lastPrice;
+        recipient.reallocatedShares.delete(sleeve);
+        sleeve.saleCash += returned;
+        cashLedger += returned;
+        recordTrade(recipient, date, "sell", null, "Funded re-entry");
+      }
+      const fromBudget = Math.min(sleeve.budget, unreservedCash);
+      const spend = fromBudget + sleeve.saleCash;
+      if (spend > 0) {
+        unreservedCash -= fromBudget;
+        cashLedger -= spend;
+        sleeve.budget = 0;
+        sleeve.saleCash = 0;
+        sleeve.shares = spend / sleeve.lastPrice;
+        recordTrade(sleeve, date, "buy", signal);
       }
     }
 
-    // 3. Mark to market.
+    // Sale proceeds with no eligible destination stay in cash.
+    for (const owner of sleeves) {
+      if (owner.saleCash <= 0) continue;
+      const recipients = [...eligible].filter(([sleeve]) => sleeve !== owner && sleeve.ticker !== owner.ticker);
+      if (!recipients.length) continue;
+      const amount = owner.saleCash;
+      const slice = amount / recipients.length;
+      for (const [recipient, signal] of recipients) {
+        const shares = (recipient.reallocatedShares.get(owner) ?? 0) + slice / recipient.lastPrice;
+        recipient.reallocatedShares.set(owner, shares);
+        recordTrade(recipient, date, "buy", signal, "Reallocated proceeds");
+      }
+      owner.saleCash = 0;
+      cashLedger -= amount;
+    }
+
     let totalValue = cashLedger;
     for (const sleeve of sleeves) {
-      if (sleeve.shares > 0) totalValue += sleeve.shares * sleeve.lastPrice;
+      let shares = sleeve.shares;
+      for (const reallocated of sleeve.reallocatedShares.values()) shares += reallocated;
+      totalValue += shares * sleeve.lastPrice;
     }
     values.push(totalValue);
   }
@@ -968,6 +1030,7 @@ export function buildSignalFollowPath(
     ...stats,
     buys,
     sells,
+    trades,
   };
 }
 

@@ -1,11 +1,7 @@
-"use client";
-
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Stars } from "@/components/Stars";
-import "@/components/landing/landing.css";
+import { PublicPageShell } from "./PublicPageShell";
 
-/** Public legal document shell — landing sky, not the product dashboard. */
 export function LegalPageShell({
   title,
   updated,
@@ -15,32 +11,20 @@ export function LegalPageShell({
   updated: string;
   children: ReactNode;
 }) {
+  const [first, ...rest] = title.split(" ");
   return (
-    <div className="landing legal-page is-ready" data-theme="dark">
-      <div className="landing-cosmos" aria-hidden="true">
-        <Stars />
-        <div className="aurora" />
-        <div className="landing-sky" />
-      </div>
+    <PublicPageShell className="legal-page">
       <main className="legal-page-inner">
-        <Link href="/" className="auth-page-back-btn">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M13 8H3M7 4 3 8l4 4" />
-          </svg>
-          Back
-        </Link>
         <header className="legal-page-header">
-          <p className="legal-page-kicker">Intrisal</p>
-          <h1 className="legal-page-title">{title}</h1>
-          <p className="legal-page-updated">Last updated: {updated}</p>
+          <h1 className="public-title">{first} <em>{rest.join(" ")}</em></h1>
+          <p>Last updated {updated}</p>
         </header>
         <article className="legal-prose">{children}</article>
         <nav className="legal-page-nav" aria-label="Legal">
-          <Link href="/privacy">Privacy Policy</Link>
-          <Link href="/terms">Terms of Service</Link>
-          <Link href="/">Landing</Link>
+          <Link href="/privacy" aria-current={title === "Privacy Policy" ? "page" : undefined}>Privacy Policy</Link>
+          <Link href="/terms" aria-current={title === "Terms of Service" ? "page" : undefined}>Terms of Service</Link>
         </nav>
       </main>
-    </div>
+    </PublicPageShell>
   );
 }

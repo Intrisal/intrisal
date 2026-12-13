@@ -20,8 +20,7 @@ precision highp float;
 varying vec2 v_uv;
 uniform vec2 u_res;
 uniform float u_time;
-uniform vec2 u_mouse;
-uniform float u_mouse_active;
+uniform bool u_light;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -40,11 +39,6 @@ float noise(vec2 p) {
   return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
-mat2 rot(float a) {
-  float s = sin(a), c = cos(a);
-  return mat2(c, -s, s, c);
-}
-
 float fbm(vec2 p) {
   float v = 0.0;
   float amp = 0.52;
@@ -61,14 +55,6 @@ void main() {
   vec2 uv = v_uv;
   float aspect = u_res.x / max(u_res.y, 1.0);
   vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
-
-  // Smooth liquid pointer ripple / eddy
-  vec2 m = (u_mouse - 0.5) * vec2(aspect, 1.0);
-  vec2 toMouse = p - m;
-  float mDist = length(toMouse);
-  float mInfluence = exp(-mDist * 2.6) * u_mouse_active;
-  p += normalize(toMouse + 0.0001) * sin(mDist * 9.0 - u_time * 3.2) * 0.032 * mInfluence;
-  p = rot(mInfluence * 0.22) * p;
 
   float t = u_time * 0.24;
 
@@ -96,6 +82,17 @@ void main() {
   float silk = smoothstep(0.46, 0.86, f * 0.68 + r.y * 0.36);
   float shimmer = pow(smoothstep(0.50, 0.90, f * 0.60 + q.x * 0.42), 2.3);
 
+  if (u_light) {
+    vec3 ivory = vec3(1.0, 0.985, 0.95);
+    vec3 mist = vec3(0.75, 0.84, 0.96);
+    vec3 sky = vec3(0.48, 0.65, 0.91);
+    vec3 light = mix(ivory, mist, smoothstep(0.24, 0.74, f));
+    light = mix(light, sky, swell * 0.32 + silk * 0.24);
+    light = mix(light, vec3(1.0), shimmer * 0.6);
+    gl_FragColor = vec4(light, 1.0);
+    return;
+  }
+
   // Deep obsidian-abyss negative space -> muted midnight sapphire -> soft cobalt -> subtle platinum-ice
   vec3 obsidian  = vec3(0.010, 0.013, 0.024);
   vec3 deepNavy  = vec3(0.018, 0.036, 0.084);
@@ -111,9 +108,6 @@ void main() {
 
   // Subtle silky sheen along the rolling wave crests
   col += iceSilk * shimmer * 0.13;
-
-  // Gentle interactive cursor ripple & soft bloom
-  col += mix(cobalt, iceSilk, 0.45) * exp(-mDist * 3.0) * 0.11 * u_mouse_active;
 
   // Frame the viewport with deep obsidian edges so cards and text pop cleanly
   float distCenter = length((uv - vec2(0.5, 0.45)) * vec2(1.02, 1.12));
@@ -184,35 +178,17 @@ export function PlatformBackdrop() {
     gl.enableVertexAttribArray(posLoc);
     gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
 
+    const lightLoc = gl.getUniformLocation(program, "u_light");
     const resLoc = gl.getUniformLocation(program, "u_res");
     const timeLoc = gl.getUniformLocation(program, "u_time");
-    const mouseLoc = gl.getUniformLocation(program, "u_mouse");
-    const mouseActiveLoc = gl.getUniformLocation(program, "u_mouse_active");
 
     const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     let reduceMotion = reduceMotionQuery.matches;
     const onMotionChange = (e: MediaQueryListEvent) => {
       reduceMotion = e.matches;
+      syncVisibility();
     };
     reduceMotionQuery.addEventListener("change", onMotionChange);
-
-    // Smooth damped pointer state
-    const targetMouse = { x: 0.5, y: 0.5, active: 0 };
-    const currMouse = { x: 0.5, y: 0.5, active: 0 };
-
-    const onPointerMove = (e: PointerEvent) => {
-      const w = window.innerWidth || 1;
-      const h = window.innerHeight || 1;
-      targetMouse.x = e.clientX / w;
-      targetMouse.y = 1 - e.clientY / h;
-      targetMouse.active = 1;
-    };
-    const onPointerLeave = () => {
-      targetMouse.active = 0;
-    };
-
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    document.addEventListener("pointerleave", onPointerLeave, { passive: true });
 
     let width = 0;
     let height = 0;
@@ -230,23 +206,17 @@ export function PlatformBackdrop() {
         canvas.width = width;
         canvas.height = height;
         gl.viewport(0, 0, width, height);
+        if (reduceMotion) syncVisibility();
       }
     };
-    resize();
-    window.addEventListener("resize", resize, { passive: true });
-
     let raf = 0;
+
     let elapsed = 8.0; // Start mid-flow so frame 0 already looks sculpted
     let lastNow = performance.now();
 
     const render = (now: number) => {
       if (document.hidden) return;
-      raf = window.requestAnimationFrame(render);
-      // Skip GPU work in light theme
-      if (document.documentElement.getAttribute("data-theme") === "light") {
-        lastNow = now;
-        return;
-      }
+      if (!reduceMotion) raf = window.requestAnimationFrame(render);
 
       const dt = Math.min((now - lastNow) / 1000, 0.05);
       lastNow = now;
@@ -254,15 +224,9 @@ export function PlatformBackdrop() {
         elapsed += dt * FLOW_SPEED;
       }
 
-      const lerp = 1 - Math.exp(-dt * 4.5);
-      currMouse.x += (targetMouse.x - currMouse.x) * lerp;
-      currMouse.y += (targetMouse.y - currMouse.y) * lerp;
-      currMouse.active += (targetMouse.active - currMouse.active) * lerp;
-
+      gl.uniform1i(lightLoc, document.documentElement.dataset.theme === "light" ? 1 : 0);
       gl.uniform2f(resLoc, width, height);
       gl.uniform1f(timeLoc, elapsed);
-      gl.uniform2f(mouseLoc, currMouse.x, currMouse.y);
-      gl.uniform1f(mouseActiveLoc, currMouse.active);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     };
 
@@ -273,15 +237,18 @@ export function PlatformBackdrop() {
         raf = window.requestAnimationFrame(render);
       }
     }
+    resize();
+    window.addEventListener("resize", resize, { passive: true });
     syncVisibility();
     document.addEventListener("visibilitychange", syncVisibility);
+    const themeObserver = new MutationObserver(syncVisibility);
+    themeObserver.observe(document.documentElement, { attributeFilter: ["data-theme"] });
 
     return () => {
       window.cancelAnimationFrame(raf);
+      themeObserver.disconnect();
       document.removeEventListener("visibilitychange", syncVisibility);
       window.removeEventListener("resize", resize);
-      window.removeEventListener("pointermove", onPointerMove);
-      document.removeEventListener("pointerleave", onPointerLeave);
       reduceMotionQuery.removeEventListener("change", onMotionChange);
       gl.deleteBuffer(buf);
       gl.deleteProgram(program);

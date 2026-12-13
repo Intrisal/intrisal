@@ -553,6 +553,12 @@ function buildTextSummary(data: SimReceiptData) {
     lines.push(
       `Follow Signals: $${fmt(data.capital, 0)} → $${fmt(sigEnd, 2)} (${sigRet >= 0 ? "+" : ""}${fmt(sigRet, 1)}% · ${data.signalFollow.buys} buys, ${data.signalFollow.sells} sells)`,
     );
+    lines.push(`Trading sessions: ${data.path.dates[0]} to ${data.path.dates.at(-1)}`);
+    for (const trade of data.signalFollow.trades) {
+      const reason = trade.reason ?? trade.signal ?? "Scheduled exit";
+      const close = trade.close.toLocaleString("en-US", { maximumFractionDigits: 8, minimumFractionDigits: 2 });
+      lines.push(`${trade.date} · ${trade.ticker} · ${trade.side === "buy" ? "Bought" : "Sold"} at ${close} · ${reason}`);
+    }
   }
   if (data.showSpy && data.spyStats) {
     const spyEnd = data.spyStats.endValue * scale;

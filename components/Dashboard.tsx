@@ -7,6 +7,9 @@ import { useFundamentalRatios } from "@/lib/useFundamentalRatios";
 import { useEtfOverview } from "@/lib/useEtfOverview";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import "./landing/market-theme.css";
+import "./platform-theme.css";
+import { PlatformBackdrop } from "@/components/PlatformBackdrop";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -32,7 +35,6 @@ import { StockWatchlistButton } from "@/components/StockWatchlistButton";
 import { NotificationBell } from "@/components/NotificationBell";
 import { SignalAlertButton } from "@/components/SignalAlertButton";
 import { useSignalAlerts } from "@/lib/useSignalAlerts";
-import { PlatformBackdrop } from "@/components/PlatformBackdrop";
 import { displayCompanyName, exchangeOf, isCanadianFund, isKnownFund, nameOf, normalizeTicker, searchCatalog, searchMatchScore } from "@/lib/market";
 import { SIM_DEFAULT, readStoredSimState, writeStoredSimState, type SimState } from "@/lib/portfolioSim";
 import { useCompanySnapshot } from "@/lib/useCompanyData";
@@ -1048,12 +1050,20 @@ export function Dashboard() {
               id="profileBtn"
               aria-label="Profile"
               aria-haspopup="true"
+              aria-controls="profileMenu"
               aria-expanded={menu === "profile"}
               onClick={(ev) => toggleMenu("profile", ev)}
             >
               <ProfileIcon />
             </button>
-            <div className={"menu left-menu menu-compact" + (menu === "profile" ? " open" : "")} id="profileMenu" role="menu" aria-label="Profile menu" onClick={(ev) => ev.stopPropagation()}>
+            <div
+              className={"menu left-menu menu-compact" + (menu === "profile" ? " open" : "")}
+              id="profileMenu"
+              role="menu"
+              aria-label="Profile menu"
+              inert={menu !== "profile"}
+              onClick={(ev) => ev.stopPropagation()}
+            >
               {user ? (
                 <>
                   <p className="profile-user-name">{user.name}</p>
@@ -1062,6 +1072,21 @@ export function Dashboard() {
               ) : (
                 <h3>Profile</h3>
               )}
+              <div className="profile-appearance" role="group" aria-label="Appearance" data-theme-choice={themeChoice}>
+                {(["light", "dark"] as const).map(choice => (
+                  <button key={choice} type="button" role="menuitemradio" aria-checked={themeChoice === choice}
+                    onClick={() => chooseTheme(choice)}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      {choice === "light" ? <>
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5" />
+                      </> : <path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z" />}
+                    </svg>
+                    {choice === "light" ? "Light" : "Dark"}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 className="menu-link"
@@ -1088,6 +1113,8 @@ export function Dashboard() {
                     : "Billing & Referrals"}
                 </button>
               ) : null}
+              <Link href="/terms" className="menu-link" role="menuitem" onClick={() => setMenu(null)}>Terms of Service</Link>
+              <Link href="/privacy" className="menu-link" role="menuitem" onClick={() => setMenu(null)}>Privacy Policy</Link>
               {user ? (
                 <div className="menu-signout-block">
                   <button

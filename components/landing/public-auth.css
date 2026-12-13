@@ -1,0 +1,65 @@
+.public-auth .auth-page-inner { width: min(446px, calc(100% - 32px)); margin-inline: auto; }
+.public-auth .public-title { margin-bottom: 24px; text-align: center; }
+.public-auth .landing-auth-card {
+  display: grid;
+  gap: 16px;
+  padding: clamp(18px, 4vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 25px;
+  background: var(--surface);
+  box-shadow: 0 18px 45px -24px #162c5060;
+}
+.public-auth .landing-auth-row { display: grid; min-width: 0; gap: 6px; font-size: 14px; font-weight: 580; }
+.public-auth .landing-auth-label-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.public-auth .landing-auth-forgot { font-size: 13px; font-weight: 500; }
+.public-auth .landing-auth-required { margin-inline-start: .2em; color: var(--accent); }
+.public-auth .landing-auth-row :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 47px;
+  padding: 10px 12px;
+  border: 1px solid #c7d2e1;
+  border-radius: 11px;
+  background: #f6f8fb;
+  color: var(--ink);
+  font: 400 16px/1.4 var(--font-display), sans-serif;
+}
+.public-auth .landing-auth-row input::placeholder { color: #566581; }
+.public-auth :is(.landing-auth-submit, .landing-google-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 560;
+  text-decoration: none;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.public-auth .landing-auth-submit { background: var(--market-action); color: white; }
+.public-auth .landing-auth-submit:hover:not(:disabled) { background: var(--market-action-hover); }
+.public-auth .landing-google-btn { border-color: #c7d2e1; background: white; color: var(--ink); }
+.public-auth .landing-google-btn:hover:not(:disabled) { background: #eef4fc; }
+.public-auth .landing-google-btn svg { width: 18px; height: 18px; flex: none; }
+.public-auth button:disabled { opacity: .55; cursor: not-allowed; }
+.public-auth .landing-auth-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
+.public-auth .landing-auth-divider::before,
+.public-auth .landing-auth-divider::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+.public-auth .landing-auth-terms { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--muted); }
+.public-auth .landing-auth-terms input { margin: .24em 0 0; accent-color: var(--accent); width: 16px; height: 16px; flex: none; }
+.public-auth :is(.landing-auth-footnote, .landing-auth-legal) { margin: 14px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
+.public-auth .landing-auth-legal { font-size: 13px; }
+.public-auth :is(.landing-auth-notice, .landing-auth-error, .landing-auth-referral, .landing-auth-trial-note, .landing-auth-lead) { margin: 0; font-size: 14px; }
+.public-auth :is(.landing-auth-notice, .landing-auth-trial-note, .landing-auth-referral, .landing-auth-error) {
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: #25447d;
+  background: #edf3ff;
+}
+.public-auth .landing-auth-error { color: #982d39; background: #fff1f2; }
+.public-auth .landing-auth-lead { color: var(--muted); }
