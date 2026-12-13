@@ -1,5 +1,6 @@
 "use client";
 
+import Lenis from "lenis";
 import { useEffect, useState } from "react";
 import type { BillingAccessStatus } from "@/lib/billing";
 import { useSessionUser } from "@/lib/useSessionUser";
@@ -7,12 +8,22 @@ import Link from "next/link";
 import { LandingHeroActions } from "./LandingHeroActions";
 import { LandingTopbar } from "./LandingTopbar";
 import { ResearchDemo, Screener, Portfolio, EncryptedHoldings } from "./LandingDemos";
+import "lenis/dist/lenis.css";
 import "./market-theme.css";
 import "./market.css";
 
 export function LandingPage() {
   const { user, loading } = useSessionUser();
   const [billing, setBilling] = useState<BillingAccessStatus | null>();
+
+  useEffect(() => {
+    const lenis = new Lenis({
+      autoRaf: true,
+      stopInertiaOnNavigate: true,
+    });
+
+    return () => lenis.destroy();
+  }, []);
 
   useEffect(() => {
     const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
