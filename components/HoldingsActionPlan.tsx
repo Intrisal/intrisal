@@ -212,7 +212,7 @@ export function HoldingsActionPlanModal({
           </div>
         ) : (
           <>
-            <div className="hold-plan-mode" role="tablist" aria-label="Action plan mode">
+            <div className="hold-plan-mode" data-mode={mode} role="tablist" aria-label="Action plan mode">
               <button
                 type="button"
                 role="tab"
@@ -376,15 +376,7 @@ export function HoldingsActionPlanModal({
                                 ? "On target"
                                 : `${isAdd ? "+" : "−"}${formatMoney(Math.abs(move.deltaDollars), currency)}`}
                             </strong>
-                            <small>
-                              {isFlat
-                                ? "No change needed"
-                                : move.estimatedShares !== null
-                                  ? `${isAdd ? "Add" : "Remove"} ~${formatShares(move.estimatedShares)} sh`
-                                  : isAdd
-                                    ? "Add to reach target"
-                                    : "Remove to reach target"}
-                            </small>
+                            {isFlat && <small>No change needed</small>}
                           </div>
                         </li>
                       );

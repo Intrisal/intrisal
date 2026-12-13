@@ -124,14 +124,14 @@ html[data-theme="dark"]:has(.platform-sky) {
   --glass-fill: linear-gradient(160deg, #101011, #080809 65%, #060607);
   --glass-stroke: #30343e;
   --glass-edge: inset 0 1px 0 rgb(229 237 255 / 8%);
-  --obsidian-selection: var(--btn-bg);
+  --obsidian-selection: #0d204e;
 }
 
 html[data-theme="dark"]:has(.platform-sky) .shell
   :is(.seg, .stock-analysis-switch, .stock-ranges, .fundamentals-currency-switch, .valuation-median-control, .sim-ranges, .fundamental-ranges)
   button[aria-pressed="true"],
 html[data-theme="dark"]:has(.platform-sky) .shell .strong-buys-sort button.is-active {
-  color: var(--btn-ink);
+  color: #fff;
 }
 
 html[data-theme="dark"] body:has(.platform-sky) .shell :is(.sidenav-dock, .search-bar, .menu, .results, .notif-popover) {
@@ -147,8 +147,8 @@ html[data-theme="dark"] body:has(.platform-sky) .shell .search-bar:focus-within 
 
 html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav ul::before {
   background: var(--obsidian-selection);
-  border-color: var(--line-strong);
-  box-shadow: var(--glass-edge), 0 0 14px var(--hover);
+  border: 0;
+  box-shadow: none;
 }
 
 html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a {
@@ -159,14 +159,12 @@ html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a::before {
   background: var(--hover);
 }
 
-html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a:is(:hover, :focus-visible, [aria-current="page"]) {
+html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a:is(:hover, :focus-visible) {
   color: var(--platform-blue);
 }
 
-@media (min-width: 901px) {
-  html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a[aria-current="page"] {
-    color: var(--btn-ink);
-  }
+html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a[aria-current="page"] {
+  color: #fff;
 }
 
 @media (max-width: 900px) {
@@ -175,8 +173,7 @@ html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a:is(:hover, :fo
   }
 
   html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a[aria-current="page"] {
-    background: var(--btn-bg);
-    color: var(--btn-ink);
+    background: var(--obsidian-selection);
   }
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { readHoldingsView, saveHoldingsView, subscribeHoldingsView } from "@/lib/holdingsView";
 import { BrandLogo } from "./BrandLogo";
 import { CurrentDisruptionBadge } from "@/components/DisruptionBadge";
 import { SignalDataWarning } from "./SignalDataWarning";
@@ -240,6 +241,9 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   onBacktest?: (state: SimState) => void;
 }) {
   const { portfolio, setPortfolio, generation } = useHoldingsSession();
+  const viewOwner = sandbox ? "sandbox" : ownerId;
+  const view = useSyncExternalStore(subscribeHoldingsView, () => readHoldingsView(viewOwner), () => "detailed");
+  const simple = view === "simple";
   const unlocked = !sandbox && portfolio?.ownerId === ownerId ? portfolio : null;
   const openedUnlocked = useRef(!!unlocked);
   const [localPositions, setLocalPositions] = useState<Position[]>(() => (sandbox ? SANDBOX_HOLDINGS : []));
@@ -752,7 +756,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         </button>
       </div></header>
     {currencyError && <p role="status">{currencyError}</p>}
-    <div className="hold-dashboard">
+    <div className="hold-dashboard" data-view={view}>
     <aside className="hold-overview" aria-label="Portfolio overview">
     <div className="hold-summary">
       <div><small>Market value · {currency}</small><strong>{missing || !ready || locked ? "—" : money(total, currency, "narrowSymbol")}</strong>
@@ -760,7 +764,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           : missing ? (loading ? "Loading closing prices…" : "Closing price unavailable for one or more holdings")
           : `${positions.length} position${positions.length === 1 ? "" : "s"}`}</small></div>
       <div className="hold-summary-gain">
-        <small>Total unrealized gain</small>
+        <small>{simple ? "Gain or loss on current holdings" : "Total unrealized gain"}</small>
         {gainTotals.count > 0 ? <>
           <b data-gain={gainTone(gainTotals.amount)}>{signedMoney(gainTotals.amount, currency)}</b>
           <small>{signedPercent(gainTotals.amount / gainTotals.cost * 100)}
@@ -771,17 +775,28 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
             ? "Waiting for prices or exchange rate" : "Add average purchase prices"}</small>}
         </>}
       </div>
-      <div className="hold-summary-allocation" data-outside-target={ready && !locked && displayedAssigned !== 100}>
+      {!simple && <div className="hold-summary-allocation" data-outside-target={ready && !locked && displayedAssigned !== 100}>
         <small>Target allocation</small><b>{!ready || locked ? "—" : `${percent(displayedAssigned)}% assigned`}</b>
         <progress value={assigned} max={100} aria-label="Assigned target allocation" />
         {ready && !locked && <small>{displayedAssigned > 100 ? `${percent(displayedAssigned - 100)}% overallocated` : `${percent(100 - displayedAssigned)}% unassigned`}</small>}</div>
+      }
     </div>
     {ready && !locked && !missing && total > 0 && <AllocationChart
       rows={rows.map(row => ({ ticker: row.cash ? `${row.cash} CASH` : row.ticker, value: row.value }))} total={total} />}
     </aside>
     <section className="hold-book" aria-label="Portfolio positions">
     <div className="hold-head hold-positions-head">
-      <h3>Positions</h3>
+      <div className="hold-view-heading">
+        <h3>Positions</h3>
+        <div className="hold-view-switch" role="group" aria-label="Holdings view">
+          {(["simple", "detailed"] as const).map(option => (
+            <button key={option} type="button" aria-pressed={view === option}
+              onClick={() => saveHoldingsView(viewOwner, option)}>
+              {option === "simple" ? "Simple" : "Detailed"}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="hold-position-actions">
         {!unlocked && !locked && <button type="button" disabled={!ready} onClick={() => start("settings")}>
           Storage options
@@ -789,7 +804,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         {ready && !locked && watchlistReady && missingWatchlistTickers(positions).length > 0 &&
           <StockWatchlistButton addLabel="Add Watchlist" added={false}
             disabled={saving} onAdd={() => start("import")} onRemove={() => {}} />}
-        <button
+        {!simple && <button
           type="button"
           className="hold-plan-trigger"
           disabled={!canPlan}
@@ -797,8 +812,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           onClick={() => setPlanOpen(true)}
         >
           Action plan
-        </button>
-        {onBacktest && (
+        </button>}
+        {!simple && onBacktest && (
           <button
             type="button"
             className="hold-backtest-trigger"
@@ -836,7 +851,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     {ready && !locked && !rows.length && <div className="hold-empty"><h3>Add your first holding</h3>
       <p>Enter shares and a target weight to see how far each position drifts from your plan.</p></div>}
     {rows.length > 0 && <div className="hold-column-head" aria-hidden="true">
-      <span>Holding</span><span>Value</span><span>Gain</span><span>Weight</span><span>Target</span><span>Signal</span><span />
+      <span>Holding</span><span>Value</span><span>{simple ? "Gain or loss" : "Gain"}</span>
+      {!simple && <><span>Weight</span><span>Target</span><span>Signal</span></>}<span />
     </div>}
     {rows.map(row => {
       const weight = !missing && total > 0 && row.value !== null ? row.value / total * 100 : null;
@@ -856,7 +872,27 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       </>;
       return <div key={row.ticker} className="hold-position-group">
         <section className="hold-position">
-        {unlocked || row.cash ? <span className="hold-company">{company}</span> :
+        {simple && !row.cash ? (
+          <div className="hold-company">
+            <span className="watch-card-logo"><BrandLogo tk={row.ticker} /></span>
+            <span className="hold-simple-company">
+              <span className="hold-company-ticker">
+                {unlocked ? <b>{row.ticker}</b> : (
+                  <button className="hold-ticker-button" type="button" onClick={() => onSelect(row.ticker)}>
+                    {row.ticker}
+                  </button>
+                )}
+                {signal && (
+                  <span className={`stock-signal-row hold-simple-signal ${stockSignalClass(signal.signal) ?? ""}`}>
+                    {signal.signal}{signal.caution && <SignalDataWarning />}
+                  </span>
+                )}
+                <CurrentDisruptionBadge ticker={row.ticker} />
+              </span>
+              <small>{displayCompanyName(row.ticker, names[row.ticker])}</small>
+            </span>
+          </div>
+        ) : unlocked || row.cash ? <span className="hold-company">{company}</span> :
           <button className="hold-company" onClick={() => onSelect(row.ticker)}>{company}</button>}
         <div className="hold-position-value"><b>{row.value === null ? "—" : money(row.value, currency)}</b>
           {row.cash ? row.cash !== currency && <small>{money(row.shares, row.cash)} {row.cash}</small>
@@ -868,7 +904,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
             <small>{signedPercent(row.gain.amount / row.gain.cost * 100)} gain</small>
           </> : <small>{row.cash || row.shares === 0 ? "—" : row.averagePrice === undefined ? "No avg. price" : "Gain unavailable"}</small>}
         </div>
-        <div className="hold-position-weight" aria-label="Weight">
+        {!simple && <><div className="hold-position-weight" aria-label="Weight">
           <small className="hold-mobile-label">Weight</small>
           <div className="hold-allocation-current">
             {displayedWeight === null ? <small>—</small> : <b>{percent(displayedWeight)}%</b>}
@@ -887,7 +923,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
             {signal.signal}{signal.caution && <SignalDataWarning />}
             <CurrentDisruptionBadge ticker={row.ticker} />
           </b> : <small>—</small>}
-        </div>
+        </div></>}
         <button className="hold-control hold-position-edit" disabled={!canEdit} aria-label={(editor === row.ticker && !editorClosing ? "Close edit for " : "Edit ") + positionName}
           aria-expanded={editor === row.ticker && !editorClosing}
           onClick={() => toggleEditor(row)}>Edit</button>

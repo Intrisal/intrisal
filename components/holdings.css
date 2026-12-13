@@ -30,7 +30,56 @@
 }
 .hold-head .hold-control option { background: var(--panel-2); color: var(--ink); }
 .hold-positions-head { flex-wrap: wrap; }
+.hold-view-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.hold-view-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+}
+.hold-view-switch::before {
+  content: "";
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  border-radius: inherit;
+  background: var(--obsidian-selection, #2155bf);
+  transition: transform 360ms cubic-bezier(.22, 1, .36, 1);
+}
+.hold-dashboard[data-view="detailed"] .hold-view-switch::before { transform: translateX(100%); }
+.holdings-panel .hold-view-switch button {
+  position: relative;
+  background: transparent;
+  border: none;
+  border-radius: inherit;
+  padding: 0 12px;
+  min-height: 26px;
+  font: 600 12px var(--font-display), system-ui, sans-serif;
+  color: var(--ink-2);
+  transition: color 180ms ease;
+}
+.holdings-panel .hold-view-switch button[aria-pressed="true"] { color: white; }
+.hold-dashboard[data-view="simple"] .hold-summary-gain { grid-column: 1 / -1; }
+.hold-dashboard[data-view="simple"] :is(.hold-column-head, .hold-position) {
+  grid-template-columns: minmax(0, 1.6fr) 1fr 1fr 58px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hold-view-switch::before, .holdings-panel .hold-view-switch button { transition: none; }
+}
 .hold-position-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-inline-start: auto; }
+.holdings-panel .hold-position-actions > button {
+  min-height: 24px;
+  min-width: 46px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.hold-position-actions > .stock-watchlist-button { gap: 5px; }
+.hold-position-actions > .stock-watchlist-button svg { width: 12px; height: 12px; }
 .holdings-panel .hold-form button[type=submit] { background: #9fe0c7; border-color: transparent; color: #10291f; font-weight: 700; }
 .layout > .center:has(#holdings-view:not([hidden])) { max-width: 1640px; }
 .holdings-panel { container-type: inline-size; }
@@ -129,6 +178,19 @@
 .hold-position-signal .stock-signal-tooltip { inset-inline: auto 0; width: 180px; max-width: none; }
 .hold-position b { font-size: 14px; }
 .hold-position .hold-company { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0; border: 0; background: transparent; }
+.hold-simple-company { min-width: 0; }
+.hold-company-ticker { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }
+.holdings-panel .hold-ticker-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: 700 14px var(--font-display), system-ui, sans-serif;
+}
+.hold-ticker-button:hover { text-decoration: underline; }
+.hold-simple-signal { font-size: 11px; font-weight: 650; white-space: nowrap; }
+.hold-simple-signal .stock-signal-warning svg { width: 13px; height: 13px; }
+.hold-simple-signal .stock-signal-tooltip { width: 185px; max-width: none; white-space: normal; }
+.hold-company-ticker .disruption-badge { font-family: var(--font-display), system-ui, sans-serif; }
 .hold-company .hold-cash-icon { display: grid; place-items: center; color: #9fe0c7; background: #213632; font-weight: 700; }
 .hold-storage-dialog { box-sizing: border-box; width: min(460px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel-2); color: var(--ink); }
 .hold-storage-dialog::backdrop { background: rgb(0 0 0 / 65%); }
@@ -432,12 +494,19 @@
   .hold-breakdown li { gap: 5px; font-size: 11px; }
   .hold-breakdown li i { flex: 0 0 7px; height: 7px; }
   .hold-positions-head { align-items: stretch; flex-direction: column; }
+  .hold-view-heading { justify-content: space-between; }
+  .holdings-panel .hold-view-switch button { min-height: 40px; }
+  .hold-dashboard[data-view="simple"] .hold-position {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-areas: "company company company company edit edit" "value value value gain gain gain";
+  }
   .hold-position-actions {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
     margin-inline-start: 0;
   }
-  .hold-position-actions > button { min-height: 44px; padding-inline: 6px; }
+  .holdings-panel .hold-position-actions > button { min-height: 44px; padding-inline: 6px; }
+  .hold-position-actions > .stock-watchlist-button { width: 100%; }
   .hold-position-group {
     padding: 0 12px;
     border: 1px solid var(--line);
@@ -522,6 +591,7 @@
   background: var(--panel);
   color: var(--ink);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+  font-family: var(--font-display), system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 .hold-plan-backdrop[data-open="false"] { display: none; }
@@ -580,6 +650,8 @@
   background: var(--panel);
 }
 .hold-plan-mode {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
@@ -587,6 +659,19 @@
   border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--panel-2);
+}
+.hold-plan-mode::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 12px) / 2);
+  border-radius: 9px;
+  background: var(--btn-bg);
+  pointer-events: none;
+}
+.hold-plan-mode[data-mode="deploy"]::before {
+  transform: translateX(calc(100% + 4px));
 }
 .hold-plan-mode button {
   border: 0;
@@ -600,8 +685,13 @@
   cursor: pointer;
 }
 .hold-plan-mode button[aria-selected="true"] {
-  background: var(--btn-bg);
   color: var(--btn-ink);
+}
+[data-theme="dark"] .hold-plan-mode::before { background: var(--obsidian-selection); }
+[data-theme="dark"] .hold-plan-mode button[aria-selected="true"] { color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  .hold-plan-mode::before { transition: transform 360ms cubic-bezier(.22, 1, .36, 1); }
+  .hold-plan-mode button { transition: color 180ms ease; }
 }
 .hold-plan-source button {
   border: 0;

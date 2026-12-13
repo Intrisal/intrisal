@@ -90,7 +90,7 @@ export function NotificationBell({
           onClick={(e) => e.stopPropagation()}
         >
           <header className="notif-head">
-            <div className="notif-tabs" role="tablist" aria-label="Notification views">
+            <div className="notif-tabs" data-view={tab} role="tablist" aria-label="Notification views">
               <button
                 type="button"
                 role="tab"
@@ -110,18 +110,17 @@ export function NotificationBell({
                 {rules.length > 0 && <span className="notif-tab-count">{rules.length}</span>}
               </button>
             </div>
-            {tab === "feed" && unreadCount > 0 && (
-              <button
-                type="button"
-                className="notif-mark-read"
-                onClick={markAllRead}
-              >
-                Mark read
-              </button>
-            )}
+            <button
+              type="button"
+              className="notif-mark-read"
+              data-visible={tab === "feed" && unreadCount > 0}
+              onClick={markAllRead}
+            >
+              Mark read
+            </button>
           </header>
 
-          <div className="notif-body">
+          <div className="notif-body" key={tab}>
             {tab === "feed" ? (
               notifications.length === 0 ? (
                 <div className="notif-empty">

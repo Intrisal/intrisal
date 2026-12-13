@@ -4007,8 +4007,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .stock-identity-text { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
       .stock-identity strong { font-size: clamp(21px, 2.6vw, 32px); line-height: 1.1; }
       .stock-identity-placeholder {
-        display: block; width: min(7em, 32vw); height: 1.1em; border-radius: 8px;
-        background: var(--hover);
+        display: block; width: min(7em, 32vw); height: 1.1em;
       }
       .stock-identity-text > span { color: var(--ink-2); font-size: 12px; font-weight: 650; letter-spacing: 0.08em; }
       .stock-watchlist-button {
@@ -7310,16 +7309,33 @@ button.disruption-badge {
   background: var(--panel-2);
 }
 .notif-tabs {
-  display: inline-flex;
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   padding: 3px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--panel);
 }
+.notif-tabs::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 10px) / 2);
+  border-radius: inherit;
+  background: var(--btn-bg);
+  pointer-events: none;
+}
+.notif-tabs[data-view="rules"]::before {
+  transform: translateX(calc(100% + 4px));
+}
 .notif-tabs button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   border: 0;
   border-radius: 999px;
@@ -7329,12 +7345,14 @@ button.disruption-badge {
   font: inherit;
   font-size: 12px;
   font-weight: 650;
+  white-space: nowrap;
   cursor: pointer;
 }
 .notif-tabs button[aria-selected="true"] {
-  background: var(--btn-bg);
   color: var(--btn-ink);
 }
+[data-theme="dark"] .notif-tabs::before { background: var(--obsidian-selection); }
+[data-theme="dark"] .notif-tabs button[aria-selected="true"] { color: #fff; }
 .notif-tab-count {
   font-size: 10.5px;
   font-weight: 700;
@@ -7350,7 +7368,9 @@ button.disruption-badge {
   cursor: pointer;
   padding: 4px 6px;
   border-radius: 8px;
+  white-space: nowrap;
 }
+.notif-mark-read[data-visible="false"] { visibility: hidden; }
 .notif-mark-read:hover {
   color: var(--ink);
   background: var(--hover);
@@ -7358,6 +7378,15 @@ button.disruption-badge {
 .notif-body {
   overflow-y: auto;
   padding: 8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .notif-tabs::before { transition: transform 360ms cubic-bezier(.22, 1, .36, 1); }
+  .notif-tabs button { transition: color 180ms ease; }
+  .notif-body { animation: notif-view-in 180ms ease-out both; }
+}
+@keyframes notif-view-in {
+  from { opacity: .4; }
+  to { opacity: 1; }
 }
 .notif-empty {
   padding: 28px 18px;

@@ -1,6 +1,7 @@
 "use client";
 
 import { StockHoldingBadge } from "@/components/StockHoldingBadge";
+import { saveHoldingsView } from "@/lib/holdingsView";
 
 import { useValuationHistories } from "@/lib/useValuationHistories";
 import { useFundamentalRatios } from "@/lib/useFundamentalRatios";
@@ -746,6 +747,7 @@ export function Dashboard() {
   }
 
   function handleSelectExperience(level: InvestorExperience) {
+    if (user?.id) saveHoldingsView(user.id, level === "beginner" ? "simple" : "detailed", "default");
     pendingWelcomeRef.current = true;
     setOnboarding({ phase: null, experience: level });
     startWalkthrough("full", { allowSkip: level !== "beginner" });

@@ -8,6 +8,12 @@ Every code change must leave the site looking good on a desktop webpage and on a
 
 A phone visitor must see a clean landing page. The phone layout may vary slightly from the desktop layout when that keeps the page clean.
 
+## Typography
+
+Use Outfit for all new user-facing UI on the landing page and throughout the platform, in both light and dark mode. Inherit the surrounding typography where possible. When an element needs an explicit font family, use the shared `var(--font-display), system-ui, sans-serif` stack from `app/layout.tsx`.
+
+Make buttons, form controls, chart labels, and portaled menus or dialogs inherit the same font. Use the sizes and weights of comparable existing elements and verify the rendered typography on desktop and mobile.
+
 ## Company and fund display names
 
 Use the shortest recognizable name for each company in search results, stock pages, watchlists, and any new UI. Use the shared `displayCompanyName` helper in `lib/market.ts` so the same ticker has a consistent label.
