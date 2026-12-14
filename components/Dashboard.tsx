@@ -624,6 +624,7 @@ export function Dashboard() {
 
   function addToWatchlist(tk: string) {
     if (!watchlistReady && !walkthrough.open) return;
+    if (watchlist.includes(tk)) return;
     setWatchlist((list) => bumpWatchlist(tk, list));
     setSelected(tk);
     toast(tk + " added to your watchlist");
@@ -631,6 +632,7 @@ export function Dashboard() {
 
   function removeFromWatchlist(tk: string) {
     if (!watchlistReady && !walkthrough.open) return;
+    if (!watchlist.includes(tk)) return;
     setWatchlist((list) => {
       const next = list.filter((x) => x !== tk);
       if (!isStock) {
@@ -694,7 +696,6 @@ export function Dashboard() {
   }
 
   function openStock(tk: string) {
-    setWatchlist((list) => (list.includes(tk) ? bumpWatchlist(tk, list) : list));
     showStock(tk);
   }
 
@@ -917,7 +918,6 @@ export function Dashboard() {
   function pickResult(tk: string) {
     const name = matches.find(([ticker]) => ticker === tk)?.[1] ?? nameOf(tk);
     rememberSearch(tk, name);
-    setWatchlist((list) => (list.includes(tk) ? bumpWatchlist(tk, list) : list));
     setQuery("");
     closeResults();
     showStock(tk);

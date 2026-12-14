@@ -52,7 +52,8 @@ async function rest<T>(
     }
     throw new Error(`Supabase user_watchlists HTTP ${response.status}${detail ? ": " + detail.slice(0, 200) : ""}`);
   }
-  if (response.status === 204) return undefined as T;
+  // PostgREST upserts with return=minimal can respond with 201 and no body.
+  if (response.status === 204 || prefer.includes("return=minimal")) return undefined as T;
   return response.json();
 }
 
