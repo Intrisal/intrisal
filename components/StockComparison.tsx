@@ -9,6 +9,7 @@ import { availableChartRanges } from "./ChartRangeControl";
 import { formatValue, periodChange } from "./Fundamentals";
 import { displayCompanyName, fmt, isCanadianFund, isKnownFund, normalizeTicker, searchCatalog, searchMatchScore } from "@/lib/market";
 import { stockSignalClass, movingAverageSeries } from "@/lib/stockSignal";
+import { advancedMetricKey, advancedMetricName, advancedMetricOptions, isAnnualAdvancedMetric } from "@/lib/companyKpiMetrics";
 import { evNopatBenchmark, gapVsMedianWindow, overallValuationGap } from "@/lib/valuationSignal";
 import { useCompanySnapshot } from "@/lib/useCompanyData";
 import { useStockHistory, type HistoryState } from "@/lib/useMarketData";
@@ -181,17 +182,22 @@ function Advanced({ left, right, ticker, enabled }: { left?: CompanyKpiHistory[]
       .catch(() => {});
     return () => controller.abort();
   }, [right, enabled]);
-  const lists = [left ?? [], metrics].map(list => list.filter(m => m.values.length)
-    .sort((a, b) => (b.dates.at(-1) ?? "").localeCompare(a.dates.at(-1) ?? "")).slice(0, 15));
+  const companies = [ticker, right];
+  const lists = [left ?? [], metrics].map((list, index) => advancedMetricOptions(companies[index], list.filter(m => m.values.length))
+    .sort((a, b) => b.dates.at(-1)!.localeCompare(a.dates.at(-1)!)).slice(0, 15));
   if (!lists.some(list => list.length)) return null;
+  const label = (ticker: string, metric: CompanyKpiHistory) => advancedMetricName(ticker, metric.label)
+    + (isAnnualAdvancedMetric(metric) ? " (Annual)" : "");
   const value = (m: CompanyKpiHistory) => <>{formatValue(m.values.at(-1)!, m.unit, 2, m.currency ?? "USD", true)}
     <small>{m.dates.at(-1)}</small></>;
   const shared: Row[] = [];
   const matched = new Set<CompanyKpiHistory>();
   for (const item of lists[0]) {
-    const match = lists[1].find(m => m.label === item.label && m.unit === item.unit);
+    const key = advancedMetricKey(ticker, item.label);
+    const match = lists[1].find(m => advancedMetricKey(right, m.label) === key
+      && m.unit === item.unit && isAnnualAdvancedMetric(m) === isAnnualAdvancedMetric(item));
     if (!match) continue;
-    shared.push([item.label, value(item), value(match)]);
+    shared.push([label(ticker, item), value(item), value(match)]);
     matched.add(item);
     matched.add(match);
   }
@@ -200,7 +206,7 @@ function Advanced({ left, right, ticker, enabled }: { left?: CompanyKpiHistory[]
     {shared.length > 0 && <Rows title="Shared metrics" tickers={[ticker, right]} rows={shared} />}
     {remaining.some(list => list.length) && <div className="cmp-pair">{remaining.map((list, i) => <div key={i}>
       <h3>{i ? right : ticker}</h3>
-      {list.length ? list.map(m => <p key={m.label}>{m.label}<strong>{value(m)}</strong></p>) : "—"}
+      {list.length ? list.map(m => <p key={m.label}>{label(companies[i], m)}<strong>{value(m)}</strong></p>) : "—"}
     </div>)}</div>}
   </details>;
 }

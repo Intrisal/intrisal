@@ -52,29 +52,41 @@ function extendMetric(preferred: CompanyKpiHistory, alternate: CompanyKpiHistory
   };
 }
 
+export function advancedMetricName(ticker: string, label: string) {
+  let name = normalizeSegmentRevenueLabel(ticker, label.trim())
+    .replace(/ \(Annual\)$/i, "")
+    .replace(/ Segment Revenue$/i, " Revenue");
+  if (ticker === "AMZN") {
+    name = name.replace(/^Amazon Web Services\b/i, "AWS")
+      .replace(/^(International|North America) Net Sales$/i, "$1 Revenue");
+  }
+  if (ticker === "WMT") {
+    name = name.replace(/^Sam'?s Club(?: U\.?S\.?)? Revenue$/i, "Sam's Club US Revenue")
+      .replace(/^Walmart U\.?S\.? Revenue$/i, "Walmart US Revenue");
+  }
+  if (ticker === "AMD") name = name.replace(/^Datacenter Revenue$/i, "Data Center Revenue");
+  if (ticker === "INTU") name = name.replace(/^Credit Karma Inc Revenue$/i, "Credit Karma Revenue");
+  return name.replace(/\s+/g, " ");
+}
+
+export function advancedMetricKey(ticker: string, label: string) {
+  return advancedMetricName(ticker, label).toLowerCase().replace(/ & /g, " and ");
+}
+
+export function isAnnualAdvancedMetric(metric: CompanyKpiHistory) {
+  return / \(Annual\)\s*$/i.test(metric.label) || (!segmentRevenueName(metric.label) && isAnnualSeries(metric.dates));
+}
+
 // Keep fiscal years and quarters in separate series.
 export function advancedMetricOptions(ticker: string, metrics: CompanyKpiHistory[]) {
   const unique = new Map<string, CompanyKpiHistory>();
   for (const metric of metrics) {
     if (!metric.dates.length) continue;
-    let name = normalizeSegmentRevenueLabel(ticker, metric.label)
-      .replace(/ \(Annual\)$/i, "")
-      .replace(/ Segment Revenue$/i, " Revenue");
-    if (ticker === "AMZN") {
-      name = name.replace(/^Amazon Web Services\b/i, "AWS")
-        .replace(/^(International|North America) Net Sales$/i, "$1 Revenue");
-    }
-    if (ticker === "WMT") {
-      name = name.replace(/^Sam'?s Club(?: U\.?S\.?)? Revenue$/i, "Sam's Club US Revenue")
-        .replace(/^Walmart U\.?S\.? Revenue$/i, "Walmart US Revenue");
-    }
-    if (ticker === "AMD") name = name.replace(/^Datacenter Revenue$/i, "Data Center Revenue");
-    if (ticker === "INTU") name = name.replace(/^Credit Karma Inc Revenue$/i, "Credit Karma Revenue");
-    const key = name.toLowerCase().replace(/ & /g, " and ").replace(/\s+/g, " ").trim();
+    const key = advancedMetricKey(ticker, metric.label);
     const current = unique.get(key);
     if (current) {
-      const annual = metric.label.endsWith(" (Annual)") || (!segmentRevenueName(metric.label) && isAnnualSeries(metric.dates));
-      const previousAnnual = current.label.endsWith(" (Annual)") || (!segmentRevenueName(current.label) && isAnnualSeries(current.dates));
+      const annual = isAnnualAdvancedMetric(metric);
+      const previousAnnual = isAnnualAdvancedMetric(current);
       if (annual !== previousAnnual) {
         if (annual) continue;
       } else {
