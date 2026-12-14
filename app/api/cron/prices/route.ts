@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { requestStrongBuysRefresh } from "@/lib/stockStore";
 import { authorizedCron } from "@/lib/cronAuth";
-import { refreshStoredValuations } from "@/lib/companyData";
 import {
   fetchBatchLatestEod,
   hasMarketstackKey,
@@ -13,16 +12,13 @@ import {
 import {
   hasStockStore,
   readRecentPriceRows,
-  readTicker,
   saveMissingBatchPrices,
 } from "@/lib/stockStore";
-import { canReviewValuation } from "@/lib/valuationReview";
 import universe from "@/lib/marketstackUniverse.json";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const TIME_BUDGET_MS = 48_000;
 const MARKETSTACK_PRICE_TICKERS = new Set([...universe.stocks, ...universe.etfs, ...universe.canadianEtfs]);
 // https://www.nyse.com/trade/hours-calendars
 const US_MARKET_HOLIDAYS = new Set([
@@ -76,7 +72,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Price refresh is not configured" }, { status: 503 });
   }
 
-  const startedAt = Date.now();
   const now = new Date();
   const fetchedAt = now.toISOString();
   const expectedClose = latestExpectedClose(now, US_MARKET_HOLIDAYS);
@@ -96,7 +91,7 @@ export async function GET(request: Request) {
   const allTickers = [...MARKETSTACK_PRICE_TICKERS];
   const latestDates = new Map<string, string>();
   for (let offset = 0; offset < allTickers.length; offset += 100) {
-    const stored = await readRecentPriceRows(allTickers.slice(offset, offset + 100), 2);
+    const stored = await readRecentPriceRows(allTickers.slice(offset, offset + 100), 2, true);
     for (const [ticker, rows] of stored) {
       if (rows[0]) latestDates.set(ticker, rows[0].date);
     }
@@ -139,39 +134,25 @@ export async function GET(request: Request) {
 
   await saveMissingBatchPrices(newRows, touchedTickers, fetchedAt);
 
-  // Recalculate valuations for tickers that received a new close (bounded by TIME_BUDGET_MS).
-  let valuationsRefreshed = 0;
-  for (let offset = 0; offset < updatedTickers.length; offset += 8) {
-    if (Date.now() - startedAt > TIME_BUDGET_MS) break;
-    const slice = updatedTickers.slice(offset, offset + 8);
-    await Promise.all(slice.map(async (ticker) => {
-      try {
-        const stored = await readTicker(ticker);
-        if (stored?.edgar_snapshot && canReviewValuation(ticker, stored.edgar_snapshot)) {
-          await refreshStoredValuations(ticker, stored.edgar_snapshot);
-          valuationsRefreshed++;
-        }
-      } catch (error) {
-        console.error("Valuation refresh failed after price update for " + ticker, error);
-      }
-    }));
-  }
-
   if (newRows.length) {
-    revalidateTag("stock-prices", { expire: 0 });
-    revalidateTag("stock-valuations", { expire: 0 });
+    revalidateTag("stock-prices", "max");
+    revalidateTag("stock-valuations", "max");
     await requestStrongBuysRefresh().catch((error) => console.error("Could not mark Strong Buys stale", error));
   }
 
-  return NextResponse.json({
+  const missingLatestClose = tickersToFetch.filter(ticker => !barsByTicker.get(ticker)?.some(bar => bar.date === expectedFor(ticker)));
+  const summary = {
     expectedClose,
     tsxClose,
     ranAt: fetchedAt,
     total: allTickers.length,
     barsImported: newRows.length,
     updated: updatedTickers.length,
-    valuationsRefreshed,
+    valuationsQueued: updatedTickers.length,
     quotaReached,
-    missingLatestClose: tickersToFetch.filter(ticker => !barsByTicker.get(ticker)?.some(bar => bar.date === expectedFor(ticker))),
-  }, { status: quotaReached ? 429 : 200 });
+    missingLatestClose,
+  };
+  if (quotaReached || missingLatestClose.length) console.warn("Nightly close refresh incomplete", summary);
+  else console.info("Nightly close refresh complete", summary);
+  return NextResponse.json(summary, { status: quotaReached ? 429 : 200 });
 }

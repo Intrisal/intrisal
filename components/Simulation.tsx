@@ -87,11 +87,14 @@ function sanitizeSeries(history: StockHistory): PriceSeries {
   return { ticker: history.ticker, dates, closes };
 }
 
+const recentSimulationPrices = new Map<string, PriceSeries>();
+
 function usePriceSeries(tickers: string[]) {
   const key = tickers.slice().sort().join(",");
   const [series, setSeries] = useState<Record<string, PriceSeries | null>>({});
   const [loading, setLoading] = useState(Boolean(key));
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [attempt, retry] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,14 +105,24 @@ function usePriceSeries(tickers: string[]) {
       return;
     }
     const list = key.split(",");
-    setLoading(true);
+    const controller = new AbortController();
+    const cached = Object.fromEntries(list.flatMap(ticker => {
+      const history = recentSimulationPrices.get(ticker);
+      return history ? [[ticker, history]] : [];
+    }));
+    setSeries(cached);
+    setLoading(list.some(ticker => !cached[ticker]));
     Promise.all(
       list.map(async (ticker) => {
         try {
-          const res = await fetch("/api/market/history?symbol=" + encodeURIComponent(ticker), { cache: "no-store" });
+          const res = await fetch("/api/market/history?symbol=" + encodeURIComponent(ticker), {
+            cache: "no-store", signal: controller.signal,
+          });
           const body = await res.json();
           if (!res.ok) throw new Error(body.error || res.statusText);
-          return { ticker, data: sanitizeSeries(body as StockHistory), error: null as string | null };
+          const data = sanitizeSeries(body as StockHistory);
+          if (!data.dates.length) throw new Error("No stored prices for " + ticker);
+          return { ticker, data, error: null as string | null };
         } catch (err) {
           return {
             ticker,
@@ -123,7 +136,15 @@ function usePriceSeries(tickers: string[]) {
       const next: Record<string, PriceSeries | null> = {};
       const nextErrors: Record<string, string> = {};
       for (const row of rows) {
-        next[row.ticker] = row.data;
+        if (row.data) {
+          recentSimulationPrices.delete(row.ticker);
+          recentSimulationPrices.set(row.ticker, row.data);
+          if (recentSimulationPrices.size > 40) {
+            const oldest = recentSimulationPrices.keys().next().value;
+            if (oldest !== undefined) recentSimulationPrices.delete(oldest);
+          }
+        }
+        next[row.ticker] = row.data ?? cached[row.ticker] ?? null;
         if (!row.data) nextErrors[row.ticker] = row.error || "No stored prices";
       }
       setSeries(next);
@@ -132,10 +153,11 @@ function usePriceSeries(tickers: string[]) {
     });
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [key]);
+  }, [key, attempt]);
 
-  return { series, loading, errors };
+  return { series, loading, errors, retry: () => retry(value => value + 1) };
 }
 
 type EntryGraphSignalBundle = {
@@ -166,24 +188,23 @@ function fetchEntryGraphSignalBundle(
 
   const encoded = encodeURIComponent(ticker);
   const promise = (async (): Promise<EntryGraphSignalBundle | null> => {
-    const [snapRes, dailyRes, peRes] = await Promise.all([
-      fetch(`/api/stock/${encoded}`).catch(() => null),
-      fetch(`/api/stock/${encoded}/valuation-daily`).catch(() => null),
-      fetch(`/api/stock/${encoded}/adjusted-pe`).catch(() => null),
+    const [snapRes, valuationRes] = await Promise.all([
+      fetch(`/api/stock/${encoded}?view=overview`),
+      fetch(`/api/stock/${encoded}/valuation`).catch(() => null),
     ]);
 
-    const snapshot = snapRes?.ok ? await snapRes.json() as CompanySnapshot : null;
+    if (!snapRes.ok) return null;
+    const snapshot = await snapRes.json() as CompanySnapshot;
     const isStock = Boolean(snapshot && !snapshot.isFund);
     const canLoadEv = Boolean(isStock && snapshot?.valuationReview === true);
 
-    const [dailyEv, peDays] = await Promise.all([
-      canLoadEv && dailyRes?.ok
-        ? dailyRes.json().then((body) => (body as { daily: DailyValuation[] }).daily ?? []).catch(() => [] as DailyValuation[])
-        : Promise.resolve([] as DailyValuation[]),
-      isStock && peRes?.ok
-        ? peRes.json().then((body) => (body as { daily: AdjustedPeDay[] }).daily ?? []).catch(() => [] as AdjustedPeDay[])
-        : Promise.resolve([] as AdjustedPeDay[]),
-    ]);
+    if (isStock && !valuationRes?.ok) return null;
+    const valuation = valuationRes?.ok ? await valuationRes.json() as {
+      daily?: { daily?: DailyValuation[] };
+      adjustedPe?: { daily?: AdjustedPeDay[] };
+    } : null;
+    const dailyEv = canLoadEv ? valuation?.daily?.daily ?? [] : [];
+    const peDays = isStock ? valuation?.adjustedPe?.daily ?? [] : [];
 
     const revenueEnds = isStock ? (snapshot!.filingDates?.revenue ?? []) : [];
     const revenueValues = isStock ? snapshot!.revenueHistory : [];
@@ -868,7 +889,8 @@ export function SimulationPanels({
 
   const tickers = sim.holdings.map((row) => row.ticker);
   const activeTickers = sim.holdings.filter((row) => row.amount > 0).map((row) => row.ticker);
-  const { series, loading, errors } = usePriceSeries(tickers);
+  const { series, loading, errors, retry: retryPrices } = usePriceSeries(tickers);
+  const delayedTickers = activeTickers.filter(ticker => errors[ticker]);
   const path = useMemo(
     () => buildPortfolioPath(sim.capital, sim.holdings, series, sim.range, dcaAmount, dcaCadence),
     [sim.capital, sim.holdings, series, sim.range, dcaAmount, dcaCadence],
@@ -1123,14 +1145,20 @@ export function SimulationPanels({
           try {
             const res = await fetch("/api/market/history?symbol=" + encodeURIComponent(ticker), { cache: "no-store" });
             const body = await res.json();
-            if (!res.ok) return { ticker, ok: false as const };
+            if (res.status === 404) return { ticker, ok: false as const, failed: false };
+            if (!res.ok) return { ticker, ok: false as const, failed: true };
             const cleaned = sanitizeSeries(body as StockHistory);
-            return { ticker, ok: hasTenYearPriceHistory(cleaned.dates) };
+            return { ticker, ok: hasTenYearPriceHistory(cleaned.dates), failed: false };
           } catch {
-            return { ticker, ok: false as const };
+            return { ticker, ok: false as const, failed: true };
           }
         }),
       );
+      const failedTickers = results.filter(row => row.failed).map(row => row.ticker);
+      if (failedTickers.length) {
+        setAddError("Could not verify prices for " + failedTickers.join(", ") + ". Retry Add Watchlist to keep the intended allocations.");
+        return;
+      }
       const eligible = results.filter((row) => row.ok).map((row) => row.ticker);
       const skipped = results.length - eligible.length;
       if (!eligible.length) {
@@ -1360,6 +1388,10 @@ export function SimulationPanels({
       <div className="sim-body">
         <div className="sim-stage">
           <section className="sim-main" aria-label="Portfolio chart">
+            {delayedTickers.length > 0 && <div className="sim-note" role="status">
+              {path ? "Using last available prices for " : "Could not load required prices for "}{delayedTickers.join(", ")}.{" "}
+              <button type="button" onClick={retryPrices}>Retry prices</button>
+            </div>}
             <div className="sim-chart-box">
               {loading && sim.holdings.length > 0 ? (
                 <div className="sim-chart-empty"><p>Loading prices…</p></div>

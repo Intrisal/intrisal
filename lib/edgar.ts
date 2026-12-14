@@ -835,6 +835,58 @@ function cashFlowQuarters(points: FactPoint[]) {
 
 type ShareObservation = [date: string, shares: number];
 
+const AVERAGE_SHARE_TAGS = ["WeightedAverageNumberOfSharesOutstandingBasic", "WeightedAverageNumberOfDilutedSharesOutstanding"];
+
+/** Recover missing scale only when an independent share count confirms it. */
+export function validateShareCount(value: number, reference?: number): number | null {
+  if (!Number.isFinite(value) || value < 1) return null;
+  if (!reference) return value;
+  if (Math.max(value, reference) / Math.min(value, reference) < 100) return value;
+  for (const scale of [1_000, 1_000_000, 1_000_000_000]) {
+    for (const corrected of [value * scale, value / scale]) {
+      if (corrected >= 1 && Math.abs(corrected / reference - 1) <= 0.12) return Math.round(corrected);
+    }
+  }
+  return null;
+}
+
+function shareCountReference(facts: CompanyFacts) {
+  const cover = facts.facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares ?? [];
+  const averages = AVERAGE_SHARE_TAGS.map(tag => {
+    const byEnd = new Map<string, Set<number>>();
+    for (const { end, val } of pickUnit(facts, [tag], ["shares"])) {
+      if (!Number.isFinite(val) || val < 1) continue;
+      const values = byEnd.get(end) ?? new Set<number>();
+      values.add(val);
+      byEnd.set(end, values);
+    }
+    return byEnd;
+  });
+  const memo = new Map<string, number | undefined>();
+  return (end: string) => {
+    if (memo.has(end)) return memo.get(end);
+    // Basic and diluted counts in the same period independently establish scale.
+    // Preserve the larger corroborated scale when both contain scaled duplicates.
+    const basic = [...(averages[0].get(end) ?? [])].sort((a, b) => b - a);
+    const diluted = [...(averages[1].get(end) ?? [])];
+    const paired = basic.find(value => diluted.some(other => Math.abs(other / value - 1) <= 0.2));
+    const nearby = cover.reduce<{ value: number; days: number } | undefined>((best, point) => {
+      const days = Math.abs(daysBetween(end, point.end) ?? Infinity);
+      // Annual reports often disclose the cover count 6–10 weeks after year-end.
+      if (!Number.isFinite(point.val) || point.val < 1 || days > 75 || (best && best.days <= days)) return best;
+      return { value: point.val, days };
+    }, undefined);
+    // A nearby cover can refer to a different capital structure around a merger.
+    // When the two period-matched averages agree, prefer them over a cover count
+    // that differs by orders of magnitude.
+    const coverCount = nearby?.value;
+    const reference = paired && coverCount && paired >= coverCount * 100
+      ? paired : coverCount ?? paired;
+    memo.set(end, reference);
+    return reference;
+  };
+}
+
 export function reportedShareObservations(facts: CompanyFacts): ShareObservation[] {
   const observations = new Map<string, number>();
   const concepts = ["CommonStockSharesOutstanding", "NumberOfSharesOutstanding"];
@@ -842,12 +894,13 @@ export function reportedShareObservations(facts: CompanyFacts): ShareObservation
     ...concepts.map((tag) => pickUnit(facts, [tag], ["shares"])),
     facts.facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares ?? [],
   ];
+  const referenceFor = shareCountReference(facts);
   const today = new Date().toISOString().slice(0, 10);
   for (const points of sources) {
     for (const point of [...points].sort((a, b) => (b.filed ?? "").localeCompare(a.filed ?? ""))) {
-      if (!point.start && /^\d{4}-\d{2}-\d{2}$/.test(point.end) && point.end <= today
-        && Number.isFinite(point.val) && point.val > 0 && !observations.has(point.end)) {
-        observations.set(point.end, point.val);
+      if (!point.start && /^\d{4}-\d{2}-\d{2}$/.test(point.end) && point.end <= today && !observations.has(point.end)) {
+        const shares = validateShareCount(point.val, referenceFor(point.end));
+        if (shares !== null) observations.set(point.end, shares);
       }
     }
   }
@@ -993,8 +1046,12 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     const backedShareCounts = new Map([...savedShares, ...reportedShares]);
     const averageShares = new Map<string, number>();
     if (history) {
-      for (const tag of ["WeightedAverageNumberOfSharesOutstandingBasic", "WeightedAverageNumberOfDilutedSharesOutstanding"]) {
-        const points = pickUnit(facts, [tag], ["shares"]);
+      const referenceFor = shareCountReference(facts);
+      for (const tag of AVERAGE_SHARE_TAGS) {
+        const points = pickUnit(facts, [tag], ["shares"]).flatMap(point => {
+          const val = validateShareCount(point.val, referenceFor(point.end));
+          return val === null ? [] : [{ ...point, val }];
+        });
         const candidates = annual ? points.filter(({ start, end }) => {
           const duration = daysBetween(start, end);
           return duration != null && duration >= 345 && duration <= 380;

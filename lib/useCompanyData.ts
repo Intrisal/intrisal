@@ -17,6 +17,7 @@ type BatchState<T = CompanySnapshot> = {
 };
 
 const SNAPSHOT_REFRESH_MS = 5 * 60_000;
+let lastWatchlistMetrics: Record<string, WatchlistRow> = {};
 
 function recheckWhileVisible(load: () => Promise<void>) {
   function refresh() {
@@ -101,7 +102,8 @@ function useBatchSnapshots<T>(tickers: string[], includeWatchlistMetrics: boolea
         .join(","),
     [tickers],
   );
-  const [snapshots, setSnapshots] = useState<Record<string, T>>({});
+  const [snapshots, setSnapshots] = useState<Record<string, T>>(() =>
+    includeWatchlistMetrics ? lastWatchlistMetrics as Record<string, T> : {});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -128,8 +130,10 @@ function useBatchSnapshots<T>(tickers: string[], includeWatchlistMetrics: boolea
           const res = await fetch("/api/fundamentals?" + params, { signal: controller.signal });
           if (!res.ok) throw new Error("Failed to load fundamentals");
           const { snapshots: next } = await res.json() as { snapshots: Record<string, T> };
+          if (!next || !key.split(",").every(ticker => next[ticker])) throw new Error("Incomplete quote refresh");
           if (!cancelled) {
-            setSnapshots(next);
+            lastWatchlistMetrics = { ...lastWatchlistMetrics, ...next as Record<string, WatchlistRow> };
+            setSnapshots(current => ({ ...current, ...next }));
             setError(null);
             setLoading(false);
           }

@@ -136,7 +136,7 @@ export async function getPublishedStrongBuys() {
     await requestStrongBuysRefresh().catch(() => undefined);
     return null;
   }
-  const rows = await withLiveQuotes(snapshot.rows);
+  const rows = snapshot.rows.map(row => ({ ...row, ...stockClassification(row.ticker) }));
   return {
     rows, tickerCount: snapshot.ticker_count, computedAt: snapshot.computed_at,
     stale: Date.parse(snapshot.refresh_at) <= Date.now(),

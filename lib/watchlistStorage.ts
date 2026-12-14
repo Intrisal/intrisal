@@ -56,7 +56,23 @@ export async function fetchAccountWatchlist(): Promise<string[]> {
   if (!response.ok) {
     throw new Error(body?.error || "Could not load watchlist");
   }
-  return Array.isArray(body?.tickers) ? body.tickers : [];
+  if (!Array.isArray(body?.tickers) || !body.tickers.every(ticker => typeof ticker === "string")) {
+    throw new Error("Invalid watchlist response");
+  }
+  return body.tickers;
+}
+
+export function readSavedWatchlist(userId: string): string[] {
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem("intrisal-saved-watchlist:" + userId) ?? "null");
+    return Array.isArray(value) ? value.filter((ticker): ticker is string => typeof ticker === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberSavedWatchlist(userId: string, tickers: string[]) {
+  try { sessionStorage.setItem("intrisal-saved-watchlist:" + userId, JSON.stringify(tickers)); } catch { /* optional cache */ }
 }
 
 export async function saveAccountWatchlist(tickers: string[]): Promise<string[]> {

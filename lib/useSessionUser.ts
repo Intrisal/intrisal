@@ -29,11 +29,12 @@ function getServerSession() {
 function readSessionUser() {
   pendingSession ??= fetch("/api/auth/me", { cache: "no-store" })
     .then(async (response) => {
-      if (!response.ok) return null;
+      if (response.status === 401) return null;
+      if (!response.ok) throw new Error("Session temporarily unavailable");
       const body = await response.json() as { user?: SessionUser | null };
+      if (body.user === undefined) throw new Error("Invalid session response");
       return body.user ?? null;
     })
-    .catch(() => null)
     .then(user => {
       resolvedSession = user;
       for (const listener of sessionListeners) listener();
@@ -51,15 +52,28 @@ export function useSessionUser({ reuseResolvedSession = false } = {}) {
 
   useEffect(() => {
     let cancelled = false;
-    readSessionUser()
-      .then((result) => {
-        if (!cancelled) setUser(result);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+    let retry: number | undefined;
+    let delay = 2000;
+    function load() {
+      void readSessionUser().then(result => {
+        if (cancelled) return;
+        setUser(result);
+        setLoading(false);
+      }).catch(() => {
+        if (cancelled) return;
+        const known = getResolvedSession();
+        if (known !== undefined) {
+          setUser(known);
+          setLoading(false);
+        }
+        retry = window.setTimeout(load, delay);
+        delay = Math.min(delay * 2, 30_000);
       });
+    }
+    load();
     return () => {
       cancelled = true;
+      window.clearTimeout(retry);
     };
   }, []);
 

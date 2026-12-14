@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { authorizedCron } from "@/lib/cronAuth";
-import { readPendingAdvancedKpiProjections, readPendingStockRatings } from "@/lib/stockStore";
+import { readLatestPriceDate, readPendingAdvancedKpiProjections, readPendingStockRatings, readTicker, readValuationReview } from "@/lib/stockStore";
+import { refreshStoredValuations } from "@/lib/companyData";
+import { canReviewValuation } from "@/lib/valuationReview";
 import { loadAdvancedKpiDates } from "@/lib/advancedKpiProjection";
 import { loadCurrentStockRatings } from "@/lib/watchlistMetrics";
 import { syncChangedScreenerRows } from "@/lib/strongBuys";
@@ -14,10 +16,26 @@ export async function GET(request: Request) {
   const deadline = Date.now() + 250_000;
   const pending = await readPendingStockRatings(420);
   let checked = 0;
+  let failed = 0;
   for (let i = 0; i < pending.length && Date.now() < deadline; i += 8) {
     const batch = pending.slice(i, i + 8).map(({ ticker }) => ticker);
-    await loadCurrentStockRatings(batch);
-    checked += batch.length;
+    const results = await Promise.allSettled(batch.map(async ticker => {
+      const stored = await readTicker(ticker);
+      if (stored?.edgar_snapshot && canReviewValuation(ticker, stored.edgar_snapshot)) {
+        const [close, review] = await Promise.all([readLatestPriceDate(ticker), readValuationReview(ticker)]);
+        if (close && review.current?.priceAsOf !== close) {
+          await refreshStoredValuations(ticker, stored.edgar_snapshot);
+        }
+      }
+      await loadCurrentStockRatings([ticker], true);
+    }));
+    for (const [index, result] of results.entries()) {
+      if (result.status === "fulfilled") checked++;
+      else {
+        failed++;
+        console.error("Nightly stock calculation failed", batch[index], result.reason);
+      }
+    }
   }
   for (let i = 0; i < 4 && Date.now() < deadline; i++) {
     if (!await syncChangedScreenerRows(120)) break;
@@ -28,5 +46,8 @@ export async function GET(request: Request) {
       await Promise.allSettled(kpiQueue.slice(i, i + 4).map(({ ticker }) => loadAdvancedKpiDates(ticker)));
     }
   }
-  return NextResponse.json({ checked });
+  const summary = { queued: pending.length, checked, failed, unattempted: pending.length - checked - failed };
+  if (failed || summary.unattempted) console.warn("Nightly stock calculation incomplete", summary);
+  else console.info("Nightly stock calculation complete", summary);
+  return NextResponse.json(summary);
 }

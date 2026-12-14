@@ -49,6 +49,8 @@ import {
   hasMigratedLocalWatchlist,
   markLocalWatchlistMigrated,
   readLocalWatchlist,
+  readSavedWatchlist,
+  rememberSavedWatchlist,
   saveAccountWatchlist,
 } from "@/lib/watchlistStorage";
 import "@/components/platform-arrival.css";
@@ -171,7 +173,9 @@ export function Dashboard() {
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>("dark");
   const [themeReady, setThemeReady] = useState(false);
   const [watchlist, setWatchlist] = useState<string[]>([]);
-  const [watchlistReady, setWatchlistReady] = useState(false);
+  const [loadedWatchlistOwner, setLoadedWatchlistOwner] = useState<string | null>(null);
+  const [watchlistFailed, setWatchlistFailed] = useState(false);
+  const [watchlistRetry, setWatchlistRetry] = useState(0);
   const [selected, setSelected] = useState("");
   const [stockOpen, setStockOpen] = useState(false);
   const [revealHomeWordmark, setRevealHomeWordmark] = useState(false);
@@ -230,6 +234,7 @@ export function Dashboard() {
   const stockReturnScroll = useRef<{ path: string; top: number } | null>(null);
   const { names: watchlistNames } = useQuotes(watchlist);
   const { user, loading: sessionLoading } = useSessionUser();
+  const watchlistReady = Boolean(user?.id && user.id === loadedWatchlistOwner);
   const signalAlerts = useSignalAlerts(user?.id);
   const searchHistoryKey = sessionLoading ? null : "intrisal-recent-searches:" + (user?.id ?? "guest");
   const recentSearches = searchHistory && searchHistory.key === searchHistoryKey ? searchHistory.rows : [];
@@ -344,16 +349,21 @@ export function Dashboard() {
       watchlistOwner.current = null;
       setWatchlist([]);
       setSelected("");
-      setWatchlistReady(false);
+      setLoadedWatchlistOwner(null);
+      setWatchlistFailed(false);
       return;
     }
 
     const owner = user.id;
-    if (watchlistOwner.current === owner) return;
+    if (watchlistOwner.current !== owner) {
+      setWatchlist(readSavedWatchlist(owner));
+      setLoadedWatchlistOwner(null);
+    }
     watchlistOwner.current = owner;
-    setWatchlistReady(false);
+    setWatchlistFailed(false);
 
     let cancelled = false;
+    let retryTimer: number | undefined;
     (async () => {
       try {
         let tickers = await fetchAccountWatchlist();
@@ -372,22 +382,20 @@ export function Dashboard() {
         skipNextWatchlistSave.current = true;
         setWatchlist(tickers);
         setSelected((current) => current || tickers[0] || "");
-        setWatchlistReady(true);
+        rememberSavedWatchlist(owner, tickers);
+        setLoadedWatchlistOwner(owner);
       } catch {
         if (cancelled || watchlistOwner.current !== owner) return;
-        // Fall back to any local list so the UI still works if the table isn't migrated yet.
-        const local = readLocalWatchlist(owner);
-        skipNextWatchlistSave.current = true;
-        setWatchlist(local);
-        setSelected((current) => current || local[0] || "");
-        setWatchlistReady(true);
+        setWatchlistFailed(true);
+        retryTimer = window.setTimeout(() => setWatchlistRetry(value => value + 1), 15_000);
       }
     })();
 
     return () => {
       cancelled = true;
+      window.clearTimeout(retryTimer);
     };
-  }, [sessionLoading, user?.id]);
+  }, [sessionLoading, user?.id, watchlistRetry]);
 
   useEffect(() => {
     if (walkthrough.open) return;
@@ -398,7 +406,9 @@ export function Dashboard() {
     }
     if (watchlistSaveTimer.current) window.clearTimeout(watchlistSaveTimer.current);
     watchlistSaveTimer.current = window.setTimeout(() => {
-      void saveAccountWatchlist(watchlist).catch(() => undefined);
+      const owner = user.id;
+      void saveAccountWatchlist(watchlist).then(tickers => rememberSavedWatchlist(owner, tickers))
+        .catch(() => toast("Watchlist changes could not be saved. Try again when the connection recovers."));
     }, 400);
     return () => {
       if (watchlistSaveTimer.current) window.clearTimeout(watchlistSaveTimer.current);
@@ -613,12 +623,14 @@ export function Dashboard() {
   }
 
   function addToWatchlist(tk: string) {
+    if (!watchlistReady && !walkthrough.open) return;
     setWatchlist((list) => bumpWatchlist(tk, list));
     setSelected(tk);
     toast(tk + " added to your watchlist");
   }
 
   function removeFromWatchlist(tk: string) {
+    if (!watchlistReady && !walkthrough.open) return;
     setWatchlist((list) => {
       const next = list.filter((x) => x !== tk);
       if (!isStock) {
@@ -1388,6 +1400,9 @@ export function Dashboard() {
             ) : null}
             {/* Key stock vs panels only — do not remount on every learn/sim/watchlist hop. */}
             <div key={isStock ? "stock" : "panels"} className="section-stage">
+              {watchlistFailed && (routeSection === "watchlist" || isHomeHub) && <p role="status">
+                Watchlist refresh delayed. <button type="button" onClick={() => setWatchlistRetry(value => value + 1)}>Retry</button>
+              </p>}
               {isStock && selected ? (
                 <>
                   {stockAnalysis === "graph" && <div className="stock-analysis-pane">

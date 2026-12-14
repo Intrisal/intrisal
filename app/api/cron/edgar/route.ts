@@ -92,7 +92,7 @@ export async function GET(request: Request) {
       const tickers = [...changedTickers];
       for (let i = 0; i < tickers.length && Date.now() - startedAt < TIME_BUDGET_MS; i += 8) {
         const batch = tickers.slice(i, i + 8);
-        await loadCurrentStockRatings(batch);
+        await loadCurrentStockRatings(batch, true);
         if (Date.now() < TIME_BUDGET_MS + startedAt) {
           await Promise.allSettled(batch.map(ticker => loadAdvancedKpiDates(ticker)));
         }

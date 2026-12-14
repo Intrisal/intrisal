@@ -16,21 +16,36 @@ export function useFundamentalRatios(ticker: string, enabled: boolean, quarterly
   const [ratioResult, setRatioResult] = useState<{ url: string; data: FundamentalCharts | null } | null>(null);
   const ratiosLoaded = ratiosUrl === null || ratioResult?.url === ratiosUrl;
   useEffect(() => {
-    if (!enabled || !ratiosUrl || ratiosLoaded) return;
+    if (!ratiosUrl) return;
+    const url = ratiosUrl;
     const controller = new AbortController();
-    async function load(url: string) {
+    let inFlight = false;
+    async function load() {
+      if (inFlight) return;
+      inFlight = true;
       try {
-        const response = await fetch(url, { signal: controller.signal });
+        const response = await fetch(url, { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Filing data unavailable");
         const data = await response.json() as FundamentalCharts;
         if (!controller.signal.aborted) setRatioResult({ url, data });
       } catch {
-        if (!controller.signal.aborted) setRatioResult({ url, data: null });
+        if (!controller.signal.aborted) setRatioResult(previous => previous?.url === url ? previous : { url, data: null });
+      } finally {
+        inFlight = false;
       }
     }
-    void load(ratiosUrl);
-    return () => controller.abort();
-  }, [enabled, ratiosUrl, ratiosLoaded]);
+    function refreshWhileVisible() {
+      if (document.visibilityState === "visible") void load();
+    }
+    void load();
+    const timer = window.setInterval(refreshWhileVisible, 5 * 60_000);
+    document.addEventListener("visibilitychange", refreshWhileVisible);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshWhileVisible);
+    };
+  }, [ratiosUrl]);
 
   return { data: ratiosLoaded && ratiosUrl ? ratioResult?.data ?? null : null, loading: enabled && !ratiosLoaded };
 }

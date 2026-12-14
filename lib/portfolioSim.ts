@@ -585,12 +585,19 @@ export function buildPortfolioPath(
 
   const prepared: Prepared[] = [];
   let latest = "";
+  let commonClose: string | undefined;
   for (const row of active) {
     const series = seriesByTicker[row.ticker];
     if (!series?.dates.length || series.dates.length !== series.closes.length) return null;
     const last = series.dates.at(-1)!;
     if (last > latest) latest = last;
+    // An exited position only needs history through its exit. For positions
+    // still open, keep the final session within every ticker's stored history.
+    if (!isSimEntryDate(row.exitDate) || row.exitDate > last) {
+      if (!commonClose || last < commonClose) commonClose = last;
+    }
   }
+  latest = commonClose ?? latest;
   if (!latest) return null;
 
   const from = cutoffDate(latest, SIM_RANGE_YEARS[range]);
@@ -677,7 +684,7 @@ export function buildPortfolioPath(
   const dateSet = new Set<string>();
   for (const item of prepared) {
     for (const date of item.dates) {
-      if (date >= start) dateSet.add(date);
+      if (date >= start && date <= latest) dateSet.add(date);
     }
   }
   const dates = [...dateSet].sort();

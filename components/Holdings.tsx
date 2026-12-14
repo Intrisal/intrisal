@@ -34,6 +34,7 @@ type QuoteCatalog = {
   signals?: Record<string, { signal: StockSignal; caution: boolean }>;
 };
 const emptyCatalog: QuoteCatalog = { quotes: {}, names: {} };
+let lastQuoteCatalog = emptyCatalog;
 
 async function requestVault(write?: { revision: string | null; envelope: HoldingsEnvelope }, signal?: AbortSignal): Promise<HoldingsVault | null> {
   const response = await fetch("/api/holdings/vault", {
@@ -274,7 +275,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [target, setTarget] = useState("");
   const [fx, setFx] = useState<FxRate | null>(null);
   const [fxFailed, setFxFailed] = useState(false);
-  const [{ quotes, names, signals }, setCatalog] = useState<QuoteCatalog>(emptyCatalog);
+  const [{ quotes, names, signals }, setCatalog] = useState<QuoteCatalog>(() => lastQuoteCatalog);
+  const [quotesDelayed, setQuotesDelayed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [shareOpen, setShareOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
@@ -399,14 +401,19 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       request = controller;
       try {
         const response = await fetch("/api/market/holdings-quotes", { signal: controller.signal });
-        if (response.ok) {
-          const next: QuoteCatalog = await response.json();
-          if (!controller.signal.aborted) {
-            setCatalog(previous => ({ ...next, signals: next.signals ?? previous.signals }));
-          }
-        }
+        if (!response.ok) throw new Error("Holdings quote refresh failed");
+        const next: QuoteCatalog = await response.json();
+        if (!next.quotes || !next.names) throw new Error("Invalid holdings quotes");
+        if (controller.signal.aborted) return;
+        lastQuoteCatalog = {
+          quotes: { ...lastQuoteCatalog.quotes, ...next.quotes },
+          names: { ...lastQuoteCatalog.names, ...next.names },
+          signals: next.signals ?? lastQuoteCatalog.signals,
+        };
+        setCatalog(lastQuoteCatalog);
+        setQuotesDelayed(false);
       } catch {
-        // Keep the last complete catalog when refreshing fails.
+        if (!controller.signal.aborted) setQuotesDelayed(true);
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -761,6 +768,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     <aside className="hold-overview" aria-label="Portfolio overview">
     <div className="hold-summary">
       <div><small>Market value · {currency}</small><strong>{missing || !ready || locked ? "—" : money(total, currency, "narrowSymbol")}</strong>
+        {quotesDelayed && ready && !locked && <small role="status">Quote refresh delayed. Showing the last available prices.</small>}
         <small>{loadError ? "Holdings unavailable" : !ready ? "Loading holdings…" : locked ? "Encrypted holdings are locked" : needsFx && !fx ? (fxFailed ? "USD/CAD exchange rate unavailable" : "Loading USD/CAD exchange rate…")
           : missing ? (loading ? "Loading closing prices…" : "Closing price unavailable for one or more holdings")
           : `${positions.length} position${positions.length === 1 ? "" : "s"}`}</small></div>

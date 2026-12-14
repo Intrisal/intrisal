@@ -209,7 +209,7 @@ export async function loadCompactWatchlist(tickers: string[]): Promise<Record<st
   if (!tickers.length) return {};
   const [companies, prices, ratings] = await Promise.all([
     readWatchlistCompanyFields(tickers),
-    readRecentPriceRows(tickers, 2),
+    readRecentPriceRows(tickers, 2, true),
     loadCurrentStockRatings(tickers),
   ]);
   const identities = new Map(companies.map(company => [company.ticker, company]));
@@ -240,12 +240,12 @@ function missingSecHistory(error: unknown): [] {
   throw error;
 }
 
-export async function loadCurrentStockRatings(symbols: string[]) {
+export async function loadCurrentStockRatings(symbols: string[], refresh = false) {
   const tickers = [...new Set(symbols.map(normalizeTicker).filter(Boolean))];
   if (!tickers.length || !hasStockStore()) return {};
   const rows = await readCurrentStockRatings(tickers);
   return Object.fromEntries(await Promise.all(rows.map(async (row) => {
-    if (!row.dirty_at || (row.retry_after && Date.parse(row.retry_after) > Date.now())) {
+    if (!refresh || !row.dirty_at || (row.retry_after && Date.parse(row.retry_after) > Date.now())) {
       return [row.ticker, row.rating] as const;
     }
     const { ticker, revision } = row;

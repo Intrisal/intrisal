@@ -21,7 +21,10 @@ export async function PUT(request: Request) {
   if (!session) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   try {
     const body = (await request.json().catch(() => null)) as { tickers?: unknown } | null;
-    const tickers = await writeUserWatchlist(session.sub, normalizeWatchlist(body?.tickers));
+    if (!Array.isArray(body?.tickers) || !body.tickers.every(ticker => typeof ticker === "string")) {
+      return NextResponse.json({ error: "A valid watchlist is required" }, { status: 400 });
+    }
+    const tickers = await writeUserWatchlist(session.sub, normalizeWatchlist(body.tickers));
     return NextResponse.json({ tickers });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not save watchlist";

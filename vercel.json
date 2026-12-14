@@ -21,7 +21,7 @@
     },
     {
       "path": "/api/cron/current-stock-ratings",
-      "schedule": "45 22 * * *"
+      "schedule": "45 0,22 * * *"
     },
     {
       "path": "/api/cron/strong-buys",

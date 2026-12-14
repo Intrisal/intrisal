@@ -26,6 +26,7 @@ export async function loadStockValuation(ticker: string, refreshInputs = false):
   }
   const row = await readStockValuationProjection(ticker);
   if (row?.valuation_projection && row.revision === row.valuation_revision) return row.valuation_projection;
+  if (!refreshInputs && row?.valuation_projection) return row.valuation_projection;
 
   const key = `${ticker}:${row?.revision}`;
   const existing = pending.get(key);

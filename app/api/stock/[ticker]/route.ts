@@ -15,7 +15,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   const headers = { "Cache-Control": "private, no-store" };
   const overview = new URL(request.url).searchParams.get("view") === "overview";
   const savedOverview = overview && hasStockStore() ? await readGraphOverview(ticker).catch(() => null) : null;
-  if (savedOverview?.overview_projection?.format === 1 && savedOverview.revision === savedOverview.overview_revision) {
+  if (savedOverview?.overview_projection?.format === 1 &&
+      (savedOverview.dirty_at || savedOverview.revision === savedOverview.overview_revision)) {
     return NextResponse.json(savedOverview.overview_projection, { headers });
   }
   let isFund = isKnownFund(ticker);

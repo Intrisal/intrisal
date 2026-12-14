@@ -126,6 +126,7 @@ function WatchPanel({
   onRemove,
   ownerId,
   signalAlerts,
+  watchlistReady = true,
 }: {
   watchlist: string[];
   selected: string;
@@ -133,8 +134,9 @@ function WatchPanel({
   onRemove: (tk: string) => void;
   ownerId?: string;
   signalAlerts?: SignalAlertsApi;
+  watchlistReady?: boolean;
 }) {
-  const { snapshots, loading } = useWatchlistRows(watchlist);
+  const { snapshots, loading, error } = useWatchlistRows(watchlist);
   const [editing, setEditing] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -172,9 +174,10 @@ function WatchPanel({
     <article className={"panel watch-panel" + (!rows.length ? " is-empty" : "")}>
       {!rows.length ? <>
         <div className="panel-head"><h2><WatchlistTitle count={watchlist.length} /></h2></div>
-        <div className="watch-empty"><p>Search to add stocks to your watchlist.</p></div>
+        <div className="watch-empty"><p>{watchlistReady ? "Search to add stocks to your watchlist." : "Waiting for your saved watchlist."}</p></div>
       </> :
         <div className="watch-table-wrap">
+          {error && <p role="status">Quotes refresh delayed. Showing the last available values.</p>}
           <table className={editing ? "watch-table is-editing" : "watch-table"} aria-label="Watchlist comparison">
             <thead><tr>
               <th colSpan={2} aria-label="Company" className="watch-company-heading">
@@ -309,7 +312,7 @@ function WatchlistViews({ ownerId, watchlistReady, sandbox = false, onBacktest, 
           }}>Holdings</button>
       </div>
       <div className="watchlist-view" id="watchlist-view" hidden={view !== "watchlist"} aria-live="polite">
-        <WatchPanel {...props} ownerId={ownerId} />
+        <WatchPanel {...props} ownerId={ownerId} watchlistReady={watchlistReady || sandbox} />
       </div>
       <div className="watchlist-view" id="holdings-view" hidden={view !== "holdings"}>
         {view === "holdings" && (ownerId || sandbox) && (
