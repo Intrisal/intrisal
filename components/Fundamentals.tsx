@@ -82,7 +82,7 @@ function metricAxis(values: number[]) {
   };
 }
 
-function periodChange(values: number[], dates: string[], index: number, unit: Unit) {
+export function periodChange(values: number[], dates: string[], index: number, unit: Unit) {
   const latest = values.at(-1);
   const start = values[index];
   if (latest == null || start == null) return null;

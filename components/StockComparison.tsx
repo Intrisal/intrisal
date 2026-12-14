@@ -1,0 +1,291 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { BrandLogo } from "./BrandLogo";
+import { ComparisonChart } from "./ComparisonChart";
+import { SignalDataWarning } from "./SignalDataWarning";
+import { availableChartRanges } from "./ChartRangeControl";
+import { formatValue, periodChange } from "./Fundamentals";
+import { displayCompanyName, fmt, isCanadianFund, isKnownFund, normalizeTicker, searchCatalog, searchMatchScore } from "@/lib/market";
+import { stockSignalClass, movingAverageSeries } from "@/lib/stockSignal";
+import { evNopatBenchmark, gapVsMedianWindow, overallValuationGap } from "@/lib/valuationSignal";
+import { useCompanySnapshot } from "@/lib/useCompanyData";
+import { useStockHistory, type HistoryState } from "@/lib/useMarketData";
+import { useFundamentalRatios } from "@/lib/useFundamentalRatios";
+import { useValuationHistories, type ValuationHistories } from "@/lib/useValuationHistories";
+import type { CompanyKpiHistory } from "@/lib/stockStore";
+import type { CompanySnapshot } from "@/lib/companyData";
+import type { FundamentalCharts } from "@/lib/fundamentalProjectionTypes";
+
+type Entry = [string, string];
+type Props = {
+  ticker: string; name: string; history: HistoryState; valuation: ValuationHistories;
+  metrics?: CompanyKpiHistory[]; recent: Entry[]; graphOnly: Set<string>; onClose: () => void;
+};
+const defaults = ["NVDA", "AMD", "AAPL", "MSFT", "GOOGL", "AMZN"];
+const number = (value: number | null | undefined, suffix = "") =>
+  value != null && Number.isFinite(value) ? fmt(value, 2) + suffix : null;
+const quote = (tk: string, value?: number | null) => value != null && value > 0
+  ? (isCanadianFund(tk) ? "C$" : "$") + fmt(value, 2) : null;
+
+function Logo({ ticker }: { ticker: string }) {
+  return <span className="stock-identity-logo" aria-hidden="true"><BrandLogo tk={ticker} /></span>;
+}
+
+function Picker({ ticker, recent, pick }: Pick<Props, "ticker" | "recent"> & { pick: (item: Entry) => void }) {
+  const [term, setTerm] = useState("");
+  const [remote, setRemote] = useState<{ query: string; rows: Entry[]; failed?: boolean }>();
+  const query = term.trim();
+  useEffect(() => {
+    if (query.length < 2) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch("/api/stock/search?q=" + encodeURIComponent(query), { signal: controller.signal });
+        if (!response.ok) throw new Error();
+        const rows: Entry[] = await response.json();
+        if (!controller.signal.aborted) setRemote({ query, rows });
+      } catch {
+        if (!controller.signal.aborted) setRemote({ query, rows: [], failed: true });
+      }
+    }, 200);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [query]);
+  const others = recent.filter(([tk]) => tk !== ticker);
+  const rows = query ? [...searchCatalog(query), ...(remote?.query === query ? remote.rows : [])]
+    .sort(([a, an], [b, bn]) => searchMatchScore(query, a, an) - searchMatchScore(query, b, bn))
+    : others.length ? others : defaults.map(t => [t, displayCompanyName(t)] as Entry);
+  const matches = rows.filter(([tk], i) => normalizeTicker(tk) !== normalizeTicker(ticker)
+    && rows.findIndex(([id]) => id === tk) === i).slice(0, 6);
+  return <div className="cmp-picker">
+    <input type="search" autoComplete="off" aria-label="Search for a second stock" placeholder="Name or ticker"
+      value={term} onChange={e => setTerm(e.target.value)}
+      onKeyDown={e => { if (e.key === "Enter" && matches[0]) pick([matches[0][0], matches[0][1]]); }} />
+    <small>{query ? "Results" : others.length ? "Recent searches" : "Popular stocks"}</small>
+    {!matches.length && <p role="status">{query.length >= 2 && remote?.query !== query ? "Searching…"
+      : normalizeTicker(query) === ticker ? "Choose a different stock."
+      : remote?.failed && remote.query === query ? "Search unavailable. Try again." : "No matches found."}</p>}
+    {matches.map(([tk, name]) => <button key={tk} onClick={() => pick([tk, name])}>
+      <Logo ticker={tk} /><span>{displayCompanyName(tk, name)}</span><b>{tk}</b>
+    </button>)}
+  </div>;
+}
+
+function Identity({ ticker, name, price, change }: { ticker: string; name: string; price?: number | null; change?: () => void }) {
+  return <div className="cmp-id">
+    <Logo ticker={ticker} />
+    <div className="cmp-company"><b>{ticker}</b><span>{displayCompanyName(ticker, name)}</span></div>
+    <span className="cmp-price">
+      <strong>{quote(ticker, price)}</strong>
+      {change && <button onClick={change} aria-label="Change comparison stock">Change</button>}
+    </span>
+  </div>;
+}
+
+type Row = [string, ReactNode, ReactNode];
+function Rows({ title, rows, tickers, children }: {
+  title: string; rows: Row[]; tickers: [string, string]; children?: ReactNode;
+}) {
+  return <section className="cmp-group">
+    <div className="cmp-heading"><h3>{title}</h3>{children}</div>
+    <table className="cmp-table" aria-label={title}>
+      <thead><tr>
+        <th scope="col">Metric</th>
+        <th scope="col">{tickers[0]}</th>
+        <th scope="col">{tickers[1]}</th>
+      </tr></thead>
+      <tbody>{rows.map(([label, a, b]) => <tr key={label}>
+        <th scope="row">{label}</th><td>{a ?? "—"}</td><td>{b ?? "—"}</td>
+      </tr>)}</tbody>
+    </table>
+  </section>;
+}
+
+function market(ticker: string, s: CompanySnapshot | null, state: HistoryState, v: ValuationHistories) {
+  const h = state.history;
+  const newer = s?.sources.prices === "marketstack" && s.price != null && (!h || (s.priceAsOf ?? "") > (h.asOf ?? ""));
+  const daily = v.daily?.daily ?? [], pe = v.adjustedPe?.daily ?? [];
+  const benchmark = evNopatBenchmark(
+    daily.flatMap(({ date, point }) => point ? [{ date, value: point.ev_nopat }] : []),
+    (s?.valuationPoints ?? []).map(p => ({ date: p.quarter, value: p.ev_nopat })),
+  );
+  const evGap = gapVsMedianWindow(daily.at(-1)?.point?.ev_nopat, benchmark.points, 5, false);
+  const peGap = gapVsMedianWindow(pe.at(-1)?.pe, pe.map(p => ({ date: p.date, value: p.pe })));
+  const overall = evGap != null && peGap != null ? overallValuationGap(evGap, peGap) : null;
+  const sma = (days: number) => h && h.closes.length >= days ? movingAverageSeries(h.closes, days).at(-1) : undefined;
+  const short = sma(50), long = sma(200);
+  return {
+    "Intrisal signal": s?.signal && <span className="cmp-signal">
+      <span className={stockSignalClass(s.signal)}>{s.signal}</span>
+      {s.signalCaution && <SignalDataWarning />}
+    </span>,
+    "Trend": short && long
+      ? <span className={short >= long ? "stock-positive" : "stock-negative"}>{short >= long ? "Bullish" : "Bearish"}</span>
+      : null,
+    "Market cap": s?.marketCapBillions != null ? formatValue(s.marketCapBillions, "billions", 2, "USD", true) : null,
+    "Dividend yield": number(s?.dividendYieldPercent, "%"),
+    "52-week high": quote(ticker, h?.high52),
+    "52-week low": quote(ticker, h?.low52),
+    "50-day SMA": quote(ticker, short),
+    "200-day SMA": quote(ticker, long),
+    price: newer ? s.price : h?.price,
+    "Latest close": newer ? s.priceAsOf : h?.asOf ?? h?.dates.at(-1),
+    "Overall valuation": overall && <span className="cmp-valuation-label" data-side={overall.side}>{overall.label}</span>,
+    "Gap vs 5Y medians": number(overall?.gap, "%"),
+    "EV / NOPAT": number(daily.at(-1)?.point?.ev_nopat ?? s?.evNopat, "×"),
+    "EV / NOPAT vs 5Y median": number(evGap, "%"),
+    "Adjusted P/E": number(pe.at(-1)?.pe, "×"),
+    "Adj. P/E vs 5Y median": number(peGap, "%"),
+    "Trailing P/E": number(s?.peTtm, "×"),
+    "Debt / equity": s?.de,
+  };
+}
+
+const years = [1, 2, 5, 10, 15] as const;
+function fundamentals(s: CompanySnapshot | null, ratios: FundamentalCharts | null, period: number) {
+  const items = new Map<string, ReactNode>();
+  if (!s || s.sources.fundamentals !== "edgar") return items;
+  const dates = s.filingDates;
+  const currency = s.reportingCurrency ?? "USD";
+  items.set("Reporting basis", (s.fundamentalFrequency ?? "TTM") + " · " + currency);
+  items.set("Revenue period end", dates?.revenue.at(-1));
+  function metric(label: string, values: number[], ends: string[] = [], unit: Parameters<typeof formatValue>[1] = "billions") {
+    const value = values.at(-1);
+    if (value == null) return;
+    const start = availableChartRanges(ends, years, y => y * 12, 7, 7).find(r => r.range === period)?.start;
+    const delta = start == null ? null : periodChange(values, ends, start, unit);
+    items.set(label, <>{formatValue(value, unit, 2, currency, true)}
+      <small>{delta == null ? "—" : (delta > 0 ? "+" : "") + fmt(delta, 1) + (unit === "percent" ? " pts" : "%")}</small></>);
+  }
+  metric("Revenue", s.revenueHistory, dates?.revenue);
+  metric("EPS", s.fundamentalEpsHistory ?? s.epsHistory, s.fundamentalEpsDates ?? dates?.eps, "perShare");
+  metric("Operating income", s.operatingIncomeHistory, dates?.operatingIncome);
+  metric("Free cash flow", s.fcfHistory, dates?.fcf);
+  for (const [key, label] of [["grossMargin", "Gross margin"], ["roic", "ROIC"], ["fcfYield", "Free cash flow yield"],
+    ["capexIntensity", "Capex intensity"], ["sharesOutstanding", "Shares outstanding"]] as const) {
+    const series = ratios?.[key];
+    if (series) metric(label, series.values, series.ends, key === "sharesOutstanding" ? "shareCount" : "percent");
+  }
+  return items;
+}
+
+function Advanced({ left, right, ticker, enabled }: { left?: CompanyKpiHistory[]; right: string; ticker: string; enabled: boolean }) {
+  const [metrics, setMetrics] = useState<CompanyKpiHistory[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    fetch("/api/stock/" + encodeURIComponent(right) + "/kpis", { signal: controller.signal })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => { if (!controller.signal.aborted) setMetrics(data?.metrics ?? []); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [right, enabled]);
+  const lists = [left ?? [], metrics].map(list => list.filter(m => m.values.length)
+    .sort((a, b) => (b.dates.at(-1) ?? "").localeCompare(a.dates.at(-1) ?? "")).slice(0, 15));
+  if (!lists.some(list => list.length)) return null;
+  const value = (m: CompanyKpiHistory) => <>{formatValue(m.values.at(-1)!, m.unit, 2, m.currency ?? "USD", true)}
+    <small>{m.dates.at(-1)}</small></>;
+  const shared: Row[] = [];
+  const matched = new Set<CompanyKpiHistory>();
+  for (const item of lists[0]) {
+    const match = lists[1].find(m => m.label === item.label && m.unit === item.unit);
+    if (!match) continue;
+    shared.push([item.label, value(item), value(match)]);
+    matched.add(item);
+    matched.add(match);
+  }
+  const remaining = lists.map(list => list.filter(m => !matched.has(m)));
+  return <details className="cmp-group"><summary>Advanced metrics</summary>
+    {shared.length > 0 && <Rows title="Shared metrics" tickers={[ticker, right]} rows={shared} />}
+    {remaining.some(list => list.length) && <div className="cmp-pair">{remaining.map((list, i) => <div key={i}>
+      <h3>{i ? right : ticker}</h3>
+      {list.length ? list.map(m => <p key={m.label}>{m.label}<strong>{value(m)}</strong></p>) : "—"}
+    </div>)}</div>}
+  </details>;
+}
+
+export default function StockComparison({ ticker, name, history, valuation, metrics, graphOnly, recent, onClose }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [closing, setClosing] = useState(false);
+  const [selection, setSelection] = useState<Entry>();
+  const [period, setPeriod] = useState(5);
+  const other = selection?.[0] ?? "";
+  const left = useCompanySnapshot(ticker, true);
+  const right = useCompanySnapshot(other, true);
+  const a = left.snapshot, b = right.snapshot?.ticker === other ? right.snapshot : null;
+  const otherHistory = useStockHistory(other, b?.priceAsOf);
+  const eligible = (tk: string, s: CompanySnapshot | null) => !!tk && !graphOnly.has(normalizeTicker(tk)) && !isKnownFund(tk) && !s?.isFund;
+  const allowA = eligible(ticker, a), allowB = eligible(other, b);
+  const otherValuation = useValuationHistories(allowB ? other : "", b?.priceAsOf);
+  const ratiosA = useFundamentalRatios(ticker, allowA);
+  const ratiosB = useFundamentalRatios(other, allowB);
+  useEffect(() => {
+    const node = dialog.current!;
+    node.showModal();
+    return () => node.close();
+  }, []);
+  useEffect(() => {
+    dialog.current?.scrollTo(0, 0);
+    dialog.current?.querySelector<HTMLElement>(other ? ".cmp-id button" : "input")?.focus({ preventScroll: true });
+  }, [other]);
+  const first = market(ticker, a, history, valuation);
+  const second = market(other, b, otherHistory, otherValuation);
+  const rows = (keys: (keyof typeof first)[]): Row[] => keys.map(k => [k, first[k], second[k]]);
+  const fa = fundamentals(allowA ? a : null, ratiosA.data, period);
+  const fb = fundamentals(allowB ? b : null, ratiosB.data, period);
+  const loading = left.loading || right.loading || ratiosA.loading || ratiosB.loading
+    || (allowA && valuation.daily === undefined) || (allowB && otherValuation.daily === undefined);
+  function finishClose() {
+    dialog.current?.close();
+    onClose();
+  }
+  function requestClose() {
+    if (closing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) finishClose();
+    else setClosing(true);
+  }
+  return createPortal(<dialog ref={dialog} className="cmp" data-closing={closing} aria-label="Compare stocks"
+    onCancel={e => { e.preventDefault(); requestClose(); }}
+    onAnimationEnd={e => {
+      if (e.target === e.currentTarget && e.animationName === "cmp-exit") finishClose();
+    }}
+    onClick={e => { if (e.target === e.currentTarget) requestClose(); }}>
+    <div className="cmp-shell">
+      <header>
+        <div className="cmp-top"><h2>Compare stocks</h2><button onClick={requestClose} aria-label="Close comparison">×</button></div>
+        <div className="cmp-matchup">
+          <Identity ticker={ticker} name={a?.name ?? name} price={first.price} />
+          <span className="cmp-versus" aria-hidden="true">VS</span>
+          {selection ? <Identity key={other} ticker={other} name={b?.name ?? selection[1]} price={second.price}
+            change={() => setSelection(undefined)} /> : <div className="cmp-empty">Choose a stock</div>}
+        </div>
+      </header>
+      {!selection ? <div className="cmp-pair cmp-start">
+        <div>{rows(["Intrisal signal", "Market cap", "Dividend yield", "Trailing P/E"]).map(([label, value]) =>
+          <p key={label}>{label}<strong>{value ?? "—"}</strong></p>)}</div>
+        <Picker ticker={ticker} recent={recent} pick={setSelection} />
+      </div> : <div key={other} className="cmp-results">
+        {(left.error || right.error) && <p role="alert">Couldn’t load company data for {[left.error && ticker, right.error && other].filter(Boolean).join(" and ")}.</p>}
+        {history.history && otherHistory.history ? <ComparisonChart left={history.history} right={otherHistory.history}
+          loadingOlder={history.loadingOlder || otherHistory.loadingOlder}
+          loadOlder={() => { history.loadOlder(); otherHistory.loadOlder(); }} />
+          : <p role="status">{history.loading || otherHistory.loading ? "Loading returns…" : "Price history unavailable."}</p>}
+        {(history.error || otherHistory.error) && <p role="alert">Some prices couldn’t be loaded.</p>}
+        {loading && <p role="status">Loading company metrics…</p>}
+        <Rows title="Market snapshot" tickers={[ticker, other]} rows={rows(["Intrisal signal", "Trend", "Market cap", "Dividend yield", "52-week high", "52-week low", "50-day SMA", "200-day SMA", "Latest close"])} />
+        {(allowA || allowB) && <>
+          <Rows title="Valuation" tickers={[ticker, other]} rows={rows(["Overall valuation", "Gap vs 5Y medians", "EV / NOPAT", "EV / NOPAT vs 5Y median",
+            "Adjusted P/E", "Adj. P/E vs 5Y median", "Trailing P/E", "Debt / equity"])} />
+          {(fa.size > 0 || fb.size > 0) && <Rows title="Fundamentals" tickers={[ticker, other]} rows={Array.from(new Set([...fa.keys(), ...fb.keys()]), k => [k, fa.get(k), fb.get(k)])}>
+            <div className="cmp-options" role="group" aria-label="Growth period">{years.map(y =>
+              <button key={y} onClick={() => setPeriod(y)} aria-pressed={period === y}>{y}Y</button>)}</div>
+            <p>Latest reported values with {period}-year compound annual growth below. Rates show the change in percentage points.</p>
+          </Rows>}
+          <Advanced left={metrics} ticker={ticker} right={other} enabled={!!b?.hasAdvancedKpis && allowB} />
+        </>}
+        <p>— indicates unavailable data or insufficient history. Growth requires positive starting and ending values.</p>
+      </div>}
+    </div>
+  </dialog>, document.body);
+}

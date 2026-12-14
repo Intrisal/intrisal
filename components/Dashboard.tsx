@@ -52,6 +52,9 @@ import {
   saveAccountWatchlist,
 } from "@/lib/watchlistStorage";
 import "@/components/platform-arrival.css";
+import "@/components/stock-comparison.css";
+
+const StockComparison = dynamic(() => import("./StockComparison"));
 
 const Panels = dynamic(() => import("@/components/Panels").then((module) => module.Panels));
 const StockAnalysis = dynamic(() => import("@/components/Panels").then((module) => module.StockAnalysis));
@@ -918,6 +921,8 @@ export function Dashboard() {
 
   const hideSearch = section === "simulation";
   const selectedIsWatched = watchlist.includes(selected);
+  const [compareTicker, setCompareTicker] = useState("");
+  useEffect(() => { setCompareTicker(""); }, [selected, analysis, isStock]);
   const { snapshot, loading: snapshotLoading } = useCompanySnapshot(isStock ? selected : "", true, analysis !== "fundamental");
   const selectedSnapshot = snapshot?.ticker === selected ? snapshot : null;
   const fullSnapshot = selectedSnapshot && !("view" in selectedSnapshot) ? selectedSnapshot : null;
@@ -1356,9 +1361,15 @@ export function Dashboard() {
                     {analysisUnavailableReason}
                   </span>}
                 </div>
-                {user?.id && stockAnalysis === "graph" && (
+                {stockAnalysis === "graph" && (
                   <div className="stock-analysis-right-controls">
-                    <SignalAlertButton
+                    {!walkthrough.open && <button type="button" className="compare-launch" aria-haspopup="dialog"
+                      onClick={() => setCompareTicker(selected)}>
+                      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M3 6h14l-4-4M17 14H3l4 4" />
+                      </svg>Compare
+                    </button>}
+                    {user?.id && <SignalAlertButton
                       ticker={selected}
                       companyName={selectedCompanyName}
                       activeSignals={signalAlerts.getRule(selected)}
@@ -1370,7 +1381,7 @@ export function Dashboard() {
                             : `Alert removed for ${selected}`,
                         );
                       }}
-                    />
+                    />}
                   </div>
                 )}
               </div>
@@ -1380,6 +1391,9 @@ export function Dashboard() {
               {isStock && selected ? (
                 <>
                   {stockAnalysis === "graph" && <div className="stock-analysis-pane">
+                    {compareTicker === selected && <StockComparison ticker={selected} name={selectedCompanyName}
+                      history={graphHistory} valuation={valuationHistories} metrics={advancedMetrics}
+                      graphOnly={GRAPH_ONLY_COMPANIES} recent={recentSearches} onClose={() => setCompareTicker("")} />}
                     <StockDetail ticker={selected} isFund={isFund} etfOverview={etfOverview} snapshot={selectedSnapshot} snapshotLoading={selectedSnapshotLoading}
                       priceHistory={graphHistory} valuationHistories={valuationHistories} earnings={earnings?.ticker === selected ? earnings : undefined} />
                     {!isFund && (selectedSnapshot?.isFund === false || exchangeOf(selected) !== undefined) &&
