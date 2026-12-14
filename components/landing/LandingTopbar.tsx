@@ -38,11 +38,13 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
   }, [profileMenu]);
 
   useEffect(() => {
+    if (publicPage) return;
     const sections = [
       ["#graph-analysis", "Analysis"],
       [".screener", "Screener"],
       [".simulation", "Simulation"],
       [".vault", "Holdings"],
+      [".learn-preview", "Learn"],
       [".market-close", "Get started"],
     ].map(([selector, label]) => ({ element: document.querySelector(selector), label }));
     function update() {
@@ -63,7 +65,7 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
     };
-  }, []);
+  }, [publicPage]);
 
   useEffect(() => {
     if (!open && !expanded) return;
@@ -87,7 +89,7 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
     };
   }, [open, expanded]);
 
-  const openPlatform = billing?.hasAccess === true || (publicPage && billing === undefined);
+  const openPlatform = billing?.hasAccess === true || billing === undefined;
   const pricingLabel = billing && !billing.trialUsed ? "Start free trial" : "View pricing";
   const showPricing = !user || (billing?.hasAccess && billing.reason === "trial");
 
@@ -139,8 +141,8 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
                   {pricingLabel}
                 </Link>
               )}
-              <Link href="/terms" role="menuitem" onClick={closeProfileMenu}>Terms of Service</Link>
-              <Link href="/privacy" role="menuitem" onClick={closeProfileMenu}>Privacy Policy</Link>
+              <Link href="/terms" role="menuitem" onNavigate={() => setProfileMenu("closed")}>Terms of Service</Link>
+              <Link href="/privacy" role="menuitem" onNavigate={() => setProfileMenu("closed")}>Privacy Policy</Link>
               <div className="landing-profile-signout-block">
                 <button
                   type="button"

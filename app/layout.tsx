@@ -34,7 +34,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="dark" className={outfit.variable} suppressHydrationWarning>
+    <html lang="en" data-theme="dark" data-scroll-behavior="smooth" className={outfit.variable} suppressHydrationWarning>
       <body>
         {/* beforeInteractive must live in the root layout; keeps Open-platform chrome hidden before hydrate. */}
         <Script

@@ -195,10 +195,12 @@ export function LearnLessonDemo({
   id,
   hue,
   title,
+  visible = true,
 }: {
   id: LearnLessonId;
   hue: number;
   title: string;
+  visible?: boolean;
 }) {
   const [playing, setPlaying] = useState(true);
 
@@ -208,7 +210,7 @@ export function LearnLessonDemo({
     }
   }, []);
 
-  const p = useLoopProgress(playing, LOOP_MS);
+  const p = useLoopProgress(playing && visible, LOOP_MS);
   const captions = DEMO_CAPTIONS[id];
   const caption = p < 0.34 ? captions[0] : p < 0.68 ? captions[1] : captions[2];
   const accent = `hsl(${hue} 72% 66%)`;
@@ -320,18 +322,10 @@ function DemoScene({ id, p, accent, accentSoft, accentBorder }: SceneProps) {
               />
             );
           })}
-          <circle cx="220" cy="158" r="46" fill="#10131a" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
-          <text x="220" y="155" textAnchor="middle" fill={INK} fontSize="13" fontWeight="700">
-            100 Shares
-          </text>
-          <text x="220" y="173" textAnchor="middle" fill={INK3} fontSize="11">
-            Whole company
-          </text>
-
-          {/* Highlighted 1% slice pulling out */}
+          {/* The highlighted segment pulls away from the ring's outer edge. */}
           <g transform={`translate(${dx}, ${dy})`}>
             <path
-              d="M 220 158 L 284 98 A 88 88 0 0 1 306 142 Z"
+              d="M 252.53 125.47 L 282.23 95.77 A 88 88 0 0 1 306.66 142.72 L 265.30 150.01 A 46 46 0 0 0 252.53 125.47 Z"
               fill={accent}
               fillOpacity="0.85"
               stroke="#fff"
@@ -339,6 +333,13 @@ function DemoScene({ id, p, accent, accentSoft, accentBorder }: SceneProps) {
               strokeWidth="1.5"
             />
           </g>
+          <circle cx="220" cy="158" r="46" fill="#10131a" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+          <text x="220" y="155" textAnchor="middle" fill={INK} fontSize="13" fontWeight="700">
+            100 Shares
+          </text>
+          <text x="220" y="173" textAnchor="middle" fill={INK3} fontSize="11">
+            Whole company
+          </text>
 
           {/* Right side ownership card */}
           <g transform="translate(365, 86)">

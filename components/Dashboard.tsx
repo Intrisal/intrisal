@@ -173,7 +173,7 @@ export function Dashboard() {
   const [stockOpen, setStockOpen] = useState(false);
   const [revealHomeWordmark, setRevealHomeWordmark] = useState(false);
   const [analysis, setAnalysis] = useState<StockView>("graph");
-  const [kpisByTicker, setKpisByTicker] = useState<Record<string, { metrics: CompanyKpiHistory[]; earningsDates: Record<string, string> }>>({});
+  const [kpisByTicker, setKpisByTicker] = useState<Record<string, { metrics: CompanyKpiHistory[]; earningsDates?: Record<string, string> }>>({});
   const [quarterlyTicker, setQuarterlyTicker] = useState<string | null>(null);
   const [fundamentalsInUsd, setFundamentalsInUsd] = useState(false);
   const [menu, setMenu] = useState<MenuId | null>(null);
@@ -932,17 +932,18 @@ export function Dashboard() {
   const kpiTicker = isStock && selected && !analysisUnavailableReason ? selected : null;
   const kpiData = kpiTicker ? kpisByTicker[kpiTicker] : undefined;
   const kpis = kpiData?.metrics;
+  const shouldLoadKpis = analysis === "advanced" || selectedSnapshot?.hasAdvancedKpis === true;
   useEffect(() => {
-    if (!kpiTicker || analysis !== "advanced" || kpis || selectedSnapshot?.hasAdvancedKpis === false) return;
+    if (!kpiTicker || !shouldLoadKpis || kpis) return;
     const controller = new AbortController();
     const ticker = kpiTicker;
+    void import("@/components/AdvancedKpis").catch(() => {});
     async function loadKpis() {
       try {
-        const response = await fetch(`/api/stock/${encodeURIComponent(ticker)}/kpis?includeDates=1`, { signal: controller.signal });
+        const response = await fetch(`/api/stock/${encodeURIComponent(ticker)}/kpis`, { signal: controller.signal });
         if (!response.ok) return;
-        const data = await response.json() as { metrics: CompanyKpiHistory[]; earningsDates: Record<string, string> };
+        const data = await response.json() as { metrics: CompanyKpiHistory[] };
         if (!controller.signal.aborted) {
-          if (data.metrics.length) void import("@/components/AdvancedKpis").catch(() => {});
           setKpisByTicker((existing) => ({ ...existing, [ticker]: data }));
         }
       } catch {
@@ -951,7 +952,21 @@ export function Dashboard() {
     }
     void loadKpis();
     return () => controller.abort();
-  }, [kpiTicker, kpis, analysis, selectedSnapshot?.hasAdvancedKpis]);
+  }, [kpiTicker, kpis, shouldLoadKpis]);
+  const hasKpiDates = kpiData?.earningsDates !== undefined;
+  useEffect(() => {
+    if (!kpiTicker || analysis !== "advanced" || !kpis?.length || hasKpiDates) return;
+    const controller = new AbortController();
+    const ticker = kpiTicker;
+    fetch(`/api/stock/${encodeURIComponent(ticker)}/kpis?earningsDates=1`, { signal: controller.signal })
+      .then(response => response.ok ? response.json() as Promise<{ earningsDates: Record<string, string> }> : { earningsDates: {} })
+      .then(data => {
+        if (!data || controller.signal.aborted) return;
+        setKpisByTicker(existing => ({ ...existing, [ticker]: { metrics: kpis, earningsDates: data.earningsDates } }));
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [analysis, hasKpiDates, kpis, kpiTicker]);
   const advancedMetrics = walkthrough.open && selected === "NVDA"
     ? DEMO_NVDA_FALLBACK_KPIS : kpis;
   const showAdvanced = Boolean(selectedSnapshot?.hasAdvancedKpis || advancedMetrics?.length);
@@ -961,8 +976,7 @@ export function Dashboard() {
   const valuationHistories = useValuationHistories(
     isStock && canUseCompanyAnalysis && !sessionLoading ? selected : "", valuationSource);
   const stockAnalysis = canUseCompanyAnalysis && (analysis !== "advanced" || showAdvanced || selectedSnapshotLoading) ? analysis : "graph";
-  const fundamentalRatios = useFundamentalRatios(selected, isStock && Boolean(selected) && !isFund && stockAnalysis === "fundamental", undefined,
-    selectedSnapshot?.filingDates?.revenue.at(-1));
+  const fundamentalRatios = useFundamentalRatios(selected, isStock && Boolean(selected) && !isFund && stockAnalysis === "fundamental");
   const etfOverview = useEtfOverview(isStock && isFund && stockAnalysis === "graph" ? selected : null);
   // Start the request while the chart's JavaScript chunk is still downloading.
   const graphHistory = useStockHistory(isStock && stockAnalysis === "graph" ? selected : "", selectedSnapshot?.priceAsOf);

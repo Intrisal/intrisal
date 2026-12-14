@@ -1,5 +1,11 @@
 .pricing-inner { width: min(980px, calc(100% - 32px)); margin-inline: auto; }
 .pricing-hero { max-width: 750px; margin: 0 auto clamp(24px, 5vw, 40px); text-align: center; }
+.pricing-hero .public-title em {
+  display: block;
+  margin-top: 6px;
+  font-size: clamp(18px, 7vw, 64px);
+  white-space: nowrap;
+}
 .pricing-kicker, .pricing-perk-kicker {
   margin: 0 0 8px;
   color: var(--accent);
@@ -44,6 +50,7 @@
   font-variant-numeric: tabular-nums;
 }
 .pricing-period { margin-inline-start: 4px; color: var(--muted); font-size: 13px; }
+.pricing-billing { flex-basis: 100%; color: var(--muted); font-size: 13px; white-space: nowrap; }
 .pricing-card-note { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
 .pricing-compare { color: #194a9d; font-weight: 600; }
 .pricing-page .pricing-cta {

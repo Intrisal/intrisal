@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { availableChartRanges } from "@/components/ChartRangeControl";
 import type { CompanySnapshot } from "@/lib/companyData";
 import type { loadFundamentalRatios, ReportingCurrency } from "@/lib/edgar";
-import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
+import { DAY_MS, isAnnualSeries, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 import { usePreliminaryEarnings } from "@/lib/usePreliminaryEarnings";
 import { fmt } from "@/lib/market";
 import { useCompanySnapshot } from "@/lib/useCompanyData";
@@ -28,12 +28,6 @@ function quarterLabelFromEnd(iso: string) {
   const month = d.getUTCMonth();
   const q = Math.floor(month / 3) + 1;
   return `Q${q} ${d.getUTCFullYear()}`;
-}
-
-function isAnnualSeries(dates: string[]) {
-  if (dates.length < 2) return false;
-  const gaps = dates.slice(1).map((date, index) => Date.parse(date) - Date.parse(dates[index]!));
-  return gaps.filter((gap) => gap >= 300 * DAY_MS).length / gaps.length >= 0.7;
 }
 
 function chartPeriodLabel(iso: string, annual: boolean) {
@@ -102,7 +96,7 @@ function formatChange(value: number, unit: Unit) {
   return (value > 0 ? "+" : "") + fmt(value, 1) + (unit === "percent" ? " pts" : "%");
 }
 
-export function MetricChart({ label, values, dates, unit, currency, activeIndex, previewIndex, onPreview, onSelect, expanded = false, wide = false, compare = false, formatDateLabel }: {
+export function MetricChart({ label, values, dates, unit, currency, activeIndex, previewIndex, onPreview, onSelect, expanded = false, wide = false, compare = false, formatDateLabel, plotHeight = 220 }: {
   label: string;
   values: number[];
   dates: string[];
@@ -114,10 +108,12 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
   onSelect: (index: number) => void;
   expanded?: boolean;
   wide?: boolean;
+  plotHeight?: number;
   compare?: boolean;
   formatDateLabel?: (date: string) => string;
 }) {
   const [keyboardActive, setKeyboardActive] = useState(false);
+  const [pointerFocused, setPointerFocused] = useState(false);
   const [comparison, setComparison] = useState<{ start: number; end: number; complete: boolean } | null>(null);
   const drag = useRef<{ pointerId: number; start: number; clientX: number; moved: boolean } | null>(null);
   const highlightedIndex = previewIndex ?? (keyboardActive ? activeIndex : null);
@@ -131,7 +127,7 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
   const left = Math.max(wide ? 26 : 32, 7 + (wide ? 5.3 : 7.1) * longestAxisLabel);
   const right = wide ? 582 : 373;
   const top = 14;
-  const bottom = 191;
+  const bottom = plotHeight - 29;
   const step = (right - left) / Math.max(1, values.length);
   const yAt = (value: number) => bottom - (value - axis.min) / (axis.max - axis.min) * (bottom - top);
   const zero = yAt(0);
@@ -217,11 +213,23 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
 
   const chart = (
     <svg className={wide ? "fundamental-plot advanced-kpi-chart" : "fundamental-plot"}
-      viewBox={wide ? "0 0 600 220" : "0 0 384 220"} role="group" tabIndex={0}
+      data-pointer-focus={wide && pointerFocused ? true : undefined}
+      viewBox={`0 0 ${wide ? 600 : 384} ${plotHeight}`} role="group" tabIndex={0}
       aria-label={label + (annual ? " by year." : " by quarter.") + " Use the arrow keys to select a period."
         + (compare ? " Drag between bars to compare two periods." : "")}
-      onKeyDown={browseQuarters} onBlur={() => setKeyboardActive(false)}
-      onPointerDown={beginComparison} onPointerMove={moveComparison} onPointerUp={finishComparison}
+      onKeyDown={event => {
+        setPointerFocused(false);
+        browseQuarters(event);
+      }}
+      onBlur={() => {
+        setPointerFocused(false);
+        setKeyboardActive(false);
+      }}
+      onPointerDown={event => {
+        if (wide) setPointerFocused(true);
+        beginComparison(event);
+      }}
+      onPointerMove={moveComparison} onPointerUp={finishComparison}
       onPointerCancel={cancelComparison} onLostPointerCapture={cancelComparison}>
       {axis.ticks.map((value, index) => {
         const y = yAt(value);
@@ -262,7 +270,7 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
         const lastTick = tick === tickCount - 1;
         const index = Math.round(tick * (values.length - 1) / Math.max(1, tickCount - 1));
         const x = tickCount === 1 ? left + step * 0.4 : lastTick ? right : left + index * step;
-        return <text key={tick} x={x} y={210} data-extra-tick={tickCount === 7 && tick % 2 === 1}
+        return <text key={tick} x={x} y={plotHeight - 10} data-extra-tick={tickCount === 7 && tick % 2 === 1}
           textAnchor={tickCount === 1 ? "middle" : tick === 0 ? "start" : lastTick ? "end" : "middle"}>
           {dates[index] ? (formatDateLabel?.(dates[index]) ?? chartPeriodLabel(dates[index], annual)) : ""}
         </text>;

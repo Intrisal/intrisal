@@ -1,234 +1,126 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type Ref } from "react";
-import { learnDecks, type LearnDeck } from "@/lib/learnDecks";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { learnDecks, type LearnDeck, type LearnLessonId } from "@/lib/learnDecks";
+import { lessonCheck } from "@/lib/learnChecks";
+import { lessons, localDay, practiceStreak, readProgress, recordCheck, type LearnProgress } from "@/lib/learnProgress";
 import { LearnCoverArt } from "./LearnCoverArt";
 import { LearnLessonDemo } from "./LearnLessonDemo";
 import styles from "./LearnFlashcards.module.css";
 
-export function LearnFlashcards() {
-  const [lesson, setLesson] = useState<{ deckIndex: number; position: number } | null>(null);
+const ranks = ["Explorer", "Researcher", "Analyst", "Strategist", "Course graduate"];
+
+export function LearnFlashcards({ ownerId }: { ownerId?: string }) {
+  const key = ownerId ? "intrisal.learn.v1." + ownerId : null;
+  const [progress, setProgress] = useState(() => readProgress(key));
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [lessonId, setLessonId] = useState<LearnLessonId | null>(null);
   const [activeDeckId, setActiveDeckId] = useState<"all" | LearnDeck["id"]>("all");
-  const lessonHeading = useRef<HTMLHeadingElement>(null);
+  const [choice, setChoice] = useState<number | null>(null);
+  const [earned, setEarned] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const returnTo = useRef<string | null>(null);
-  const reading = lesson !== null;
+  const currentStep = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const quiz = useRef<HTMLElement>(null);
+  const done = (id: LearnLessonId) => progress.completed[id] !== undefined;
+  const count = Object.keys(progress.completed).length;
+  const percent = Math.round(count / lessons.length * 100);
+  const finished = count === lessons.length;
+  const today = localDay();
+  const daily = progress.daily?.day === today ? progress.daily.ids.length : 0;
+  const practiceNext = finished && lessons.find(card => !daily || !progress.daily?.ids.includes(card.id));
+  const deckCount = learnDecks.filter(deck => deck.cards.every(card => done(card.id))).length;
+  const next = lessons.find(card => card.id === progress.resume && !done(card.id))
+    ?? lessons.find(card => !done(card.id));
+  const streak = practiceStreak(progress, today);
 
   useEffect(() => {
-    if (reading) {
-      lessonHeading.current?.focus();
+    if (!key) return;
+    function sync(event: StorageEvent) {
+      if (event.key === key) setProgress(readProgress(key));
+    }
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [key]);
+
+  useEffect(() => {
+    if (lessonId) {
+      currentStep.current?.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
+      window.scrollTo({ top: 0, behavior: "instant" });
+      heading.current?.focus({ preventScroll: true });
     } else if (returnTo.current) {
-      document.getElementById(returnTo.current)?.focus();
+      (document.getElementById(returnTo.current) ?? document.getElementById("learn-start"))?.focus();
       returnTo.current = null;
     }
-  }, [reading]);
+  }, [lessonId]);
 
-  if (lesson) {
-    const deck = learnDecks[lesson.deckIndex];
-    const nextDeck = learnDecks[lesson.deckIndex + 1] ?? null;
-    return (
-      <LessonViewer
-        key={deck.id}
-        deck={deck}
-        initialPosition={lesson.position}
-        headingRef={lessonHeading}
-        nextDeckTitle={nextDeck?.title ?? null}
-        onNextDeck={
-          nextDeck
-            ? () => setLesson({ deckIndex: lesson.deckIndex + 1, position: 0 })
-            : null
-        }
-        onBrowse={() => setLesson(null)}
-      />
-    );
+  function save(value: LearnProgress) {
+    setProgress(value);
+    if (!key) return;
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      setSaveFailed(false);
+    } catch {
+      setSaveFailed(true);
+    }
   }
 
-  const totalLessons = learnDecks.reduce((sum, deck) => sum + deck.cards.length, 0);
-  const visibleDecks =
-    activeDeckId === "all"
-      ? learnDecks
-      : learnDecks.filter((deck) => deck.id === activeDeckId);
+  function openLesson(id: LearnLessonId, review = false) {
+    if (!lessonId) returnTo.current = document.activeElement?.id || "learn-start";
+    setChoice(null);
+    setEarned(false);
+    setReviewing(review);
+    setLessonId(id);
+    if (!done(id) && !review) save({ ...progress, resume: id });
+  }
 
-  return (
-    <div className={styles.learn + " learn-gallery"}>
-      <header className={styles.header}>
-        <p className={styles.kicker}>{learnDecks.length} decks · {totalLessons} visual lessons</p>
-        <h1>Learn</h1>
-        <p>Built for first-time investors to make learning the market clear, visual, and a lot less boring.</p>
-
-        <nav className={styles.deckTabs} aria-label="Filter lessons by category">
-          <button
-            type="button"
-            className={styles.deckTab}
-            aria-pressed={activeDeckId === "all"}
-            onClick={() => setActiveDeckId("all")}
-          >
-            All ({totalLessons})
-          </button>
-          {learnDecks.map((deck) => (
-            <button
-              key={deck.id}
-              type="button"
-              className={styles.deckTab}
-              aria-pressed={activeDeckId === deck.id}
-              onClick={() => setActiveDeckId(deck.id)}
-            >
-              {deck.title}
+  const warning = saveFailed && <p role="alert">Browser storage is unavailable. Progress is temporary.</p>;
+  const deck = learnDecks.find(group => group.cards.some(card => card.id === lessonId));
+  if (deck && lessonId) {
+    const position = deck.cards.findIndex(card => card.id === lessonId);
+    const item = deck.cards[position];
+    const [title, , hue] = item.cover;
+    const check = lessonCheck(item);
+    const passed = choice === check.correct;
+    const deckDone = deck.cards.filter(card => done(card.id)).length;
+    const reviewNext = reviewing ? progress.review[0] : undefined;
+    const destination = reviewNext ?? next?.id ?? (!earned && practiceNext ? practiceNext.id : undefined);
+    const advance = () => destination ? openLesson(destination, !!reviewNext) : setLessonId(null);
+    return (
+      <div className={styles.reader + " learn-reader"} key={lessonId}>
+        <div className={styles.readerTop}>
+          <button className={styles.browse} onClick={() => setLessonId(null)}>← All lessons</button>
+          <span className={styles.readerDeckMeta}>{count}/{lessons.length} complete · {count * 10} XP</span>
+        </div>
+        {warning}
+        <nav className={styles.lessonStrip} aria-label={deck.title + " lessons"}>
+          {deck.cards.map((card, index) => (
+            <button key={card.id} ref={index === position ? currentStep : undefined}
+              className={styles.lessonPill} aria-current={index === position ? "step" : undefined}
+              onClick={() => openLesson(card.id)}>
+              <span className={styles.lessonPillNum}>{done(card.id) ? "✓" : index + 1}</span>
+              {card.cover[0]}
             </button>
           ))}
         </nav>
-      </header>
-
-      {visibleDecks.map((deck) => {
-        const deckIndex = learnDecks.findIndex((d) => d.id === deck.id);
-        return (
-          <section key={deck.id} className={styles.shelf} aria-labelledby={"learn-" + deck.id}>
-            <div className={styles.shelfHead}>
-              <div className={styles.shelfTitleWrap}>
-                <h2 id={"learn-" + deck.id}>{deck.title}</h2>
-                <p className={styles.shelfSub}>{deck.subtitle}</p>
-              </div>
-              <span className={styles.shelfCount}>{deck.cards.length}</span>
-            </div>
-            <ul className={styles.gallery}>
-              {deck.cards.map((item, position) => {
-                const [title, mark, hue] = item.cover;
-                const tileId = "learn-tile-" + deck.id + "-" + position;
-                return (
-                  <li key={item.id}>
-                    <button
-                      id={tileId}
-                      type="button"
-                      className={styles.tile}
-                      onClick={() => {
-                        returnTo.current = tileId;
-                        setLesson({ deckIndex, position });
-                      }}
-                    >
-                      <span
-                        className={styles.cover}
-                        data-topic={deck.id}
-                        style={{ "--cover-hue": hue } as CSSProperties}
-                        aria-hidden="true"
-                      >
-                        <span className={styles.coverInner}>
-                          <LearnCoverArt id={item.id} className={styles.coverSvg} />
-                          <span className={styles.coverCopy}>
-                            <span className={styles.coverMark}>{mark}</span>
-                            <span className={styles.coverTitle}>{title}</span>
-                          </span>
-                        </span>
-                      </span>
-                      <span className={styles.tileMeta}>
-                        <span className={styles.tileTitle}>{item.question}</span>
-                        <span className={styles.tileArrow} aria-hidden="true">→</span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-function LessonViewer({
-  deck,
-  initialPosition,
-  headingRef,
-  nextDeckTitle,
-  onNextDeck,
-  onBrowse,
-}: {
-  deck: LearnDeck;
-  initialPosition: number;
-  headingRef: Ref<HTMLHeadingElement>;
-  nextDeckTitle: string | null;
-  onNextDeck: (() => void) | null;
-  onBrowse: () => void;
-}) {
-  const [position, setPosition] = useState(initialPosition);
-  const [choice, setChoice] = useState<number | null>(null);
-  const item = deck.cards[position];
-  const [title, mark, hue] = item.cover;
-  const lastCard = position === deck.cards.length - 1;
-
-  function showLesson(index: number) {
-    setPosition(index);
-    setChoice(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
-
-  return (
-    <div className={styles.reader + " learn-reader"}>
-      <div className={styles.readerTop}>
-        <button className={styles.browse} type="button" onClick={onBrowse}>
-          <span aria-hidden="true">←</span>
-          <span>All lessons</span>
-        </button>
-        <span className={styles.readerDeckMeta}>
-          {deck.title} · {position + 1} / {deck.cards.length}
-        </span>
-      </div>
-
-      {/* Quick lesson switcher inside the deck */}
-      <nav className={styles.lessonStrip} aria-label={`${deck.title} lessons`}>
-        {deck.cards.map((card, index) => (
-          <button
-            key={card.id}
-            type="button"
-            className={styles.lessonPill}
-            aria-current={index === position ? "step" : undefined}
-            onClick={() => showLesson(index)}
-          >
-            <span className={styles.lessonPillNum}>{index + 1}</span>
-            <span>{card.cover[0]}</span>
-          </button>
-        ))}
-      </nav>
-
-      <article
-        className={styles.card}
-        aria-label={deck.title + " lesson"}
-        style={{ "--cover-hue": hue } as CSSProperties}
-      >
-        <div className={styles.progress}>
-          <span>{deck.title}</span>
-          <progress aria-label="Position in deck" value={position + 1} max={deck.cards.length} />
-          <span>{mark}</span>
-        </div>
-
-        <header className={styles.lessonHead}>
-          <div className={styles.lessonHeadCopy}>
-            <p className={styles.cardTopic}>{title}</p>
-            <h1 ref={headingRef} tabIndex={-1} className={styles.lessonQuestion}>
-              {item.question}
-            </h1>
+        <article className={styles.card} style={{ "--cover-hue": hue } as CSSProperties}>
+          <div className={styles.progress}>
+            <span>{deck.title}</span>
+            <progress aria-label="Lessons completed in deck" value={deckDone} max={deck.cards.length} />
+            <span>{deckDone}/{deck.cards.length}</span>
           </div>
-          {lastCard && onNextDeck && nextDeckTitle ? (
-            <button type="button" className={styles.topNextBtn} onClick={onNextDeck}>
-              <span>Next deck</span>
-              <span aria-hidden="true">→</span>
+          <header className={styles.lessonHead}>
+            <div className={styles.lessonHeadCopy}>
+              <p className={styles.cardTopic}>{title}</p>
+              <h1 ref={heading} tabIndex={-1} className={styles.lessonQuestion}>{item.question}</h1>
+            </div>
+            <button className={styles.topNextBtn} onClick={() => quiz.current?.focus()}>
+              {done(item.id) ? "Practice" : "Quick check · 10 XP"} ↓
             </button>
-          ) : (
-            <button
-              type="button"
-              className={styles.topNextBtn}
-              onClick={() => (lastCard ? onBrowse() : showLesson(position + 1))}
-            >
-              <span>{lastCard ? "All lessons" : "Next lesson"}</span>
-              {!lastCard && <span aria-hidden="true">→</span>}
-            </button>
-          )}
-        </header>
-
-        {/* Looping visual demo */}
-        <LearnLessonDemo key={item.id} id={item.id} hue={hue} title={title} />
-
-        {/* Structured beginner explanation */}
-        <div className={styles.lessonBody}>
+          </header>
+          <LearnLessonDemo id={item.id} hue={hue} title={title} />
+          <div className={styles.lessonBody}>
           <section className={styles.plainEnglish}>
             <h2>In plain English</h2>
             <p>{item.summary}</p>
@@ -239,6 +131,9 @@ function LessonViewer({
             <p>{item.why}</p>
           </section>
 
+
+          <details className={styles.check}>
+            <summary>Examples and key terms</summary>
           <div className={styles.lessonGrid}>
             <section className={styles.analogyCard}>
               <h3>Real-world analogy · {item.analogy[0]}</h3>
@@ -265,6 +160,8 @@ function LessonViewer({
             </section>
           )}
 
+
+          </details>
           {item.more && (
             <details className={styles.check} key={item.id + "-more"}>
               <summary>How Intrisal uses this</summary>
@@ -272,63 +169,144 @@ function LessonViewer({
             </details>
           )}
 
-          {item.check && (
-            <section className={styles.check} aria-label="Quick check">
-              <h3>Quick check</h3>
-              <p>{item.check.question}</p>
-              <div className={styles.options} role="group" aria-label={item.check.question}>
-                {item.check.options.map((option, index) => (
-                  <button
-                    key={option}
-                    type="button"
-                    aria-pressed={choice === index}
-                    onClick={() => setChoice(index)}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
-              <div role="status" className={styles.checkStatus}>
-                {choice !== null && (
-                  <p>
-                    {choice === item.check.correct
-                      ? "Correct. " + item.check.explanation
-                      : "Not quite, give the other option a try."}
-                  </p>
-                )}
-              </div>
-            </section>
-          )}
+
+          <section ref={quiz} tabIndex={-1} className={styles.check} aria-label="Quick check">
+            <h3>Quick check</h3>
+            <p>{check.question}</p>
+            <div className={styles.options} role="group" aria-label={check.question}>
+              {check.options.map((option, index) => (
+                <button key={option} aria-pressed={choice === index} disabled={passed}
+                  data-result={choice === index ? passed ? "right" : "wrong" : undefined}
+                  onClick={() => {
+                    const correct = index === check.correct;
+                    setChoice(index);
+                    setEarned(correct && !done(item.id));
+                    save(recordCheck(progress, item.id, correct));
+                  }}>{option}</button>
+              ))}
+            </div>
+            <div role="status" className={styles.checkStatus}>
+              {choice !== null && (passed ? (
+                <div className={styles.reward}>
+                  <strong>✓ {earned ? "Lesson complete · +10 XP" : "Correct · Practice complete"}</strong>
+                  {earned && finished ? <p>Course complete! You finished all {count} lessons.</p>
+                    : earned && deckDone === deck.cards.length ? <p>{deck.title} badge earned!</p> : null}
+                  <p>{check.explanation}</p>
+                  <progress aria-label="Overall course progress" value={count} max={lessons.length} />
+                  <small>{percent}% complete · {count * 10} XP · {streak} day streak · {daily >= 3 ? "Daily goal reached ✓" : daily + "/3 today"}</small>
+                </div>
+              ) : <p>Try again. {check.explanation} This lesson is saved for review until you answer correctly.</p>)}
+            </div>
+          </section>
+          </div>
+          <footer className={styles.controls}>
+            <button className={styles.navBtn} onClick={() => setLessonId(null)}>All lessons</button>
+            {passed ? <button className={styles.nextBtn} onClick={advance}>
+              {reviewNext ? "Next review" : next ? "Continue learning" : destination ? "Next practice" : "See achievements"} →
+            </button> : <button className={styles.navBtn} onClick={() => {
+              const following = lessons[lessons.indexOf(item) + 1];
+              if (following) openLesson(following.id);
+              else setLessonId(null);
+            }}>Skip for now →</button>}
+          </footer>
+        </article>
+      </div>
+    );
+  }
+
+  const visibleDecks = learnDecks.filter(deck => activeDeckId === "all" || activeDeckId === deck.id);
+  return (
+    <div className={styles.learn + " learn-gallery"}>
+      <header className={styles.header}>
+        <h1>Learn</h1>
+        {warning}
+        <div className={styles.journey}>
+          <div className={styles.ring} style={{ "--completion": percent + "%" } as CSSProperties}>
+            <strong>{percent}%</strong>
+          </div>
+          <div className={styles.resume}>
+            <small>{finished ? "Course complete" : count || progress.resume ? "Continue learning" : "Your first lesson"}</small>
+            <h2>{next?.question ?? "You’ve completed every lesson!"}</h2>
+            <span>{count} of {lessons.length} lessons complete · {deckCount} of {learnDecks.length} badges</span>
+            <div className={styles.actions}>
+              <button id="learn-start" onClick={() => openLesson(next?.id ?? (practiceNext || lessons[0]).id)}>
+                {finished ? "Practice again" : count || progress.resume ? "Continue" : "Start learning"} →
+              </button>
+              {progress.review.length > 0 && <button id="learn-review" onClick={() => openLesson(progress.review[0], true)}>
+                Review ({progress.review.length})
+              </button>}
+            </div>
+          </div>
+          <div className={styles.stats}>
+            <strong>{ranks[deckCount]} · {count * 10} XP</strong>
+            <span>{streak} day streak</span>
+            <span>{daily >= 3 ? "Daily goal reached ✓" : "Today · " + daily + " / 3 lessons"}</span>
+            <progress aria-label="Daily goal" value={Math.min(daily, 3)} max={3} />
+          </div>
         </div>
-
-        <footer className={styles.controls}>
-          <button
-            type="button"
-            className={styles.navBtn}
-            disabled={position === 0}
-            onClick={() => showLesson(position - 1)}
-          >
-            <span aria-hidden="true">←</span>
-            <span>Previous</span>
-          </button>
-
-          {lastCard && onNextDeck && nextDeckTitle ? (
-            <button type="button" className={styles.nextBtn} onClick={onNextDeck}>
-              <span>Next deck: {nextDeckTitle}</span>
-              <span aria-hidden="true">→</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={styles.nextBtn}
-              onClick={() => (lastCard ? onBrowse() : showLesson(position + 1))}
-            >
-              <span>{lastCard ? "Back to all lessons" : "Next lesson"}</span>
-              {!lastCard && <span aria-hidden="true">→</span>}
-            </button>
-          )}
-        </footer>
-      </article>
+        <div className={styles.badges}>
+          {learnDecks.map(group => {
+            const earned = group.cards.filter(card => done(card.id)).length;
+            return <button key={group.id} data-earned={earned === group.cards.length}
+              onClick={() => setActiveDeckId(group.id)} aria-pressed={activeDeckId === group.id}>
+              <strong>{earned === group.cards.length ? "★ " : ""}{group.title}</strong>
+              <span>{earned === group.cards.length ? "Badge earned" : earned + " / " + group.cards.length}</span>
+              <progress aria-label={group.title} value={earned} max={group.cards.length} />
+            </button>;
+          })}
+        </div>
+        <button className={styles.deckTab} aria-pressed={activeDeckId === "all"} onClick={() => setActiveDeckId("all")}>
+          All lessons ({lessons.length})
+        </button>
+      </header>
+      {visibleDecks.map((deck) => {
+        return (
+          <section key={deck.id} className={styles.shelf} aria-labelledby={"learn-" + deck.id}>
+            <div className={styles.shelfHead}>
+              <div className={styles.shelfTitleWrap}>
+                <h2 id={"learn-" + deck.id}>{deck.title}</h2>
+                <p className={styles.shelfSub}>{deck.subtitle}</p>
+              </div>
+              <span className={styles.shelfCount}>{deck.cards.filter(card => done(card.id)).length}/{deck.cards.length}</span>
+            </div>
+            <ul className={styles.gallery}>
+              {deck.cards.map((item, position) => {
+                const [title, mark, hue] = item.cover;
+                const tileId = "learn-tile-" + deck.id + "-" + position;
+                return (
+                  <li key={item.id}>
+                    <button
+                      id={tileId}
+                      type="button"
+                      className={styles.tile} data-done={done(item.id)}
+                      onClick={() => openLesson(item.id)}
+                    >
+                      <span
+                        className={styles.cover}
+                        data-topic={deck.id}
+                        style={{ "--cover-hue": hue } as CSSProperties}
+                        aria-hidden="true"
+                      >
+                        <span className={styles.coverInner}>
+                          <LearnCoverArt id={item.id} className={styles.coverSvg} />
+                          <span className={styles.coverCopy}>
+                            <span className={styles.coverMark}>{mark}</span>
+                            <span className={styles.coverTitle}>{title}</span>
+                          </span>
+                        </span>
+                      </span>
+                      <span className={styles.tileMeta}>
+                        <span className={styles.tileTitle}>{item.question}</span>
+                        <span className={styles.tileArrow}>{progress.review.includes(item.id) ? "Review" : done(item.id) ? "✓ Done" : "+10 XP"}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

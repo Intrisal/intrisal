@@ -14,7 +14,7 @@ export function LegalPageShell({
   const [first, ...rest] = title.split(" ");
   return (
     <PublicPageShell className="legal-page">
-      <main className="legal-page-inner">
+      <main key={title} className="legal-page-inner">
         <header className="legal-page-header">
           <h1 className="public-title">{first} <em>{rest.join(" ")}</em></h1>
           <p>Last updated {updated}</p>

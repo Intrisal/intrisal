@@ -283,10 +283,8 @@ export function PricingPage() {
             <div className="pricing-price-row">
               <span className="pricing-currency">$</span>
               <span className="pricing-amount">4.17</span>
-              <span className="pricing-period">
-                USD / month equivalent<br />
-                Billed $49.99 USD yearly
-              </span>
+              <span className="pricing-period">USD / month equivalent</span>
+              <span className="pricing-billing">Billed $49.99 USD yearly</span>
             </div>
             <p className="pricing-card-note">
               <span className="pricing-compare">

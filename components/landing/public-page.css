@@ -24,12 +24,17 @@
 .public-page > main { padding-top: clamp(32px, 5vh, 72px); }
 .public-auth .public-title { font-size: clamp(40px, 6vw, 63px); }
 @media (prefers-reduced-motion: no-preference) {
-  .public-page :is(.public-title, .landing-auth-card, .legal-prose) { animation: welcome .7s ease-out backwards; }
-  .public-page :is(.landing-auth-card, .legal-prose) { animation-delay: .08s; }
+  .public-page:not(.legal-page) :is(.public-title, .landing-auth-card) { animation: welcome .7s ease-out backwards; }
+  .public-page .landing-auth-card { animation-delay: .08s; }
+  .legal-page-inner { animation: legal-page-in 440ms ease-out both; }
+  @keyframes legal-page-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
 }
 @media (max-width: 520px) {
-  .public-navigation .market-nav .nav-features { display: none; }
-  .public-navigation .market-nav .market-button.small { padding-inline: 12px; }
+  .public-page:not(.legal-page) .public-navigation .market-nav .nav-features { display: none; }
+  .public-page:not(.legal-page) .public-navigation .market-nav .market-button.small { padding-inline: 12px; }
 }
 
 .public-title {

@@ -150,7 +150,7 @@ function closeExpanded(selector: string) {
   document.querySelector<HTMLButtonElement>(selector + '[aria-expanded="true"]')?.click();
 }
 
-const advancedPickerToggle = ".advanced-kpi-title .search-explore-toggle";
+const advancedPickerToggle = ".advanced-kpi-title .advanced-metric-toggle";
 const advancedPicker = '.advanced-kpi-picker[data-open="true"]';
 const holdingsViewButton = (label: string) => () => findButtonByText(".hold-view-switch", label);
 
@@ -589,8 +589,8 @@ function buildSteps(): WalkthroughStep[] {
       id: "advanced-kpis",
       chapter: "Advanced Tab",
       scopes: ["full", "stock"],
-      title: "Explore revenue by segment",
-      body: "Open the metric picker to see up to 15 reported segments when available. Annual and quarterly histories are separate. Each chart shows the period end and links to its filing when available.",
+      title: "Explore company metrics",
+      body: "Search for a metric, select a report, or drag across the chart to compare two periods. Quarterly data takes priority when both histories are available.",
       targets: () => document.querySelector(advancedPicker)
         ?? document.querySelector(".advanced-kpi-header")
         ?? document.querySelector(".stock-analysis-switch"),

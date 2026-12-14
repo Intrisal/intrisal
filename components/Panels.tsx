@@ -599,7 +599,7 @@ export function Panels({
       />
     );
   } else if (section === "learn") {
-    body = <LearnFlashcards />;
+    body = <LearnFlashcards key={sandbox ? "tour" : ownerId} ownerId={sandbox ? undefined : ownerId} />;
   }
   return (
     <section

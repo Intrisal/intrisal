@@ -15,10 +15,13 @@ export function LandingHeroActions({ action, closing = false }: Props) {
         <button className="market-button" onClick={() => void navigateWithCurtain("/home", "to-platform")}>
           Open platform
         </button>
+      ) : action === "trial" ? (
+        <div className="market-trial">
+          <Link href="/pricing" className="market-button">Start 7-day free trial</Link>
+          <small>No Credit Card Required</small>
+        </div>
       ) : (
-        <Link href="/pricing" className="market-button">
-          {action === "pricing" ? "View pricing" : "Start 7-day free trial"}
-        </Link>
+        <Link href="/pricing" className="market-button">View pricing</Link>
       )}
       {!closing && (
         <a className="market-button secondary" href="#graph-analysis">

@@ -1,5 +1,11 @@
 export const DAY_MS = 86_400_000;
 
+export function isAnnualSeries(dates: readonly string[]) {
+  if (dates.length < 2) return false;
+  const gaps = dates.slice(1).map((date, index) => Date.parse(date) - Date.parse(dates[index]));
+  return gaps.filter(gap => gap >= 300 * DAY_MS).length / gaps.length >= 0.7;
+}
+
 /** Compare the latest trailing 12 months with the same reporting period a year earlier. */
 export function trailingGrowth(values: number[], dates: string[] = []) {
   if (!dates.length || dates.length !== values.length) return null;

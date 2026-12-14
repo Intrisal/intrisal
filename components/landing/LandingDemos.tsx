@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from "react";
 import { ProfileIcon, HelpIcon, HomeIcon, LearnIcon, SimulationIcon, SignalHistoryIcon, WatchlistIcon, SearchIcon } from "../Icons";
 import { stockSignalClass } from "@/lib/stockSignal";
 import { BrandLogo } from "@/components/BrandLogo";
+import { LearnLessonDemo } from "@/components/LearnLessonDemo";
+import { LearnCoverArt } from "@/components/LearnCoverArt";
+import { learnDecks, type LearnLessonId } from "@/lib/learnDecks";
 import { GoogleMark } from "./GoogleAuthButton";
 import {
   DEMO_STOCKS, demoStock, formatPercent, formatPrice,
@@ -350,6 +353,127 @@ const benchmark = buildSimSeries(252, 0x82c1, 0.00055, 0.014);
 const capital = 10000;
 const spy = benchmark.map(value => capital * value / benchmark[0]);
 
+function DemoHoldingPicker({ label, stock, excludedTicker, onSelect }: {
+  label: string;
+  stock: DemoStock;
+  excludedTicker: string;
+  onSelect: (ticker: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const options = useRef<HTMLDivElement>(null);
+  const optionsId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    options.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    function dismissOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", dismissOutside);
+    return () => document.removeEventListener("pointerdown", dismissOutside);
+  }, [open]);
+
+  function closeAndFocusTrigger() {
+    setOpen(false);
+    trigger.current?.focus();
+  }
+
+  function handleKeys(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape" && open) {
+      event.preventDefault();
+      closeAndFocusTrigger();
+      return;
+    }
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    if (!open) {
+      setOpen(true);
+      return;
+    }
+    const buttons = Array.from(options.current?.querySelectorAll("button") ?? []);
+    if (!buttons.length) return;
+    const current = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const next = event.key === "Home" ? 0
+      : event.key === "End" ? buttons.length - 1
+      : (current + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
+    buttons[next]?.focus();
+  }
+
+  return (
+    <div className="demo-holding-picker" ref={root} onKeyDown={handleKeys}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
+      <button type="button" className="demo-holding-trigger" ref={trigger}
+        aria-label={`${label}, ${stock.ticker}`} aria-expanded={open} aria-controls={open ? optionsId : undefined}
+        onClick={() => setOpen(value => !value)}>
+        <Logo ticker={stock.ticker} />
+        <span>{stock.ticker}</span>
+        <span className="demo-holding-chevron" aria-hidden="true" />
+      </button>
+      <div ref={options} className="demo-holding-options" id={optionsId} role="group"
+        aria-label={label} data-open={open} inert={!open}>
+        {DEMO_STOCKS.filter(item => item.ticker !== excludedTicker).map(item => (
+          <button type="button" key={item.ticker} aria-pressed={item.ticker === stock.ticker}
+            onClick={() => { onSelect(item.ticker); closeAndFocusTrigger(); }}>
+            <Logo ticker={item.ticker} />
+            <span className="demo-holding-label"><b>{item.ticker}</b><small>{item.name}</small></span>
+            {item.ticker === stock.ticker && <span className="demo-holding-check" aria-hidden="true" />}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const previewLessons = [
+  { id: "stock", label: "Stocks" },
+  { id: "etf", label: "ETFs" },
+  { id: "diversification", label: "Diversification" },
+] as const;
+const investingDeck = learnDecks.find(deck => deck.id === "investing");
+
+export function LearnDemo() {
+  const [lessonId, setLessonId] = useState<LearnLessonId>("stock");
+  const lesson = investingDeck?.cards.find(card => card.id === lessonId);
+  const panel = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    if (panel.current) observer.observe(panel.current);
+    return () => observer.disconnect();
+  }, []);
+  if (!lesson) return null;
+  const [title] = lesson.cover;
+  return (
+    <section className="market-feature learn-preview">
+      <div className="feature-copy">
+        <p className="feature-tag">Learn</p>
+        <h2>New to investing? <em>Start here.</em></h2>
+        <p>What do you actually own when you buy a share? How can one fund hold hundreds of companies? See how it works in short, animated lessons you can pause and replay at your own pace.</p>
+      </div>
+      <div className="feature-panel" ref={panel}>
+        <div className="feature-sheet learn-lesson-preview">
+          <div className="lesson-deck">
+            <LearnIcon /> {investingDeck?.title}
+            <span>{previewLessons.findIndex(item => item.id === lessonId) + 1} / {previewLessons.length}</span>
+          </div>
+          <h3 aria-live="polite">{lesson.question}</h3>
+          <LearnLessonDemo key={lesson.id} id={lesson.id} hue={213} title={title} visible={visible} />
+          <div className="lesson-choices" role="group" aria-label="Choose an Investing 101 lesson">
+            {previewLessons.map(({ id, label }) => (
+              <button type="button" key={id} aria-pressed={id === lessonId} onClick={() => setLessonId(id)}>
+                <LearnCoverArt id={id} />
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Portfolio() {
   const [weight, setWeight] = useState(60);
   const [first, setFirst] = useState("MSFT");
@@ -374,17 +498,8 @@ export function Portfolio() {
         <h2>Put an idea <em>to the test.</em></h2>
         <p>Split a virtual $10,000 between two stocks. Adjust the mix to see how a year of simulated returns compares with SPY.</p>
         <div className="stock-pickers">
-          {stocks.map((stock, i) => (
-            <label key={i}>
-              <Logo ticker={stock.ticker} />
-              <select aria-label={i === 0 ? "First holding" : "Second holding"} value={stock.ticker}
-                onChange={e => (i === 0 ? setFirst : setSecond)(e.target.value)}>
-                {DEMO_STOCKS.filter(item => item !== stocks[1 - i]).map(item => (
-                  <option key={item.ticker}>{item.ticker}</option>
-                ))}
-              </select>
-            </label>
-          ))}
+          <DemoHoldingPicker label="First holding" stock={stocks[0]} excludedTicker={second} onSelect={setFirst} />
+          <DemoHoldingPicker label="Second holding" stock={stocks[1]} excludedTicker={first} onSelect={setSecond} />
         </div>
         <label className="market-slider">
           {first} {weight}% <b>{second} {100 - weight}%</b>

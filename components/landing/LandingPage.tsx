@@ -1,20 +1,20 @@
 "use client";
 
 import Lenis from "lenis";
-import { useEffect, useState } from "react";
-import type { BillingAccessStatus } from "@/lib/billing";
+import { useEffect } from "react";
 import { useSessionUser } from "@/lib/useSessionUser";
 import Link from "next/link";
 import { LandingHeroActions } from "./LandingHeroActions";
 import { LandingTopbar } from "./LandingTopbar";
-import { ResearchDemo, Screener, Portfolio, EncryptedHoldings } from "./LandingDemos";
+import { ResearchDemo, Screener, Portfolio, EncryptedHoldings, LearnDemo } from "./LandingDemos";
+import { useLandingBilling } from "./useLandingBilling";
 import "lenis/dist/lenis.css";
 import "./market-theme.css";
 import "./market.css";
 
 export function LandingPage() {
-  const { user, loading } = useSessionUser();
-  const [billing, setBilling] = useState<BillingAccessStatus | null>();
+  const { user, loading } = useSessionUser({ reuseResolvedSession: true });
+  const billing = useLandingBilling(user?.id);
 
   useEffect(() => {
     const lenis = new Lenis({
@@ -38,25 +38,6 @@ export function LandingPage() {
     return () => window.removeEventListener("pageshow", scrollToHero);
   }, []);
 
-  useEffect(() => {
-    if (!user?.id) {
-      setBilling(undefined);
-      return;
-    }
-    let cancelled = false;
-    fetch("/api/billing/status", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: BillingAccessStatus | null) => {
-        if (!cancelled) setBilling(data);
-      })
-      .catch(() => {
-        if (!cancelled) setBilling(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id]);
-
   const hasAccess = billing?.hasAccess === true;
   const pending = loading || (!!user && billing === undefined);
   const action = pending ? "loading" : hasAccess ? "open" : user && (!billing || billing.trialUsed) ? "pricing" : "trial";
@@ -72,6 +53,7 @@ export function LandingPage() {
           <Screener />
           <Portfolio />
           <EncryptedHoldings />
+          <LearnDemo />
         </div>
         <section className="market-close">
           <h2>Ready to research <em>your next stock?</em></h2>
