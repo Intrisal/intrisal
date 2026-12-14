@@ -87,7 +87,7 @@ export function SignupForm() {
           </p>
         ) : (
           <p className="landing-auth-trial-note">
-            After you create an account, choose Start free trial on the pricing page. No credit card required.
+            Sign up, then start your free trial on the pricing page. No credit card required.
           </p>
         )}
         <label className="landing-auth-row">
