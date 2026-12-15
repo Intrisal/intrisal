@@ -270,7 +270,8 @@ def _clean_cell(v):
 
 
 def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
-                     kpi_by_t=None, filings_by_t=None, descriptions_by_t=None):
+                     kpi_by_t=None, filings_by_t=None, descriptions_by_t=None,
+                     live_prices=None):
     """Per-ticker coverage rows. Returns (rows, unverified_notes).
     Every number comes from the paged live tables or a labelled progress file
     (live-queried when the ticker is in no progress file)."""
@@ -321,13 +322,16 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
         except Exception as e:
             return t, None, f"price coverage live query for {t} ({e})"
 
-    with ThreadPoolExecutor(max_workers=12) as ex:
-        for t, live, error in ex.map(live_price_coverage,
-                                     (t for t in tickers if t not in cov or t in nightly)):
-            if error:
-                unverified.append(error)
-            if live:
-                cov[t] = live
+    if live_prices is not None:
+        cov = live_prices
+    else:
+        with ThreadPoolExecutor(max_workers=12) as ex:
+            for t, live, error in ex.map(live_price_coverage,
+                                         (t for t in tickers if t not in cov or t in nightly)):
+                if error:
+                    unverified.append(error)
+                if live:
+                    cov[t] = live
 
     # ---- group fundamentals + adjusted EPS by ticker
     fund_by_t = {}
@@ -652,8 +656,20 @@ def main():
 
     # ------------------------------------------------------- price_history ends
     # Retried: the unfiltered order-by query 500s occasionally (transient).
+    # A live, grouped SQL export can supply exact coverage when the Data API
+    # cannot order the full price table within its request timeout.
+    live_prices = None
+    coverage_path = os.environ.get("INTRISAL_PRICE_COVERAGE_FILE")
+    if coverage_path:
+        live_prices = json.loads(Path(coverage_path).read_text(encoding="utf-8-sig"))
+        if not live_prices or (counts["price_history"] is not None
+                               and sum(p["rows"] for p in live_prices.values()) != counts["price_history"]):
+            raise ValueError("Live price export does not match the database row count")
     latest = earliest = None
-    for _attempt in range(3):
+    if live_prices:
+        earliest = min(p["first"] for p in live_prices.values())
+        latest = max(p["last"] for p in live_prices.values())
+    for _attempt in range(0 if live_prices else 3):
         try:
             latest = sb_get("/price_history", {"select": "date",
                                                "limit": "1",
@@ -700,7 +716,10 @@ def main():
     FUND_COLS = ("ticker,quarter,operating_income,tax,pretax,debt,cash,"
                  "shares,sti,revenue")
     try:
-        fund_rows = page_all("/fundamentals_quarterly", FUND_COLS, "ticker.asc")
+        fund_rows = page_all("/fundamentals_quarterly", FUND_COLS, "ticker.asc,quarter.asc,id.asc")
+        if counts["fundamentals_quarterly"] is None:
+            counts["fundamentals_quarterly"] = len(fund_rows)
+            unverified.remove("row count for fundamentals_quarterly")
         fund_tickers = sorted({r["ticker"] for r in fund_rows})
         _qs = sorted({r["quarter"] for r in fund_rows if r.get("quarter")})
         fund_q_min, fund_q_max = (_qs[0], _qs[-1]) if _qs else (None, None)
@@ -828,7 +847,7 @@ def main():
                               "found — Type may be wrong for ETFs)")
         ticker_rows, tick_unverified = build_ticker_rows(
             fund_rows, eps_rows, tick_rows, etf_set, latest, kpi_by_t,
-            filings_by_t, descriptions_by_t)
+            filings_by_t, descriptions_by_t, live_prices)
         unverified.extend(tick_unverified)
         for row in ticker_rows:
             row["Dividend payments"] = (
@@ -959,11 +978,10 @@ def main():
                      f"has a plain-language business overview based on "
                      f"Intuitive Surgical's 2025 Form 10-K, filed February 3, "
                      f"2026.")
-    lines.append(f"- **{len(described)} of {len(tick_rows)} tickers** have a "
-                 f"saved company or fund description source in the coverage "
-                 f"file; descriptions are extracted from SEC filings or SEC "
-                 f"issuer classifications and cite the source URL in "
-                 f"`tickers`. Forms: "
+    lines.append(f"- The historic coverage file includes company or fund source "
+                 f"references for **{len(described)} of {len(tick_rows)} tickers**. "
+                 f"It records earlier extraction work. See the live summary above "
+                 f"for the descriptions currently stored. Forms in the coverage file: "
                  f"{', '.join(f'{form} {n:,}' for form, n in sorted(desc_forms.items())) if desc_forms else 'none'}. "
                  f"Tickers without a suitable SEC source show an unavailable "
                  f"state in the popup.")
@@ -1184,9 +1202,9 @@ def main():
                      "`kpi_build_2026-11-30.md`.")
         lines.append("- **Repaired Dec 15, 2026 (display correctness):** "
                      "duplicate GOOGL Google Cloud KPI rows deleted (GOOG remains "
-                     "canonical via `companyKpiTicker`); XOM `tickers.cik` locked to "
-                     "operating filer **34088** via `CIK_OVERRIDES` (SEC map still "
-                     "points at Holdings 2115436); AMT revenue re-imported on the "
+                     "canonical via `companyKpiTicker`); XOM uses successor CIK "
+                     "**2115436** and retains predecessor CIK **34088** for historical "
+                     "filings after the July 2026 one-for-one redomiciliation; AMT revenue re-imported on the "
                      "`Revenues` preference (~$2.5–2.8B/qtr).")
         lines.append("- **Open product decisions:** JNJ/LLY sub-metrics — load "
                      "area totals only, single products only, or both with a "
@@ -1218,12 +1236,9 @@ def main():
                      "foreign issuers (PBR alone 2,590); the quarterly/annual forms "
                      "(19,765 rows) match the ~22,000-row estimate. The 7 Canadian "
                      "tickers (BMO, BN, CM, CNI, RY, TD, TRI) file only 6-Ks.")
-        lines.append("- **Build decisions:** XOM rows use the operating-filer CIK 34088 "
-                     "(also enforced on `tickers` / `resolveCik`); 5 CIKs with two "
-                     "fundamentals tickers (GOOG/GOOGL, BRK.A/BRK.B, FOX/FOXA, "
-                     "NWS/NWSA, PBR/PBR.A) have their rows under the alphabetically-first "
-                     "ticker; TEST skipped; ANT has 0 rows (never filed a 10-Q/K, 20-F "
-                     "or 6-K).")
+        lines.append("- **Issuer history:** XOM retains filings under predecessor CIK 34088 "
+                     "and current CIK 2115436. The filing lookup shares issuer dates "
+                     "across GOOG/GOOGL, BRK.A/BRK.B, FOX/FOXA, NWS/NWSA, and PBR/PBR.A.")
         lines.append("- **Freshness note:** cached submissions files run only to "
                      "2026-11-25, so filings from Nov 26–Dec 1 are missing for those "
                      "CIKs until the daily upsert lands (not built yet).")

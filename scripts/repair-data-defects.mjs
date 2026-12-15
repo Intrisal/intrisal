@@ -54,29 +54,6 @@ await step("inspect-xom", async () => {
   };
 });
 
-await step("fix-xom-cik", async () => {
-  // Operating 10-Q/K filer — not SEC company_tickers' Holdings shell (2115436).
-  const cik = (await resolveCik("XOM")) ?? 34088;
-  if (cik !== 34088) throw new Error("Expected XOM CIK override 34088, got " + cik);
-  const [row] = await adminData("tickers", {
-    query: { select: "edgar_snapshot", ticker: "eq.XOM", limit: "1" },
-  });
-  const snapshot = row?.edgar_snapshot && typeof row.edgar_snapshot === "object"
-    ? { ...row.edgar_snapshot, cik, entityName: "Exxon Mobil Corporation" }
-    : row?.edgar_snapshot;
-  await adminData("tickers", {
-    method: "PATCH",
-    query: { ticker: "eq.XOM" },
-    body: {
-      cik,
-      name: "Exxon Mobil Corporation",
-      ...(snapshot ? { edgar_snapshot: snapshot } : {}),
-    },
-    prefer: "return=minimal",
-  });
-  return { cik };
-});
-
 await step("refresh-xom-filings", async () => {
   try {
     return await refreshCompanyFilings("XOM");
@@ -117,41 +94,20 @@ await step("refresh-amt-fundamentals", async () => {
   return recent;
 });
 
-await step("delete-googl-kpi-dupes", async () => {
-  const before = await adminData("company_kpi_history", {
-    query: { select: "metric_name,period_end,value", ticker: "eq.GOOGL" },
+await step("verify-alphabet-kpis", async () => {
+  const rows = await adminData("company_kpi_history", {
+    query: { ticker: "eq.GOOG", select: "metric_name", limit: "1" },
   });
-  await adminData("company_kpi_history", {
-    method: "DELETE",
-    query: { ticker: "eq.GOOGL" },
-    prefer: "return=minimal",
-  });
-  const after = await adminData("company_kpi_history", {
-    query: { select: "metric_name", ticker: "eq.GOOGL" },
-  });
-  return { deleted: before.length, remaining: after.length, sample: before.slice(0, 8) };
+  if (!rows.length) throw new Error("No issuer KPI rows under GOOG");
+  return "The Advanced tab reads the shared GOOG KPI series for both share classes";
 });
 
-await step("clear-test-ratings", async () => {
-  // tickers DELETE is often 403 — clear ratings/projections so TEST cannot surface.
-  await adminData("current_stock_ratings", {
-    method: "PATCH",
-    query: { ticker: "eq.TEST" },
-    body: {
-      rating: null,
-      dirty_at: null,
-      valuation_projection: null,
-      kpi_projection: null,
-      overview_projection: null,
-    },
-    prefer: "return=minimal",
-  }).catch(() => undefined);
-  await adminData("signal_history", {
-    method: "DELETE",
-    query: { ticker: "eq.TEST" },
-    prefer: "return=minimal",
-  }).catch(() => undefined);
-  return "cleared";
+await step("verify-test-rating", async () => {
+  const [row] = await adminData("current_stock_ratings", {
+    query: { ticker: "eq.TEST", select: "rating", limit: "1" },
+  });
+  if (row?.rating?.signal) throw new Error("TEST still has a signal");
+  return "No displayed signal";
 });
 
 await step("verify-amt-after", async () => {

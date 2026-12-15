@@ -2,22 +2,22 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-15 11:12 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-15 12:08 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
 | `tickers` | 900 |
-| `price_history` | 2192156 |
+| `price_history` | 2192278 |
 | `fundamentals_quarterly` | 53714 |
 | `adjusted_eps_history` | 24396 |
 | `valuation_history` | 176 |
-| `valuation_history_review` | 591 |
+| `valuation_history_review` | 592 |
 | `user_watchlists` | 3 |
 | `company_kpi_history` | 16559 |
 | `edgar_filings` | 31582 |
-| `dividend_payment_history` | 2137 |
+| `dividend_payment_history` | 2246 |
 | `strong_buys_cache` | 1 |
 | `user_holdings_vaults` | 3 |
 | `referrals` | 0 |
@@ -26,8 +26,8 @@
 | `edgar_refresh_jobs` | 26 |
 | `fundamental_projections` | 599 |
 | `current_stock_ratings` | 900 |
-| `stock_valuation_read_models` | 11 |
-| `workflow_runs` | 3 |
+| `stock_valuation_read_models` | 252 |
+| `workflow_runs` | 8 |
 | `workflow_deliveries` | 0 |
 
 `fundamental_projections` stores filing-derived TTM and quarterly chart payloads per ticker. It adds no ticker coverage. Direct access is restricted to the server role.
@@ -42,7 +42,7 @@ The account's Holdings display currency is stored in `app_users.holdings_display
 
 Migration `20261206034206_runtime_work_coordination.sql` adds shared sign-in rate counters (`auth_rate_buckets`) and a resumable EDGAR job queue (`edgar_refresh_jobs`). Both tables have row-level security enabled, and all three functions are restricted to the service role. These operational tables add no ticker coverage.
 
-Price history spans **2015-11-30 → 2026-12-14** (2192156 rows).
+Price history spans **2015-11-30 → 2026-12-14** (2192278 rows).
 
 ## Billing and referrals
 
@@ -55,12 +55,12 @@ Billing migration `20261205010000_billing_and_referrals.sql` was applied in the 
 
 ## Dividend payment history
 
-Supabase held 2,137 stored cash payments across 486 of 900 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
+Supabase held 2,246 stored cash payments across 508 of 900 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
 
 ## Company descriptions
 
 - **889 of 900 ticker records** have a saved description. Supabase records 888 as generated business summaries. ISRG has a plain-language business overview based on Intuitive Surgical's 2025 Form 10-K, filed February 3, 2026.
-- **599 of 900 tickers** have a saved company or fund description source in the coverage file; descriptions are extracted from SEC filings or SEC issuer classifications and cite the source URL in `tickers`. Forms: 10-K 433, 20-F 32, 40-F 5, 485BPOS 3, SEC company classification 126. Tickers without a suitable SEC source show an unavailable state in the popup.
+- The historic coverage file includes company or fund source references for **599 of 900 tickers**. It records earlier extraction work. See the live summary above for the descriptions currently stored. Forms in the coverage file: 10-K 433, 20-F 32, 40-F 5, 485BPOS 3, SEC company classification 126. Tickers without a suitable SEC source show an unavailable state in the popup.
 
 ## Reported segment revenue
 
@@ -69,7 +69,7 @@ Supabase held 2,137 stored cash payments across 486 of 900 tracked tickers at th
 
 ## Per-ticker coverage
 
-- **69 Complete · 780 Gaps · 51 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- **352 Complete · 500 Gaps · 48 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
 
@@ -118,7 +118,7 @@ Supabase held 2,137 stored cash payments across 486 of 900 tracked tickers at th
 - **Built Nov 30, 2026** from SEC EDGAR filings only (segment/revenue notes + earnings-release text), so quarterly updates cost nothing extra. Full per-ticker/per-metric coverage, exclusions and fix-up passes: `kpi_build_2026-11-30.md`; load SQL: `kpi_load.sql`.
 - **Schema:** PK `(ticker, metric_name, period_end)`; unit in ('billions', 'peopleBillions', 'units', 'countBillions', 'percent'). The multi-metric migration (`supabase/migrations/20261130221500_company_kpi_history_multi_metric.sql`) was applied by Neil in the SQL editor Nov 30, 2026 — confirmed by the successful load (the upsert's ON CONFLICT target resolves). GOOG only, never GOOGL.
 - **589 staged rows were excluded at assembly** (bad data found by fundamentals reconciliation: COST Q4 Net Sales, TSLA revenue series, ORCL Hardware, CAT/JPM/NEE wholesale, JNJ/LLY sub-metrics, AMT U.S. & Canada). They are excluded, not deleted — fix-up passes are listed in `kpi_build_2026-11-30.md`.
-- **Repaired Dec 15, 2026 (display correctness):** duplicate GOOGL Google Cloud KPI rows deleted (GOOG remains canonical via `companyKpiTicker`); XOM `tickers.cik` locked to operating filer **34088** via `CIK_OVERRIDES` (SEC map still points at Holdings 2115436); AMT revenue re-imported on the `Revenues` preference (~$2.5–2.8B/qtr).
+- **Repaired Dec 15, 2026 (display correctness):** duplicate GOOGL Google Cloud KPI rows deleted (GOOG remains canonical via `companyKpiTicker`); XOM uses successor CIK **2115436** and retains predecessor CIK **34088** for historical filings after the July 2026 one-for-one redomiciliation; AMT revenue re-imported on the `Revenues` preference (~$2.5–2.8B/qtr).
 - **Open product decisions:** JNJ/LLY sub-metrics — load area totals only, single products only, or both with a metric-type distinction? Whether the UI/API should expose the intersegment-eliminations note for UNH/XOM (their segment revenues exceed total by design).
 
 ## EDGAR filings (`edgar_filings`)
@@ -127,13 +127,13 @@ Supabase held 2,137 stored cash payments across 486 of 900 tracked tickers at th
 - Per form: 10-Q 14,762 · 10-K 4,893 · 20-F 135 · 6-K 11,792.
 - **Built Dec 1, 2026** (option A, approved by Neil the same day): 10-Q, 10-K, 20-F, 6-K only; one row per filing, PK `accession_number`, plus a derived sec.gov link. No filing documents stored. Full build doc: `edgar_filings_build_2026-12-01.md`; load SQL: `edgar_filings_load.sql`; loader: `edgar_filings_loader.py`.
 - **6-K volume dominates:** 11,333 of the rows are 6-Ks from 27 foreign issuers (PBR alone 2,590); the quarterly/annual forms (19,765 rows) match the ~22,000-row estimate. The 7 Canadian tickers (BMO, BN, CM, CNI, RY, TD, TRI) file only 6-Ks.
-- **Build decisions:** XOM rows use the operating-filer CIK 34088 (also enforced on `tickers` / `resolveCik`); 5 CIKs with two fundamentals tickers (GOOG/GOOGL, BRK.A/BRK.B, FOX/FOXA, NWS/NWSA, PBR/PBR.A) have their rows under the alphabetically-first ticker; TEST skipped; ANT has 0 rows (never filed a 10-Q/K, 20-F or 6-K).
+- **Issuer history:** XOM retains filings under predecessor CIK 34088 and current CIK 2115436. The filing lookup shares issuer dates across GOOG/GOOGL, BRK.A/BRK.B, FOX/FOXA, NWS/NWSA, and PBR/PBR.A.
 - **Freshness note:** cached submissions files run only to 2026-11-25, so filings from Nov 26–Dec 1 are missing for those CIKs until the daily upsert lands (not built yet).
 - **Still open:** daily upsert job; backfilling `accession_number` onto `fundamentals_quarterly` rows; a site read needs its own RLS policy (service_role only today).
 
 ## Valuation review
 
-- `valuation_history_review` holds 591 rows.
+- `valuation_history_review` holds 592 rows.
 - **STALE until Codex re-runs the review.** The live review table still shows pre-fix points for every ticker — split-adjusted EPS, the HON/CFG/BF.B corrections, and the adjusted-EPS data only appear once the review computation is re-run (Codex's step).
 - The old calculator still feeds `valuation_history` — live display does not use it. Codex has suggested retiring the legacy table (~0.09 MB); not yet done.
 

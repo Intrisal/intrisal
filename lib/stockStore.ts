@@ -571,20 +571,24 @@ export function finishEdgarRefreshJobs(lease: string, done: string[], retry: str
 }
 
 export async function readIndexedFinancialFilings(ticker: string) {
+  const issuerTickers = [
+    ["GOOG", "GOOGL"], ["BRK.A", "BRK.B"], ["FOX", "FOXA"], ["NWS", "NWSA"], ["PBR", "PBR.A"],
+  ].find(group => group.includes(ticker));
   const rows = await rest<{ report_date: string; filing_date: string }[]>("edgar_filings", {
-    select: "report_date,filing_date", ticker: "eq." + ticker, report_date: "not.is.null",
-    form: "in.(10-Q,10-K,20-F)", order: "filing_date.desc", limit: "1000",
+    select: "report_date,filing_date", ticker: issuerTickers ? "in.(" + issuerTickers.join(",") + ")" : "eq." + ticker,
+    report_date: "not.is.null", form: "in.(10-Q,10-K,20-F,40-F)", order: "filing_date.desc", limit: "1000",
   });
   return rows.map(row => ({ date: row.report_date, filed: row.filing_date }));
 }
 
 export async function saveIndexedFinancialFilings(ticker: string, cik: number, filings: readonly FinancialFiling[]) {
   const rows = filings.flatMap(filing => {
-    if (!filing.filed || !filing.date || !filing.form || !["10-Q", "10-K", "20-F", "6-K"].includes(filing.form)) return [];
+    if (!filing.filed || !filing.date || !filing.form || !["10-Q", "10-K", "20-F", "40-F", "6-K"].includes(filing.form)) return [];
+    const issuerCik = filing.cik ?? cik;
     return [{
-      ticker, cik: String(cik), accession_number: filing.accession, form: filing.form,
+      ticker, cik: String(issuerCik), accession_number: filing.accession, form: filing.form,
       report_date: filing.date, filing_date: filing.filed, primary_document: filing.document,
-      filing_url: `https://www.sec.gov/Archives/edgar/data/${cik}/${filing.accession.replaceAll("-", "")}/${encodeURIComponent(filing.document)}`,
+      filing_url: `https://www.sec.gov/Archives/edgar/data/${issuerCik}/${filing.accession.replaceAll("-", "")}/${encodeURIComponent(filing.document)}`,
     }];
   });
   if (rows.length) await rest("edgar_filings", { on_conflict: "accession_number" }, rows, "POST", "resolution=ignore-duplicates,return=minimal");

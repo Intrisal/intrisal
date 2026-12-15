@@ -18,9 +18,14 @@ const vanguardPages: Partial<Record<string, string>> = {
   VEQT: "https://www.vanguard.ca/en/product/etf/asset-allocation/9692/vanguard-all-equity-etf-portfolio",
 };
 
-const usVanguardFunds = new Set(["VEA", "VUG", "VXUS", "VGT"]);
+const usVanguardFunds = new Set(["VEA", "VUG", "VXUS", "VGT", "VOO", "VTI", "VTV", "BND"]);
 const iSharesUsPages: Partial<Record<string, string>> = {
+  AGG: "https://www.ishares.com/us/products/239458/ishares-core-total-us-bond-market-etf",
+  IEFA: "https://www.ishares.com/us/products/244049/ishares-core-msci-eafe-etf",
+  IEMG: "https://www.ishares.com/us/products/244050/ishares-core-msci-emerging-markets-etf",
+  IJH: "https://www.ishares.com/us/products/239763/ishares-core-sp-midcap-etf",
   IVV: "https://www.ishares.com/us/products/239726/ishares-core-s-p-500-etf",
+  IWF: "https://www.ishares.com/us/products/239706/ishares-russell-1000-growth-etf",
   SGOV: "https://www.ishares.com/us/products/314116/ishares-0-3-month-treasury-bond-etf",
 };
 const bmoFunds = new Set(["ZSP", "ZCN"]);
@@ -214,16 +219,23 @@ function issuerDate(value: string | undefined) {
 async function usVanguardHoldings(ticker: string) {
   const page = "https://investor.vanguard.com/investment-products/etfs/profile/" + ticker.toLowerCase();
   const url = "https://investor.vanguard.com/irr/funds/profile/" + ticker + "-AdditionalFundData";
+  type VanguardHolding = {
+    securityLongDescription: string; ticker?: string; marketValuePercentage: string; maturityDate?: string;
+  };
   const payload = await (await issuerFetch(url)).json() as {
     holdingDetails?: {
       asOfDate?: string;
-      equityHoldings?: Array<{ securityLongDescription: string; ticker?: string; marketValuePercentage: string }>;
+      equityHoldings?: VanguardHolding[];
+      fixedIncomeHoldings?: VanguardHolding[];
     };
   };
   const details = payload.holdingDetails;
-  const rows = (details?.equityHoldings ?? []).map(row =>
+  const equities = (details?.equityHoldings ?? []).map(row =>
     holding(row.securityLongDescription, row.ticker?.trim() || null, Number.parseFloat(row.marketValuePercentage)));
-  return datedIssuerHoldings(rows, issuerDate(details?.asOfDate), page, "Vanguard");
+  const bonds = (details?.fixedIncomeHoldings ?? []).map(row =>
+    holding(row.maturityDate ? row.securityLongDescription + " · " + row.maturityDate : row.securityLongDescription,
+      null, Number.parseFloat(row.marketValuePercentage)));
+  return datedIssuerHoldings([...equities, ...bonds], issuerDate(details?.asOfDate), page, "Vanguard");
 }
 
 function csvCells(line: string) {

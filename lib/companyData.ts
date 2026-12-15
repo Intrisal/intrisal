@@ -610,7 +610,7 @@ export async function refreshCompanyFilings(ticker: string) {
     return "excluded";
   }
   const previous = stored?.edgar_snapshot;
-  // Prefer the SEC ticker map when it disagrees with a stale snapshot CIK (e.g. XOM holdings vs operating filer).
+  // The current listed registrant can differ from the one in an older snapshot.
   const resolved = await resolveCik(ticker);
   const cik = resolved ?? previous?.cik ?? stored?.cik;
   if (cik && stored) {
@@ -628,7 +628,7 @@ export async function refreshCompanyFilings(ticker: string) {
   }
   const accession = cik ? await latestFinancialFiling(cik) : undefined;
   if (!cik || !accession || (
-    accession === previous?.filingAccession && canUseDilutedEps(ticker, previous)
+    accession === previous?.filingAccession && cik === previous.cik && canUseDilutedEps(ticker, previous)
   )) {
     if (previous && accession && canReviewValuation(ticker, previous)) {
       const revised = await readValuationReview(ticker);

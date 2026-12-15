@@ -109,3 +109,12 @@ test("bulk budgets scale with symbols and auth endpoints keep their own rules", 
   assert.equal(requestBudget("/api/auth/login", "POST", new URLSearchParams()), null);
   assert.equal(requestBudget("/api/billing/webhook", "POST", new URLSearchParams()), null);
 });
+
+test("missing closes and partial moving-average windows cannot produce a rating from those inputs", () => {
+  const { stockSignal } = load("stockSignal");
+  assert.equal(stockSignal(2, null, "below"), null);
+  assert.equal(stockSignal(10, { price: 80, closes: [...Array(48).fill(100), 80] }), "Hold");
+  assert.equal(stockSignal(10, { price: 80, closes: [...Array(49).fill(100), 80] }), "Buy");
+  assert.equal(stockSignal(10, { price: 80, closes: [...Array(198).fill(100), 80] }, "below"), "Buy");
+  assert.equal(stockSignal(10, { price: 80, closes: [...Array(199).fill(100), 80] }, "below"), "Strong Buy");
+});

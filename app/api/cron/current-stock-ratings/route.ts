@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { monitoredCron } from "@/lib/monitoredCron";
-import { readLatestPriceDate, readPendingAdvancedKpiProjections, readPendingStockRatings, readTicker, readValuationReview } from "@/lib/stockStore";
+import { readCurrentStockRatings, readLatestPriceDate, readPendingAdvancedKpiProjections, readPendingStockRatings, readTicker, readValuationReview } from "@/lib/stockStore";
 import { refreshStoredValuations } from "@/lib/companyData";
 import { canReviewValuation } from "@/lib/valuationReview";
 import { loadAdvancedKpiDates } from "@/lib/advancedKpiProjection";
@@ -28,11 +28,14 @@ async function run(request: Request) {
       }
       await loadCurrentStockRatings([ticker], true);
     }));
+    const published = new Set((await readCurrentStockRatings(batch))
+      .filter(row => row.dirty_at === null).map(row => row.ticker));
     for (const [index, result] of results.entries()) {
-      if (result.status === "fulfilled") checked++;
+      if (result.status === "fulfilled" && published.has(batch[index])) checked++;
       else {
         failed++;
-        console.error("Nightly stock calculation failed", batch[index], result.reason);
+        console.error("Nightly stock calculation did not publish", batch[index],
+          result.status === "rejected" ? result.reason : "queued for retry");
       }
     }
   }

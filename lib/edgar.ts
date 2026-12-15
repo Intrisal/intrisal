@@ -256,12 +256,13 @@ export async function searchEdgarTickers(query: string) {
     .map(({ ticker, name }) => [ticker, name] as [string, string]);
 }
 
-/** SEC company_tickers occasionally maps a listed ticker to a shell/holdings CIK. */
+/** Explicit mappings for securities with multiple SEC registrants. */
 const CIK_OVERRIDES: Record<string, number> = {
-  // XOM: map points at ExxonMobil Holdings (2115436, Form 4 only); operating 10-Q/K filer is 34088.
-  XOM: 34088,
+  BAC: 70858,
+  XOM: 2115436,
   "T.TO": 868675,
 };
+const XOM_PREDECESSOR_CIK = 34088;
 
 export async function resolveCik(ticker: string): Promise<number | null> {
   const id = normalizeTicker(ticker);
@@ -278,7 +279,7 @@ export type CompanyFacts = {
   facts?: Record<string, Record<string, { units?: Record<string, FactPoint[]> }>>;
 };
 
-export async function loadCompanyFacts(cik: number, refresh = false, notBefore = 0): Promise<CompanyFacts> {
+async function loadRegistrantFacts(cik: number, refresh: boolean, notBefore: number): Promise<CompanyFacts> {
   const file = path.join(FACTS_DIR, `CIK${String(cik).padStart(10, "0")}.json`);
   const cached = readJsonFile<{ at: number; body: CompanyFacts }>(file);
   if (!refresh && cached && cached.at >= notBefore && Date.now() - cached.at < FACTS_TTL_MS) return cached.body;
@@ -289,7 +290,28 @@ export async function loadCompanyFacts(cik: number, refresh = false, notBefore =
   return body;
 }
 
-export type FinancialFiling = { accession: string; date: string; document: string; filed?: string; form?: string; amendment?: boolean; earningsRelease?: boolean; sixK?: boolean };
+export async function loadCompanyFacts(cik: number, refresh = false, notBefore = 0): Promise<CompanyFacts> {
+  const current = await loadRegistrantFacts(cik, refresh, notBefore);
+  if (cik !== CIK_OVERRIDES.XOM) return current;
+
+  // The July 2026 redomiciliation exchanged shares one-for-one. The successor
+  // reports the same consolidated group and inherits the predecessor's history.
+  const predecessor = await loadRegistrantFacts(XOM_PREDECESSOR_CIK, false, 0);
+  const facts = predecessor.facts ?? {};
+  for (const [taxonomy, concepts] of Object.entries(current.facts ?? {})) {
+    const combined = facts[taxonomy] ??= {};
+    for (const [tag, concept] of Object.entries(concepts)) {
+      const units = { ...combined[tag]?.units };
+      for (const [unit, points] of Object.entries(concept.units ?? {})) {
+        units[unit] = [...(units[unit] ?? []), ...points];
+      }
+      combined[tag] = { ...concept, units };
+    }
+  }
+  return { ...current, facts };
+}
+
+export type FinancialFiling = { accession: string; date: string; document: string; cik?: number; filed?: string; form?: string; amendment?: boolean; earningsRelease?: boolean; sixK?: boolean };
 const PERIODIC_FORMS = /^(10-K|10-Q|20-F|40-F)(\/A)?$/;
 export const ASML_CIK = 937966;
 export function hasTrailingFilingSeries(ticker: string, filing: EdgarFundamentals) {
@@ -385,7 +407,7 @@ export async function listFinancialFilings(cik: number, since: string, includeAm
       pages.push(await (await secFetch(root + file.name)).json() as SubmissionRows);
     }
   }
-  return pages.flatMap((page) => page.form.flatMap((form, index) => {
+  const current = pages.flatMap((page) => page.form.flatMap((form, index) => {
     const date = page.reportDate[index];
     const amendment = form.endsWith("/A");
     const earningsRelease = Boolean(options.includeEarningsReleases && form === "8-K" &&
@@ -396,9 +418,13 @@ export async function listFinancialFilings(cik: number, since: string, includeAm
       earningsRelease) &&
       (!amendment || (includeAmendments && page.isXBRL?.[index] !== 0 && page.isXBRL?.[index] !== false));
     return periodic && date >= since && page.primaryDocument[index]
-      ? [{ accession: page.accessionNumber[index], date, document: page.primaryDocument[index],
+      ? [{ accession: page.accessionNumber[index], date, document: page.primaryDocument[index], cik,
         filed: page.filingDate?.[index], form, amendment, ...(form === "6-K" ? { sixK: true } : {}), ...(earningsRelease ? { earningsRelease } : {}) }] : [];
   }));
+  if (cik !== CIK_OVERRIDES.XOM || since > "2026-06-30") return current;
+  const predecessor = await listFinancialFilings(XOM_PREDECESSOR_CIK, since, includeAmendments, options);
+  const currentAccessions = new Set(current.map(filing => filing.accession));
+  return [...current, ...predecessor.filter(filing => !currentAccessions.has(filing.accession))];
 }
 
 /** META reports class-level quarter-end shares missing from Company Facts. */
@@ -586,7 +612,9 @@ function isAnnualDuration(p: FactPoint) {
  * Derive the missing quarter: Q4 = FY − (Q1+Q2+Q3) when exactly three
  * in-year quarters exist (common for MSFT and peers).
  */
-function deriveMissingQuarters(quarters: FactPoint[], allPoints: FactPoint[], mode: boolean | "average"): FactPoint[] {
+type QuarterDerivation = boolean | "average" | "revenue";
+
+function deriveMissingQuarters(quarters: FactPoint[], allPoints: FactPoint[], mode: QuarterDerivation): FactPoint[] {
   const byEnd = new Map<string, FactPoint>();
   for (const q of quarters) {
     if (!q.end || typeof q.val !== "number") continue;
@@ -628,7 +656,11 @@ function deriveMissingQuarters(quarters: FactPoint[], allPoints: FactPoint[], mo
     }
     // Per-share data is not strictly additive because the weighted share count can change.
     const avg = sum3 / 3;
-    if (mode !== true && (!(q4 > 0) || q4 > avg * 3 || q4 < avg * 0.15)) continue;
+    if (mode === "revenue") {
+      // A partial-year total can share a tag with consolidated revenue across
+      // restatements. Do not publish a negative residual from positive sales.
+      if (annual.val >= 0 && inYear.every(point => point.val >= 0) && q4 < 0) continue;
+    } else if (mode !== true && (!(q4 > 0) || q4 > avg * 3 || q4 < avg * 0.15)) continue;
 
     const start =
       lastQ.end &&
@@ -656,7 +688,7 @@ function deriveMissingQuarters(quarters: FactPoint[], allPoints: FactPoint[], mo
  * Prefer CY*Qn frames, also keep duration-based quarters, then fill Q4
  * gaps from annual filings when XBRL omits the fourth quarter.
  */
-function quarterlyPoints(points: FactPoint[], mode: boolean | "average" = false): FactPoint[] {
+function quarterlyPoints(points: FactPoint[], mode: QuarterDerivation = false): FactPoint[] {
   const framed = points.filter((p) => p.frame && /^CY\d{4}Q[1-4]$/.test(p.frame));
   const duration = points.filter((p) => !p.frame && isQuarterDuration(p));
 
@@ -729,10 +761,10 @@ function seriesFromPoints(points: FactPoint[], scale: (n: number) => number, mod
   };
 }
 
-function consolidatedQuarters(facts: CompanyFacts, concepts: string[], currency: ReportingCurrency) {
+function consolidatedQuarters(facts: CompanyFacts, concepts: string[], currency: ReportingCurrency, mode: QuarterDerivation = true) {
   const quarters = new Map<string, number>();
   for (const concept of concepts) {
-    for (const point of quarterlyPoints(pickUnit(facts, [concept], [currency]), true)) {
+    for (const point of quarterlyPoints(pickUnit(facts, [concept], [currency]), mode)) {
       if (!quarters.has(point.end)) quarters.set(point.end, point.val);
     }
   }
@@ -760,9 +792,9 @@ function revenueSeries(facts: CompanyFacts, currency: ReportingCurrency, ticker:
   }
   // Mastercard tags gross revenue separately from consolidated net revenue.
   if (ticker === "MA") {
-    const quarters = consolidatedQuarters(facts, ["Revenues", "SalesRevenueNet"], currency);
+    const quarters = consolidatedQuarters(facts, ["Revenues", "SalesRevenueNet"], currency, "revenue");
     // The 2015 10-K restates all four 2014 net revenue quarters under SalesRevenueNet.
-    for (const [end, value] of consolidatedQuarters(facts, ["SalesRevenueNet"], currency)) {
+    for (const [end, value] of consolidatedQuarters(facts, ["SalesRevenueNet"], currency, "revenue")) {
       if (end.startsWith("2014-")) quarters.set(end, value);
     }
     return seriesFromQuarterMap(quarters);
@@ -787,7 +819,7 @@ function revenueSeries(facts: CompanyFacts, currency: ReportingCurrency, ticker:
     concepts.unshift("Revenues");
   }
   if (ticker === "IBKR") concepts.unshift("RevenuesNetOfInterestExpense");
-  const quarters = consolidatedQuarters(facts, concepts, currency);
+  const quarters = consolidatedQuarters(facts, concepts, currency, "revenue");
   // The 2025 annual tag also contains a partial revenue observation. Use the
   // standalone fourth-quarter income statement filed with the SEC.
   if (ticker === "JAKK" && currency === "USD") quarters.set("2025-12-31", 127_114_000);
@@ -1694,7 +1726,7 @@ export async function fetchEdgarFundamentals(
   return {
     ticker: id,
     cik,
-    entityName: facts.entityName || id,
+    entityName: id === "BAC" ? "Bank of America Corporation" : facts.entityName || id,
     asOf: new Date().toISOString().slice(0, 10),
     filingAccession: filing?.accession,
     epsSplitBasisVersion: EPS_SPLIT_BASIS_VERSION,

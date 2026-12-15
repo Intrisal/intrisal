@@ -41,11 +41,11 @@ export function stockSignal(
   valuation: ValuationOverallSide | null = null,
   roic: number | null = null,
 ): StockSignal | null {
+  if (!history || history.closes.length < 2) return null;
+
   if (revenueGrowth !== null && Number(revenueGrowth.toFixed(10)) < 5) {
     return roic !== null && Number.isFinite(roic) && roic >= 15 ? "Hold" : "Sell";
   }
-  if (!history || history.closes.length < 2) return null;
-
   const { price, closes } = history;
   const end = closes.length - 1;
   // Require a full window before treating the average as crossed — partial

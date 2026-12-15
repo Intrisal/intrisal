@@ -1,6 +1,7 @@
 import { listFinancialFilings, secFetch, type FinancialFiling } from "@/lib/edgar";
 import { isKnownFund } from "@/lib/market";
 import { isStoredFund, readStoredTickerDirectory, readTicker } from "@/lib/stockStore";
+import { unstable_cache } from "next/cache";
 
 export type DividendPayment = {
   date: string;
@@ -10,10 +11,41 @@ export type DividendPayment = {
 };
 
 const LIMIT = 5;
+const SPDR_DISTRIBUTIONS = "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx";
+const spdrDividendFunds = new Set([
+  "BIL", "DIA", "MDY", "SDY", "SPDW", "SPEM", "SPMD", "SPSM", "SPTM", "SPY",
+  "SPYG", "SPYM", "SPYV", "XLC", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV", "XLY",
+]);
+const spdrDividendPayments = unstable_cache(async () => {
+  const { readSheet } = await import("read-excel-file/node");
+  const response = await fetch(SPDR_DISTRIBUTIONS, { signal: AbortSignal.timeout(15_000) });
+  if (!response.ok) throw new Error("State Street distribution workbook unavailable");
+  const [header, ...rows] = await readSheet(Buffer.from(await response.arrayBuffer()));
+  const symbol = header.indexOf("TICKER");
+  const payable = header.indexOf("PAYABLE DATE");
+  const cash = header.indexOf("DIVIDEND ($)");
+  if ([symbol, payable, cash].includes(-1)) throw new Error("State Street distribution workbook has unexpected columns");
+  const funds: Record<string, DividendPayment[]> = {};
+  for (const row of rows) {
+    const ticker = String(row[symbol]);
+    if (!spdrDividendFunds.has(ticker)) continue;
+    const item = payment(String(row[payable] ?? ""), String(row[cash] ?? ""), "USD", SPDR_DISTRIBUTIONS);
+    if (item) (funds[ticker] ??= []).push(item);
+  }
+  return funds;
+}, ["spdr-paid-cash-distributions-v1"], { revalidate: 86_400 });
 
 function isVerifiedCashPayment(ticker: string, row: DividendPayment) {
   // Hartford's $375 Series G preferred distribution does not belong to HIG.
   if (ticker === "HIG" && row.amount === 375) return false;
+  // Keep the exact common-share amount when the feed rounds it or a filing
+  // parser attaches the previous quarter's amount to the same payable date.
+  const verifiedAmounts: Record<string, number> = {
+    "BAM:2026-03-31": 0.5025, "NDAQ:2026-06-26": 0.31,
+    "REG:2026-10-02": 0.755, "MCHP:2026-12-08": 0.455,
+  };
+  const verified = verifiedAmounts[ticker + ":" + row.date];
+  if (verified !== undefined && row.currency === "USD" && row.amount !== verified) return false;
   // This vendor action was the FedEx Freight stock distribution, not cash.
   return !(ticker === "FDX" && row.date === "2026-06-01" && row.amount === 80.19);
 }
@@ -210,9 +242,9 @@ async function refreshDividendPayments(ticker: string) {
   const issuer = ISSUER_PAGES[ticker];
   let issuerRows: DividendPayment[] = [];
   let error: unknown;
-  if (issuer) {
+  if (issuer || spdrDividendFunds.has(ticker)) {
     try {
-      issuerRows = await issuerPayments(ticker, issuer);
+      issuerRows = issuer ? await issuerPayments(ticker, issuer) : (await spdrDividendPayments())[ticker] ?? [];
     } catch (failure) {
       error = failure;
     }
@@ -246,7 +278,8 @@ async function refreshDividendPayments(ticker: string) {
       const extended = [...new Set([...periodic.slice(5, 9), ...events.slice(0, 7)])].sort(byDate);
       async function scan(candidates: FinancialFiling[]) {
         for (let i = 0; i < candidates.length && Date.now() < deadline; i += 2) {
-          const results = await Promise.allSettled(candidates.slice(i, i + 2).map(filing => filingPayments(Number(identity!.cik), filing, currency)));
+          const results = await Promise.allSettled(candidates.slice(i, i + 2).map(filing =>
+            filingPayments(filing.cik ?? Number(identity!.cik), filing, currency)));
           for (const result of results) {
             if (result.status === "fulfilled") secRows.push(...result.value);
             else error = result.reason;

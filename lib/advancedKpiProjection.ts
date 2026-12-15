@@ -21,7 +21,7 @@ export const readEarningsDate = unstable_cache(async (ticker: string, period: st
   const candidates = data.releases.filter(filing => filing.date >= period && Date.parse(filing.date) <= deadline)
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 4);
   for (const filing of candidates) {
-    const release = await readCachedRelease(data.cik, filing.accession, filing.filed!, currency).catch(() => null);
+    const release = await readCachedRelease(filing.cik ?? data.cik, filing.accession, filing.filed!, currency).catch(() => null);
     if (release?.periodEnd === period) return earningsAnnouncementDate(filing);
   }
   return null;
