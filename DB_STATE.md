@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-15 12:08 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-15 12:55 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
@@ -15,7 +15,7 @@
 | `valuation_history` | 176 |
 | `valuation_history_review` | 592 |
 | `user_watchlists` | 3 |
-| `company_kpi_history` | 16559 |
+| `company_kpi_history` | 16593 |
 | `edgar_filings` | 31582 |
 | `dividend_payment_history` | 2246 |
 | `strong_buys_cache` | 1 |
@@ -64,7 +64,7 @@ Supabase held 2,246 stored cash payments across 508 of 900 tracked tickers at th
 
 ## Reported segment revenue
 
-- Live KPI storage contains **5,100 observations** across **167 tickers** with reported segment revenue. Annual and standalone quarterly series are separate.
+- Live KPI storage contains **5,124 observations** across **167 tickers** with reported segment revenue. Annual and standalone quarterly series are separate.
 - Latest backfill reviewed **20 issuers** and staged reconciled observations for **12 issuers**. **0 filing requests or parses failed**. The scan uses indexed SEC filings and requires the tagged segments to reconcile with consolidated revenue. Missing results do not establish that a company has no disclosures.
 
 ## Per-ticker coverage
@@ -113,7 +113,7 @@ Supabase held 2,246 stored cash payments across 508 of 900 tracked tickers at th
 
 ## Company KPIs (`company_kpi_history`)
 
-- `16,559` rows across **341 tickers** and **1361 ticker-metric series**, period ends 2008-06-30 → 2026-11-01.
+- `16,593` rows across **341 tickers** and **1361 ticker-metric series**, period ends 2008-06-30 → 2026-11-01.
 - **Dec 3, 2026 SEC backfill:** Added 6,950 observations, giving 214 stocks their first KPI history. 350 SEC-identified stocks still have no stored KPI series. See [the backfill report](KPI_BACKFILL.md) and [per-series coverage](KPI_BACKFILL_COVERAGE.csv).
 - **Built Nov 30, 2026** from SEC EDGAR filings only (segment/revenue notes + earnings-release text), so quarterly updates cost nothing extra. Full per-ticker/per-metric coverage, exclusions and fix-up passes: `kpi_build_2026-11-30.md`; load SQL: `kpi_load.sql`.
 - **Schema:** PK `(ticker, metric_name, period_end)`; unit in ('billions', 'peopleBillions', 'units', 'countBillions', 'percent'). The multi-metric migration (`supabase/migrations/20261130221500_company_kpi_history_multi_metric.sql`) was applied by Neil in the SQL editor Nov 30, 2026 — confirmed by the successful load (the upsert's ON CONFLICT target resolves). GOOG only, never GOOGL.
