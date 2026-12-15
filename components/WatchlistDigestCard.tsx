@@ -25,7 +25,7 @@ const DEMO_DIGEST: WatchlistDigest = {
   tickerCount: 8,
   quietWeek: false,
   changes: [
-    { ticker: "AAPL", name: "Apple", date: daysAgoIso(2), from: "Hold", to: "Buy", reasons: ["The stock fell below its 50-day moving average."] },
+    { ticker: "AAPL", name: "Apple", date: daysAgoIso(2), from: "Hold", to: "Buy", reasons: ["The stock fell below a moving average."] },
     { ticker: "MSFT", name: "Microsoft", date: daysAgoIso(3), from: "Buy", to: "Strong Buy", reasons: ["The stock became undervalued."] },
     { ticker: "GOOG", name: "Google", date: daysAgoIso(5), from: "Buy", to: "Hold", reasons: ["The stock became overvalued."] },
   ],

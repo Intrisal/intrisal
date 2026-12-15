@@ -54,6 +54,21 @@ function daysAgoDateOnly(days: number) {
   return toDateOnly(new Date(Date.now() - days * 86_400_000));
 }
 
+function digestReasons(reasons: string[] | undefined): string[] {
+  if (!reasons?.length) return ["A reason is unavailable for this change."];
+  const simplified = new Set(reasons.map(reason => reason.replace(
+    /its (?:50|200)-day moving average\./g, "a moving average.",
+  )));
+  const above = "The stock moved above a moving average.";
+  const below = "The stock fell below a moving average.";
+  if (simplified.has(above) && simplified.has(below)) {
+    simplified.delete(above);
+    simplified.delete(below);
+    simplified.add("The stock crossed its moving averages in different directions.");
+  }
+  return [...simplified];
+}
+
 /** Rebuild signal_history for watchlist names that are missing or older than 18h. */
 async function refreshStaleWatchlistHistories(tickers: string[], sinceDate: string) {
   if (!tickers.length) return;
@@ -126,7 +141,7 @@ export async function buildWatchlistDigest(
         date: change.date,
         from: change.from,
         to: change.to,
-        reasons: change.reasons?.length ? change.reasons : ["A reason is unavailable for this change."],
+        reasons: digestReasons(change.reasons),
       });
     }
 
