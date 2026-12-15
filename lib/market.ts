@@ -253,6 +253,7 @@ export function searchMatchScore(query: string, ticker: string, name: string) {
   if (id === normalizedQuery) return 0;
   if (id.startsWith(normalizedQuery)) return 100 + id.length;
   if ((id === "GOOG" || id === "GOOGL") && "ALPHABET".startsWith(normalizedQuery)) return 208;
+  if (id === "RY" && "ROYAL BANK OF CANADA".startsWith(normalizedQuery)) return 209;
   if (label.startsWith(normalizedQuery)) return 200 + Math.min(label.length, 80);
   // Prefer "MA" matching "Mastercard" over "Amazon" (substring mid-word).
   const wordStart = new RegExp(`(?:^|[\\s,.(/-])${normalizedQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);

@@ -8,6 +8,7 @@ type State<T = CompanySnapshot> = {
   snapshot: T | null;
   loading: boolean;
   error: string | null;
+  notFound?: boolean;
 };
 
 type BatchState<T = CompanySnapshot> = {
@@ -38,6 +39,7 @@ export function useCompanySnapshot(ticker: string, refreshWhileVisible = false, 
   const [snapshot, setSnapshot] = useState<CompanySnapshot | GraphOverview | null>(null);
   const [settledTicker, setSettledTicker] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [missingRequest, setMissingRequest] = useState<string | null>(null);
 
   const id = ticker.trim().toUpperCase();
   const requestKey = id + (overview ? "?view=overview" : "");
@@ -60,8 +62,9 @@ export function useCompanySnapshot(ticker: string, refreshWhileVisible = false, 
           cache: "no-store", signal: controller.signal,
         });
         const body = await res.json();
-        if (!res.ok) throw new Error(body.error || res.statusText);
         if (controller.signal.aborted) return;
+        setMissingRequest(res.status === 404 ? requestKey : null);
+        if (!res.ok) throw new Error(body.error || res.statusText);
         setSnapshot(body as CompanySnapshot | GraphOverview);
         setError(null);
       } catch (err) {
@@ -82,7 +85,7 @@ export function useCompanySnapshot(ticker: string, refreshWhileVisible = false, 
     };
   }, [id, overview, requestKey, refreshWhileVisible]);
 
-  return { snapshot, loading: requestKey !== settledTicker, error };
+  return { snapshot, loading: requestKey !== settledTicker, error, notFound: missingRequest === requestKey };
 }
 
 /** Batch load for watchlist / valuation tables. Watchlist reads stored metrics in one request. */

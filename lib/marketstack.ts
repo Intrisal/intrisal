@@ -194,7 +194,7 @@ export async function fetchBatchLatestEod(
   tickers: string[],
   dateFrom: string,
   dateTo: string,
-): Promise<Map<string, EodBar[]>> {
+): Promise<{ barsByTicker: Map<string, EodBar[]>; failure?: unknown }> {
   const byTicker = new Map<string, Map<string, EodBar>>();
   const symbolToTickers = new Map<string, string[]>();
   for (const raw of tickers) {
@@ -207,17 +207,24 @@ export async function fetchBatchLatestEod(
   const uniqueSymbols = [...symbolToTickers.keys()];
   const days = (Date.parse(dateTo) - Date.parse(dateFrom)) / 86_400_000 + 1;
   const batchSize = Math.min(100, Math.max(1, Math.floor(1000 / days)));
+  let failure: unknown;
   for (let offset = 0; offset < uniqueSymbols.length; offset += batchSize) {
     const batch = uniqueSymbols.slice(offset, offset + batchSize);
-    const data = await marketstackGet<EodResponse>("/eod", {
-      symbols: batch.join(","),
-      date_from: dateFrom,
-      date_to: dateTo,
-      sort: "ASC",
-      limit: "1000",
-    });
-    if ((data.pagination?.total ?? 0) > (data.data?.length ?? 0)) {
-      throw new Error("Marketstack returned an incomplete EOD batch");
+    let data: EodResponse;
+    try {
+      data = await marketstackGet<EodResponse>("/eod", {
+        symbols: batch.join(","),
+        date_from: dateFrom,
+        date_to: dateTo,
+        sort: "ASC",
+        limit: "1000",
+      });
+      if ((data.pagination?.total ?? 0) > (data.data?.length ?? 0)) {
+        throw new Error("Marketstack returned an incomplete EOD batch");
+      }
+    } catch (error) {
+      failure = error;
+      break;
     }
     for (const row of data.data ?? []) {
       if (!isValidClose(row.close) || !row.date || !row.symbol) continue;
@@ -244,7 +251,7 @@ export async function fetchBatchLatestEod(
   for (const [ticker, map] of byTicker) {
     result.set(ticker, [...map.values()].sort((a, b) => a.date.localeCompare(b.date)));
   }
-  return result;
+  return { barsByTicker: result, failure };
 }
 
 type MarketstackEtfReport = {

@@ -180,8 +180,12 @@ export async function readSignalAlerts(userId: string): Promise<unknown> {
   return rows[0]!.signal_alerts ?? null;
 }
 
-export async function writeSignalAlerts(userId: string, alerts: object) {
-  await rest("app_users", { id: "eq." + userId, select: "signal_alerts" }, { signal_alerts: alerts }, "PATCH");
+export async function writeSignalAlerts(userId: string, alerts: object, previous: unknown) {
+  const rows = await rest<{ signal_alerts: object }[]>("app_users", {
+    id: "eq." + userId, select: "signal_alerts",
+    signal_alerts: previous === null ? "is.null" : "eq." + JSON.stringify(previous),
+  }, { signal_alerts: alerts }, "PATCH");
+  return rows[0]?.signal_alerts ?? null;
 }
 
 export async function writeHoldingsDisplayCurrency(userId: string, currency: HoldingsDisplayCurrency, initialize: boolean) {

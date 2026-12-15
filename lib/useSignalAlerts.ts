@@ -46,27 +46,31 @@ export function useSignalAlerts(ownerId?: string): SignalAlertsApi {
   const [loading, setLoading] = useState(false);
   const stateRef = useRef(state);
   const changedHere = useRef(false);
+  const confirmedOwner = useRef<string | null>(null);
+  const ownerRef = useRef(ownerId);
+  const version = useRef<string | null>(null);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  ownerRef.current = ownerId;
 
   const loadFromServer = useCallback((id: string, signal?: AbortSignal) => {
     setLoading(true);
     fetch("/api/alerts", { cache: "no-store", signal })
       .then((res) => (res.ok ? res.json() : null))
-      .then((body: { rules?: unknown; lastReadAt?: unknown; notifications?: AlertNotification[] } | null) => {
-        if (!body) return;
+      .then((body: { rules?: unknown; lastReadAt?: unknown; notifications?: AlertNotification[]; version?: string } | null) => {
+        if (!body || signal?.aborted || ownerRef.current !== id || typeof body.version !== "string") return;
+        confirmedOwner.current = id;
         if (Array.isArray(body.notifications)) {
           setNotifications(body.notifications);
         }
         if (!changedHere.current) {
+          version.current = body.version;
           const serverState = normalizeSignalAlerts({
             rules: body.rules,
             lastReadAt: body.lastReadAt,
           });
-          // Only overwrite local state if server returned rules or lastReadAt (covers pre-migration gracefully).
-          if (serverState.rules.length > 0 || serverState.lastReadAt) {
-            stateRef.current = serverState;
-            writeLocalAlerts(id, serverState);
-            setState(serverState);
-          }
+          stateRef.current = serverState;
+          writeLocalAlerts(id, serverState);
+          setState(serverState);
         }
       })
       .catch(() => undefined)
@@ -75,6 +79,8 @@ export function useSignalAlerts(ownerId?: string): SignalAlertsApi {
 
   useEffect(() => {
     changedHere.current = false;
+    confirmedOwner.current = null;
+    version.current = null;
     const local = readLocalAlerts(ownerId);
     stateRef.current = local;
     setState(local);
@@ -87,20 +93,39 @@ export function useSignalAlerts(ownerId?: string): SignalAlertsApi {
 
   const persist = useCallback(
     (next: SignalAlertState) => {
+      if (ownerId && (confirmedOwner.current !== ownerId || !version.current)) {
+        loadFromServer(ownerId);
+        return;
+      }
       stateRef.current = next;
       changedHere.current = true;
       setState(next);
       if (!ownerId) return;
       writeLocalAlerts(ownerId, next);
-      void fetch("/api/alerts", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(next),
-      })
-        .then((res) => {
-          if (res.ok) loadFromServer(ownerId);
-        })
-        .catch(() => undefined);
+      saveQueue.current = saveQueue.current.then(async () => {
+        if (ownerRef.current !== ownerId || !version.current) return;
+        try {
+          const response = await fetch("/api/alerts", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...next, version: version.current }),
+          });
+          if (ownerRef.current !== ownerId) return;
+          if (response.status === 409) {
+            version.current = null;
+            changedHere.current = false;
+            loadFromServer(ownerId);
+            return;
+          }
+          if (response.ok) {
+            const saved = await response.json() as { version: string };
+            version.current = saved.version;
+            loadFromServer(ownerId);
+          }
+        } catch {
+          // Keep the user's pending edits when the network drops.
+        }
+      });
     },
     [ownerId, loadFromServer],
   );

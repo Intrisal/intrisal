@@ -3,12 +3,14 @@
  * Avoids full company snapshots / daily valuation rebuilds on each open.
  */
 
-import { EPS_SPLIT_BASIS_VERSION, loadSignalRoic, SecRequestError, type EdgarFundamentals, type QuarterlySeries } from "@/lib/edgar";
+import { EPS_SPLIT_BASIS_VERSION, hasTrailingFilingSeries, loadSignalRoic, SecRequestError, type EdgarFundamentals, type QuarterlySeries } from "@/lib/edgar";
 import { DAY_MS, isFiscalQuarterGap, trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isKnownFund, normalizeTicker } from "@/lib/market";
+import { currentMarketCap } from "@/lib/marketCap";
 import type { CompanySnapshot } from "@/lib/companyData";
 import {
   hasStockStore,
+  closingPriceChange,
   isStoredFund,
   publishCurrentStockRating,
   readCurrentStockRatings,
@@ -150,7 +152,7 @@ function valuationFields(
   }
 
   const financialQuarters = prepareValuationReview(ticker, edgar, null).financialQuarters();
-  const hasNegativeOperatingIncome = financialQuarters.some(({ negativeOperatingIncome }) => negativeOperatingIncome);
+  const hasNegativeOperatingIncome = financialQuarters.at(-1)?.negativeOperatingIncome === true;
   const isFinancial = Boolean(edgar.isFinancial) || inferIsFinancial(edgar);
   const latestBalance = edgar.balances[edgar.operatingIncome.ends.at(-1) ?? ""] ?? null;
   const latestDebtStatus = latestBalance?.debtStatus ?? (latestBalance?.debt == null ? "unknown" : "reported");
@@ -222,7 +224,7 @@ export async function loadCompactWatchlist(tickers: string[]): Promise<Record<st
     return [ticker, {
       name: displayCompanyName(ticker, company?.name),
       price: last?.close ?? null,
-      change: last ? (last.close / (previous?.close ?? last.close) - 1) * 100 : null,
+      change: last ? closingPriceChange(last, previous) : null,
       priceAsOf: last?.date,
       signal: rating?.signal ?? null,
       signalCaution: rating?.caution ?? false,
@@ -333,10 +335,10 @@ async function buildWatchlistSnapshots(
     }
 
     const requireConsecutive = QUARTERLY_FILING_BACKFILLS.has(ticker);
-    const revenue = rollingTtm(edgar.revenue, requireConsecutive);
+    const asmlEpsIsTtm = hasTrailingFilingSeries(ticker, edgar);
+    const revenue = asmlEpsIsTtm ? edgar.revenue : rollingTtm(edgar.revenue, requireConsecutive);
     const revenueGrowth = trailingGrowth(revenue.values, revenue.ends);
     const epsSeries = canUseDilutedEps(ticker, edgar) ? edgar.dilutedEps : null;
-    const asmlEpsIsTtm = ticker === "ASML" && edgar.source === "edgar-6k";
     const eps = epsSeries
       ? (asmlEpsIsTtm
         ? { ends: epsSeries.ends.slice(-68), values: epsSeries.values.slice(-68) }
@@ -369,10 +371,7 @@ async function buildWatchlistSnapshots(
         caution: signal !== null && (revenueGrowth === null || overallValuation === null),
       };
     }
-    const marketCapBillions =
-      price != null && edgar.sharesOutstandingBillions != null
-        ? price * edgar.sharesOutstandingBillions
-        : null;
+    const marketCapBillions = currentMarketCap(ticker, edgar, price);
 
     const snapshot: CompanySnapshot = {
       ...emptyWatchSnapshot(ticker, name, false, price, change, priceAsOf),

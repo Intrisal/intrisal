@@ -58,27 +58,27 @@ async function rest<T>(
 }
 
 export async function readUserWatchlist(userId: string): Promise<string[]> {
-  const rows = await rest<{ tickers: string[] | null }[]>({
-    user_id: "eq." + userId,
-    select: "tickers",
-    limit: "1",
-  });
-  return normalizeWatchlist(rows[0]?.tickers ?? []);
+  return (await readWatchlistVersion(userId)).tickers;
 }
 
-export async function writeUserWatchlist(userId: string, tickers: string[]): Promise<string[]> {
-  const normalized = normalizeWatchlist(tickers);
-  await rest(
-    { on_conflict: "user_id" },
-    {
-      user_id: userId,
-      tickers: normalized,
-      updated_at: new Date().toISOString(),
-    },
-    "POST",
-    "resolution=merge-duplicates,return=minimal",
-  );
-  return normalized;
+export async function readWatchlistVersion(userId: string) {
+  const rows = await rest<{ tickers: string[] | null; updated_at: string }[]>({
+    user_id: "eq." + userId,
+    select: "tickers,updated_at",
+    limit: "1",
+  });
+  return { tickers: normalizeWatchlist(rows[0]?.tickers), version: rows[0]?.updated_at ?? null };
+}
+
+export async function writeUserWatchlist(userId: string, tickers: string[], version: string | null) {
+  const updatedAt = new Date(Math.max(Date.now(), version ? Date.parse(version) + 1 : 0)).toISOString();
+  const row = { user_id: userId, tickers: normalizeWatchlist(tickers), updated_at: updatedAt };
+  const rows = version
+    ? await rest<typeof row[]>({ user_id: "eq." + userId, updated_at: "eq." + version, select: "tickers,updated_at" },
+      row, "PATCH")
+    : await rest<typeof row[]>({ on_conflict: "user_id", select: "tickers,updated_at" },
+      row, "POST", "resolution=ignore-duplicates,return=representation");
+  return rows.length ? { tickers: rows[0].tickers, version: rows[0].updated_at } : null;
 }
 
 /** Page all account watchlists that have at least one ticker (for weekly digest cron). */

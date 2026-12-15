@@ -30,6 +30,10 @@ export async function GET(request: Request) {
       if (isSearchableTicker(ticker)) matches.set(ticker, name);
     }
   }
+  if ("ALPHABET".startsWith(query.toUpperCase())) {
+    matches.set("GOOG", "Google");
+    matches.set("GOOGL", "Google");
+  }
   const ranked = [...matches]
     .filter(([ticker]) => includeDerivatives || !isPreferredOrDerivativeTicker(ticker))
     .map(([ticker, rawName]) => {

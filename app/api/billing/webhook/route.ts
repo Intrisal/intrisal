@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import {
+  getBillingUser,
   getBillingUserByCustomerId,
   rewardReferrerIfEligible,
   updateUserBillingFields,
 } from "@/lib/billing";
-import { planForPriceId, verifyStripeWebhookSignature, type BillingPlan } from "@/lib/stripe";
+import { planForPriceId, retrieveStripeSubscription, verifyStripeWebhookSignature, type BillingPlan } from "@/lib/stripe";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ type StripeEvent = {
   };
 };
 
-async function syncSubscriptionObject(sub: Record<string, unknown>) {
+async function syncSubscriptionObject(sub: Record<string, unknown>, checkout = false) {
   const customerId = typeof sub.customer === "string" ? sub.customer : null;
   const metadata = (sub.metadata ?? {}) as Record<string, unknown>;
   const metaUserId = typeof metadata.intrisal_user_id === "string" ? metadata.intrisal_user_id : null;
@@ -30,16 +31,23 @@ async function syncSubscriptionObject(sub: Record<string, unknown>) {
 
   const status = typeof sub.status === "string" ? sub.status : null;
   const subId = typeof sub.id === "string" ? sub.id : null;
+  if (!status || !subId || !customerId) return;
+  const user = await getBillingUser(userId);
+  if (!user || (user.stripe_customer_id && user.stripe_customer_id !== customerId)) return;
+  if (user.stripe_subscription_id && user.stripe_subscription_id !== subId) {
+    if (!checkout || !["active", "trialing"].includes(status)
+      || !["canceled", "incomplete_expired"].includes(user.subscription_status ?? "")) return;
+  }
   const cancelAtPeriodEnd = Boolean(sub.cancel_at_period_end);
 
-  const items = ((sub.items as { data?: Array<{ price?: { id?: string } }> } | undefined)?.data ?? []);
+  const items = ((sub.items as { data?: Array<{ price?: { id?: string }; current_period_end?: number }> } | undefined)?.data ?? []);
   const priceId = items[0]?.price?.id;
   const metaPlan = metadata.intrisal_plan === "yearly" || metadata.intrisal_plan === "monthly"
     ? (metadata.intrisal_plan as BillingPlan)
     : null;
   const plan = planForPriceId(priceId) ?? metaPlan;
 
-  const periodEndSec = typeof sub.current_period_end === "number" ? sub.current_period_end : null;
+  const periodEndSec = typeof sub.current_period_end === "number" ? sub.current_period_end : items[0]?.current_period_end;
   const currentPeriodEnd = periodEndSec ? new Date(periodEndSec * 1000).toISOString() : null;
 
   await updateUserBillingFields(userId, {
@@ -69,29 +77,13 @@ export async function POST(request: Request) {
 
   try {
     switch (event.type) {
-      case "checkout.session.completed": {
+      case "checkout.session.completed":
+      case "checkout.session.async_payment_succeeded": {
         const obj = event.data.object;
-        const userId =
-          (typeof obj.client_reference_id === "string" ? obj.client_reference_id : null) ||
-          (typeof (obj.metadata as Record<string, unknown> | undefined)?.intrisal_user_id === "string"
-            ? ((obj.metadata as Record<string, unknown>).intrisal_user_id as string)
-            : null);
-        const customerId = typeof obj.customer === "string" ? obj.customer : null;
-        const subId = typeof obj.subscription === "string" ? obj.subscription : null;
-        const metaPlan = (obj.metadata as Record<string, unknown> | undefined)?.intrisal_plan;
-        const plan: BillingPlan | null = metaPlan === "yearly" || metaPlan === "monthly" ? metaPlan : null;
-
-        if (userId) {
-          // Prefer trialing when checkout deferred billing to the Intrisal trial end;
-          // customer.subscription.* webhooks overwrite with the live Stripe status.
-          const deferUntil = (obj.metadata as Record<string, unknown> | undefined)?.intrisal_defer_until;
-          const status = typeof deferUntil === "string" && deferUntil ? "trialing" : "active";
-          await updateUserBillingFields(userId, {
-            ...(customerId ? { stripe_customer_id: customerId } : {}),
-            ...(subId ? { stripe_subscription_id: subId } : {}),
-            subscription_status: status,
-            ...(plan ? { subscription_plan: plan } : {}),
-          });
+        if (obj.mode === "subscription" && typeof obj.subscription === "string"
+          && (obj.payment_status === "paid" || obj.payment_status === "no_payment_required")) {
+          const subscription = await retrieveStripeSubscription(obj.subscription);
+          if (subscription.customer === obj.customer) await syncSubscriptionObject(subscription, true);
         }
         break;
       }
@@ -99,7 +91,8 @@ export async function POST(request: Request) {
       case "customer.subscription.created":
       case "customer.subscription.updated":
       case "customer.subscription.deleted": {
-        await syncSubscriptionObject(event.data.object);
+        const id = event.data.object.id;
+        if (typeof id === "string") await syncSubscriptionObject(await retrieveStripeSubscription(id));
         break;
       }
 
@@ -119,18 +112,6 @@ export async function POST(request: Request) {
               invoiceId,
               amountPaidCents: amountPaid,
             });
-          }
-        }
-        break;
-      }
-
-      case "invoice.payment_failed": {
-        const invoice = event.data.object;
-        const customerId = typeof invoice.customer === "string" ? invoice.customer : null;
-        if (customerId) {
-          const user = await getBillingUserByCustomerId(customerId);
-          if (user) {
-            await updateUserBillingFields(user.id, { subscription_status: "past_due" });
           }
         }
         break;

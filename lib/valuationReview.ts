@@ -67,7 +67,8 @@ export function sharesOnPriceBasis(edgar: Pick<EdgarFundamentals, "operatingInco
 }
 
 export function canReviewValuation(ticker: string, edgar: EdgarFundamentals | null) {
-  return Boolean(edgar && !REVIEW_EXCLUDED.has(ticker));
+  return Boolean(edgar && !REVIEW_EXCLUDED.has(ticker)
+    && !(ticker === "ASML" && (!edgar.source || edgar.source === "edgar-6k")));
 }
 
 function valuesByDate(series: QuarterlySeries) {

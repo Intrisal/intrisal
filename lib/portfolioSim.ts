@@ -235,12 +235,12 @@ function emptyPresetSlots(): SimPresetsState["slots"] {
 }
 
 /** Saved simulation presets in this browser (localStorage). */
-export function readSimPresets(): SimPresetsState {
-  if (typeof window === "undefined") {
+export function readSimPresets(ownerId?: string): SimPresetsState {
+  if (typeof window === "undefined" || !ownerId) {
     return { active: 0, slots: emptyPresetSlots() };
   }
   try {
-    const raw = localStorage.getItem(SIM_PRESETS_KEY);
+    const raw = localStorage.getItem(SIM_PRESETS_KEY + ":" + ownerId);
     if (!raw) return { active: 0, slots: emptyPresetSlots() };
     const parsed = JSON.parse(raw) as { active?: unknown; slots?: unknown };
     const rawSlots = Array.isArray(parsed.slots) ? parsed.slots : [];
@@ -260,10 +260,10 @@ export function readSimPresets(): SimPresetsState {
   }
 }
 
-export function writeSimPresets(state: SimPresetsState) {
-  if (typeof window === "undefined") return;
+export function writeSimPresets(state: SimPresetsState, ownerId?: string) {
+  if (typeof window === "undefined" || !ownerId) return;
   try {
-    localStorage.setItem(SIM_PRESETS_KEY, JSON.stringify({
+    localStorage.setItem(SIM_PRESETS_KEY + ":" + ownerId, JSON.stringify({
       active: state.active,
       slots: state.slots.map((slot) => (slot && canSaveSimPreset(slot) ? cloneSimState(slot) : null)),
     }));

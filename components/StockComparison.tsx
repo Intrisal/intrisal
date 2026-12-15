@@ -111,7 +111,7 @@ function market(ticker: string, s: CompanySnapshot | null, state: HistoryState, 
     daily.flatMap(({ date, point }) => point ? [{ date, value: point.ev_nopat }] : []),
     (s?.valuationPoints ?? []).map(p => ({ date: p.quarter, value: p.ev_nopat })),
   );
-  const evGap = gapVsMedianWindow(daily.at(-1)?.point?.ev_nopat, benchmark.points, 5, false);
+  const evGap = gapVsMedianWindow(daily.at(-1)?.point?.ev_nopat, benchmark.points, 5, false, daily.at(-1)?.date);
   const peGap = gapVsMedianWindow(pe.at(-1)?.pe, pe.map(p => ({ date: p.date, value: p.pe })));
   const overall = evGap != null && peGap != null ? overallValuationGap(evGap, peGap) : null;
   const sma = (days: number) => h && h.closes.length >= days ? movingAverageSeries(h.closes, days).at(-1) : undefined;

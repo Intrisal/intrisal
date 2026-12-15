@@ -10,7 +10,7 @@ import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 import { quarterLabelFromEnd } from "@/components/Fundamentals";
 import type { DailyValuationHistory } from "@/lib/dailyValuation";
 import type { AdjustedPeHistory } from "@/lib/adjustedPe";
-import { evNopatBenchmark } from "@/lib/valuationSignal";
+import { evNopatBenchmark, medianOf, valuationBenchmarkSample } from "@/lib/valuationSignal";
 
 const VALUATION_MONTH_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 const VALUATION_DAY_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -66,6 +66,13 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   const metric = adjustedPe ? "Adjusted TTM P/E" : "EV/NOPAT";
   const reportingCurrency = snapshot?.ticker === ticker ? snapshot.reportingCurrency : undefined;
   const unsupportedCurrency = reportingCurrency && reportingCurrency !== "USD";
+  if (adjustedPe && peHistory === undefined) {
+    return <article className={panelClass} aria-labelledby={id + "-title"}>
+      <GapReporter gap={null} onGapChange={onGapChange} />
+      <h3 id={id + "-title"}>{metric}</h3>
+      <p className="valuation-caption" role="status">Loading valuation history…</p>
+    </article>;
+  }
   if (!adjustedPe && !dailyHistory?.daily.length) {
     const unavailable = dailyHistory?.unavailable;
     return (
@@ -124,15 +131,13 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
     ? { points: peDays.map(({ date, pe }) => ({ date, value: pe })), frequency: "daily" }
     : evNopatBenchmark(series, quarterly.map(({ quarter, ev_nopat }) => ({ date: quarter, value: ev_nopat })));
   const { points: benchmarkPoints, frequency: medianFrequency } = benchmark;
-  const benchmarkEnd = Date.parse(benchmarkPoints.at(-1)?.date ?? "");
+  const benchmarkAsOf = series.at(-1)?.date ?? benchmarkPoints.at(-1)?.date;
+  const benchmarkEnd = Date.parse(benchmarkAsOf ?? "");
   const benchmarkStart = monthsBefore(new Date(benchmarkEnd), medianYears * 12).getTime();
   const benchmarkSample = benchmarkPoints.filter(({ date }) =>
     adjustedPe ? Date.parse(date) >= benchmarkStart : Date.parse(date) > benchmarkStart);
-  const benchmarkValues = benchmarkSample.flatMap(({ value }) => value != null && Number.isFinite(value) ? [value] : [])
-    .sort((a, b) => a - b);
-  const midpoint = Math.floor(benchmarkValues.length / 2);
-  const median = benchmarkValues.length === 0 ? null : benchmarkValues.length % 2 === 0
-    ? (benchmarkValues[midpoint - 1] + benchmarkValues[midpoint]) / 2 : benchmarkValues[midpoint];
+  const benchmarkValues = valuationBenchmarkSample(benchmarkPoints, benchmarkAsOf, medianYears, adjustedPe);
+  const median = medianOf(benchmarkValues);
   const review = adjustedPe || snapshot?.valuationReview === true;
   const currentUnavailable = snapshot?.currentValuationUnavailable;
   const currentCannotCalculate = currentUnavailable?.kind === "nonpositive-nopat";
@@ -252,7 +257,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
       `${medianLabel} uses data from ${VALUATION_MONTH_FORMAT.format(Date.parse(firstBenchmarkPeDate))}`,
   ].filter(Boolean) : [
     currentComparison == null && !currentCannotCalculate && "Badge uses latest quarter-end EV/NOPAT",
-    medianFrequency === "quarterly" && benchmarkValues.length < medianYears * 4 &&
+    medianFrequency === "quarterly" && benchmarkValues.length > 0 && benchmarkValues.length < medianYears * 4 &&
       `${medianLabel} uses ${benchmarkValues.length} available quarters`,
     quarters.some(({ debtEstimate }) => debtEstimate) && "Includes estimated debt",
   ].filter(Boolean);

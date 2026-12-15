@@ -14,6 +14,7 @@ export function monthsBefore(date: Date, months: number) {
 export const EV_NOPAT_GAP_WEIGHT = 0.7;
 export const ADJUSTED_PE_GAP_WEIGHT = 0.3;
 export const DEFAULT_SIGNAL_MEDIAN_YEARS = 5;
+const QUARTER_MS = 100 * 86_400_000;
 
 export type ValuationOverallSide = "below" | "fair" | "above";
 export type ValuationOverallLabel = "Undervalued" | "Fair Value" | "Overvalued";
@@ -47,20 +48,29 @@ export function gapVsMedianWindow(
   series: { date: string; value: number | null | undefined }[],
   years = DEFAULT_SIGNAL_MEDIAN_YEARS,
   inclusiveStart = true,
+  asOf = series.at(-1)?.date,
 ) {
-  if (current == null || !Number.isFinite(current) || current <= 0 || series.length < 2) return null;
-  const end = Date.parse(series.at(-1)!.date);
-  if (!Number.isFinite(end)) return null;
+  if (current == null || !Number.isFinite(current) || current <= 0) return null;
+  const median = medianOf(valuationBenchmarkSample(series, asOf, years, inclusiveStart));
+  return median != null && median > 0 ? multipleGapPercent(current, median) : null;
+}
+
+export function valuationBenchmarkSample(
+  series: { date: string; value: number | null | undefined }[],
+  asOf: string | undefined, years: number, inclusiveStart = true,
+) {
+  const end = Date.parse(asOf ?? "");
+  if (!Number.isFinite(end)) return [];
   const start = monthsBefore(new Date(end), years * 12).getTime();
+  let earliest = Infinity;
   const sample = series.flatMap(({ date, value }) => {
     const time = Date.parse(date);
-    if (!Number.isFinite(time) || !Number.isFinite(value as number) || (value as number) <= 0) return [];
+    if (!Number.isFinite(time) || time >= end || value == null || !Number.isFinite(value) || value <= 0) return [];
     if (inclusiveStart ? time < start : time <= start) return [];
-    return [value as number];
+    earliest = Math.min(earliest, time);
+    return [value];
   });
-  const median = medianOf(sample);
-  if (median == null || median <= 0) return null;
-  return multipleGapPercent(current, median);
+  return sample.length >= years * 3 && earliest <= start + QUARTER_MS ? sample : [];
 }
 
 /**
@@ -109,6 +119,7 @@ export function currentOverallValuation(
     evCurrent: latest.ev_nopat,
     evQuarters: benchmark.points,
     peDays,
+    asOf: daily.at(-1)?.date,
   });
 }
 
@@ -121,14 +132,16 @@ export function overallValuationFromSeries(opts: {
   evQuarters: { date: string; value: number | null | undefined }[];
   peDays: { date: string; pe: number | null | undefined }[];
   years?: number;
+  asOf?: string;
 }) {
   const years = opts.years ?? DEFAULT_SIGNAL_MEDIAN_YEARS;
-  const evGap = gapVsMedianWindow(opts.evCurrent, opts.evQuarters, years, false);
+  const evGap = gapVsMedianWindow(opts.evCurrent, opts.evQuarters, years, false, opts.asOf);
   const peGap = gapVsMedianWindow(
     opts.peDays.at(-1)?.pe,
     opts.peDays.map(({ date, pe }) => ({ date, value: pe })),
     years,
     true,
+    opts.asOf,
   );
   if (evGap == null || peGap == null) return null;
   return overallValuationGap(evGap, peGap);

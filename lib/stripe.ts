@@ -80,12 +80,14 @@ async function stripeRequest<T>(
   path: string,
   method: "GET" | "POST",
   params?: Record<string, string | number | boolean | undefined>,
+  idempotencyKey?: string,
 ): Promise<T> {
   const response = await fetch(`${STRIPE_API_BASE}${path}`, {
     method,
     headers: {
       Authorization: `Bearer ${stripeKey()}`,
       ...(method === "POST" ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+      ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
     },
     body: method === "POST" && params ? encodeForm(params) : undefined,
     cache: "no-store",
@@ -109,7 +111,23 @@ export async function createStripeCustomer(input: {
     email: input.email,
     name: input.name,
     "metadata[intrisal_user_id]": input.userId,
-  });
+  }, "intrisal-customer:" + input.userId);
+}
+
+export function retrieveStripeSubscription(id: string) {
+  return stripeRequest<Record<string, unknown>>("/subscriptions/" + encodeURIComponent(id), "GET");
+}
+
+export async function findExistingCheckout(customerId: string) {
+  const customer = encodeURIComponent(customerId);
+  const [subscriptions, sessions] = await Promise.all([
+    stripeRequest<{ data: { status: string }[] }>("/subscriptions?status=all&limit=100&customer=" + customer, "GET"),
+    stripeRequest<{ data: { url: string | null; mode: string }[] }>("/checkout/sessions?status=open&limit=10&customer=" + customer, "GET"),
+  ]);
+  return {
+    subscribed: subscriptions.data.some(({ status }) => status !== "canceled" && status !== "incomplete_expired"),
+    url: sessions.data.find(session => session.mode === "subscription" && session.url)?.url,
+  };
 }
 
 export async function createCheckoutSession(input: {
@@ -121,6 +139,7 @@ export async function createCheckoutSession(input: {
   cancelUrl: string;
   /** Unix seconds. When set, Stripe collects a card now but first charge waits until this time. */
   trialEndUnix?: number;
+  idempotencyWindow: number;
 }) {
   return stripeRequest<{ id: string; url: string | null }>("/checkout/sessions", "POST", {
     mode: "subscription",
@@ -141,7 +160,7 @@ export async function createCheckoutSession(input: {
     ...(input.trialEndUnix
       ? { "subscription_data[trial_end]": input.trialEndUnix }
       : {}),
-  });
+  }, `intrisal-checkout:${input.customerId}:${input.idempotencyWindow}`);
 }
 
 export async function createBillingPortalSession(input: {

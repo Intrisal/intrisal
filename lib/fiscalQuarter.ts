@@ -1,5 +1,14 @@
 export const DAY_MS = 86_400_000;
 
+export function filingAvailability(filings: readonly { date: string; filed?: string }[]) {
+  const dates: Record<string, string> = {};
+  for (const { date, filed } of filings) {
+    if (!filed || filed < date || !Number.isFinite(Date.parse(date)) || !Number.isFinite(Date.parse(filed))) continue;
+    if (!dates[date] || filed < dates[date]) dates[date] = filed;
+  }
+  return dates;
+}
+
 export function isAnnualSeries(dates: readonly string[]) {
   if (dates.length < 2) return false;
   const gaps = dates.slice(1).map((date, index) => Date.parse(date) - Date.parse(dates[index]));

@@ -15,7 +15,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   const headers = { "Cache-Control": "private, no-store" };
   const overview = new URL(request.url).searchParams.get("view") === "overview";
   const savedOverview = overview && hasStockStore() ? await readGraphOverview(ticker).catch(() => null) : null;
-  if (savedOverview?.overview_projection?.format === 1 &&
+  if (savedOverview?.overview_projection?.format === 3 &&
       (savedOverview.dirty_at || savedOverview.revision === savedOverview.overview_revision)) {
     return NextResponse.json(savedOverview.overview_projection, { headers });
   }
@@ -43,11 +43,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   const signalCaution = rating?.caution ?? false;
   if (overview) {
     const { name, isFund, sources, price, priceAsOf, marketCapBillions, dividendYieldPercent,
-      revenueHistory, filingDates, signalRoicHistory, valuationPoints, reportingCurrency,
+      revenueHistory, filingDates, signalRoicHistory, signalRevenueAvailable, valuationPoints, reportingCurrency,
       valuationReview, currentValuationUnavailable, evNopat, valuationPriceAsOf, valuationEarningsRelease,
       valuationDebtEstimate, unavailableValuationQuarters } = snapshot;
-    const projection = { view: "overview", format: 1, ticker, name, isFund, sources, price, priceAsOf,
-      marketCapBillions, dividendYieldPercent, revenueHistory, filingDates, signalRoicHistory,
+    const projection = { view: "overview", format: 3, ticker, name, isFund, sources, price, priceAsOf,
+      marketCapBillions, dividendYieldPercent, revenueHistory, filingDates, signalRoicHistory, signalRevenueAvailable,
       valuationPoints, signal, signalCaution, hasAdvancedKpis, reportingCurrency,
       valuationReview, currentValuationUnavailable, evNopat, valuationPriceAsOf, valuationEarningsRelease,
       valuationDebtEstimate, unavailableValuationQuarters } satisfies GraphOverview;

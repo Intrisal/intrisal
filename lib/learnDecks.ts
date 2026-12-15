@@ -599,7 +599,7 @@ export const learnDecks: readonly LearnDeck[] = [
           "Instead of relying on a single gauge, a pilot checks speed, altitude, and fuel together. Intrisal checks trend, growth, and price value together.",
         ],
         example:
-          "When trend, revenue growth, and valuation data are all available, Intrisal combines all three. If valuation inputs are missing, it still evaluates the moving averages and revenue growth.",
+          "When trend, revenue growth, and valuation data are all available, Intrisal combines all three. If valuation is unavailable, the highest possible signal is Buy.",
         terms: [
           { term: "Signal", meaning: "A quick summary badge built from Intrisal’s trend, growth, and valuation rules." },
           { term: "Inputs", meaning: "The underlying chart, fundamental, and valuation numbers behind a signal." },

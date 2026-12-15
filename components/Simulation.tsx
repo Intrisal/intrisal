@@ -213,6 +213,7 @@ function fetchEntryGraphSignalBundle(
       closes: priceSeries.closes,
       revenueValues,
       revenueEnds,
+      revenueAvailable: snapshot?.signalRevenueAvailable,
       roicHistory: snapshot?.signalRoicHistory,
       peDays,
       dailyEv: dailyEv.map(({ date, point }) => ({
@@ -770,12 +771,14 @@ export function SimulationPanels({
   onSim,
   watchlist,
   onOpenTicker,
+  ownerId,
   sandbox = false,
 }: {
   sim: SimState;
   onSim: (next: SimState) => void;
   watchlist: string[];
   onOpenTicker?: (tk: string) => void;
+  ownerId?: string;
   sandbox?: boolean;
 }) {
   const [draftTicker, setDraftTicker] = useState("");
@@ -825,15 +828,15 @@ export function SimulationPanels({
       setPresetsReady(true);
       return;
     }
-    const stored = readSimPresets();
+    const stored = readSimPresets(ownerId);
     setPresets(stored);
     setPresetsReady(true);
   }, [sandbox]);
 
   useEffect(() => {
     if (!presetsReady || sandbox) return;
-    writeSimPresets(presets);
-  }, [presets, presetsReady, sandbox]);
+    writeSimPresets(presets, ownerId);
+  }, [presets, presetsReady, sandbox, ownerId]);
 
   useEffect(() => {
     if (saveFlash == null) return;

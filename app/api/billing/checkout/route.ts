@@ -4,6 +4,7 @@ import { evaluateAccess, getBillingUser, updateUserBillingFields } from "@/lib/b
 import {
   createCheckoutSession,
   createStripeCustomer,
+  findExistingCheckout,
   priceIdForPlan,
   stripeConfigured,
   type BillingPlan,
@@ -59,14 +60,20 @@ export async function POST(request: Request) {
       customerId = customer.id;
       await updateUserBillingFields(user.id, { stripe_customer_id: customerId });
     }
+    const existing = await findExistingCheckout(customerId);
+    if (existing.subscribed || ["active", "trialing"].includes(user.subscription_status ?? "")) {
+      return NextResponse.json({ error: "An existing subscription must be managed from billing settings." }, { status: 409 });
+    }
+    if (existing.url) return NextResponse.json({ url: existing.url });
 
     // Mid-trial subscribe: collect payment method now, first charge when Intrisal trial ends.
     // Stripe requires trial_end to be at least 48 hours out.
     const trialEndMs = user.trial_ends_at ? Date.parse(user.trial_ends_at) : NaN;
     const now = Date.now();
+    const idempotencyWindow = Math.floor(now / 60_000);
     let trialEndUnix: number | undefined;
     if (Number.isFinite(trialEndMs) && trialEndMs > now) {
-      const deferredMs = Math.max(trialEndMs, now + STRIPE_MIN_TRIAL_MS);
+      const deferredMs = Math.max(trialEndMs, (idempotencyWindow + 1) * 60_000 + STRIPE_MIN_TRIAL_MS);
       trialEndUnix = Math.floor(deferredMs / 1000);
     }
 
@@ -79,6 +86,7 @@ export async function POST(request: Request) {
       successUrl: `${origin}/home?billing=success`,
       cancelUrl: `${origin}/pricing?billing=cancelled`,
       trialEndUnix,
+      idempotencyWindow,
     });
 
     if (!checkout.url) {

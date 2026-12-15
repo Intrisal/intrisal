@@ -10,6 +10,13 @@ export type DividendPayment = {
 };
 
 const LIMIT = 5;
+
+function isVerifiedCashPayment(ticker: string, row: DividendPayment) {
+  // Hartford's $375 Series G preferred distribution does not belong to HIG.
+  if (ticker === "HIG" && row.amount === 375) return false;
+  // This vendor action was the FedEx Freight stock distribution, not cash.
+  return !(ticker === "FDX" && row.date === "2026-06-01" && row.amount === 80.19);
+}
 const ISSUER_PAGES: Partial<Record<string, { url: string; currency: string; followDividendReleases?: boolean }>> = {
   ADI: { url: "https://investor.analog.com/stock-info/dividends-splits", currency: "USD" },
   ADM: { url: "https://investors.adm.com/financials/dividend-information/default.aspx", currency: "USD" },
@@ -29,6 +36,8 @@ const ISSUER_PAGES: Partial<Record<string, { url: string; currency: string; foll
   D: { url: "https://investors.dominionenergy.com/stock-information/dividends-and-splits/default.aspx?LanguageId=1", currency: "USD" },
   DUK: { url: "https://investors.duke-energy.com/stock-info/dividend-history/default.aspx", currency: "USD" },
   ENB: { url: "https://www.enbridge.com/investment-center/stock-and-dividend-information/dividends-and-common-shares", currency: "CAD" },
+  FDX: { url: "https://investors.fedex.com/stock-information/dividends/default.aspx?LanguageId=1", currency: "USD" },
+  HIG: { url: "https://ir.thehartford.com/stock-info/dividend-history/default.aspx", currency: "USD" },
   JPM: { url: "https://jpmorganchaseco.gcs-web.com/ir/shareholder-information/dividend-history/", currency: "USD" },
   LOW: { url: "https://corporate.lowes.com/investors/news-events/financial-press-releases", currency: "USD", followDividendReleases: true },
   NKE: { url: "https://investors.nike.com/investors/stock-information/default.aspx?toggle=topBanner", currency: "USD", followDividendReleases: true },
@@ -306,7 +315,8 @@ async function storeDividendPayments(ticker: string, payments: DividendPayment[]
     symbol: ticker, checked_at: checkedAt.toISOString(),
     refresh_after: new Date(due ? Math.min(due, nextCheck) : nextCheck).toISOString(),
     replace_since: replaceSince,
-    payments: payments.map(row => ({ payment_date: row.date, amount: row.amount, currency: row.currency, source_url: row.source })),
+    payments: payments.filter(row => isVerifiedCashPayment(ticker, row))
+      .map(row => ({ payment_date: row.date, amount: row.amount, currency: row.currency, source_url: row.source })),
   });
 }
 
@@ -338,7 +348,7 @@ export async function readStoredDividendPayments(ticker: string): Promise<Divide
     ticker: "eq." + ticker,
     order: "payment_date.desc,updated_at.desc,currency.asc,amount.desc",
     payment_date: "lte." + paymentToday(),
-    limit: String(LIMIT),
+    limit: String(LIMIT + 5),
   }).toString();
   const response = await fetch(url, {
     headers: { apikey: key, ...(key.startsWith("sb_secret_") ? {} : { Authorization: "Bearer " + key }) },
@@ -347,7 +357,8 @@ export async function readStoredDividendPayments(ticker: string): Promise<Divide
   });
   if (!response.ok) throw new Error("Could not read dividend payments");
   return (await response.json() as { payment_date: string; amount: number; currency: string; source_url: string }[])
-    .map(({ payment_date, amount, currency, source_url }) => ({ date: payment_date, amount, currency, source: source_url }));
+    .map(({ payment_date, amount, currency, source_url }) => ({ date: payment_date, amount, currency, source: source_url }))
+    .filter(row => isVerifiedCashPayment(ticker, row)).slice(0, LIMIT);
 }
 
 export async function backfillDividendPayments(offset = 0, limit = 25, timeBudgetMs = 45_000, onlyTickers?: string[]) {

@@ -769,6 +769,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
       closes: history.closes,
       revenueValues,
       revenueEnds,
+      revenueAvailable: snapshot?.signalRevenueAvailable,
       roicHistory: snapshot?.signalRoicHistory,
       peDays: adjustedPe?.daily ?? [],
       dailyEv: (daily?.daily ?? []).map(({ date, point }) => ({
@@ -838,6 +839,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
         closes: history.closes,
         revenueValues,
         revenueEnds,
+        revenueAvailable: snapshot?.signalRevenueAvailable,
         roicHistory: snapshot?.signalRoicHistory,
         peDays: adjustedPe?.daily ?? [],
         dailyEv: (daily?.daily ?? []).map(({ date, point }) => ({

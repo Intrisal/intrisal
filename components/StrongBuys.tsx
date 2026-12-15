@@ -12,6 +12,7 @@ import { stockSignalClass } from "@/lib/stockSignal";
 import { STOCK_SECTORS, type StockSector } from "@/lib/stockSectors";
 
 const REFRESH_MS = 60_000;
+const SCREENER_PAGE_SIZE = 50;
 
 type StrongBuySort = "undervalued" | "marketCap";
 
@@ -21,6 +22,7 @@ export type StrongBuyRow = {
   signal: "Strong Buy" | "Buy" | "Hold" | "Sell";
   revenueGrowth: number | null;
   price: number | null;
+  priceAsOf?: string;
   change: number | null;
   gap: number | null;
   label: string | null;
@@ -109,6 +111,7 @@ export function StrongBuysPanel({
   const [partial, setPartial] = useState<StrongBuyRow[]>([]);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(SCREENER_PAGE_SIZE);
   const [sort, setSort] = useState(rememberedFilters.sort);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedSignals, setSelectedSignals] = useState(rememberedFilters.selectedSignals);
@@ -251,6 +254,10 @@ export function StrongBuysPanel({
       && (!revenueGrowthEnabled || (row.revenueGrowth != null && row.revenueGrowth >= minimumRevenueGrowth)),
   ), sort), [allRows, sort, disruptionFilter, disruptionResults, selectedSignals, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
   const stillBootstrapping = result === null;
+
+  useEffect(() => {
+    setVisibleCount(SCREENER_PAGE_SIZE);
+  }, [sort, disruptionFilter, selectedSignals, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
 
   const usesDefaultSignals = selectedSignals.size === DEFAULT_SIGNAL_FILTERS.length
     && DEFAULT_SIGNAL_FILTERS.every((signal) => selectedSignals.has(signal));
@@ -510,7 +517,7 @@ export function StrongBuysPanel({
         <p className="strong-buys-empty">{allRows.length ? "No companies match these filters." : "No current signals are available."}</p>
       ) : rows.length ? (
         <ul className="strong-buys-list">
-          {rows.map((row, index) => (
+          {rows.slice(0, visibleCount).map((row, index) => (
               <li key={row.ticker} className="strong-buys-list-item">
                 <button
                   type="button"
@@ -563,6 +570,9 @@ export function StrongBuysPanel({
                     {row.price != null ? (
                       <>
                         <AnimatedPrice price={row.price} />
+                        <small className="strong-buys-muted">
+                          {row.priceAsOf ? `Close ${row.priceAsOf}` : "Close date unavailable"}
+                        </small>
                         {row.change != null ? (
                           <small className={row.change >= 0 ? "chg-up" : "chg-dn"}>
                             {row.change >= 0 ? "+" : ""}{fmt(row.change, 2)}%
@@ -589,6 +599,10 @@ export function StrongBuysPanel({
           ))}
         </ul>
       ) : null}
+      {rows.length > visibleCount && <button type="button" className="strong-buys-filter-button"
+        onClick={() => setVisibleCount(count => count + SCREENER_PAGE_SIZE)}>
+        Show {Math.min(SCREENER_PAGE_SIZE, rows.length - visibleCount)} more
+      </button>}
     </article>
   );
 }

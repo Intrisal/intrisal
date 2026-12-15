@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { normalizeTicker } from "@/lib/market";
-import { hasStockStore, readSignalHistory } from "@/lib/stockStore";
+import { hasStockStore } from "@/lib/stockStore";
 
 import { unstable_cache } from "next/cache";
 import { computeSignalHistory } from "@/lib/buildSignalHistory";
 
-const readRoicSignalHistory = unstable_cache(computeSignalHistory, ["roic-signal-history-v1"], {
+const readRoicSignalHistory = unstable_cache(computeSignalHistory, ["roic-signal-history-v2"], {
   revalidate: 3600, tags: ["fundamental-ratios", "stock-prices"],
 });
 
@@ -18,11 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
     return NextResponse.json({ changes: [] });
   }
   try {
-    const stored = await readSignalHistory(ticker);
-    const computed = stored.length >= 5 ? [] : await readRoicSignalHistory(ticker).catch(() => []);
-    const changes = [...stored, ...computed].filter((entry, index, all) =>
-      index === all.findIndex(other => entry.date === other.date && entry.from === other.from && entry.to === other.to))
-      .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+    const changes = await readRoicSignalHistory(ticker);
     return NextResponse.json({ changes }, {
       headers: { "Cache-Control": "private, max-age=300" },
     });

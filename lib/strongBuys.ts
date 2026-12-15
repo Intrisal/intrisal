@@ -3,6 +3,7 @@ import { trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isKnownFund } from "@/lib/market";
 import { stockClassification } from "@/lib/sectorCatalog";
 import { readQuoteCatalog } from "@/lib/quoteCatalog";
+import { capSignalWithoutValuation } from "@/lib/stockSignal";
 import {
   claimStrongBuysRefresh, listSignalHistoryTickers, publishStrongBuysCache,
   patchStrongBuysRows, readPendingScreenerRatings,
@@ -22,6 +23,7 @@ export function strongBuyRow(snap: CompanySnapshot) {
     signal: snap.signal,
     revenueGrowth,
     price: snap.price,
+    priceAsOf: snap.priceAsOf,
     change: snap.change,
     gap: overall && Number.isFinite(overall.gap) ? overall.gap : null,
     label: overall?.label ?? null,
@@ -57,6 +59,7 @@ async function withLiveQuotes(rows: StrongBuyRow[]): Promise<StrongBuyRow[]> {
       ...row,
       ...classification,
       price: quote.price,
+      priceAsOf: quote.date,
       change: Number.isFinite(quote.change) ? quote.change : row.change,
       marketCapBillions: marketCapBillions != null && Number.isFinite(marketCapBillions)
         ? marketCapBillions
@@ -136,7 +139,11 @@ export async function getPublishedStrongBuys() {
     await requestStrongBuysRefresh().catch(() => undefined);
     return null;
   }
-  const rows = snapshot.rows.map(row => ({ ...row, ...stockClassification(row.ticker) }));
+  const rows = snapshot.rows.map(row => ({
+    ...row,
+    ...stockClassification(row.ticker),
+    signal: capSignalWithoutValuation(row.signal, Number.isFinite(row.gap)),
+  }));
   return {
     rows, tickerCount: snapshot.ticker_count, computedAt: snapshot.computed_at,
     stale: Date.parse(snapshot.refresh_at) <= Date.now(),

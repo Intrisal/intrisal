@@ -1,11 +1,12 @@
 import type { FundamentalProjection } from "@/lib/fundamentalProjectionTypes";
 import { unstable_cache } from "next/cache";
 import reviewedDescriptions from "@/data/company-description-summaries.json";
-import type { DebtStatus, EdgarFundamentals, QuarterlySeries, ReportingCurrency } from "@/lib/edgar";
+import type { DebtStatus, EdgarFundamentals, FinancialFiling, QuarterlySeries, ReportingCurrency } from "@/lib/edgar";
 import { formatCompanyDescription } from "@/lib/companyDescription";
 import { companyKpiTicker, normalizeSegmentRevenueLabel } from "@/lib/companyKpiMetrics";
 import { displayCompanyName, isCanadianFund, isKnownFund } from "@/lib/market";
 import { marketstackSymbol, type StockHistory, type StockQuote } from "@/lib/marketstack";
+import { capSignalWithoutValuation } from "@/lib/stockSignal";
 import { canReviewValuation, prepareValuationReview } from "@/lib/valuationReview";
 
 export type ValuationPoint = {
@@ -221,10 +222,15 @@ type CurrentStockRatingRow = {
   retry_after: string | null;
 };
 
-export function readCurrentStockRatings(tickers: string[]) {
-  return rest<CurrentStockRatingRow[]>("current_stock_ratings", {
+export async function readCurrentStockRatings(tickers: string[]) {
+  const rows = await rest<CurrentStockRatingRow[]>("current_stock_ratings", {
     ticker: tickerInFilter(tickers),
     select: "ticker,revision,rating,dirty_at,retry_after",
+  });
+  return rows.map(row => {
+    if (!row.rating) return row;
+    const signal = capSignalWithoutValuation(row.rating.signal, Boolean(row.rating.overallValuation));
+    return signal === row.rating.signal ? row : { ...row, rating: { ...row.rating, signal } };
   });
 }
 
@@ -540,6 +546,26 @@ export function finishEdgarRefreshJobs(lease: string, done: string[], retry: str
   }, "POST", "return=minimal");
 }
 
+export async function readIndexedFinancialFilings(ticker: string) {
+  const rows = await rest<{ report_date: string; filing_date: string }[]>("edgar_filings", {
+    select: "report_date,filing_date", ticker: "eq." + ticker, report_date: "not.is.null",
+    form: "in.(10-Q,10-K,20-F)", order: "filing_date.desc", limit: "1000",
+  });
+  return rows.map(row => ({ date: row.report_date, filed: row.filing_date }));
+}
+
+export async function saveIndexedFinancialFilings(ticker: string, cik: number, filings: readonly FinancialFiling[]) {
+  const rows = filings.flatMap(filing => {
+    if (!filing.filed || !filing.date || !filing.form || !["10-Q", "10-K", "20-F", "6-K"].includes(filing.form)) return [];
+    return [{
+      ticker, cik: String(cik), accession_number: filing.accession, form: filing.form,
+      report_date: filing.date, filing_date: filing.filed, primary_document: filing.document,
+      filing_url: `https://www.sec.gov/Archives/edgar/data/${cik}/${filing.accession.replaceAll("-", "")}/${encodeURIComponent(filing.document)}`,
+    }];
+  });
+  if (rows.length) await rest("edgar_filings", { on_conflict: "accession_number" }, rows, "POST", "resolution=ignore-duplicates,return=minimal");
+}
+
 export async function trackedFilingIssuers() {
   const issuers: {
     ticker: string;
@@ -663,7 +689,7 @@ export async function readRecentPriceHistory(ticker: string, limit = 252): Promi
 }
 
 /** Batch indexed per-ticker reads without transferring older prices. */
-export async function readRecentPriceRows(tickers: string[], limit: 2 | 252, requireComplete = false) {
+export async function readRecentPriceRows(tickers: string[], limit: number, requireComplete = false) {
   const grouped = new Map<string, PriceRow[]>();
   if (!tickers.length) return grouped;
   try {
@@ -702,7 +728,7 @@ export async function readStoredQuotes(tickers: string[], requireComplete = fals
       ticker,
       ...(names[ticker] ? { name: names[ticker] } : {}),
       price: last.close,
-      change: (last.close / (previous?.close ?? last.close) - 1) * 100,
+      change: closingPriceChange(last, previous),
       date: last.date,
       source: "marketstack",
     } satisfies StockQuote] as const;
@@ -848,17 +874,23 @@ export function readMarketSessions() {
   return pendingMarketSessions;
 }
 
+export function closingPriceChange(last: PriceRow, previous?: PriceRow) {
+  if (!previous) return 0;
+  const useAdjusted = (last.adjusted_close ?? 0) > 0 && (previous.adjusted_close ?? 0) > 0;
+  return ((useAdjusted ? last.adjusted_close! / previous.adjusted_close! : last.close / previous.close) - 1) * 100;
+}
+
 function historyFromRows(ticker: string, rows: PriceRow[]): StockHistory | null {
   if (!rows.length) return null;
   const last = rows[0];
-  const previous = rows[1]?.close ?? last.close;
+  const previous = rows[1];
   const year = rows.slice(0, 252).map(({ close, adjusted_close }) => adjusted_close ?? close);
   rows.reverse();
   return {
     ticker, symbol: marketstackSymbol(ticker), dates: rows.map(({ date }) => date),
     closes: rows.map(({ close, adjusted_close }) => adjusted_close ?? close),
     rawCloses: rows.map(({ close }) => close),
-    price: last.close, change: (last.close / previous - 1) * 100,
+    price: last.close, change: closingPriceChange(last, previous),
     high52: Math.max(...year), low52: Math.min(...year), asOf: last.date, source: "marketstack",
   };
 }

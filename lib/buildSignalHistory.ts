@@ -3,13 +3,15 @@
  * Used by the rebuild script and by the API after the table is warm.
  */
 
-import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
+import { DAY_MS, filingAvailability, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
+import { verifiedAdjustment } from "@/lib/adjustedPe";
 import { isKnownFund } from "@/lib/market";
 import { recentSignalChanges, type SignalChange } from "@/lib/signalHistory";
 import { sanitizeHistory } from "@/lib/stockSignal";
 import {
   isStoredFund,
   readAdjustedEps,
+  readIndexedFinancialFilings,
   readPrices,
   readTicker,
   readValuationReview,
@@ -24,10 +26,9 @@ import {
   resolveValuationDisplay,
   valuationHistorySpanYears,
 } from "@/lib/valuationReview";
-import { loadSignalRoic, type EdgarFundamentals, type QuarterlySeries, type RoicSignalPoint } from "@/lib/edgar";
+import { hasTrailingFilingSeries, listFinancialFilings, loadSignalRoic, type EdgarFundamentals, type QuarterlySeries, type RoicSignalPoint } from "@/lib/edgar";
 
 const QUARTERLY_FILING_BACKFILLS = new Set(["TSM", "CP", "ENB", "PDD", "RY", "TD", "BMO", "BNS", "CM"]);
-const FILING_LAG_DAYS = 40;
 
 function rollingTtm(series: QuarterlySeries, requireConsecutive = false): QuarterlySeries {
   const ends: string[] = [];
@@ -90,7 +91,7 @@ function displayValuationPoints(
     return [] as ValuationPoint[];
   }
   const financialQuarters = prepareValuationReview(ticker, edgar, null).financialQuarters();
-  const hasNegativeOperatingIncome = financialQuarters.some(({ negativeOperatingIncome }) => negativeOperatingIncome);
+  const hasNegativeOperatingIncome = financialQuarters.at(-1)?.negativeOperatingIncome === true;
   const isFinancial = Boolean(edgar.isFinancial) || inferIsFinancial(edgar);
   const latestBalance = edgar.balances[edgar.operatingIncome.ends.at(-1) ?? ""] ?? null;
   const latestDebtStatus = latestBalance?.debtStatus ?? (latestBalance?.debt == null ? "unknown" : "reported");
@@ -133,7 +134,7 @@ async function adjustedPeDays(ticker: string) {
     const close = history.rawCloses?.[index];
     if (!active || close == null || !Number.isFinite(close) || close <= 0) return [];
     const fresh = day(date) - day(active.ttm_quarter) <= 225;
-    const adjustedEps = fresh ? active.adjusted_ttm_eps : null;
+    const adjustedEps = fresh ? verifiedAdjustment(active.adjusted_ttm_eps, active.reported_ttm_eps) : null;
     const factor = marketSplits.reduce((product, split) => date < split.date ? product * split.factor : product, 1);
     const normalizedClose = close / factor;
     const pe = adjustedEps != null && adjustedEps > 0 ? normalizedClose / adjustedEps : null;
@@ -141,22 +142,11 @@ async function adjustedPeDays(ticker: string) {
   });
 }
 
-/**
- * Approximate SEC filed dates so daily EV can be rebuilt from the EDGAR snapshot
- * without a per-ticker SEC round-trip during backfill.
- */
-function approximateFilings(ends: string[], latest: string) {
-  return ends.flatMap((date) => {
-    const filed = new Date(Date.parse(date) + FILING_LAG_DAYS * DAY_MS).toISOString().slice(0, 10);
-    return filed > date && filed <= latest ? [{ date, filed }] : [];
-  });
-}
-
-function dailyEvSeries(ticker: string, edgar: EdgarFundamentals, history: NonNullable<Awaited<ReturnType<typeof readPrices>>>) {
+function dailyEvSeries(ticker: string, edgar: EdgarFundamentals, history: NonNullable<Awaited<ReturnType<typeof readPrices>>>,
+  filings: { date: string; filed?: string }[],
+) {
   if ((edgar.reportingCurrency ?? "USD") !== "USD" || !canReviewValuation(ticker, edgar)) return [];
   const calculator = prepareValuationReview(ticker, edgar, history);
-  if (calculator.financialQuarters().some(({ negativeOperatingIncome }) => negativeOperatingIncome)) return [];
-  const filings = approximateFilings(edgar.operatingIncome.ends, history.asOf);
   const daily = calculator.dailyHistory(filings);
   const coveredDates = daily.flatMap(({ date, point }) => point ? [{ quarter: date }] : []);
   const enoughHistory = valuationHistorySpanYears(coveredDates) >= 4.75 && coveredDates.length >= 1000;
@@ -175,23 +165,36 @@ export async function computeSignalHistory(ticker: string, limit = 5): Promise<S
   let roicHistory: RoicSignalPoint[] = [];
   let revenueValues: number[] = [];
   let revenueEnds: string[] = [];
+  let revenueAvailable: Record<string, string> = {};
   let peDays: { date: string; pe: number | null }[] = [];
   let dailyEv: { date: string; point: { quarter: string; ev_nopat: number } | null }[] = [];
   let evQuarters: { date: string; value: number | null | undefined }[] = [];
 
   if (edgar) {
     const requireConsecutive = QUARTERLY_FILING_BACKFILLS.has(ticker);
-    const revenue = rollingTtm(edgar.revenue, requireConsecutive);
+    const revenue = hasTrailingFilingSeries(ticker, edgar) || edgar.periodFrequency === "annual"
+      ? edgar.revenue : rollingTtm(edgar.revenue, requireConsecutive);
     revenueValues = revenue.values;
     revenueEnds = revenue.ends;
-    roicHistory = await loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual").catch(() => []);
-
-    const review = await readValuationReview(ticker);
+    const [indexed, roic, review, pe] = await Promise.all([
+      readIndexedFinancialFilings(ticker).catch(() => []),
+      loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual").catch(() => []),
+      readValuationReview(ticker),
+      adjustedPeDays(ticker),
+    ]);
+    const cik = edgar.cik ?? stored?.cik;
+    const indexedDates = new Set(indexed.map(row => row.date));
+    const needsFilings = [...revenueEnds, ...edgar.operatingIncome.ends].some(end => end >= history.dates[0] && !indexedDates.has(end));
+    const filings = cik && needsFilings
+      ? [...indexed, ...await listFinancialFilings(cik, history.dates[0], false, { includeForeignAnnual: true }).catch(() => [])]
+      : indexed;
+    revenueAvailable = filingAvailability(filings);
+    roicHistory = roic;
     const displayPoints = displayValuationPoints(ticker, edgar, review.points, review.current, history.price);
     evQuarters = displayPoints.map(({ quarter, ev_nopat }) => ({ date: quarter, value: ev_nopat }));
 
-    peDays = await adjustedPeDays(ticker);
-    dailyEv = dailyEvSeries(ticker, edgar, history).map(({ date, point }) => ({
+    peDays = pe;
+    dailyEv = dailyEvSeries(ticker, edgar, history, filings).map(({ date, point }) => ({
       date,
       point: point && point.ev_nopat > 0
         ? { quarter: point.quarter, ev_nopat: point.ev_nopat }
@@ -204,6 +207,7 @@ export async function computeSignalHistory(ticker: string, limit = 5): Promise<S
     closes: history.closes,
     revenueValues,
     revenueEnds,
+    revenueAvailable,
     roicHistory,
     peDays,
     dailyEv,

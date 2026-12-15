@@ -593,7 +593,8 @@ export function Panels({
   } else if (section === "simulation") {
     body = (
       <SimulationPanels
-        key={sandbox ? "simulation-sandbox" : "simulation"}
+        key={sandbox ? "simulation-sandbox" : "simulation:" + (ownerId ?? "")}
+        ownerId={ownerId}
         sim={sim}
         onSim={onSim}
         watchlist={watchlist}

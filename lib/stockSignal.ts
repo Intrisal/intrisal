@@ -2,6 +2,10 @@ import type { ValuationOverallSide } from "@/lib/valuationSignal";
 
 export type StockSignal = "Sell" | "Hold" | "Buy" | "Strong Buy";
 
+export function capSignalWithoutValuation<T extends StockSignal | null>(signal: T, hasValuation: boolean): T | "Buy" {
+  return signal === "Strong Buy" && !hasValuation ? "Buy" : signal;
+}
+
 /** Strong Buy → Buy → Hold → Sell (lower = more bullish). Missing signals sort last. */
 export function stockSignalRank(signal: StockSignal | null | undefined) {
   if (signal === "Strong Buy") return 0;
@@ -29,7 +33,7 @@ export function movingAverageSeries(prices: number[], days: number) {
 /**
  * Trend + valuation signal for Graph Analysis and Watchlist.
  * ROIC caps bullish signals and qualifies the sub-5% growth rule.
- * When overall valuation is missing, fall back to the SMA-only rulebook.
+ * When overall valuation is missing, the moving-average fallback can reach Buy.
  */
 export function stockSignal(
   revenueGrowth: number | null,
@@ -62,7 +66,7 @@ export function signalFromAverages(
 
   let signal: StockSignal;
   if (valuation === null) {
-    signal = below50 ? (below200 ? "Strong Buy" : "Buy") : "Hold";
+    signal = below50 ? "Buy" : "Hold";
   } else if (below50) {
     signal = valuation === "above" ? "Hold"
       : below200 && valuation === "below" && growth !== null && growth >= 5 ? "Strong Buy" : "Buy";

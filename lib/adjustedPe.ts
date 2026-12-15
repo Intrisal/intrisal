@@ -34,7 +34,7 @@ type EpsPeriod = {
 const day = (date: string) => Date.parse(date) / DAY_MS;
 const duration = ({ start, end }: FactPoint) => start ? day(end) - day(start) + 1 : 0;
 const annual = (point: FactPoint) => duration(point) >= 350 && duration(point) <= 380;
-function buildAdjustedEps(ticker: string, filings: FinancialFiling[], facts: Awaited<ReturnType<typeof loadCompanyFacts>>) {
+export function buildAdjustedEps(ticker: string, filings: FinancialFiling[], facts: Awaited<ReturnType<typeof loadCompanyFacts>>) {
   // Share classes of the same issuer use the same consolidated earnings.
   const alphabet = ticker === "GOOG" || ticker === "GOOGL";
   const amazon = ticker === "AMZN";
@@ -92,7 +92,13 @@ function buildAdjustedEps(ticker: string, filings: FinancialFiling[], facts: Awa
     const reportedShares = samePeriod(shares);
     const inferredShares = !amazon && earnings != null && reported.val !== 0 && earnings / reported.val > 0
       ? earnings / reported.val : undefined;
-    const dilutedShares = reportedShares ?? inferredShares;
+    // Some older SEC facts expose the filing's thousands/millions scale as
+    // a raw share count. Only correct that scale when earnings and EPS agree.
+    const correctedShares = reportedShares && inferredShares
+      ? [1_000, 1_000_000].map(scale => reportedShares * scale)
+        .find(candidate => Math.abs(candidate / inferredShares - 1) < 0.15)
+      : undefined;
+    const dilutedShares = correctedShares ?? reportedShares ?? inferredShares;
     let equityGains = disclosedGains(accession, start, quarter);
     if (equityGains == null && !annual(reported) && annualFact?.start) {
       const fiscalStart = annualFact.start;
@@ -241,6 +247,14 @@ export async function refreshBackfilledAdjustedEps(
 
 export type AdjustedPeProjection = AdjustedPeHistory & { earningsHash?: string };
 
+export function verifiedAdjustment(adjusted: number | null, reported: number | null) {
+  if (adjusted == null || !Number.isFinite(adjusted)) return null;
+  // Quarantine large discrepancies for source reconciliation. A large loss
+  // by itself is valid when the reported and adjusted amounts agree.
+  if (reported != null && Number.isFinite(reported) && Math.abs(adjusted - reported) > Math.max(50, 4 * Math.abs(reported))) return null;
+  return adjusted;
+}
+
 export async function buildAdjustedPeHistory(
   ticker: string, prices = readCachedPrices(ticker), prior?: { asOf: string; adjustedPe: AdjustedPeProjection },
 ): Promise<AdjustedPeProjection> {
@@ -254,7 +268,7 @@ export async function buildAdjustedPeHistory(
   // Stored EPS is on the latest share basis. Only adjust closes for splits
   // that are still present in the raw price series, excluding dividends.
   const marketSplits = priceSplits(history);
-  const earningsHash = valuationInputHash(periods);
+  const earningsHash = valuationInputHash(["audit-adjustment-v1", periods]);
   const canAppend = prior && prior.adjustedPe.earningsHash === earningsHash && prior.adjustedPe.daily.length > 0;
   const cutoff = new Date(history.asOf);
   cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 10);
@@ -269,7 +283,7 @@ export async function buildAdjustedPeHistory(
     const close = history.rawCloses?.[index];
     if (!active || close == null || !Number.isFinite(close) || close <= 0) return [];
     const fresh = day(date) - day(active.ttm_quarter) <= 225;
-    const adjustedEps = fresh ? active.adjusted_ttm_eps : null;
+    const adjustedEps = fresh ? verifiedAdjustment(active.adjusted_ttm_eps, active.reported_ttm_eps) : null;
     const factor = marketSplits.reduce((product, split) => date < split.date ? product * split.factor : product, 1);
     const normalizedClose = close / factor;
     const pe = adjustedEps != null && adjustedEps > 0 ? normalizedClose / adjustedEps : null;
@@ -285,7 +299,9 @@ export async function buildAdjustedPeHistory(
   if (day(history.asOf) - day(active.ttm_quarter) > 225) {
     return { daily, latestUnavailable: "The latest earnings period is too old to calculate a current trailing P/E." };
   }
-  if (latest.adjustedEps == null) return { daily, latestUnavailable: "Adjusted EPS is missing for the latest trailing 12-month period." };
+  if (latest.adjustedEps == null) return { daily, latestUnavailable: active.adjusted_ttm_eps != null
+    ? "The latest adjusted EPS needs verification against the filing."
+    : "Adjusted EPS is missing for the latest trailing 12-month period." };
   if (latest.adjustedEps <= 0) return { daily, latestUnavailable: "Trailing 12-month adjusted EPS is zero or negative." };
   return { daily, latestUnavailable: "Adjusted P/E could not be calculated from the latest price and EPS." };
 }

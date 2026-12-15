@@ -263,6 +263,8 @@ export function Dashboard() {
 
   const watchlistOwner = useRef<string | null>(null);
   const watchlistSaveTimer = useRef<number | null>(null);
+  const watchlistVersion = useRef<string | null>(null);
+  const watchlistSaveQueue = useRef<Promise<void>>(Promise.resolve());
   const skipNextWatchlistSave = useRef(false);
 
   useEffect(() => {
@@ -347,6 +349,7 @@ export function Dashboard() {
     if (sessionLoading) return;
     if (!user?.id) {
       watchlistOwner.current = null;
+      watchlistVersion.current = null;
       setWatchlist([]);
       setSelected("");
       setLoadedWatchlistOwner(null);
@@ -357,6 +360,7 @@ export function Dashboard() {
     const owner = user.id;
     if (watchlistOwner.current !== owner) {
       setWatchlist(readSavedWatchlist(owner));
+      watchlistVersion.current = null;
       setLoadedWatchlistOwner(null);
     }
     watchlistOwner.current = owner;
@@ -366,19 +370,20 @@ export function Dashboard() {
     let retryTimer: number | undefined;
     (async () => {
       try {
-        let tickers = await fetchAccountWatchlist();
+        let { tickers, version } = await fetchAccountWatchlist();
         if (
           tickers.length === 0 &&
           !hasMigratedLocalWatchlist(owner)
         ) {
           const local = readLocalWatchlist(owner);
           if (local.length) {
-            tickers = await saveAccountWatchlist(local);
+            ({ tickers, version } = await saveAccountWatchlist(local, version));
           }
           markLocalWatchlistMigrated(owner);
           clearLocalWatchlist(owner);
         }
         if (cancelled || watchlistOwner.current !== owner) return;
+        watchlistVersion.current = version;
         skipNextWatchlistSave.current = true;
         setWatchlist(tickers);
         setSelected((current) => current || tickers[0] || "");
@@ -407,8 +412,23 @@ export function Dashboard() {
     if (watchlistSaveTimer.current) window.clearTimeout(watchlistSaveTimer.current);
     watchlistSaveTimer.current = window.setTimeout(() => {
       const owner = user.id;
-      void saveAccountWatchlist(watchlist).then(tickers => rememberSavedWatchlist(owner, tickers))
-        .catch(() => toast("Watchlist changes could not be saved. Try again when the connection recovers."));
+      watchlistSaveQueue.current = watchlistSaveQueue.current.then(async () => {
+        if (watchlistOwner.current !== owner) return;
+        try {
+          const saved = await saveAccountWatchlist(watchlist, watchlistVersion.current);
+          if (watchlistOwner.current === owner) watchlistVersion.current = saved.version;
+          rememberSavedWatchlist(owner, saved.tickers);
+        } catch (error) {
+          if (watchlistOwner.current !== owner) return;
+          if (error && typeof error === "object" && "status" in error && error.status === 409) {
+            toast("Your watchlist changed elsewhere. Reloading the saved list.");
+            setLoadedWatchlistOwner(null);
+            setWatchlistRetry(value => value + 1);
+          } else {
+            toast("Watchlist changes could not be saved. Try again when the connection recovers.");
+          }
+        }
+      });
     }, 400);
     return () => {
       if (watchlistSaveTimer.current) window.clearTimeout(watchlistSaveTimer.current);
@@ -935,7 +955,7 @@ export function Dashboard() {
   const selectedIsWatched = watchlist.includes(selected);
   const [compareTicker, setCompareTicker] = useState("");
   useEffect(() => { setCompareTicker(""); }, [selected, analysis, isStock]);
-  const { snapshot, loading: snapshotLoading } = useCompanySnapshot(isStock ? selected : "", true, analysis !== "fundamental");
+  const { snapshot, loading: snapshotLoading, notFound: stockNotFound } = useCompanySnapshot(isStock ? selected : "", true, analysis !== "fundamental");
   const selectedSnapshot = snapshot?.ticker === selected ? snapshot : null;
   const fullSnapshot = selectedSnapshot && !("view" in selectedSnapshot) ? selectedSnapshot : null;
   const selectedSnapshotLoading = snapshotLoading || (snapshot !== null && selectedSnapshot === null);
@@ -1317,7 +1337,7 @@ export function Dashboard() {
               ) : null}
             </div>
             </div>
-            {isStock && selected ? (
+            {isStock && selected && !stockNotFound ? (
               <div className="stock-overview">
                 <div className="stock-overview-identity">
                   <div className="stock-overview-side stock-overview-info">
@@ -1336,13 +1356,13 @@ export function Dashboard() {
                 <StockWatchlistButton
                   key={selected}
                   added={selectedIsWatched}
-                  disabled={!watchlistReady && !walkthrough.open}
+                  disabled={(!watchlistReady || !selectedSnapshot) && !walkthrough.open}
                   onAdd={() => addToWatchlist(selected)}
                   onRemove={() => removeFromWatchlist(selected)}
                 />
               </div>
             ) : null}
-            {isStock && selected ? (
+            {isStock && selected && !stockNotFound ? (
               <div className="stock-analysis-controls">
                 <div className="stock-analysis-left-controls">
                   {user?.id && !walkthrough.open && <StockHoldingBadge key={user.id} ownerId={user.id} ticker={selected} />}
@@ -1403,7 +1423,12 @@ export function Dashboard() {
               {watchlistFailed && (routeSection === "watchlist" || isHomeHub) && <p role="status">
                 Watchlist refresh delayed. <button type="button" onClick={() => setWatchlistRetry(value => value + 1)}>Retry</button>
               </p>}
-              {isStock && selected ? (
+              {isStock && selected && stockNotFound ? (
+                <section className="panel" aria-label="Stock not found">
+                  <h2>Stock not found</h2>
+                  <p>Search for another ticker or company name.</p>
+                </section>
+              ) : isStock && selected ? (
                 <>
                   {stockAnalysis === "graph" && <div className="stock-analysis-pane">
                     {compareTicker === selected && <StockComparison ticker={selected} name={selectedCompanyName}

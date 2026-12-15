@@ -285,6 +285,11 @@ export async function loadCompanyFacts(cik: number, refresh = false, notBefore =
 export type FinancialFiling = { accession: string; date: string; document: string; filed?: string; form?: string; amendment?: boolean; earningsRelease?: boolean; sixK?: boolean };
 const PERIODIC_FORMS = /^(10-K|10-Q|20-F|40-F)(\/A)?$/;
 export const ASML_CIK = 937966;
+export function hasTrailingFilingSeries(ticker: string, filing: EdgarFundamentals) {
+  // The legacy ASML backfill contains trailing values, including records that
+  // predate the source field. Current quarterly imports identify their source.
+  return ticker === "ASML" && (!filing.source || filing.source === "edgar-6k");
+}
 const DAILY_INDEX_ROOT = "https://www.sec.gov/Archives/edgar/daily-index/";
 const dailyIndexQuarter = (date: string) => date.slice(0, 4) + "/QTR" + Math.ceil(Number(date.slice(5, 7)) / 3);
 
@@ -733,6 +738,15 @@ function seriesFromQuarterMap(quarters: Map<string, number>): QuarterlySeries {
 }
 
 function revenueSeries(facts: CompanyFacts, currency: ReportingCurrency, ticker: string): QuarterlySeries {
+  if (ticker === "HBAN" || ticker === "MTB") {
+    // The income statement reports the two components of net revenue separately.
+    const interest = consolidatedQuarters(facts, ["InterestIncomeExpenseNet"], currency);
+    const noninterest = consolidatedQuarters(facts, ["NoninterestIncome"], currency);
+    return seriesFromQuarterMap(new Map([...interest].flatMap(([end, amount]) => {
+      const other = noninterest.get(end);
+      return other == null ? [] : [[end, amount + other] as const];
+    })));
+  }
   // SoFi's contract-revenue tag covers only part of consolidated net revenue.
   if (ticker === "SOFI") {
     return seriesFromQuarterMap(consolidatedQuarters(facts, ["RevenuesNetOfInterestExpense"], currency));
@@ -761,9 +775,15 @@ function revenueSeries(facts: CompanyFacts, currency: ReportingCurrency, ticker:
     "HealthCareOrganizationRevenue",
     "FinancialServicesRevenue",
   ];
-  // These issuers separately tag sales from customer contracts inside total revenue.
-  if (ticker === "CP" || ticker === "ENB" || ticker === "BAM") concepts.unshift("Revenues");
+  // These issuers report contract revenue as a subset of consolidated revenue.
+  if (["CP", "ENB", "BAM", "AMT", "CCI", "CFG", "ESS", "EXR", "HIG", "KEY", "MET", "SBAC", "UDR"].includes(ticker)) {
+    concepts.unshift("Revenues");
+  }
+  if (ticker === "IBKR") concepts.unshift("RevenuesNetOfInterestExpense");
   const quarters = consolidatedQuarters(facts, concepts, currency);
+  // The 2025 annual tag also contains a partial revenue observation. Use the
+  // standalone fourth-quarter income statement filed with the SEC.
+  if (ticker === "JAKK" && currency === "USD") quarters.set("2025-12-31", 127_114_000);
 
   const serviceByFiling = new Map<string, number>();
   for (const point of pickUnit(facts, ["SalesRevenueServicesNet"], [currency])) {
@@ -1019,6 +1039,8 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
   }
   function extraRatios(ends: string[], sales: Map<string, number>, amounts: (tags: string[], cashFlow?: boolean) => Map<string, number>) {
     const gross = roicOnly ? new Map<string, number>() : amounts(grossTags);
+    // https://www.sec.gov/Archives/edgar/data/1009829/000118518526000629/jakkex10-1.htm
+    if (!annual && !roicOnly && ticker === "JAKK" && currency === "USD") gross.set("2025-12-31", 39_401_000);
     const costs = roicOnly ? new Map<string, number>() : amounts(costTags);
     const operating = amounts(operatingTags);
     const tax = amounts(taxTags);
@@ -1408,30 +1430,15 @@ export async function fetchEdgarFundamentals(
     "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsIncludingDisposalGroupAndDiscontinuedOperations",
   ], money);
   const debtTotal = pickBestInstantUnit(facts, [
-    "LongTermDebt",
     "DebtLongtermAndShorttermCombinedAmount",
     "DebtCurrentAndNoncurrent",
-    "DebtInstrumentCarryingAmount",
-    "ConvertibleDebt",
     "Borrowings",
     "LoansAndBorrowings",
-    "LongTermBorrowings",
   ], money);
   const debtLong = pickBestInstantUnit(facts, [
     "LongTermDebtNoncurrent",
     "LongTermDebtAndFinanceLeaseObligationsNoncurrent",
     "LongTermDebtAndCapitalLeaseObligationsNoncurrent",
-    "SeniorLongTermNotes",
-    "SeniorNotes",
-    "UnsecuredLongTermDebt",
-    "UnsecuredDebt",
-    "ConvertibleLongTermNotesPayable",
-    "ConvertibleDebtNoncurrent",
-    "OtherLongTermDebtNoncurrent",
-    "OtherLongTermDebt",
-    "LongTermNotesPayable",
-    "LoansPayable",
-    "OtherBorrowings",
     "BorrowingsNoncurrent",
     "LoansAndBorrowingsNoncurrent",
     "NoncurrentBorrowings",
@@ -1441,18 +1448,10 @@ export async function fetchEdgarFundamentals(
     "LongTermDebtAndFinanceLeaseObligationsCurrent",
     "LongTermDebtAndCapitalLeaseObligationsCurrent",
     "CurrentPortionOfLongTermDebt",
-    "OtherLongTermDebtCurrent",
-    "ConvertibleDebtCurrent",
-    "OtherShortTermBorrowings",
-    "BorrowingsCurrent",
-    "LoansAndBorrowingsCurrent",
   ], money);
   const shortBorrowings = pickBestInstantUnit(facts, [
     "ShortTermBorrowings", "ShortTermDebt", "ShortTermDebtCurrent", "NotesPayableCurrent",
     "ShortTermBankLoansAndNotesPayable", "ShortTermNotesPayable", "BankLoansPayableCurrent",
-    "LongTermDebtAndCapitalLeaseObligationsCurrent", "LongTermDebtAndFinanceLeaseObligationsCurrent",
-    "OtherLongTermDebtCurrent", "ConvertibleDebtCurrent", "OtherShortTermBorrowings",
-    "NotesPayable", "OtherNotesPayable", "LoansPayable", "CommercialPaper", "CurrentPortionOfLongTermBorrowings",
   ], money);
   const sharePts = [
     ...pickUnit(facts, ["CommonStockSharesOutstanding", "EntityCommonStockSharesOutstanding"], ["shares"]),
@@ -1566,20 +1565,17 @@ export async function fetchEdgarFundamentals(
   const [total, long, current, short, cashByDate, cashCombinedByDate, cashFallbackByDate, sharesByDate] =
     [debtTotal, debtLong, debtCurrent, shortBorrowings, cashPts, cashCombinedPts, cashFallbackPts, sharePts].map(byDate);
   const alternativeLong = byDate(pickBestInstantUnit(facts, [
+    "LongTermDebt",
     "LongTermDebtAndCapitalLeaseObligations",
     "LongTermDebtAndFinanceLeaseObligations",
     "LongTermBorrowings",
-    "BorrowingsNoncurrent",
-    "LoansAndBorrowingsNoncurrent",
   ], money));
   const alternativeCurrent = byDate(pickBestInstantUnit(facts, [
-    "DebtCurrent", "BorrowingsCurrent", "LoansAndBorrowingsCurrent", "CurrentPortionOfLongTermDebt",
+    "DebtCurrent", "BorrowingsCurrent", "LoansAndBorrowingsCurrent",
   ], money));
-  const commercialPaper = byDate(pickBestInstantUnit(facts, ["CommercialPaper"], money));
   // Total debt including finance/capital leases (used as primary for MU and fallback for others).
   const totalWithLeases = byDate(pickBestInstantUnit(facts, [
-    "DebtAndCapitalLeaseObligations", "LongTermDebtAndFinanceLeaseObligations",
-    "LongTermDebtAndCapitalLeaseObligations", "LoansAndBorrowings",
+    "DebtAndCapitalLeaseObligations", "DebtAndFinanceLeaseObligations",
   ], money));
   const investments = [
     "ShortTermInvestments", "MarketableSecuritiesCurrent", "MarketableSecurities",
@@ -1600,16 +1596,19 @@ export async function fetchEdgarFundamentals(
   };
   const balances: EdgarFundamentals["balances"] = {};
   for (const date of new Set([...revenue.ends, ...operatingIncome.ends])) {
-    const noncurrent = long.get(date) ?? alternativeLong.get(date);
-    const currentDebt = current.get(date) ?? alternativeCurrent.get(date);
-    const shortDebt = alternativeCurrent.has(date) && !current.has(date)
-      ? undefined : short.get(date) ?? (total.has(date) ? undefined : commercialPaper.get(date));
-    const longTerm = total.get(date) ??
-      (noncurrent != null || currentDebt != null ? (noncurrent ?? 0) + (currentDebt ?? 0) : null);
-    const combinedDebt = longTerm !== null || shortDebt != null ? (longTerm ?? 0) + (shortDebt ?? 0) : null;
-    const rawDebt = id === "MU"
-      ? (totalWithLeases.get(date) ?? combinedDebt)
-      : (combinedDebt ?? totalWithLeases.get(date) ?? null);
+    const noncurrent = long.get(date);
+    const allCurrent = alternativeCurrent.get(date);
+    const currentDebt = current.get(date);
+    const longTerm = alternativeLong.get(date);
+    const shortDebt = short.get(date);
+    // All-current debt already includes current maturities and short-term
+    // borrowing. A consolidated total must never be added to either again.
+    const combinedDebt = noncurrent != null && allCurrent != null ? noncurrent + allCurrent
+      : longTerm != null && shortDebt != null ? longTerm + shortDebt
+      : noncurrent != null && currentDebt != null && shortDebt != null ? noncurrent + currentDebt + shortDebt
+      : null;
+    const rawDebt = (id === "MU" ? totalWithLeases.get(date) ?? total.get(date)
+      : total.get(date) ?? totalWithLeases.get(date)) ?? combinedDebt;
     let debt = rawDebt;
     let debtStatus: DebtStatus = rawDebt == null ? "unknown" : "reported";
     let debtSource = rawDebt == null
@@ -1667,15 +1666,18 @@ export async function fetchEdgarFundamentals(
   const equity = latestInstant(equityPts);
 
   const divQ = quarterlyPoints(divPts);
-  const lastFourDiv = divQ.slice(-4);
+  const dividendAsOf = revenue.ends.at(-1);
+  const yearAgo = dividendAsOf ? new Date(dividendAsOf + "T00:00:00Z") : null;
+  if (yearAgo) yearAgo.setUTCFullYear(yearAgo.getUTCFullYear() - 1);
+  const precedingYear = yearAgo?.toISOString().slice(0, 10);
+  const paidLastYear = divQ.filter(point => precedingYear && dividendAsOf && point.end > precedingYear && point.end <= dividendAsOf);
   const dividendPerShare =
-    lastFourDiv.length >= 1
-      ? lastFourDiv.reduce((sum, p) => sum + p.val, 0) *
-        (lastFourDiv.length >= 4 ? 1 : 4 / Math.max(1, lastFourDiv.length))
+    paidLastYear.length
+      ? paidLastYear.reduce((sum, p) => sum + p.val, 0)
       // Company Facts uses these standard dividend-per-share tags for U.S.
       // issuers. No reported values means no reported dividend. Keep 6-K
       // issuers unknown because their filings may use other disclosures.
-      : 0;
+      : divQ.length ? null : 0;
 
   const lastReportEnd =
     revenue.ends[revenue.ends.length - 1] ||

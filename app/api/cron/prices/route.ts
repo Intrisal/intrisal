@@ -87,29 +87,36 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Provide a valid start date within the last 30 days" }, { status: 400 });
   }
 
-  const dateFrom = backfillFrom ?? daysAgoIso(new Date(expectedClose), 7);
   const allTickers = [...MARKETSTACK_PRICE_TICKERS];
   const latestDates = new Map<string, string>();
-  for (let offset = 0; offset < allTickers.length; offset += 100) {
-    const stored = await readRecentPriceRows(allTickers.slice(offset, offset + 100), 2, true);
-    for (const [ticker, rows] of stored) {
+  const missingFrom = new Map<string, string>();
+  const recoveryStart = daysAgoIso(new Date(dateTo), 29);
+  const pricesPerTicker = 30;
+  // Keep each RPC result below PostgREST's 1,000-row response limit.
+  const lookupBatchSize = Math.floor(1000 / pricesPerTicker);
+  for (let offset = 0; offset < allTickers.length; offset += lookupBatchSize) {
+    const symbols = allTickers.slice(offset, offset + lookupBatchSize);
+    const stored = await readRecentPriceRows(symbols, pricesPerTicker, true);
+    for (const ticker of symbols) {
+      const rows = stored.get(ticker) ?? [];
       if (rows[0]) latestDates.set(ticker, rows[0].date);
+      const start = rows.at(-1)?.date;
+      const first = start && start > recoveryStart ? start : recoveryStart;
+      const existing = new Set(rows.map(row => row.date));
+      const holidays = onTsx(ticker) ? TSX_MARKET_HOLIDAYS : US_MARKET_HOLIDAYS;
+      for (let day = first; day <= expectedFor(ticker); day = daysAgoIso(new Date(day), -1)) {
+        if (isTradingSession(day, holidays) && !existing.has(day)) {
+          missingFrom.set(ticker, day);
+          break;
+        }
+      }
     }
   }
-  const tickersToFetch = backfillFrom ? allTickers : allTickers.filter(ticker => (latestDates.get(ticker) ?? "") < expectedFor(ticker));
-  let quotaReached = false;
-  let barsByTicker = new Map<string, Awaited<ReturnType<typeof fetchBatchLatestEod>> extends Map<string, infer V> ? V : never>();
-
-  try {
-    barsByTicker = await fetchBatchLatestEod(tickersToFetch, dateFrom, dateTo);
-  } catch (error) {
-    if (error instanceof MarketstackQuotaError) {
-      quotaReached = true;
-    } else {
-      console.error("Batch price refresh failed", error);
-      return NextResponse.json({ error: "Batch price fetch failed" }, { status: 502 });
-    }
-  }
+  const tickersToFetch = backfillFrom ? allTickers : [...missingFrom.keys()];
+  const dateFrom = backfillFrom ?? [...missingFrom.values()].sort()[0] ?? dateTo;
+  const { barsByTicker, failure } = await fetchBatchLatestEod(tickersToFetch, dateFrom, dateTo);
+  const quotaReached = failure instanceof MarketstackQuotaError;
+  if (failure && !quotaReached) console.error("Batch price refresh failed", failure);
 
   const newRows: { ticker: string; date: string; close: number; adjusted_close: number }[] = [];
   const updatedTickers: string[] = [];
@@ -119,7 +126,8 @@ export async function GET(request: Request) {
     const lastDate = latestDates.get(ticker);
     const holidays = onTsx(ticker) ? TSX_MARKET_HOLIDAYS : US_MARKET_HOLIDAYS;
     const freshBars = (barsByTicker.get(ticker) ?? []).filter(bar =>
-      bar.date <= expectedFor(ticker) && isTradingSession(bar.date, holidays) && (backfillFrom || !lastDate || bar.date > lastDate));
+      bar.date >= (backfillFrom ?? missingFrom.get(ticker) ?? dateFrom)
+      && bar.date <= expectedFor(ticker) && isTradingSession(bar.date, holidays));
     if (!freshBars.length) continue;
     touchedTickers.push(ticker);
     for (const bar of freshBars) {
@@ -140,7 +148,9 @@ export async function GET(request: Request) {
     await requestStrongBuysRefresh().catch((error) => console.error("Could not mark Strong Buys stale", error));
   }
 
-  const missingLatestClose = tickersToFetch.filter(ticker => !barsByTicker.get(ticker)?.some(bar => bar.date === expectedFor(ticker)));
+  const missingLatestClose = tickersToFetch.filter(ticker =>
+    (latestDates.get(ticker) ?? "") < expectedFor(ticker)
+    && !barsByTicker.get(ticker)?.some(bar => bar.date === expectedFor(ticker)));
   const summary = {
     expectedClose,
     tsxClose,
@@ -152,7 +162,7 @@ export async function GET(request: Request) {
     quotaReached,
     missingLatestClose,
   };
-  if (quotaReached || missingLatestClose.length) console.warn("Nightly close refresh incomplete", summary);
+  if (failure || missingLatestClose.length) console.warn("Nightly close refresh incomplete", summary);
   else console.info("Nightly close refresh complete", summary);
-  return NextResponse.json(summary, { status: quotaReached ? 429 : 200 });
+  return NextResponse.json(summary, { status: quotaReached ? 429 : failure ? 502 : 200 });
 }

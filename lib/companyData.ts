@@ -5,11 +5,13 @@ import { refreshFundamentalProjection } from "@/lib/fundamentalProjection";
  */
 
 import { readFile } from "node:fs/promises";
-import { EPS_SPLIT_BASIS_VERSION, fetchEdgarFundamentals, loadSignalRoic, latestFinancialFiling, resolveCik, type EdgarFundamentals, type QuarterlySeries, type ReportingCurrency, type RoicSignalPoint } from "@/lib/edgar";
+import { EPS_SPLIT_BASIS_VERSION, fetchEdgarFundamentals, hasTrailingFilingSeries, listFinancialFilings, loadSignalRoic, latestFinancialFiling, resolveCik, type EdgarFundamentals, type QuarterlySeries, type ReportingCurrency, type RoicSignalPoint } from "@/lib/edgar";
+import { marketstackSymbol } from "@/lib/marketstack";
+import { currentMarketCap } from "@/lib/marketCap";
 import { displayCompanyName, isKnownFund, normalizeTicker } from "@/lib/market";
-import { calculateValuations, hasStockStore, isStoredFund, markFilingsChecked, readAdjustedEps, readPrices, readQuarterlyFundamentals, readStoredQuotes, readTicker, readValuationReview, readValuations, saveFundamentals, saveValuationReview, saveValuations, type CurrentValuation, type ValuationPoint } from "@/lib/stockStore";
+import { calculateValuations, hasStockStore, isStoredFund, markFilingsChecked, readAdjustedEps, readIndexedFinancialFilings, readPrices, readQuarterlyFundamentals, readStoredQuotes, readTicker, readValuationReview, readValuations, saveFundamentals, saveIndexedFinancialFilings, saveValuationReview, saveValuations, type CurrentValuation, type ValuationPoint } from "@/lib/stockStore";
 import { canReviewValuation, prepareValuationReview, resolveValuationDisplay } from "@/lib/valuationReview";
-import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
+import { DAY_MS, filingAvailability, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 import { translateFundamentalsToUsd } from "@/lib/fundamentalsFx";
 import type { StockSignal } from "@/lib/stockSignal";
 import type { ValuationOverallLabel, ValuationOverallSide } from "@/lib/valuationSignal";
@@ -51,7 +53,7 @@ export type ValuationSnapshot = Pick<CompanySnapshot, "ticker" | "reportingCurre
 
 export type GraphOverview = ValuationSnapshot & Pick<CompanySnapshot, "name" | "isFund" | "sources" | "price" |
   "priceAsOf" | "signal" | "signalCaution" | "marketCapBillions" | "dividendYieldPercent" |
-  "revenueHistory" | "filingDates" | "signalRoicHistory" | "hasAdvancedKpis"> & { view: "overview"; format: 1 };
+  "revenueHistory" | "filingDates" | "signalRoicHistory" | "signalRevenueAvailable" | "hasAdvancedKpis"> & { view: "overview"; format: 3 };
 
 export type CompanySnapshot = {
   hasAdvancedKpis?: boolean;
@@ -81,6 +83,7 @@ export type CompanySnapshot = {
   signalCaution?: boolean;
   signalRoic?: number | null;
   signalRoicHistory?: RoicSignalPoint[];
+  signalRevenueAvailable?: Record<string, string>;
   /** Watchlist / overall valuation: 70% EV/NOPAT gap + 30% adjusted P/E gap. */
   overallValuation?: {
     side: ValuationOverallSide;
@@ -131,9 +134,7 @@ export type CompanySnapshot = {
 function ttm(series: QuarterlySeries): number | null {
   if (!series.values.length) return null;
   const n = Math.min(series.values.length, series.ends.length);
-  if (n < 4) {
-    return series.values.slice(0, n).reduce((a, b) => a + b, 0) * (4 / n);
-  }
+  if (n < 4) return null;
   const latestEnd = series.ends[n - 1];
   const latestMs = Date.parse(latestEnd + "T00:00:00Z");
   if (!Number.isFinite(latestMs)) {
@@ -284,9 +285,10 @@ async function buildFromEdgar(
   const requireConsecutive = Boolean(reportedPeriods) || QUARTERLY_FILING_BACKFILLS.has(ticker)
     || ticker === "NOK" || ticker === "SOFI" || ticker === "T.TO" || ticker === "IREN";
   const eps = canUseDilutedEps(ticker, edgar) ? edgar.dilutedEps : null;
-  const asmlEpsIsTtm = ticker === "ASML" && edgar.source === "edgar-6k";
-  const revenueHistory = annual ? edgar.revenue : rollingTtm(edgar.revenue, requireConsecutive);
-  const operatingHistory = annual ? edgar.operatingIncome : rollingTtm(edgar.operatingIncome, requireConsecutive);
+  const asmlEpsIsTtm = hasTrailingFilingSeries(ticker, edgar);
+  const alreadyTrailing = annual || asmlEpsIsTtm;
+  const revenueHistory = alreadyTrailing ? edgar.revenue : rollingTtm(edgar.revenue, requireConsecutive);
+  const operatingHistory = alreadyTrailing ? edgar.operatingIncome : rollingTtm(edgar.operatingIncome, requireConsecutive);
   let epsHistory: QuarterlySeries = { ends: [], values: [] };
   if (eps) {
     // The existing ASML 6-K backfill stores a trailing 12-month figure at each quarter end.
@@ -313,17 +315,17 @@ async function buildFromEdgar(
       fundamentalEpsBasis = "basic";
     }
   }
-  const cashFlowHistory = annual ? edgar.freeCashFlow : rollingTtm(edgar.freeCashFlow, requireConsecutive);
-  const revTtm = annual || requireConsecutive ? revenueHistory.values.at(-1) ?? null : ttm(edgar.revenue);
-  const opTtm = annual || requireConsecutive ? operatingHistory.values.at(-1) ?? null : ttm(edgar.operatingIncome);
+  const cashFlowHistory = alreadyTrailing ? edgar.freeCashFlow : rollingTtm(edgar.freeCashFlow, requireConsecutive);
+  const revTtm = alreadyTrailing || requireConsecutive ? revenueHistory.values.at(-1) ?? null : ttm(edgar.revenue);
+  const opTtm = alreadyTrailing || requireConsecutive ? operatingHistory.values.at(-1) ?? null : ttm(edgar.operatingIncome);
   const epsTtm = epsHistory.values.at(-1) ?? null;
   const reportingCurrency = edgar.reportingCurrency ?? "USD";
-  const compatiblePriceCurrency = priceSource === "marketstack" && reportingCurrency === "USD";
-  const fcfTtm = annual || requireConsecutive ? cashFlowHistory.values.at(-1) ?? null : ttm(edgar.freeCashFlow);
-  const growthYoY = reportedPeriods ? null : yoyGrowth(edgar.revenue);
+  const priceCurrency = marketstackSymbol(ticker).endsWith(".TO") ? "CAD" : "USD";
+  const compatiblePriceCurrency = priceSource === "marketstack" && reportingCurrency === priceCurrency && !asmlEpsIsTtm;
+  const fcfTtm = alreadyTrailing || requireConsecutive ? cashFlowHistory.values.at(-1) ?? null : ttm(edgar.freeCashFlow);
+  const growthYoY = reportedPeriods || asmlEpsIsTtm ? null : yoyGrowth(edgar.revenue);
 
-  const marketCapBillions =
-    price != null && edgar.sharesOutstandingBillions != null ? price * edgar.sharesOutstandingBillions : null;
+  const marketCapBillions = currentMarketCap(ticker, edgar, price);
 
   const nopat = opTtm != null ? nopatFromOpinc(opTtm) : null;
   const financialQuarters = valuationReview ? prepareValuationReview(ticker, edgar, null).financialQuarters() : [];
@@ -338,7 +340,7 @@ async function buildFromEdgar(
       ? enterpriseValue / nopat : null;
 
   if (reportingCurrency !== "USD") valuationPoints = [];
-  const hasNegativeOperatingIncome = financialQuarters.some(({ negativeOperatingIncome }) => negativeOperatingIncome);
+  const hasNegativeOperatingIncome = financialQuarters.at(-1)?.negativeOperatingIncome === true;
   const isFinancial = Boolean(edgar.isFinancial) || inferIsFinancial(edgar);
   const latestBalance = edgar.balances[edgar.operatingIncome.ends.at(-1) ?? ""] ?? null;
   const latestDebtStatus = latestBalance?.debtStatus ?? (latestBalance?.debt == null ? "unknown" : "reported");
@@ -381,9 +383,10 @@ async function buildFromEdgar(
   const dividendYieldPercent = dividendPerShare === 0
     ? 0
     : compatiblePriceCurrency && price != null && price > 0 && dividendPerShare != null ? (dividendPerShare / price) * 100 : null;
-  const [converted, signalRoicHistory] = await Promise.all([
-    reportedPeriods ? null : translateFundamentalsToUsd(edgar, fundamentalEpsRaw, asmlEpsIsTtm),
+  const [converted, signalRoicHistory, indexedFilings] = await Promise.all([
+    reportedPeriods || asmlEpsIsTtm ? null : translateFundamentalsToUsd(edgar, fundamentalEpsRaw, false),
     loadSignalRoic(ticker, reportingCurrency, annual).catch(() => []),
+    readIndexedFinancialFilings(ticker).catch(() => []),
   ]);
   const signalRoic = signalRoicHistory.findLast(({ end }) => end === edgar.revenue.ends.at(-1))?.value ?? null;
   let usdFundamentals: CompanySnapshot["usdFundamentals"];
@@ -407,9 +410,10 @@ async function buildFromEdgar(
     fundamentalFrequency: reportedPeriods,
     signalRoic,
     signalRoicHistory,
+    signalRevenueAvailable: filingAvailability(indexedFilings),
     fundamentalEpsShareBasis: edgar.epsSplitBasis?.startsWith("Listed ADS") || (ticker === "BABA" && annual) ? "per ADS" : undefined,
     usdFundamentals,
-    quarterlyFundamentals: annual ? undefined : {
+    quarterlyFundamentals: alreadyTrailing ? undefined : {
       revenue: edgar.revenue, operatingIncome: edgar.operatingIncome, fcf: edgar.freeCashFlow,
       eps: (asmlEpsIsTtm ? reportedQuarterEps : fundamentalEpsRaw) ?? { ends: [], values: [] },
     },
@@ -578,7 +582,7 @@ function canUseDilutedEps(ticker: string, edgar: EdgarFundamentals | null | unde
 
 function dilutedEpsTtm(ticker: string, edgar: EdgarFundamentals): QuarterlySeries {
   if (!canUseDilutedEps(ticker, edgar)) return { ends: [], values: [] };
-  if (ticker === "ASML" && edgar.source === "edgar-6k") return edgar.dilutedEps;
+  if (hasTrailingFilingSeries(ticker, edgar)) return edgar.dilutedEps;
   return rollingTtm(edgar.dilutedEps, QUARTERLY_FILING_BACKFILLS.has(ticker));
 }
 
@@ -602,13 +606,22 @@ export function canRefreshCompanyFilings(
 
 export async function refreshCompanyFilings(ticker: string) {
   const stored = await readTicker(ticker);
-  if (isKnownFund(ticker) || isStoredFund(stored)) return "excluded";
+  if (ticker === "TEST" || isKnownFund(ticker) || isStoredFund(stored)) return "excluded";
   const previous = stored?.edgar_snapshot;
+  const cik = previous?.cik ?? stored?.cik ?? await resolveCik(ticker);
+  if (cik && stored) {
+    const since = new Date(Date.now() - 120 * DAY_MS).toISOString().slice(0, 10);
+    try {
+      const filings = await listFinancialFilings(cik, since, false, { recentOnly: true, includeForeignAnnual: true, includeSixK: true });
+      await saveIndexedFinancialFilings(ticker, cik, filings);
+    } catch (error) {
+      console.warn("Could not index recent filings for " + ticker, error);
+    }
+  }
   if (!canRefreshCompanyFilings(ticker, previous?.source, previous?.periodFrequency)) {
     if (stored) await markFilingsChecked(ticker);
     return "excluded";
   }
-  const cik = previous?.cik ?? stored?.cik ?? await resolveCik(ticker);
   const accession = cik ? await latestFinancialFiling(cik) : undefined;
   if (!cik || !accession || (
     accession === previous?.filingAccession && canUseDilutedEps(ticker, previous)
