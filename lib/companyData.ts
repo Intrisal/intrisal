@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { EPS_SPLIT_BASIS_VERSION, fetchEdgarFundamentals, hasTrailingFilingSeries, listFinancialFilings, loadSignalRoic, latestFinancialFiling, resolveCik, type EdgarFundamentals, type QuarterlySeries, type ReportingCurrency, type RoicSignalPoint } from "@/lib/edgar";
 import { marketstackSymbol } from "@/lib/marketstack";
 import { currentMarketCap } from "@/lib/marketCap";
-import { displayCompanyName, isKnownFund, normalizeTicker } from "@/lib/market";
+import { displayCompanyName, isDisplayQuarantinedTicker, isKnownFund, normalizeTicker } from "@/lib/market";
 import { calculateValuations, hasStockStore, isStoredFund, markFilingsChecked, readAdjustedEps, readIndexedFinancialFilings, readPrices, readQuarterlyFundamentals, readStoredQuotes, readTicker, readValuationReview, readValuations, saveFundamentals, saveIndexedFinancialFilings, saveValuationReview, saveValuations, type CurrentValuation, type ValuationPoint } from "@/lib/stockStore";
 import { canReviewValuation, prepareValuationReview, resolveValuationDisplay } from "@/lib/valuationReview";
 import { DAY_MS, filingAvailability, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
@@ -600,15 +600,19 @@ export function canRefreshCompanyFilings(
   frequency?: EdgarFundamentals["periodFrequency"] | null,
 ) {
   const exhibitBackfill = QUARTERLY_FILING_BACKFILLS.has(ticker) && ticker !== "CP" && ticker !== "ENB";
-  return ticker !== "TEST" && !isKnownFund(ticker) && !exhibitBackfill
+  return ticker !== "TEST" && !isDisplayQuarantinedTicker(ticker) && !isKnownFund(ticker) && !exhibitBackfill
     && !EPS_SPLIT_CHECK_EXEMPT_TICKERS.has(ticker) && source !== "edgar-6k" && frequency !== "annual";
 }
 
 export async function refreshCompanyFilings(ticker: string) {
   const stored = await readTicker(ticker);
-  if (ticker === "TEST" || isKnownFund(ticker) || isStoredFund(stored)) return "excluded";
+  if (ticker === "TEST" || isDisplayQuarantinedTicker(ticker) || isKnownFund(ticker) || isStoredFund(stored)) {
+    return "excluded";
+  }
   const previous = stored?.edgar_snapshot;
-  const cik = previous?.cik ?? stored?.cik ?? await resolveCik(ticker);
+  // Prefer the SEC ticker map when it disagrees with a stale snapshot CIK (e.g. XOM holdings vs operating filer).
+  const resolved = await resolveCik(ticker);
+  const cik = resolved ?? previous?.cik ?? stored?.cik;
   if (cik && stored) {
     const since = new Date(Date.now() - 120 * DAY_MS).toISOString().slice(0, 10);
     try {

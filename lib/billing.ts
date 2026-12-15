@@ -461,36 +461,72 @@ export async function rewardReferrerIfEligible(input: {
   if (!hasSupabaseAdmin() || input.amountPaidCents <= 0) return false;
 
   try {
-    const rows = await supabaseRest<{
+    // Claim first (compare-and-swap) so Stripe retries cannot double-credit.
+    const claimed = await supabaseRest<{
       id: string;
       referrer_id: string;
       referee_id: string;
       status: string;
-    }[]>("referrals", {
-      select: "id,referrer_id,referee_id,status",
-      referee_id: `eq.${input.refereeUserId}`,
-      status: "eq.signed_up",
-      limit: "1",
-    });
-    const referral = rows[0];
-    if (!referral) return false;
+      stripe_invoice_id: string | null;
+    }[]>(
+      "referrals",
+      {
+        select: "id,referrer_id,referee_id,status,stripe_invoice_id",
+        referee_id: `eq.${input.refereeUserId}`,
+        status: "eq.signed_up",
+        limit: "1",
+      },
+      {
+        status: "rewarded",
+        stripe_invoice_id: input.invoiceId,
+        rewarded_at: new Date().toISOString(),
+      },
+      "PATCH",
+    );
+    let referral = claimed[0];
+
+    if (!referral) {
+      // Already claimed — only retry credit if this is the same invoice.
+      const prior = await supabaseRest<{
+        id: string;
+        referrer_id: string;
+        status: string;
+        stripe_invoice_id: string | null;
+      }[]>("referrals", {
+        select: "id,referrer_id,status,stripe_invoice_id",
+        referee_id: `eq.${input.refereeUserId}`,
+        status: "eq.rewarded",
+        stripe_invoice_id: `eq.${input.invoiceId}`,
+        limit: "1",
+      });
+      referral = prior[0] as typeof referral;
+      if (!referral) return false;
+
+      const referrer = await getBillingUser(referral.referrer_id);
+      if (!referrer?.stripe_customer_id) return true;
+      await grantCustomerMonthlyCredit({
+        customerId: referrer.stripe_customer_id,
+        amountCents: PLAN_PRICING.monthly.amountCents,
+        description: `Referral reward: 1 month free`,
+        idempotencyKey: `intrisal-referral:${input.invoiceId}`,
+      });
+      return true;
+    }
 
     const referrer = await getBillingUser(referral.referrer_id);
     if (!referrer) return false;
     const earned = referrer.referral_months_earned ?? 0;
     if (earned >= MAX_REFERRAL_MONTHS) return false;
 
-    // 1. If the referrer has a Stripe customer, add a $5.99 credit to their Stripe balance
-    // so their next invoice is discounted by one full month automatically.
     if (referrer.stripe_customer_id) {
       await grantCustomerMonthlyCredit({
         customerId: referrer.stripe_customer_id,
         amountCents: PLAN_PRICING.monthly.amountCents,
         description: `Referral reward (${earned + 1}/${MAX_REFERRAL_MONTHS}): 1 month free`,
+        idempotencyKey: `intrisal-referral:${input.invoiceId}`,
       });
     }
 
-    // 2. Also extend bonus_access_until by 30 days so even a referrer without an active Stripe sub gets their free month.
     const baseMs = Math.max(
       Date.now(),
       referrer.bonus_access_until ? Date.parse(referrer.bonus_access_until) : 0,
@@ -499,21 +535,9 @@ export async function rewardReferrerIfEligible(input: {
     const nextBonusUntil = new Date(baseMs + REFERRED_TRIAL_DAYS * DAY_MS).toISOString();
 
     await updateUserBillingFields(referrer.id, {
-      referral_months_earned: earned + 1,
+      referral_months_earned: Math.min(MAX_REFERRAL_MONTHS, earned + 1),
       bonus_access_until: nextBonusUntil,
     });
-
-    await supabaseRest(
-      "referrals",
-      { id: `eq.${referral.id}` },
-      {
-        status: "rewarded",
-        stripe_invoice_id: input.invoiceId,
-        rewarded_at: new Date().toISOString(),
-      },
-      "PATCH",
-      "return=minimal",
-    );
 
     return true;
   } catch (error) {

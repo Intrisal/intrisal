@@ -827,7 +827,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
             if (!canEdit || positions.length || !mode) return;
             addedDuringSetup.current = true;
             void save(tickers.map(ticker => ({ ticker, shares: 0, target: 0 })), unlocked,
-              "Use Edit to enter your shares and purchase prices.");
+              "Your watchlist names are in. Use Edit to enter shares and purchase prices.");
           }} />}
       {message && <p role="status">{message}</p>}
     </> : <>

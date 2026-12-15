@@ -10,15 +10,25 @@ export function requestBudget(path: string, method: string, query: URLSearchPara
   if (method !== "GET" && /^\/api\/(?:watchlist|holdings|alerts|digest\/preferences)(?:\/|$)/.test(path)) {
     return { group: "mutations", limit: 60, weight: 1 };
   }
+  if (method === "POST" && path === "/api/signals/histories/refresh") {
+    return { group: "bulk", limit: 180, weight: 6 };
+  }
   if (method !== "GET") return null;
-  if (path === "/api/stock/search" || path === "/api/market/quotes") {
+  if (path === "/api/stock/search" || path === "/api/market/quotes" || path === "/api/bootstrap") {
     return { group: "search", limit: 240, weight: 1 };
+  }
+  if (path === "/api/digest/watchlist" || path === "/api/alerts") {
+    return { group: "research", limit: 240, weight: path === "/api/digest/watchlist" ? 2 : 1 };
   }
   if (path === "/api/market/history" || path === "/api/market/simulation-history"
       || /^\/api\/stock\/[^/]+\/(?:valuation(?:-daily)?|adjusted-pe|etf-holdings|filings|kpis)$/.test(path)) {
     const symbolCount = path === "/api/market/simulation-history"
       ? Math.min(12, (query.get("symbols") ?? "").split(",").length) : 1;
     return { group: "bulk", limit: 180, weight: symbolCount };
+  }
+  if (path === "/api/fundamentals") {
+    const symbols = (query.get("symbols") ?? "").split(",").filter(Boolean).length;
+    return { group: "research", limit: 240, weight: Math.max(1, Math.min(12, symbols || 1)) };
   }
   if (/^\/api\/(?:market|stock|fundamentals|signals)(?:\/|$)/.test(path)) {
     return { group: "research", limit: 240, weight: 1 };
@@ -27,10 +37,11 @@ export function requestBudget(path: string, method: string, query: URLSearchPara
 }
 
 export async function consumeProductBudget(userId: string, budget: RequestBudget) {
-  const mode = process.env.PRODUCT_RATE_LIMIT_MODE ?? (process.env.VERCEL ? "report" : "off");
+  const mode = process.env.PRODUCT_RATE_LIMIT_MODE ?? (process.env.VERCEL ? "enforce" : "off");
   if (mode === "off") return 0;
   try {
-    const secret = process.env.AUTH_SECRET?.trim() || process.env.CRON_SECRET?.trim();
+    const { resolveAuthSecret } = await import("@/lib/authSecret");
+    const secret = resolveAuthSecret();
     if (!secret) throw new Error("AUTH_SECRET is required for rate limiting");
     const key = createHmac("sha256", secret).update("product:" + budget.group + ":" + userId).digest("hex");
     const retry = await adminData<number>("rpc/audit_consume_request_budget", {

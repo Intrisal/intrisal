@@ -26,11 +26,15 @@
     },
     {
       "path": "/api/cron/strong-buys",
-      "schedule": "0 23 * * *"
+      "schedule": "15 23 * * *"
     },
     {
       "path": "/api/cron/watchlist-digest",
       "schedule": "0 14 * * 0"
+    },
+    {
+      "path": "/api/cron/health",
+      "schedule": "0 */6 * * *"
     }
   ]
 }

@@ -4,7 +4,7 @@ import reviewedDescriptions from "@/data/company-description-summaries.json";
 import type { DebtStatus, EdgarFundamentals, FinancialFiling, QuarterlySeries, ReportingCurrency } from "@/lib/edgar";
 import { formatCompanyDescription } from "@/lib/companyDescription";
 import { companyKpiTicker, normalizeSegmentRevenueLabel } from "@/lib/companyKpiMetrics";
-import { displayCompanyName, isCanadianFund, isKnownFund } from "@/lib/market";
+import { displayCompanyName, isCanadianFund, isDisplayQuarantinedTicker, isKnownFund } from "@/lib/market";
 import { marketstackSymbol, type StockHistory, type StockQuote } from "@/lib/marketstack";
 import { capSignalWithoutValuation } from "@/lib/stockSignal";
 import { canReviewValuation, prepareValuationReview } from "@/lib/valuationReview";
@@ -500,7 +500,9 @@ export async function readStoredTickerDirectory(): Promise<[string, string][]> {
       select: "ticker,name", name: "not.is.null", ticker: "not.is.null",
       order: "ticker.asc", limit: String(pageSize), offset: String(offset),
     });
-    for (const { ticker, name } of rows) if (name.trim()) directory.push([ticker, name]);
+    for (const { ticker, name } of rows) {
+      if (name.trim() && !isDisplayQuarantinedTicker(ticker)) directory.push([ticker, name]);
+    }
     if (rows.length < pageSize) break;
   }
   return directory;
@@ -1077,5 +1079,5 @@ export async function listSignalHistoryTickers() {
     rows.push(...page);
     if (page.length < 500) break;
   }
-  return rows.map(({ ticker }) => ticker).filter((ticker) => ticker !== "TEST");
+  return rows.map(({ ticker }) => ticker).filter((ticker) => !isDisplayQuarantinedTicker(ticker));
 }

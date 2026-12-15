@@ -256,9 +256,16 @@ export async function searchEdgarTickers(query: string) {
     .map(({ ticker, name }) => [ticker, name] as [string, string]);
 }
 
+/** SEC company_tickers occasionally maps a listed ticker to a shell/holdings CIK. */
+const CIK_OVERRIDES: Record<string, number> = {
+  // XOM: map points at ExxonMobil Holdings (2115436, Form 4 only); operating 10-Q/K filer is 34088.
+  XOM: 34088,
+  "T.TO": 868675,
+};
+
 export async function resolveCik(ticker: string): Promise<number | null> {
   const id = normalizeTicker(ticker);
-  if (id === "T.TO") return 868675;
+  if (Object.hasOwn(CIK_OVERRIDES, id)) return CIK_OVERRIDES[id];
   // ETFs / funds are not in company_tickers the same way for XBRL facts we need.
   if (isKnownFund(id)) return null;
   const map = await loadCikMap();

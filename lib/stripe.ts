@@ -177,6 +177,7 @@ export async function grantCustomerMonthlyCredit(input: {
   customerId: string;
   description: string;
   amountCents?: number;
+  idempotencyKey?: string;
 }) {
   // Negative amount credits the customer's Stripe balance so it automatically discounts their next invoice.
   const creditCents = -(Math.abs(input.amountCents ?? PLAN_PRICING.monthly.amountCents));
@@ -184,7 +185,7 @@ export async function grantCustomerMonthlyCredit(input: {
     amount: creditCents,
     currency: "usd",
     description: input.description,
-  });
+  }, input.idempotencyKey);
 }
 
 export function verifyStripeWebhookSignature(rawBody: string, signatureHeader: string | null) {

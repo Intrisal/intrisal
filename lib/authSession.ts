@@ -2,6 +2,8 @@
  * Edge-safe session token helpers (Web Crypto). Used by proxy and auth APIs.
  */
 
+import { resolveAuthSecret } from "@/lib/authSecret";
+
 export type SessionPayload = {
   sub: string;
   email: string;
@@ -15,7 +17,11 @@ export const SESSION_COOKIE = "intrisal_session";
 export const SESSION_DAYS = 30;
 
 function authSecret() {
-  return process.env.AUTH_SECRET?.trim() || process.env.CRON_SECRET?.trim() || "";
+  try {
+    return resolveAuthSecret();
+  } catch {
+    return "";
+  }
 }
 
 function bytesToBase64Url(bytes: ArrayBuffer | Uint8Array) {
@@ -51,7 +57,7 @@ async function signBody(body: string, secret: string) {
 
 async function encodeSession(payload: SessionPayload) {
   const secret = authSecret();
-  if (!secret) throw new Error("AUTH_SECRET (or CRON_SECRET) is required for sessions");
+  if (!secret) throw new Error("AUTH_SECRET is required for sessions");
   const body = bytesToBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
   const sig = await signBody(body, secret);
   return `${body}.${sig}`;

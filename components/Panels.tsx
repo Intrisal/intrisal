@@ -177,7 +177,13 @@ function WatchPanel({
         <div className="watch-empty"><p>{watchlistReady ? "Search to add stocks to your watchlist." : "Waiting for your saved watchlist."}</p></div>
       </> :
         <div className="watch-table-wrap">
-          {error && <p role="status">Quotes refresh delayed. Showing the last available values.</p>}
+          {error && (
+            <p role="status">
+              {Object.keys(snapshots).length
+                ? "Quotes refresh delayed. Showing the last available values."
+                : "Could not load watchlist metrics. Try again shortly."}
+            </p>
+          )}
           <table className={editing ? "watch-table is-editing" : "watch-table"} aria-label="Watchlist comparison">
             <thead><tr>
               <th colSpan={2} aria-label="Company" className="watch-company-heading">

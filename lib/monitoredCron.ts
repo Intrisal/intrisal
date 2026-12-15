@@ -5,10 +5,10 @@ import { authorizedCron } from "@/lib/cronAuth";
 export function monitoredCron(job: string, run: (request: Request) => Promise<Response>) {
   return async (request: Request) => {
     if (!authorizedCron(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    // Record the start before scheduling work so a timeout is visible.
+    // Await the start row so a platform kill cannot leave the job unrecorded.
     const id = crypto.randomUUID();
     const startedAt = Date.now();
-    const writeStart = adminData("workflow_runs", { body: { id, job }, prefer: "return=minimal" })
+    await adminData("workflow_runs", { body: { id, job }, prefer: "return=minimal" })
       .catch(() => console.error("cron_ledger_start_unavailable", { job }));
     let response: Response;
     try {
@@ -17,7 +17,6 @@ export function monitoredCron(job: string, run: (request: Request) => Promise<Re
       console.error("cron_unhandled_failure", { job });
       response = NextResponse.json({ error: "Scheduled job failed" }, { status: 500 });
     }
-    await writeStart;
 
     const result = await response.clone().json().catch(() => null) as Record<string, unknown> | null;
     const metricKeys = ["attempted", "updated", "completed", "checked", "errors", "failed", "unattempted",

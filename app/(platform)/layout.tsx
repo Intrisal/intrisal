@@ -1,6 +1,7 @@
 "use client";
 
 import { Dashboard } from "@/components/Dashboard";
+import "../platform-features.css";
 
 /** Shared product shell — client layout so Dashboard stays mounted across section routes. */
 export default function PlatformLayout({ children }: { children: React.ReactNode }) {

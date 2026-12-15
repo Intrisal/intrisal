@@ -7,6 +7,7 @@ import { rebuildSignalHistory } from "@/lib/buildSignalHistory";
 import { displayCompanyName } from "@/lib/market";
 import type { SignalChange } from "@/lib/signalHistory";
 import type { StockSignal } from "@/lib/stockSignal";
+import { authSecretOrEmpty } from "@/lib/authSecret";
 import {
   hasStockStore, readSignalHistories, readSignalHistoryRows, readTickerNames,
 } from "@/lib/stockStore";
@@ -43,7 +44,7 @@ export type WatchlistDigest = {
 };
 
 function authSecret() {
-  return process.env.AUTH_SECRET?.trim() || process.env.CRON_SECRET?.trim() || "";
+  return authSecretOrEmpty();
 }
 
 function toDateOnly(d: Date) {
@@ -101,6 +102,7 @@ async function refreshStaleWatchlistHistories(tickers: string[], sinceDate: stri
 export async function buildWatchlistDigest(
   tickers: string[],
   windowDays = DIGEST_WINDOW_DAYS,
+  options?: { refreshStale?: boolean },
 ): Promise<WatchlistDigest> {
   const unique = [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))];
   const untilDate = toDateOnly(new Date());
@@ -117,9 +119,10 @@ export async function buildWatchlistDigest(
     };
   }
 
-  // Weekly Digest reads signal_history. Refresh stale rows so recent Graph Analysis
-  // flips (e.g. META Strong Buy → Buy) show up without waiting for a manual backfill.
-  await refreshStaleWatchlistHistories(unique, sinceDate);
+  // Cron/email path refreshes stale histories. Preview API stays read-only.
+  if (options?.refreshStale !== false) {
+    await refreshStaleWatchlistHistories(unique, sinceDate);
+  }
 
   const [histories, names] = await Promise.all([
     readSignalHistories(unique),
@@ -167,7 +170,7 @@ export async function buildWatchlistDigest(
 
 export function createDigestUnsubscribeToken(userId: string) {
   const secret = authSecret();
-  if (!secret) throw new Error("AUTH_SECRET (or CRON_SECRET) is required for digest unsubscribe links");
+  if (!secret) throw new Error("AUTH_SECRET is required for digest unsubscribe links");
   const sig = createHmac("sha256", secret).update(`digest-unsub:${userId}`).digest("base64url");
   return `${userId}.${sig}`;
 }

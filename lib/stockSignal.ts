@@ -48,10 +48,10 @@ export function stockSignal(
 
   const { price, closes } = history;
   const end = closes.length - 1;
-  const sma50 = movingAverage(closes, end, 50);
-  const sma200 = movingAverage(closes, end, 200);
-  const below50 = price < sma50;
-  const below200 = price < sma200;
+  // Require a full window before treating the average as crossed — partial
+  // averages on 17–50 session stubs were producing false Strong Buys.
+  const below50 = closes.length >= 50 && price < movingAverage(closes, end, 50);
+  const below200 = closes.length >= 200 && price < movingAverage(closes, end, 200);
 
   return signalFromAverages(revenueGrowth, below50, below200, valuation, roic);
 }

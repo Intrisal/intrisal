@@ -50,7 +50,37 @@ export function useSignalAlerts(ownerId?: string): SignalAlertsApi {
   const ownerRef = useRef(ownerId);
   const version = useRef<string | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const pendingSave = useRef<SignalAlertState | null>(null);
   ownerRef.current = ownerId;
+
+  const flushSave = useCallback((id: string, next: SignalAlertState) => {
+    saveQueue.current = saveQueue.current.then(async () => {
+      if (ownerRef.current !== id || !version.current) {
+        pendingSave.current = next;
+        return;
+      }
+      try {
+        const response = await fetch("/api/alerts", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...next, version: version.current }),
+        });
+        if (ownerRef.current !== id) return;
+        if (response.status === 409) {
+          version.current = null;
+          pendingSave.current = next;
+          return;
+        }
+        if (response.ok) {
+          const saved = await response.json() as { version: string };
+          version.current = saved.version;
+          pendingSave.current = null;
+        }
+      } catch {
+        pendingSave.current = next;
+      }
+    });
+  }, []);
 
   const loadFromServer = useCallback((id: string, signal?: AbortSignal) => {
     setLoading(true);
@@ -59,11 +89,11 @@ export function useSignalAlerts(ownerId?: string): SignalAlertsApi {
       .then((body: { rules?: unknown; lastReadAt?: unknown; notifications?: AlertNotification[]; version?: string } | null) => {
         if (!body || signal?.aborted || ownerRef.current !== id || typeof body.version !== "string") return;
         confirmedOwner.current = id;
+        version.current = body.version;
         if (Array.isArray(body.notifications)) {
           setNotifications(body.notifications);
         }
         if (!changedHere.current) {
-          version.current = body.version;
           const serverState = normalizeSignalAlerts({
             rules: body.rules,
             lastReadAt: body.lastReadAt,
@@ -72,15 +102,21 @@ export function useSignalAlerts(ownerId?: string): SignalAlertsApi {
           writeLocalAlerts(id, serverState);
           setState(serverState);
         }
+        if (pendingSave.current) {
+          const queued = pendingSave.current;
+          pendingSave.current = null;
+          flushSave(id, queued);
+        }
       })
       .catch(() => undefined)
       .finally(() => setLoading(false));
-  }, []);
+  }, [flushSave]);
 
   useEffect(() => {
     changedHere.current = false;
     confirmedOwner.current = null;
     version.current = null;
+    pendingSave.current = null;
     const local = readLocalAlerts(ownerId);
     stateRef.current = local;
     setState(local);
@@ -93,41 +129,19 @@ export function useSignalAlerts(ownerId?: string): SignalAlertsApi {
 
   const persist = useCallback(
     (next: SignalAlertState) => {
-      if (ownerId && (confirmedOwner.current !== ownerId || !version.current)) {
-        loadFromServer(ownerId);
-        return;
-      }
       stateRef.current = next;
       changedHere.current = true;
       setState(next);
       if (!ownerId) return;
       writeLocalAlerts(ownerId, next);
-      saveQueue.current = saveQueue.current.then(async () => {
-        if (ownerRef.current !== ownerId || !version.current) return;
-        try {
-          const response = await fetch("/api/alerts", {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ...next, version: version.current }),
-          });
-          if (ownerRef.current !== ownerId) return;
-          if (response.status === 409) {
-            version.current = null;
-            changedHere.current = false;
-            loadFromServer(ownerId);
-            return;
-          }
-          if (response.ok) {
-            const saved = await response.json() as { version: string };
-            version.current = saved.version;
-            loadFromServer(ownerId);
-          }
-        } catch {
-          // Keep the user's pending edits when the network drops.
-        }
-      });
+      if (confirmedOwner.current !== ownerId || !version.current) {
+        pendingSave.current = next;
+        loadFromServer(ownerId);
+        return;
+      }
+      flushSave(ownerId, next);
     },
-    [ownerId, loadFromServer],
+    [ownerId, loadFromServer, flushSave],
   );
 
   const getRule = useCallback(

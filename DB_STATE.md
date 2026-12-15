@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-15 01:44 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-15 11:12 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
@@ -11,23 +11,23 @@
 | `tickers` | 900 |
 | `price_history` | 2192156 |
 | `fundamentals_quarterly` | 53714 |
-| `adjusted_eps_history` | 24385 |
+| `adjusted_eps_history` | 24396 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 591 |
 | `user_watchlists` | 3 |
-| `company_kpi_history` | 16567 |
-| `edgar_filings` | 31212 |
+| `company_kpi_history` | 16559 |
+| `edgar_filings` | 31582 |
 | `dividend_payment_history` | 2137 |
 | `strong_buys_cache` | 1 |
 | `user_holdings_vaults` | 3 |
 | `referrals` | 0 |
 | `app_users` | 7 |
-| `auth_rate_buckets` | 3 |
+| `auth_rate_buckets` | 9 |
 | `edgar_refresh_jobs` | 26 |
 | `fundamental_projections` | 599 |
 | `current_stock_ratings` | 900 |
-| `stock_valuation_read_models` | 0 |
-| `workflow_runs` | 0 |
+| `stock_valuation_read_models` | 11 |
+| `workflow_runs` | 3 |
 | `workflow_deliveries` | 0 |
 
 `fundamental_projections` stores filing-derived TTM and quarterly chart payloads per ticker. It adds no ticker coverage. Direct access is restricted to the server role.
@@ -105,29 +105,29 @@ Supabase held 2,137 stored cash payments across 486 of 900 tracked tickers at th
 
 ## Adjusted EPS (`adjusted_eps_history`)
 
-- `24,385` rows across **519 tickers**.
+- `24,396` rows across **519 tickers**.
 - `3,237` rows have null adjusted TTM EPS, of which `0` have a reported TTM but null adjusted (genuine EDGAR gaps, never guessed); `3,237` are early-window rows with both null.
 - **Rule:** adjusted EPS = reported EPS where there is no equity investment gain/loss tag (Neil's rule, Nov 27, 2026). Scope: all operating companies with EDGAR fundamentals; ETFs excluded; 6-K tickers (ASML, CCEP, PDD, FER, NBIS) covered via the 6-K path since Nov 28, 2026; BRK.B handled manually on a Class B per-share basis.
-- **260 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; ASML 42, BBY 1, BF.B 1, BRK.A 51, CRM 1, DG 1, HPQ 1, HRL 1, IONQ 21, IREN 10, MDT 1, MRVL 1, NTAP 1, OKTA 1, RGTI 20, SNOW 1, SOFI 23, SPCX 1, TJX 1, ULTA 1, VEEV 1, WMT 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
+- **271 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; AMAT 1, ASML 42, BBY 1, BF.B 1, BRK.A 51, CASY 1, CIEN 1, COO 1, CPRT 1, CRM 1, DELL 1, DG 1, HPE 1, HPQ 1, HRL 1, IONQ 21, IREN 10, KR 1, LULU 1, MDT 1, MRVL 1, NTAP 1, NVDA 1, OKTA 1, P 1, RGTI 20, SNOW 1, SOFI 23, SPCX 1, TJX 1, ULTA 1, VEEV 1, WMT 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
 - **HON Q2 2026 Quantinuum gain stripped Nov 28, 2026:** adjusted quarter 17.83 → 4.52 (Honeywell's own adjusted EPS), adjusted TTMs 21.81 → 8.50 (Q2 2026) and 21.03 → 7.72 (Q3 2026); reported untouched. See `ADJUSTED_QUARTER_EPS_OVERRIDES` below.
 
 ## Company KPIs (`company_kpi_history`)
 
-- `16,567` rows across **342 tickers** and **1362 ticker-metric series**, period ends 2008-06-30 → 2026-11-01.
+- `16,559` rows across **341 tickers** and **1361 ticker-metric series**, period ends 2008-06-30 → 2026-11-01.
 - **Dec 3, 2026 SEC backfill:** Added 6,950 observations, giving 214 stocks their first KPI history. 350 SEC-identified stocks still have no stored KPI series. See [the backfill report](KPI_BACKFILL.md) and [per-series coverage](KPI_BACKFILL_COVERAGE.csv).
 - **Built Nov 30, 2026** from SEC EDGAR filings only (segment/revenue notes + earnings-release text), so quarterly updates cost nothing extra. Full per-ticker/per-metric coverage, exclusions and fix-up passes: `kpi_build_2026-11-30.md`; load SQL: `kpi_load.sql`.
 - **Schema:** PK `(ticker, metric_name, period_end)`; unit in ('billions', 'peopleBillions', 'units', 'countBillions', 'percent'). The multi-metric migration (`supabase/migrations/20261130221500_company_kpi_history_multi_metric.sql`) was applied by Neil in the SQL editor Nov 30, 2026 — confirmed by the successful load (the upsert's ON CONFLICT target resolves). GOOG only, never GOOGL.
 - **589 staged rows were excluded at assembly** (bad data found by fundamentals reconciliation: COST Q4 Net Sales, TSLA revenue series, ORCL Hardware, CAT/JPM/NEE wholesale, JNJ/LLY sub-metrics, AMT U.S. & Canada). They are excluded, not deleted — fix-up passes are listed in `kpi_build_2026-11-30.md`.
-- **Known issues found during this build (not caused by it):** 8 duplicate GOOGL Google Cloud rows in the table (delete pending — separate data fix); `tickers` CIK for XOM is wrong (2115436, ExxonMobil Holdings, vs the operating filer 34088); `fundamentals_quarterly.revenue` for AMT is wrong (~$0.17–0.20B/qtr vs true total ~$2.8B — a sub-line was picked up as the revenue tag).
+- **Repaired Dec 15, 2026 (display correctness):** duplicate GOOGL Google Cloud KPI rows deleted (GOOG remains canonical via `companyKpiTicker`); XOM `tickers.cik` locked to operating filer **34088** via `CIK_OVERRIDES` (SEC map still points at Holdings 2115436); AMT revenue re-imported on the `Revenues` preference (~$2.5–2.8B/qtr).
 - **Open product decisions:** JNJ/LLY sub-metrics — load area totals only, single products only, or both with a metric-type distinction? Whether the UI/API should expose the intersegment-eliminations note for UNH/XOM (their segment revenues exceed total by design).
 
 ## EDGAR filings (`edgar_filings`)
 
-- `31,212` rows across **571 tickers**, filing dates 2016-12-01 → 2026-12-14 (10-year window, filing_date >= 2016-12-01).
-- Per form: 10-Q 14,761 · 10-K 4,893 · 20-F 135 · 6-K 11,423.
+- `31,582` rows across **579 tickers**, filing dates 2016-12-01 → 2026-12-15 (10-year window, filing_date >= 2016-12-01).
+- Per form: 10-Q 14,762 · 10-K 4,893 · 20-F 135 · 6-K 11,792.
 - **Built Dec 1, 2026** (option A, approved by Neil the same day): 10-Q, 10-K, 20-F, 6-K only; one row per filing, PK `accession_number`, plus a derived sec.gov link. No filing documents stored. Full build doc: `edgar_filings_build_2026-12-01.md`; load SQL: `edgar_filings_load.sql`; loader: `edgar_filings_loader.py`.
 - **6-K volume dominates:** 11,333 of the rows are 6-Ks from 27 foreign issuers (PBR alone 2,590); the quarterly/annual forms (19,765 rows) match the ~22,000-row estimate. The 7 Canadian tickers (BMO, BN, CM, CNI, RY, TD, TRI) file only 6-Ks.
-- **Build decisions:** XOM rows use the operating-filer CIK 34088 (the `tickers` table still wrongly has 2115436); 5 CIKs with two fundamentals tickers (GOOG/GOOGL, BRK.A/BRK.B, FOX/FOXA, NWS/NWSA, PBR/PBR.A) have their rows under the alphabetically-first ticker; TEST skipped; ANT has 0 rows (never filed a 10-Q/K, 20-F or 6-K).
+- **Build decisions:** XOM rows use the operating-filer CIK 34088 (also enforced on `tickers` / `resolveCik`); 5 CIKs with two fundamentals tickers (GOOG/GOOGL, BRK.A/BRK.B, FOX/FOXA, NWS/NWSA, PBR/PBR.A) have their rows under the alphabetically-first ticker; TEST skipped; ANT has 0 rows (never filed a 10-Q/K, 20-F or 6-K).
 - **Freshness note:** cached submissions files run only to 2026-11-25, so filings from Nov 26–Dec 1 are missing for those CIKs until the daily upsert lands (not built yet).
 - **Still open:** daily upsert job; backfilling `accession_number` onto `fundamentals_quarterly` rows; a site read needs its own RLS policy (service_role only today).
 

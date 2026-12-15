@@ -18,6 +18,7 @@ import { readSessionAccount } from "@/lib/sessionAccount";
 import { isMissingSessionVersion } from "@/lib/adminData";
 import type { GoogleProfile } from "@/lib/googleOAuth";
 import { TERMS_VERSION } from "@/lib/legal";
+import { authSecretOrEmpty } from "@/lib/authSecret";
 
 export { HEAR_ABOUT_OPTIONS, type HearAbout };
 
@@ -46,7 +47,7 @@ const LEGACY_USER_SELECT =
 const USER_SELECT = LEGACY_USER_SELECT + ",session_version";
 
 function authSecret() {
-  return process.env.AUTH_SECRET?.trim() || process.env.CRON_SECRET?.trim() || "";
+  return authSecretOrEmpty();
 }
 
 function hasAuthStore() {
@@ -289,7 +290,21 @@ export async function upsertGoogleUser(profile: GoogleProfile) {
     if (existing.auth_provider === "password") {
       throw new Error("An account with that email already exists. Sign in with your password.");
     }
-    return { user: toAppUser(existing), created: false };
+    // Never attach a second Google identity to an existing Google row.
+    if (existing.google_sub && existing.google_sub !== profile.sub) {
+      throw new Error("This email is already linked to a different Google account. Sign in with that account, or use another email.");
+    }
+    if (existing.google_sub === profile.sub) {
+      return { user: toAppUser(existing), created: false };
+    }
+    // First-time Google link on a google-provider row that somehow lacks a sub.
+    const linked = await rest<StoredUser[]>(
+      "app_users",
+      { id: "eq." + existing.id, select: USER_SELECT },
+      { google_sub: profile.sub },
+      "PATCH",
+    );
+    return { user: toAppUser(linked[0] ?? { ...existing, google_sub: profile.sub }), created: false };
   }
 
   const rows = await rest<StoredUser[]>(
@@ -348,4 +363,22 @@ export function publicUser(user: AppUser) {
     hearAbout: user.hear_about,
     hearAboutOther: user.hear_about_other,
   };
+}
+
+/** Invalidate all existing session cookies for this account. */
+export async function bumpSessionVersion(userId: string) {
+  if (!hasAuthStore() || !userId) return;
+  const rows = await rest<{ session_version?: number }[]>("app_users", {
+    id: "eq." + userId,
+    select: "session_version",
+    limit: "1",
+  });
+  const current = rows[0]?.session_version ?? 0;
+  await rest(
+    "app_users",
+    { id: "eq." + userId },
+    { session_version: current + 1 },
+    "PATCH",
+    "return=minimal",
+  );
 }

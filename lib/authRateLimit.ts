@@ -46,8 +46,9 @@ export async function checkRateLimit(key: string, limit: number, windowMs: numbe
     return checkLocalRateLimit(key, limit, windowMs);
   }
   try {
-    const secret = process.env.AUTH_SECRET?.trim() || process.env.CRON_SECRET?.trim();
-    if (!secret) throw new Error("Rate limiter requires the server auth secret");
+    const { resolveAuthSecret } = await import("@/lib/authSecret");
+    const secret = resolveAuthSecret();
+    if (!secret) throw new Error("Rate limiter requires AUTH_SECRET");
     const hash = createHmac("sha256", secret).update("auth-rate-limit:").update(key).digest("hex");
     const retryAfterSec = await consumeAuthRateBucket(hash, limit, Math.ceil(windowMs / 1000));
     if (!Number.isInteger(retryAfterSec) || retryAfterSec < 0) throw new Error("Invalid rate limit response");

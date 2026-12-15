@@ -280,9 +280,16 @@ export function searchMatchScore(query: string, ticker: string, name: string) {
   return Number.POSITIVE_INFINITY;
 }
 
+/** Optional denylist for search/screener/signals. Currently empty (owner request). */
+const DISPLAY_QUARANTINE = new Set<string>([]);
+
+export function isDisplayQuarantinedTicker(ticker: string) {
+  return DISPLAY_QUARANTINE.has(normalizeTicker(ticker));
+}
+
 export function isSearchableTicker(ticker: string) {
   const id = normalizeTicker(ticker);
-  return id !== "GOOGM" && id !== "GOOGN" && id !== "TEST";
+  return id !== "GOOGM" && id !== "GOOGN" && !isDisplayQuarantinedTicker(id);
 }
 
 export function searchCatalog(query: string): CatalogEntry[] {

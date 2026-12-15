@@ -1,6 +1,6 @@
 import type { CompanySnapshot } from "@/lib/companyData";
 import { trailingGrowth } from "@/lib/fiscalQuarter";
-import { displayCompanyName, isKnownFund } from "@/lib/market";
+import { displayCompanyName, isDisplayQuarantinedTicker, isKnownFund } from "@/lib/market";
 import { stockClassification } from "@/lib/sectorCatalog";
 import { readQuoteCatalog } from "@/lib/quoteCatalog";
 import { capSignalWithoutValuation } from "@/lib/stockSignal";
@@ -80,7 +80,9 @@ async function scanBatch(batch: string[]) {
 }
 
 async function buildStrongBuys() {
-  const tickerList = (await listSignalHistoryTickers()).filter((ticker) => !isKnownFund(ticker));
+  const tickerList = (await listSignalHistoryTickers()).filter(
+    (ticker) => !isKnownFund(ticker) && !isDisplayQuarantinedTicker(ticker),
+  );
   const batches: string[][] = [];
   for (let i = 0; i < tickerList.length; i += 20) batches.push(tickerList.slice(i, i + 20));
   const rows: StrongBuyRow[] = [];
@@ -160,7 +162,9 @@ export async function syncChangedScreenerRows(limit: number) {
   const pending = await readPendingScreenerRatings(limit);
   if (!pending.length) return 0;
   const snapshots = await loadWatchlistSnapshots(pending.map(row => row.ticker));
-  const rows = Object.values(snapshots).filter(snapshot => snapshot.ticker !== "TEST").map(strongBuyRow)
+  const rows = Object.values(snapshots)
+    .filter((snapshot) => !isDisplayQuarantinedTicker(snapshot.ticker))
+    .map(strongBuyRow)
     .filter(row => row !== null);
   const versions = Object.fromEntries(pending.map(({ ticker, revision }) => [ticker, revision]));
   await patchStrongBuysRows(rows, versions);

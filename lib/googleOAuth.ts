@@ -3,6 +3,7 @@
  */
 
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
+import { authSecretOrEmpty } from "@/lib/authSecret";
 
 export const GOOGLE_OAUTH_STATE_COOKIE = "intrisal_oauth_state";
 export const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -10,7 +11,7 @@ export const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 export const GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
 
 function authSecret() {
-  return process.env.AUTH_SECRET?.trim() || process.env.CRON_SECRET?.trim() || "";
+  return authSecretOrEmpty();
 }
 
 export function appOrigin() {

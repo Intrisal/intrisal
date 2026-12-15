@@ -207,6 +207,8 @@ export function Dashboard() {
     experience: InvestorExperience | null;
   }>({ phase: null, experience: null });
   const [billing, setBilling] = useState<BillingAccessStatus | null>(null);
+  const [billingStatus, setBillingStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [billingRetry, setBillingRetry] = useState(0);
   const [earnings, setEarnings] = useState<(EarningsInfo & { ticker: string }) | null>(null);
   const [billingModalOpen, setBillingModalOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -295,15 +297,39 @@ export function Dashboard() {
     if (sessionLoading) return;
     if (!user?.id) {
       setBilling(null);
+      setBillingStatus("idle");
       return;
     }
     let cancelled = false;
-    fetch("/api/billing/status", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: BillingAccessStatus | null) => {
+    setBillingStatus("loading");
+    fetch("/api/bootstrap", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("bootstrap failed");
+        return res.json() as Promise<{
+          billing: BillingAccessStatus | null;
+          billingError?: boolean;
+          watchlist?: string[];
+          watchlistError?: boolean;
+        }>;
+      })
+      .then((data) => {
         if (cancelled) return;
-        setBilling(data);
-        if (data && !data.hasAccess) {
+        if (data.billingError || !data.billing) {
+          setBilling(null);
+          setBillingStatus("error");
+          return;
+        }
+        setBilling(data.billing);
+        setBillingStatus("ready");
+        if (Array.isArray(data.watchlist) && !data.watchlistError) {
+          setWatchlist(data.watchlist);
+          setLoadedWatchlistOwner(user.id);
+          setWatchlistFailed(false);
+          watchlistOwner.current = user.id;
+        } else if (data.watchlistError) {
+          setWatchlistFailed(true);
+        }
+        if (!data.billing.hasAccess) {
           router.replace("/pricing");
           return;
         }
@@ -321,8 +347,8 @@ export function Dashboard() {
             dirty = true;
           }
           if (params.get("billing") === "success") {
-            const days = data?.trialDaysLeft ?? 0;
-            if (data?.reason === "trial" && days > 0) {
+            const days = data.billing.trialDaysLeft ?? 0;
+            if (data.billing.reason === "trial" && days > 0) {
               toast(
                 `Subscribed · ${days} day${days === 1 ? "" : "s"} left in your free trial before billing starts`,
               );
@@ -341,12 +367,15 @@ export function Dashboard() {
         }
       })
       .catch(() => {
-        if (!cancelled) setBilling(null);
+        if (!cancelled) {
+          setBilling(null);
+          setBillingStatus("error");
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [sessionLoading, user?.id, router]);
+  }, [sessionLoading, user?.id, router, billingRetry]);
 
   useEffect(() => {
     if (sessionLoading) return;
@@ -789,7 +818,8 @@ export function Dashboard() {
     if (user?.id) saveHoldingsView(user.id, level === "beginner" ? "simple" : "detailed", "default");
     pendingWelcomeRef.current = true;
     setOnboarding({ phase: null, experience: level });
-    startWalkthrough("full", { allowSkip: level !== "beginner" });
+    // Beginners get a skippable short tour so they can reach Learn / search faster.
+    startWalkthrough(level === "beginner" ? "home" : "full", { allowSkip: true });
   }
 
   function dismissOnboardingWelcome() {
@@ -981,13 +1011,20 @@ export function Dashboard() {
     async function loadKpis() {
       try {
         const response = await fetch(`/api/stock/${encodeURIComponent(ticker)}/kpis`, { signal: controller.signal });
-        if (!response.ok) return;
+        if (!response.ok) {
+          if (!controller.signal.aborted) {
+            setKpisByTicker((existing) => ({ ...existing, [ticker]: { metrics: [] } }));
+          }
+          return;
+        }
         const data = await response.json() as { metrics: CompanyKpiHistory[] };
         if (!controller.signal.aborted) {
           setKpisByTicker((existing) => ({ ...existing, [ticker]: data }));
         }
       } catch {
-        // The tab is only shown after KPI history is available.
+        if (!controller.signal.aborted) {
+          setKpisByTicker((existing) => ({ ...existing, [ticker]: { metrics: [] } }));
+        }
       }
     }
     void loadKpis();
@@ -1430,8 +1467,40 @@ export function Dashboard() {
             {/* Key stock vs panels only — do not remount on every learn/sim/watchlist hop. */}
             <div key={isStock ? "stock" : "panels"} className="section-stage">
               {watchlistFailed && (routeSection === "watchlist" || isHomeHub) && <p role="status">
-                Watchlist refresh delayed. <button type="button" onClick={() => setWatchlistRetry(value => value + 1)}>Retry</button>
+                Could not load your watchlist. <button type="button" onClick={() => setWatchlistRetry(value => value + 1)}>Retry</button>
               </p>}
+              {billingStatus === "error" && user?.id && (
+                <p className="panel" role="alert">
+                  Couldn’t confirm platform access.{" "}
+                  <button type="button" onClick={() => setBillingRetry((value) => value + 1)}>
+                    Retry
+                  </button>
+                </p>
+              )}
+              {isHomeHub && !isStock && watchlistReady && watchlist.length === 0 && !walkthrough.open && (
+                <section className="panel home-next-step" aria-label="Get started">
+                  <h2>Start with one company</h2>
+                  <p>Search a stock you know, open Signal Screener, or continue a lesson in Learn.</p>
+                  <div className="home-next-step-actions">
+                    <button type="button" className="home-next-step-primary" onClick={() => inputRef.current?.focus()}>
+                      Search stocks
+                    </button>
+                    <button type="button" className="home-next-step-secondary" onClick={() => openStrongBuys()}>
+                      Signal Screener
+                    </button>
+                    <button
+                      type="button"
+                      className="home-next-step-secondary"
+                      onClick={() => {
+                        const learn = NAV_ITEMS.find((item) => item.id === "learn");
+                        if (learn) goToSection(learn);
+                      }}
+                    >
+                      Open Learn
+                    </button>
+                  </div>
+                </section>
+              )}
               {isStock && selected && stockNotFound ? (
                 <section className="panel" aria-label="Stock not found">
                   <h2>Stock not found</h2>

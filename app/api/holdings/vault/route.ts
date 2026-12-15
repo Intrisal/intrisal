@@ -81,3 +81,30 @@ export async function PUT(request: Request) {
     return json({ error: "Encrypted sync is unavailable. Try again shortly." }, 503);
   }
 }
+
+export async function DELETE() {
+  const session = await getSession();
+  if (!session) return json({ error: "Sign in required." }, 401);
+  const base = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) return json({ error: "Encrypted sync is unavailable. Try again shortly." }, 503);
+  try {
+    const url = new URL("/rest/v1/user_holdings_vaults", base);
+    url.searchParams.set("user_id", "eq." + session.sub);
+    const response = await fetch(url, {
+      method: "DELETE",
+      headers: {
+        apikey: key,
+        Authorization: "Bearer " + key,
+        Prefer: "return=minimal",
+      },
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) return json({ error: "Could not delete the encrypted portfolio." }, 503);
+    return json({ ok: true });
+  } catch {
+    return json({ error: "Could not delete the encrypted portfolio." }, 503);
+  }
+}

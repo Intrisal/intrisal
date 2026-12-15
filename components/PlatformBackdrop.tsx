@@ -183,12 +183,19 @@ export function PlatformBackdrop() {
     const timeLoc = gl.getUniformLocation(program, "u_time");
 
     const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const coarsePointerQuery = window.matchMedia("(pointer: coarse)");
     let reduceMotion = reduceMotionQuery.matches;
+    let coarsePointer = coarsePointerQuery.matches;
     const onMotionChange = (e: MediaQueryListEvent) => {
       reduceMotion = e.matches;
       syncVisibility();
     };
+    const onPointerChange = (e: MediaQueryListEvent) => {
+      coarsePointer = e.matches;
+      syncVisibility();
+    };
     reduceMotionQuery.addEventListener("change", onMotionChange);
+    coarsePointerQuery.addEventListener("change", onPointerChange);
 
     let width = 0;
     let height = 0;
@@ -216,11 +223,12 @@ export function PlatformBackdrop() {
 
     const render = (now: number) => {
       if (document.hidden) return;
-      if (!reduceMotion) raf = window.requestAnimationFrame(render);
+      const animate = !reduceMotion && !coarsePointer;
+      if (animate) raf = window.requestAnimationFrame(render);
 
       const dt = Math.min((now - lastNow) / 1000, 0.05);
       lastNow = now;
-      if (!reduceMotion) {
+      if (animate) {
         elapsed += dt * FLOW_SPEED;
       }
 
@@ -250,6 +258,7 @@ export function PlatformBackdrop() {
       document.removeEventListener("visibilitychange", syncVisibility);
       window.removeEventListener("resize", resize);
       reduceMotionQuery.removeEventListener("change", onMotionChange);
+      coarsePointerQuery.removeEventListener("change", onPointerChange);
       gl.deleteBuffer(buf);
       gl.deleteProgram(program);
       gl.deleteShader(vert);

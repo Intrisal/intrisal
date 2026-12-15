@@ -1182,13 +1182,12 @@ def main():
                      "JNJ/LLY sub-metrics, AMT U.S. & Canada). They are excluded, "
                      "not deleted — fix-up passes are listed in "
                      "`kpi_build_2026-11-30.md`.")
-        lines.append("- **Known issues found during this build (not caused by it):** "
-                     "8 duplicate GOOGL Google Cloud rows in the table (delete "
-                     "pending — separate data fix); `tickers` CIK for XOM is wrong "
-                     "(2115436, ExxonMobil Holdings, vs the operating filer 34088); "
-                     "`fundamentals_quarterly.revenue` for AMT is wrong "
-                     "(~$0.17–0.20B/qtr vs true total ~$2.8B — a sub-line was picked "
-                     "up as the revenue tag).")
+        lines.append("- **Repaired Dec 15, 2026 (display correctness):** "
+                     "duplicate GOOGL Google Cloud KPI rows deleted (GOOG remains "
+                     "canonical via `companyKpiTicker`); XOM `tickers.cik` locked to "
+                     "operating filer **34088** via `CIK_OVERRIDES` (SEC map still "
+                     "points at Holdings 2115436); AMT revenue re-imported on the "
+                     "`Revenues` preference (~$2.5–2.8B/qtr).")
         lines.append("- **Open product decisions:** JNJ/LLY sub-metrics — load "
                      "area totals only, single products only, or both with a "
                      "metric-type distinction? Whether the UI/API should expose the "
@@ -1220,7 +1219,7 @@ def main():
                      "(19,765 rows) match the ~22,000-row estimate. The 7 Canadian "
                      "tickers (BMO, BN, CM, CNI, RY, TD, TRI) file only 6-Ks.")
         lines.append("- **Build decisions:** XOM rows use the operating-filer CIK 34088 "
-                     "(the `tickers` table still wrongly has 2115436); 5 CIKs with two "
+                     "(also enforced on `tickers` / `resolveCik`); 5 CIKs with two "
                      "fundamentals tickers (GOOG/GOOGL, BRK.A/BRK.B, FOX/FOXA, "
                      "NWS/NWSA, PBR/PBR.A) have their rows under the alphabetically-first "
                      "ticker; TEST skipped; ANT has 0 rows (never filed a 10-Q/K, 20-F "

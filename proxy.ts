@@ -6,7 +6,7 @@ import { consumeProductBudget, requestBudget } from "@/lib/productRequestBudget"
 import { isCrossOriginMutation } from "@/lib/requestGuards";
 import type { SessionPayload } from "@/lib/authSession";
 
-const paidDataRoute = /^\/api\/(?:stock(?:\/|$)|market(?:\/|$)|fundamentals(?:\/|$)|signals(?:\/|$))/;
+const paidDataRoute = /^\/api\/(?:stock(?:\/|$)|market(?:\/|$)|fundamentals(?:\/|$)|signals(?:\/|$)|alerts(?:\/|$)|digest\/watchlist(?:\/|$))/;
 const pendingAccess = new Map<string, Promise<SessionAccount | null>>();
 
 function checkSession(session: SessionPayload) {
@@ -42,6 +42,8 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/api/market") ||
     pathname.startsWith("/api/fundamentals") ||
     pathname.startsWith("/api/signals") ||
+    pathname.startsWith("/api/alerts") ||
+    pathname.startsWith("/api/digest/watchlist") ||
     pathname.startsWith("/api/watchlist") ||
     pathname.startsWith("/api/holdings/");
 
@@ -121,6 +123,8 @@ export const config = {
     "/api/alerts",
     "/api/billing/:path*",
     "/api/digest/preferences",
+    "/api/digest/watchlist",
     "/api/holdings/:path*",
+    "/api/bootstrap",
   ],
 };
