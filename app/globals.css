@@ -199,8 +199,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       }
 
       .shell { position: relative; z-index: 1; padding: 0 var(--chrome-gutter, clamp(16px, 3vw, 28px)) 40px; }
-      /* Hide until Dashboard marks enter-ready — stops Open platform from flashing chrome first. */
-      .shell:not(.is-enter-ready),
+      /* Only hide when arriving from landing (beforeInteractive sets the flag). Direct loads must stay visible. */
       html[data-platform-enter="1"] .shell:not(.is-enter-ready) {
         opacity: 0;
         pointer-events: none;

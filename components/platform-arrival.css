@@ -5,11 +5,6 @@
   pointer-events: none;
 }
 
-.shell.platform-enter-hold:not(.is-enter-ready) {
-  opacity: 0;
-  pointer-events: none;
-}
-
 .shell.platform-enter:not(.is-enter-ready) {
   opacity: 0;
   transform: translate3d(28px, 10px, 0);
@@ -30,7 +25,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shell.platform-enter-hold:not(.is-enter-ready),
   .shell.platform-enter:not(.is-enter-ready),
   .shell.is-enter-ready {
     opacity: 1;

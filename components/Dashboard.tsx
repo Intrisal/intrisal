@@ -1069,7 +1069,6 @@ export function Dashboard() {
       <div
         className={
           "shell" +
-          (skyPhase === "pending" ? " platform-enter-hold" : "") +
           (enterFromLanding ? " platform-enter" : "") +
           (skyPhase === "ready" || skyPhase === "direct" ? " is-enter-ready" : "")
         }
