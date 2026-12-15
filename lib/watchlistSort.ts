@@ -1,6 +1,6 @@
 /** Watchlist sort preference shared by the client and the account API. */
 
-export const WATCH_SORT_KEYS = ["signal", "value", "pe"] as const;
+export const WATCH_SORT_KEYS = ["signal", "value", "risk", "pe"] as const;
 export type WatchSortKey = (typeof WATCH_SORT_KEYS)[number];
 export type WatchSort = { key: WatchSortKey; descending: boolean };
 

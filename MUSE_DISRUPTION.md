@@ -1,6 +1,6 @@
-# Muse Disruption Watch delivery
+# Muse Risk Outlook delivery
 
-Post to `/api/integrations/muse/disruption` with `Content-Type: application/json` and an `Authorization: Bearer <secret>` header. Set `MUSE_DISRUPTION_IMPORT_SECRET` to a dedicated random secret of at least 32 characters in the production deployment and give Muse the same secret using its secret storage.
+Use Muse's existing GitHub connection to read `parseMuseDelivery` from `lib/museDisruption.ts` on `main`. Run that validator on each export before publishing through Muse's existing production Supabase connection.
 
 Send an envelope with `run_id`, `as_of` (ISO date), `rubric_version`, `kind`, and `tags`. Use `kind: "full"` for the quarterly export and `kind: "interim"` for a list of changed tickers. The existing `tags.json` array is the format for `tags`. An interim row replaces the entire record for its ticker, so send all fields. An interim run must use the active rubric version. Keep a unique run ID for each delivery and reuse the same ID and payload when retrying.
 
@@ -24,7 +24,7 @@ For a rated business, include `escalation_trigger` (up to 600 characters) descri
 
 Keep economic sensitivity in `cyclicality` using `low`, `med` (Moderate), `high`, or `insufficient-data`. Consider how revenue and operating earnings react to a named economic or industry cycle. Use comparable quarterly or TTM history, looking for repeated sensitivity where the data allows. Separate durable growth, one-off events, and business mix changes from cyclical effects. Use `cycle_position: "unknown"` when the position is unsupported or sensitivity is Low. Preserve the existing financial checks and their reporting periods.
 
-The importer accepts JSON bodies up to 2,000,000 bytes. A small pilot cannot replace the active full snapshot.
+A small pilot cannot replace the active full snapshot.
 
 ## Risk Outlook rubric v3
 
@@ -46,15 +46,17 @@ For an Early Pressure update set `early_pressure: true` and provide `early_press
 
 AES stays in historical snapshots. Leave it out of the active export and interim updates. The importer filters it out of v3 full deliveries and rejects v3 interim updates that include it.
 
-Use the same authenticated POST with `?dry_run=1` to validate the schema and get active counts without calling Supabase. This check validates the request. Database checks for existing tickers, baseline coverage, run history, and concurrent changes run on publish.
+Use `parseMuseDelivery` to validate the schema and normalize the export without writing to Supabase. A null result means validation failed. Database checks for existing tickers, baseline coverage, run history, and concurrent changes run on publish.
 
 To preview a validated v3 full export on stock pages before publishing it, set `MUSE_STOCK_CONTEXT_PREVIEW_FILE` in `.env.local` to the absolute path of the JSON file. The development server reads that file and marks the modal as a local preview. Production builds continue to read the active Supabase snapshot.
 
 ## Scheduled Muse deliveries
 
-Deploy the importer and panel, configure the shared bearer secret in production and Muse, and publish the first approved v3 baseline. Point Muse's quarterly full snapshot job and weekly interim job at the import endpoint. Give Muse the latest approved export as its starting data, including reviewer corrections.
+Use the latest active snapshot as the baseline for the quarterly full audit and weekly interim audit. Carry forward reviewed corrections unless new primary-source evidence supports a change.
 
-For each scheduled run, POST the exact payload with `?dry_run=1` first. After a successful validation, POST the same payload without the query parameter to activate it. Respect review-only runs by stopping after validation. Reuse the same run ID and payload for retries. Report the counts, rating changes, and result to Neil. If either request fails, report the error and leave the last published version live.
+For each scheduled delivery, validate the export and call `public.publish_muse_disruption` automatically when validation succeeds. Use a Supabase connection authorized to execute the function. Map the normalized fields `run_id`, `as_of`, `rubric_version`, `kind`, and `tags` to `p_run_id`, `p_as_of`, `p_rubric`, `p_kind`, and `p_tags`.
+
+Verify the active run after publication and report the counts, rating changes, sources, and delivery result. If validation or publication fails, report the error and leave the last published version live. Reuse the same run ID and payload for retries.
 
 Supabase activates one snapshot in a transaction and retains earlier snapshots in history. The stock page and Watchlist read the active snapshot when opened or refreshed. Future data-only updates do not require a deploy.
 

@@ -62,7 +62,11 @@ function overviewText(field: ContextOverviewField, full: string, authored?: stri
   return candidate;
 }
 
-export function MuseDisruptionContext({ ticker, watchlist = false }: { ticker: string; watchlist?: boolean }) {
+export function MuseDisruptionContext({ ticker, watchlist = false, onRiskLevel }: {
+  ticker: string;
+  watchlist?: boolean;
+  onRiskLevel?: (ticker: string, level: MuseTag["exposure"] | null) => void;
+}) {
   const [result, setResult] = useState<ContextResponse & { ticker: string }>();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
@@ -71,10 +75,14 @@ export function MuseDisruptionContext({ ticker, watchlist = false }: { ticker: s
     const controller = new AbortController();
     fetch("/api/signals/disruption?muse=" + encodeURIComponent(ticker), { signal: controller.signal, cache: "no-store" })
       .then(response => response.ok ? response.json() as Promise<ContextResponse> : { tag: null, rubricVersion: null })
-      .then(context => { if (!controller.signal.aborted) setResult({ ticker, ...context }); })
-      .catch(() => { if (!controller.signal.aborted) setResult({ ticker, tag: null, rubricVersion: null }); });
+      .catch(() => ({ tag: null, rubricVersion: null }))
+      .then(context => {
+        if (controller.signal.aborted) return;
+        setResult({ ticker, ...context });
+        onRiskLevel?.(ticker, context.tag?.business_model_risk ?? context.tag?.exposure ?? null);
+      });
     return () => controller.abort();
-  }, [ticker]);
+  }, [ticker, onRiskLevel]);
 
   if (result?.ticker !== ticker || !result.tag) return watchlist ? <span aria-label="Business Model Risk unavailable">—</span> : null;
   const tag = result.tag;
