@@ -55,7 +55,7 @@ export function formatValue(value: number, unit: Unit, decimals = 2, currency: R
     + fmt(Math.abs(value), decimals) + (unit === "billions" ? "B" : "");
 }
 
-function metricAxis(values: number[]) {
+export function metricAxis(values: number[]) {
   const low = Math.min(0, ...values);
   const high = Math.max(0, ...values);
   const span = high - low || 1;
@@ -96,7 +96,7 @@ function formatChange(value: number, unit: Unit) {
   return (value > 0 ? "+" : "") + fmt(value, 1) + (unit === "percent" ? " pts" : "%");
 }
 
-export function MetricChart({ label, values, dates, unit, currency, activeIndex, previewIndex, onPreview, onSelect, expanded = false, wide = false, compare = false, formatDateLabel, plotHeight = 220 }: {
+export function MetricChart({ label, values, dates, unit, currency, activeIndex, previewIndex, onPreview, onSelect, expanded = false, wide = false, compare = false, absoluteComparison = false, formatDateLabel, plotHeight = 220 }: {
   label: string;
   values: number[];
   dates: string[];
@@ -110,6 +110,7 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
   wide?: boolean;
   plotHeight?: number;
   compare?: boolean;
+  absoluteComparison?: boolean;
   formatDateLabel?: (date: string) => string;
 }) {
   const [keyboardActive, setKeyboardActive] = useState(false);
@@ -281,9 +282,10 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
 
   const startValue = comparison ? values[comparison.start]! : 0;
   const difference = comparison ? values[comparison.end]! - startValue : 0;
-  const change = startValue !== 0 ? formatChange(difference / Math.abs(startValue) * 100, "units")
+  const change = !absoluteComparison && startValue !== 0
+    ? formatChange(difference / Math.abs(startValue) * 100, "units")
     : unit === "percent" ? formatChange(difference, unit)
-    : (difference > 0 ? "+" : "") + formatValue(difference, unit, 2, currency);
+      : (difference > 0 ? "+" : "") + formatValue(difference, unit, 2, currency);
   return <div className="fundamental-comparable-chart">
     {chart}
     {comparison && <div className="fundamental-comparison-tip">

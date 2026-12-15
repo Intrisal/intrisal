@@ -184,7 +184,7 @@ function Advanced({ left, right, ticker, enabled }: { left?: CompanyKpiHistory[]
   }, [right, enabled]);
   const companies = [ticker, right];
   const lists = [left ?? [], metrics].map((list, index) => advancedMetricOptions(companies[index], list.filter(m => m.values.length))
-    .sort((a, b) => b.dates.at(-1)!.localeCompare(a.dates.at(-1)!)).slice(0, 15));
+    .slice(0, 15));
   if (!lists.some(list => list.length)) return null;
   const label = (ticker: string, metric: CompanyKpiHistory) => advancedMetricName(ticker, metric.label)
     + (isAnnualAdvancedMetric(metric) ? " (Annual)" : "");

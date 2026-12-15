@@ -74,14 +74,25 @@ export function advancedMetricKey(ticker: string, label: string) {
 }
 
 export function isAnnualAdvancedMetric(metric: CompanyKpiHistory) {
+  // Microsoft first disclosed two comparable September quarters one year apart.
+  if (metric.label === "Azure Revenue") return false;
   return / \(Annual\)\s*$/i.test(metric.label) || (!segmentRevenueName(metric.label) && isAnnualSeries(metric.dates));
+}
+
+export function isAdvancedValueMetric(label: string, unit: CompanyKpiHistory["unit"]) {
+  return unit !== "percent" && !/\b(?:growth|yoy|cagr|percentage|percent)\b|%/i.test(label);
+}
+
+function latestReportedAmount(metric: CompanyKpiHistory) {
+  const scale = metric.unit === "units" ? 1 : 1_000_000_000;
+  return (metric.values.at(-1) ?? -Infinity) * scale;
 }
 
 // Keep fiscal years and quarters in separate series.
 export function advancedMetricOptions(ticker: string, metrics: CompanyKpiHistory[]) {
   const unique = new Map<string, CompanyKpiHistory>();
   for (const metric of metrics) {
-    if (!metric.dates.length) continue;
+    if (!metric.dates.length || !isAdvancedValueMetric(metric.label, metric.unit)) continue;
     const key = advancedMetricKey(ticker, metric.label);
     const current = unique.get(key);
     if (current) {
@@ -98,5 +109,6 @@ export function advancedMetricOptions(ticker: string, metrics: CompanyKpiHistory
     }
     unique.set(key, metric);
   }
-  return [...unique.values()].sort((a, b) => a.label.localeCompare(b.label));
+  return [...unique.values()].sort((a, b) =>
+    latestReportedAmount(b) - latestReportedAmount(a) || a.label.localeCompare(b.label));
 }

@@ -1,17 +1,17 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AnimatedReturn } from "@/components/AnimatedPrice";
+import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 import { ChartRangeControl, monthsBefore, RANGE_MONTHS } from "@/components/ChartRangeControl";
-import { formatValue, MetricChart } from "@/components/Fundamentals";
+import { formatValue, metricAxis } from "@/components/Fundamentals";
 import { ExploreChevronIcon, SearchIcon } from "@/components/Icons";
-import { advancedMetricOptions, companyKpiTicker, segmentRevenueName } from "@/lib/companyKpiMetrics";
+import { advancedMetricOptions, advancedMetricName, isAnnualAdvancedMetric, companyKpiTicker, segmentRevenueName } from "@/lib/companyKpiMetrics";
 import type { CompanyKpiHistory } from "@/lib/stockStore";
 
 const preferredMetric: Record<string, string> = {
   GOOG: "Google Cloud Revenue",
   AMZN: "AWS Revenue",
-  MSFT: "Azure Revenue Growth",
+  MSFT: "Azure Revenue",
   META: "Family Daily Active People",
   NOW: "Subscription Revenue",
   ADBE: "Subscription Revenue",
@@ -23,32 +23,115 @@ const axisDateFormat = new Intl.DateTimeFormat("en-US", { month: "short", year: 
 const ranges = ["1Y", "5Y", "10Y", "MAX"] as const;
 type Range = (typeof ranges)[number];
 
-function metricTitle(label: string) {
-  return label.replace(/ Segment Revenue(?= \(Annual\)$|$)/, " Revenue");
+type Metric = CompanyKpiHistory;
+type Mode = "Bars" | "Lines" | "Stacked";
+const palette = ["var(--fundamental-bar)", "#548ef6", "#18ae93", "#aa81ed"];
+const qoq = new Intl.NumberFormat("en-US", {
+  style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero",
+});
+
+// Only combine mutually exclusive components of a single reporting breakdown.
+const breakdowns: Record<string, string[][]> = {
+  AMZN: [["AWS Revenue", "North America Revenue", "International Revenue"],
+    ["Online Stores Net Sales", "Subscription Services Net Sales", "AWS Revenue"]],
+  MSFT: [["Agents And Infra Revenue", "Devices And Consumer Revenue"],
+    ["Productivity and Business Processes Revenue", "Intelligent Cloud Revenue", "More Personal Computing Revenue"]],
+  META: [["Family of Apps Revenue", "Reality Labs Revenue"]],
+  GOOG: [["Google Services Revenue", "Google Cloud Revenue", "All Other Segments Revenue"],
+    ["Google Search Revenue", "YouTube Ads Revenue", "Google Network Revenue", "Google Subscriptions, Platforms, and Devices Revenue", "Google Cloud Revenue"]],
+  AAPL: [["iPhone Revenue", "Services Revenue", "Mac Revenue", "iPad Revenue", "Wearables, Home and Accessories Revenue"],
+    ["Americas Revenue", "Europe Revenue", "Greater China Revenue", "Japan Revenue", "Rest Of Asia Pacific Revenue"]],
+};
+
+function compatible(a: Metric, b: Metric) {
+  return a.unit === b.unit && a.currency === b.currency && isAnnualAdvancedMetric(a) === isAnnualAdvancedMetric(b);
 }
 
-function changeBetween(start: number, end: number, points: boolean) {
-  return points ? end - start : start > 0 ? (end / start - 1) * 100 : null;
+function amount(metric: Metric, value?: number) {
+  return value == null ? "—" : formatValue(value, metric.unit, 2, metric.currency ?? "USD", true);
+}
+
+type Preference = { labels: string[]; mode: Mode };
+
+function readPreference(key: string, options: Metric[]): Preference | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+    const selected = options.filter(m => saved?.labels?.includes(m.label));
+    if (selected.length && selected.length <= 4 && selected.every(m => compatible(selected[0], m))) {
+      const labels = selected.map(m => m.label).sort((a,b) => saved.labels.indexOf(a) - saved.labels.indexOf(b));
+      const mode: Mode = saved.mode === "Lines" || saved.mode === "Stacked" ? saved.mode : "Bars";
+      return { labels, mode };
+    }
+  } catch { /* Storage may be disabled. */ }
+  return null;
 }
 
 function cutoffFor(time: number, range: Exclude<Range, "MAX">) {
   return monthsBefore(new Date(time), RANGE_MONTHS[range]).getTime();
 }
 
+function contiguousHistory(metric: Metric): Metric {
+  const annual = isAnnualAdvancedMetric(metric);
+  let first = metric.dates.length - 1;
+  while (first > 0) {
+    const days = (Date.parse(metric.dates[first]) - Date.parse(metric.dates[first - 1])) / DAY_MS;
+    if (annual ? days < 300 || days > 410 : !isFiscalQuarterGap(days)) break;
+    first--;
+  }
+  return first <= 0 ? metric : { ...metric, dates: metric.dates.slice(first), values: metric.values.slice(first) };
+}
+
 export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker: string; metrics: CompanyKpiHistory[]; initialEarningsDates?: Record<string, string> }) {
-  const [selection, setSelection] = useState(preferredMetric[companyKpiTicker(ticker)]);
+  const options = useMemo(() => advancedMetricOptions(ticker, metrics), [ticker, metrics]);
+  const storageKey = "intrisal:advanced:" + ticker;
+  const first = options.find(m => m.label === preferredMetric[companyKpiTicker(ticker)]) ?? options[0];
+  const [preference, setPreference] = useState<Preference>({ labels: first ? [first.label] : [], mode: "Bars" });
+  useLayoutEffect(() => {
+    const saved = readPreference(storageKey, options);
+    if (saved) setPreference(saved);
+  }, [storageKey, options]);
+  function savePreference(next: Preference) {
+    setPreference(next);
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Session only. */ }
+  }
+  const [draft, setDraft] = useState<string[]>([]);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [report, setReport] = useState("");
+  const [reportPickerOpen, setReportPickerOpen] = useState(false);
+  const reportPickerId = useId();
+  const reportPickerRef = useRef<HTMLDivElement>(null);
+  const reportToggleRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!reportPickerOpen) return;
+    function closeOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !reportPickerRef.current?.contains(event.target)) {
+        setReportPickerOpen(false);
+      }
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [reportPickerOpen]);
+  const [pinned, setPinned] = useState("");
+  const [hover, setHover] = useState("");
+  const title = (m: Metric) => advancedMetricName(ticker, m.label);
+  const resolve = (labels: string[]) => labels.flatMap(label => options.find(m => m.label === label) ?? []);
+  const selected = resolve(preference.labels);
+  const active = selected.filter(m => !hidden.includes(m.label));
+  const metric = active.find(m => m.label === report) ?? active[0];
+  const color = (m: Metric) => palette[selected.findIndex(item => item.label === m.label)];
+  const separateSegments = active.length > 1 && breakdowns[companyKpiTicker(ticker)]?.some(group =>
+    active.every(m => group.some(name => name.toLowerCase() === title(m).toLowerCase())));
+
+
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [preferredRange, setPreferredRange] = useState<Range>("MAX");
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const menuId = useId();
   const pickerRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const chartRef = useRef<HTMLDivElement>(null);
-  const [chartHeight, setChartHeight] = useState<number>();
   useLayoutEffect(() => {
     const panel = panelRef.current;
     const chart = chartRef.current;
@@ -69,7 +152,6 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
       panel.toggleAttribute("data-fit-viewport", fits);
       if (fits) panel.style.setProperty("--advanced-panel-height", height + "px");
       else panel.style.removeProperty("--advanced-panel-height");
-      setChartHeight(fits && chart.clientWidth ? Math.round(600 * chart.clientHeight / chart.clientWidth) : undefined);
     }
 
     const observer = new ResizeObserver(fit);
@@ -87,6 +169,7 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
   }, []);
   useEffect(() => {
     if (!pickerOpen) return;
+    pickerRef.current?.querySelector(".advanced-options")?.scrollTo(0, 0);
     if (window.matchMedia("(pointer: fine)").matches) searchRef.current?.focus({ preventScroll: true });
     function closeOnOutsidePointer(event: PointerEvent) {
       if (event.target instanceof Node && !pickerRef.current?.contains(event.target)) {
@@ -97,24 +180,25 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
     return () => document.removeEventListener("pointerdown", closeOnOutsidePointer);
   }, [pickerOpen]);
 
-  const options = useMemo(() => advancedMetricOptions(ticker, metrics), [ticker, metrics]);
-  const search = query.trim().toLowerCase();
-  const filtered = options.filter(({ label }) =>
-    metricTitle(label).toLowerCase().includes(search) || label.toLowerCase().includes(search));
-  const metric = options.find(({ label }) => label === selection) ?? options.reduce((best, option) => {
-    const freshness = option.dates.at(-1)!.localeCompare(best.dates.at(-1)!);
-    return freshness > 0 || (freshness === 0 && option.dates.length > best.dates.length) ? option : best;
-  }, options[0]);
+  const filtered = options.filter(m => title(m).toLowerCase().includes(query.trim().toLowerCase()));
+  const draftFirst = resolve(draft)[0];
   const isSegment = Boolean(metric && segmentRevenueName(metric.label));
   const points = (metric?.dates ?? []).map((date, index) => ({ date, time: Date.parse(date), value: metric.values[index]! }));
-  const latest = points.at(-1);
-  const available = ranges.filter((range) => range === "MAX" || (latest && points[0]!.time <= cutoffFor(latest.time, range)));
+  const chartSeries = active.map(contiguousHistory);
+  const reportedPeriods = chartSeries.map(series => new Set(series.dates));
+  const dates = (chartSeries[0]?.dates ?? []).filter(date => reportedPeriods.every(periods => periods.has(date)));
+  const end = Date.parse(dates.at(-1)!);
+  const available = ranges.filter(range => range === "MAX" || Date.parse(dates[0]) <= cutoffFor(end, range));
   const range = available.includes(preferredRange) ? preferredRange : "MAX";
-  const cutoff = range === "MAX" || !latest ? -Infinity : cutoffFor(latest.time, range);
-  const visible = points.filter(({ time }) => time >= cutoff);
-  const activeIndex = selectedIndex ?? visible.length - 1;
-  const displayed = visible[previewIndex ?? activeIndex] ?? latest;
-  const period = displayed?.date;
+  const cutoff = range === "MAX" ? -Infinity : cutoffFor(end, range);
+  const visible = points.filter(point => point.time >= cutoff);
+  const timeline = dates.filter(date => Date.parse(date) >= cutoff);
+  const stackable = separateSegments && timeline.some(date => chartSeries.every(m => m.dates.includes(date)))
+    && chartSeries.every(m => m.values.every(value => value >= 0));
+  const mode = preference.mode === "Stacked" && !stackable ? "Bars" : preference.mode;
+  const requestedPeriod = hover || pinned;
+  const period = timeline.includes(requestedPeriod) ? requestedPeriod : timeline.at(-1) ?? metric?.dates.at(-1);
+  const limitedComparison = active.length > 1 && dates.length < 4;
   const [earningsDates, setEarningsDates] = useState<Record<string, string | null>>({});
   const dateKey = ticker + ":" + period;
   const release = earningsDates[dateKey] ?? (period ? initialEarningsDates?.[period] : undefined);
@@ -138,18 +222,22 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
     };
   }, [ticker, period, dateKey, release, earningsDates, initialEarningsDates, isSegment]);
 
-  if (!metric || !latest || !displayed) return null;
-  const currency = metric.currency ?? "USD";
-  const format = (value: number) => formatValue(value, metric.unit, 2, currency);
-  const firstValue = visible[0]!.value;
-  const inPoints = metric.unit === "percent";
-  const change = visible.length < 2 ? null : changeBetween(firstValue, latest.value, inPoints);
-  const title = metricTitle(metric.label);
-
+  if (!metric || !period) return <p className="panel" role="status">KPI data unavailable.</p>;
+  function resetFocus() {
+    setPinned("");
+    setHover("");
+  }
   function selectRange(next: Range) {
     setPreferredRange(next);
-    setSelectedIndex(null);
-    setPreviewIndex(null);
+    resetFocus();
+  }
+  function applySelection() {
+    savePreference({ labels: draft, mode: draft.length === 1 ? "Bars" : mode });
+    setHidden([]);
+    setReport(draft[0]);
+    selectRange("MAX");
+    setPickerOpen(false);
+    toggleRef.current?.focus();
   }
 
   return <section ref={panelRef} className="panel advanced-kpis" aria-label="Advanced company metrics">
@@ -164,44 +252,59 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
           setPickerOpen(false);
           toggleRef.current?.focus();
         }}>
-        <h2>
-          {options.length === 1 ? title : (
-            <button type="button" className="advanced-metric-toggle" ref={toggleRef}
-              aria-label={`Choose metric. Current metric: ${title}`} aria-expanded={pickerOpen}
-              aria-controls={menuId} onClick={() => {
-                if (!pickerOpen) setQuery("");
-                setPickerOpen(!pickerOpen);
-              }}>
-              {title}<ExploreChevronIcon open={pickerOpen} />
-            </button>
-          )}
-        </h2>
-        {options.length > 1 && (
-          <div className="advanced-kpi-picker" id={menuId} role="group" aria-label="Available metrics"
-            data-open={pickerOpen} inert={!pickerOpen}>
-            <label className="advanced-search">
-              <SearchIcon />
-              <input ref={searchRef} type="search" placeholder="Search metrics" aria-label="Search metrics"
-                value={query} onChange={event => setQuery(event.target.value)} />
-            </label>
-            <div className="advanced-options" key={query}>
-              {filtered.map(({ label }) => (
-                <button key={label} type="button" aria-pressed={label === metric.label} onClick={() => {
-                  if (label !== metric.label) {
-                    setSelection(label);
-                    selectRange("MAX");
-                  }
-                  setPickerOpen(false);
-                  toggleRef.current?.focus();
-                }}>
-                  {metricTitle(label)}
-                  {label === metric.label && <span aria-hidden="true">✓</span>}
-                </button>
-              ))}
-              {!filtered.length && <p role="status">No matching metrics</p>}
-            </div>
+        <button type="button" className="advanced-metric-toggle" ref={toggleRef}
+          aria-expanded={pickerOpen} aria-controls={menuId} onClick={() => {
+            setDraft(preference.labels);
+            setQuery("");
+            setPickerOpen(!pickerOpen);
+          }}>
+          Select metrics <b>{selected.length}</b><ExploreChevronIcon open={pickerOpen} />
+        </button>
+        <div className="advanced-kpi-picker" id={menuId} role="group" aria-label="Available metrics"
+          data-open={pickerOpen} inert={!pickerOpen}>
+          <label className="advanced-search">
+            <SearchIcon />
+            <input ref={searchRef} type="search" placeholder="Search metrics" aria-label="Search metrics"
+              value={query} onChange={event => setQuery(event.target.value)} />
+          </label>
+          <div className="advanced-options">
+            {filtered.map(m => {
+              const index = draft.indexOf(m.label);
+              const mismatch = draftFirst && !compatible(draftFirst, m);
+              return <button key={m.label} type="button" aria-pressed={index >= 0}
+                disabled={index < 0 && (draft.length === 4 || Boolean(mismatch))}
+                title={mismatch ? "Choose metrics with matching units and reporting frequency" : undefined}
+                onClick={() => setDraft(index >= 0 ? draft.filter(label => label !== m.label)
+                  : [...draft, m.label])}>
+                <i className="kpi-checkbox" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" style={{ color: palette[index] }}>
+                    <path d="m4 8 2.5 2.5L12 5" />
+                  </svg>
+                </i>
+                <span>{title(m)}</span>
+                <strong>{amount(m, m.values.at(-1))}</strong>
+              </button>;
+            })}
+            {!filtered.length && <p role="status">No matching metrics</p>}
           </div>
-        )}
+          {draftFirst && options.some(m => !compatible(draftFirst, m)) &&
+            <p className="kpi-picker-hint">Chart comparisons require matching units and reporting frequency.</p>}
+          <div className="kpi-actions">
+            <button onClick={() => setDraft([])}>Clear</button>
+            <span>{draft.length} of 4 selected</span>
+            <button disabled={!draft.length} onClick={applySelection}>Done</button>
+          </div>
+        </div>
+      </div>
+      <div className="kpi-modes" role="group" aria-label="Chart style">
+        {(["Bars", "Lines", "Stacked"] as const).map(style =>
+          <button key={style} aria-pressed={mode === style} disabled={style === "Stacked" && !stackable}
+            title={style === "Stacked" && !stackable ? "Select separate segments of the same revenue breakdown" : style}
+            onClick={() => savePreference({ ...preference, mode: style })}>
+            <svg viewBox="0 0 18 18" aria-hidden="true"><path d={style === "Lines" ? "M2 14 7 7 11 10 16 3" :
+              style === "Bars" ? "M3 15V9 M9 15V3 M15 15V6" : "M4 15V10 M4 7V4 M10 15V8 M10 5V2 M16 15V12 M16 9V6"} /></svg>
+            {style}
+          </button>)}
       </div>
       {available.length > 1 && (
         <ChartRangeControl range={range} options={available} onChange={selectRange} label="KPI chart range" />
@@ -209,48 +312,99 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
     </div>
     <div className="advanced-workspace">
       <div className="advanced-trend">
-        <div className="advanced-kpi-summary">
-          <div className="advanced-kpi-value">
-            <p>{displayed === latest ? "Latest value" : "Reported value"}</p>
-            <strong>{format(displayed.value)}</strong>
-            {isSegment ? <p>Period ended <time dateTime={displayed.date}>{dateFormat.format(displayed.time)}</time></p>
-              : release && <p><time dateTime={release}>{dateFormat.format(Date.parse(release))}</time></p>}
+        <div>
+          <div className="kpi-legend">
+            {selected.map(m => {
+              const shown = active.includes(m);
+              return <button key={m.label} aria-pressed={shown} disabled={shown && active.length === 1}
+                title={title(m)} onClick={() => {
+                  setHidden(shown ? [...hidden, m.label] : hidden.filter(label => label !== m.label));
+                  resetFocus();
+                }}>
+                <span><i style={{ background: color(m) }} />{title(m)}</span>
+                <strong>{amount(m, m.values[m.dates.indexOf(period)])}</strong>
+              </button>;
+            })}
           </div>
-          <div className="stock-chart-return">
-            <span className="stock-chart-return-label">{range === "MAX" ? "Full period" : range} change</span>
-            {change !== null && Number.isFinite(change)
-              ? <AnimatedReturn key={metric.label} value={change} suffix={inPoints ? " pts" : "%"} />
-              : <span className="stock-chart-return-label">Data unavailable</span>}
-          </div>
+          {limitedComparison && dates.length > 0 && <div className="kpi-coverage-notice" role="status">
+            <strong>Limited reporting history</strong>
+            <p>There’s only enough data to compare these metrics across {dates.length === 1 ? "one period" : `${dates.length} periods`}. View a metric on its own to see more of its history.</p>
+          </div>}
         </div>
         <div className="advanced-chart-frame" ref={chartRef}>
-          <MetricChart key={JSON.stringify([ticker, metric.label, range])} label={title} values={visible.map(({ value }) => value)}
-            dates={visible.map(({ date }) => date)} unit={metric.unit} currency={currency} wide plotHeight={chartHeight}
-            formatDateLabel={date => axisDateFormat.format(Date.parse(date))}
-            activeIndex={activeIndex} previewIndex={previewIndex} onPreview={setPreviewIndex} onSelect={setSelectedIndex} compare />
+          {timeline.length ? <ComparisonChart key={JSON.stringify([active.map(m => m.label), timeline, mode])}
+            series={chartSeries} dates={timeline} mode={mode} color={color} title={title}
+            focus={period} onHover={setHover} onSelect={setPinned} />
+            : <div className="kpi-coverage-empty">
+              <div className="kpi-coverage-notice" role="status">
+                <span className="kpi-coverage-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
+                    <path d="M4 19h16M7 15v-4m5 4V5m5 10V9" strokeLinecap="round" />
+                  </svg>
+                </span>
+                <strong>Limited reporting history</strong>
+                <p>There isn’t enough reporting history to chart these metrics together. Select one metric to see its available history.</p>
+              </div>
+            </div>}
         </div>
-        {visible.length > 1 && <p className="advanced-hint">Drag across the chart to compare two reports.</p>}
+        {timeline.length > 0 && <p className="advanced-hint">{dateFormat.format(Date.parse(period))} · Period end
+          {timeline.length > 1 && " · Drag to compare reports"}</p>}
       </div>
       <aside className="advanced-reports">
         <h3>Report history <span>{visible.length}</span></h3>
+        {active.length > 1 && <div className="kpi-history-picker" ref={reportPickerRef}
+          onBlur={event => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setReportPickerOpen(false);
+          }}
+          onKeyDown={event => {
+            if (event.key !== "Escape" || !reportPickerOpen) return;
+            event.stopPropagation();
+            setReportPickerOpen(false);
+            reportToggleRef.current?.focus();
+          }}>
+          <button type="button" className="kpi-history-toggle" ref={reportToggleRef}
+            aria-label={`Report metric, ${title(metric)}`} aria-expanded={reportPickerOpen} aria-controls={reportPickerId}
+            onClick={() => setReportPickerOpen(open => !open)}>
+            <i style={{ background: color(metric) }} />
+            <span>{title(metric)}</span>
+            <ExploreChevronIcon open={reportPickerOpen} />
+          </button>
+          <div id={reportPickerId} className="kpi-history-options" role="group" aria-label="Report metrics"
+            data-open={reportPickerOpen} inert={!reportPickerOpen}>
+            {active.map(m => <button key={m.label} type="button" aria-pressed={m === metric} onClick={() => {
+              setReport(m.label);
+              resetFocus();
+              setReportPickerOpen(false);
+              reportToggleRef.current?.focus();
+            }}>
+              <i style={{ background: color(m) }} />
+              <span>{title(m)}</span>
+              {m === metric && <b aria-hidden="true">✓</b>}
+            </button>)}
+          </div>
+        </div>}
+        {!visible.length && <p className="advanced-hint">No reports in this range.</p>}
         <div className="advanced-kpi-history" key={metric.label + range} tabIndex={0} role="region" aria-label="Reported values">
           <table>
-            <thead><tr><th scope="col">{isSegment ? "Period ended" : "Earnings date"}</th><th scope="col">Value</th><th scope="col" aria-label="Change from the previous report">Change</th></tr></thead>
-            <tbody>{visible.slice().reverse().map(({ date, value }, index) => {
-              const pointIndex = visible.length - 1 - index;
-              const previous = visible[pointIndex - 1];
-              const delta = previous ? changeBetween(previous.value, value, inPoints) : null;
+            <thead><tr><th scope="col">{isSegment ? "Period ended" : "Earnings date"}</th><th scope="col">Value</th>
+              <th scope="col" aria-label="Quarter-over-quarter change">QoQ</th></tr></thead>
+            <tbody>{visible.slice().reverse().map(({ date, time, value }, index) => {
+              const previous = points[points.length - 2 - index];
+              const delta = previous && previous.value !== 0 && isFiscalQuarterGap((time - previous.time) / DAY_MS)
+                ? (value - previous.value) / Math.abs(previous.value) : null;
               const earningsDate = isSegment ? date : earningsDates[ticker + ":" + date] ?? initialEarningsDates?.[date];
-              return <tr key={date} data-current={date === displayed.date}><th scope="row">
-                <button type="button" aria-pressed={date === displayed.date}
+              const onChart = timeline.includes(date) && chartSeries.some(item => item.label === metric.label && item.dates.includes(date));
+              return <tr key={date} data-current={date === period}><th scope="row">
+                <button type="button" aria-pressed={date === period}
                   aria-label={"Show report for period ending " + date}
-                  onClick={() => setSelectedIndex(pointIndex)}>
+                  disabled={!onChart}
+                  onClick={() => setPinned(date)}>
                   {earningsDate ? <time dateTime={earningsDate}>{dateFormat.format(Date.parse(earningsDate))}</time>
                     : <span aria-label="Earnings date unavailable">—</span>}
                 </button>
-              </th><td>{format(value)}</td>
+              </th><td>{amount(metric, value)}</td>
               <td className={!delta ? undefined : delta > 0 ? "stock-positive" : "stock-negative"}>
-                {delta === null ? "—" : (delta > 0 ? "+" : "") + delta.toFixed(1) + (inPoints ? " pts" : "%")}
+                {delta === null || !Number.isFinite(delta) ? "—" : qoq.format(delta)}
               </td></tr>;
             })}</tbody>
           </table>
@@ -258,4 +412,141 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
       </aside>
     </div>
   </section>;
+}
+
+function ComparisonChart({ series, dates, mode, color, title, focus, onHover, onSelect }: {
+  series: Metric[]; dates: string[]; mode: Mode; color: (m: Metric) => string;
+  title: (m: Metric) => string; focus: string; onHover: (date: string) => void;
+  onSelect: (date: string) => void;
+}) {
+  const [cursor, setCursor] = useState<number | null>(null);
+  const [selection, setSelection] = useState<[number, number] | null>(null);
+  const plotRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!selection) return;
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node && !plotRef.current?.contains(event.target)) setSelection(null);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [selection]);
+  const start = useRef<number | null>(null);
+  const annual = isAnnualAdvancedMetric(series[0]);
+  const rows = dates.map(date => series.map(m => m.values[m.dates.indexOf(date)] as number | undefined));
+  const stacked = mode === "Stacked";
+  const values = rows.flatMap(row => {
+    const numbers = row.filter((v): v is number => v != null);
+    if (!stacked) return numbers;
+    return numbers.length === series.length ? [numbers.reduce((sum, v) => sum + v, 0)] : [];
+  });
+  const axis = metricAxis(values.length ? values : [0]);
+  const y = (value: number) => 100 * (axis.max - value) / (axis.max - axis.min);
+  // Keep space for unreported quarters without inserting invented observations.
+  const slots = [0];
+  for (let i = 1; i < dates.length; i++) {
+    const days = (Date.parse(dates[i]) - Date.parse(dates[i - 1])) / DAY_MS;
+    slots.push(slots[i - 1] + Math.max(1, Math.round(days / (annual ? 365.25 : 91.31))));
+  }
+  const step = 100 / (slots.at(-1)! + 1);
+  const x = (i: number) => (slots[i] + .5) * step;
+  const position = (event: React.PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const target = (event.clientX - rect.left) / rect.width * 100;
+    return slots.reduce((nearest, _, i) => Math.abs(x(i) - target) < Math.abs(x(nearest) - target) ? i : nearest, 0);
+  };
+  function preview(index: number | null) {
+    setCursor(index);
+    onHover(index === null ? "" : dates[index]);
+  }
+  const index = dates.indexOf(focus);
+  const labels = [0];
+  for (let i = 1; i < dates.length - 1; i++) {
+    if (x(i) - x(labels.at(-1)!) >= 25 && x(dates.length - 1) - x(i) >= 22) labels.push(i);
+  }
+  if (dates.length > 1) labels.push(dates.length - 1);
+  const tip = selection?.[1] ?? cursor;
+  const groupWidth = Math.min(22, step * .8);
+  const barWidth = groupWidth / (stacked ? 1 : series.length);
+  return <div ref={plotRef} className="kpi-plot" tabIndex={0} role="group" aria-label="Reported values. Use arrow keys to inspect periods."
+    onKeyDown={event => {
+      if (event.key === "Escape") { setSelection(null); preview(null); }
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      setSelection(null);
+      preview(Math.max(0, Math.min(dates.length - 1, index + (event.key === "ArrowLeft" ? -1 : 1))));
+    }}
+    onBlur={() => preview(null)}
+    onPointerDown={event => {
+      if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest("button")) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      start.current = position(event);
+      setSelection(null);
+      preview(start.current);
+    }}
+    onPointerMove={event => {
+      if (!event.isPrimary || selection && start.current === null || (event.target as Element).closest("button")) return;
+      const i = position(event);
+      preview(i);
+      if (start.current !== null) setSelection(start.current === i ? null : [start.current, i]);
+    }}
+    onPointerUp={event => {
+      if (start.current === null || !event.isPrimary) return;
+      onSelect(dates[position(event)]);
+      start.current = null;
+    }}
+    onPointerCancel={() => { start.current = null; setSelection(null); preview(null); }}
+    onPointerLeave={() => { if (start.current === null) preview(null); }}>
+    {axis.ticks.map(t => <div className="kpi-grid" key={t} style={{ top: y(t) + "%" }}>
+      <span>{formatValue(t, series[0].unit, Math.max(axis.decimals, Number.isInteger(t) ? 0 : 2), series[0].currency ?? "USD", true)}</span>
+    </div>)}
+    {labels.map(i => <span key={i} className="kpi-date" style={{ left: x(i) + "%" }}>
+      {axisDateFormat.format(Date.parse(dates[i]))}
+    </span>)}
+    {selection && <div className="kpi-region" style={{
+      left: x(Math.min(...selection)) + "%", width: Math.abs(x(selection[1]) - x(selection[0])) + "%",
+    }} />}
+    {cursor !== null && <div className="kpi-guide" style={{ left: x(cursor) + "%" }} />}
+    {mode === "Lines" ? series.map((m, j) => {
+      const maxGap = annual ? 410 : 120;
+      const path = rows.map((row, i) => {
+        if (row[j] == null) return "";
+        const connected = rows[i-1]?.[j] != null && Date.parse(dates[i]) - Date.parse(dates[i-1]) <= maxGap * DAY_MS;
+        return (connected ? "L" : "M") + x(i) + " " + y(row[j]);
+      }).join(" ");
+      return <div className="kpi-line" key={m.label} style={{ color: color(m) }}>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d={path} fill="none" vectorEffect="non-scaling-stroke" stroke="currentColor" strokeWidth="2.5" />
+        </svg>
+        {rows.map((row, i) => row[j] != null && <i key={i} data-focus={i === index}
+          style={{ left: x(i) + "%", top: y(row[j]) + "%" }} />)}
+      </div>;
+    }) : rows.map((row, i) => {
+      if (stacked && row.some(v => v == null)) return null;
+      let sum = 0;
+      return row.map((value, j) => {
+        if (value == null) return null;
+        const base = stacked ? sum : 0;
+        sum += value;
+        return <div key={j} className="kpi-bar" style={{
+          background: color(series[j]), opacity: cursor === null || i === index ? 1 : .55,
+          left: (x(i) - groupWidth / 2 + (stacked ? 0 : j * barWidth)) + "%",
+          width: barWidth * (stacked ? 1 : .93) + "%", top: y(base + Math.max(0, value)) + "%",
+          height: Math.abs(y(base) - y(base + value)) + "%", animationDelay: i / rows.length * 120 + "ms",
+        }} />;
+      });
+    })}
+    {tip !== null && <div className="kpi-tip" role="status" style={x(tip) > 50 ? { left: 0 } : { right: 0 }}>
+      <b>{selection && axisDateFormat.format(Date.parse(dates[selection[0]])) + " → "}
+        {axisDateFormat.format(Date.parse(dates[tip]))}</b>
+      {selection && <button aria-label="Close comparison" onClick={() => { setSelection(null); preview(null); }}>×</button>}
+      {series.map((m,j) => {
+        const value = rows[tip][j];
+        const from = selection ? rows[selection[0]][j] : undefined;
+        const delta = value != null && from != null ? value - from : undefined;
+        return <div key={m.label}><i style={{ background: color(m) }} />{title(m)}
+          <strong>{selection && delta != null && delta > 0 && "+"}{amount(m, selection ? delta : value)}</strong>
+        </div>;
+      })}
+    </div>}
+  </div>;
 }
