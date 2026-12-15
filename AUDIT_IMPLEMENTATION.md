@@ -29,6 +29,8 @@ Password reset now exchanges four post-verification data calls for one transacti
 
 ## Rollout and verification
 
+Automatic Vercel deployments from `main` are paused in `vercel.json` while the production database is on its earlier schema. Remove the `main` deployment override after applying and verifying the audit migration in production.
+
 1. **Stage the schema first.** Verify environment identity and recoverability. Compare the staging migration ledger to the source files and review actual objects for anything created outside recorded migrations. The embedded rebuild proves the repository SQL can bootstrap its test schema. It does not reconcile the hosted migration ledger or verify restores. Do not replay the bootstrap or repair the ledger against production as part of this change.
 2. **Apply the additive audit migration to staging.** It requires the existing account, price and rating schemas. Verify private table and function grants and the PostgREST relationships for the new valuation table after its schema cache reload. Test old and new client versions during the migration window. A checked-in read model is no replacement for a tested hosted database restore.
 3. **Configure a dedicated AUTH_SECRET** before using the new product request budgets or creating new signed digest links. Staging and production should use different values. Login and Google OAuth retain the existing fallback to CRON_SECRET. When switching signing secrets, plan for existing sessions and signed links to expire.
