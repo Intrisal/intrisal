@@ -1,4 +1,6 @@
 const levels = ["high", "med", "low", "insufficient-data"] as const;
+const disruptionLevels = [...levels, "very-low"] as const;
+export const disruptionRiskRubricVersion = "rubric-v2";
 const cyclePositions = ["near_peak", "mid", "near_trough", "unknown"] as const;
 export const deteriorationLabels = {
   revenue_growth_decelerating: "Revenue growth decelerating",
@@ -13,7 +15,8 @@ type Check = keyof typeof deteriorationLabels;
 type Source = { url: string; date: string; quote: string; product: string; event: "exposure" | "early_pressure" };
 
 export type MuseTag = {
-  ticker: string; exposure: Level; reason: string; counterpoint: string; disruptor: string; evidence: string;
+  ticker: string; exposure: typeof disruptionLevels[number]; reason: string; counterpoint: string; disruptor: string; evidence: string;
+  escalation_trigger?: string;
   flag: "watch" | "none" | "insufficient-data"; cyclicality: Level; cyclicality_driver: string;
   cyclicality_reason: string; cycle_position: CyclePosition; deterioration_signals: Check[];
   deterioration_count: number | null; financial_period: string | null; tagged_date: string;
@@ -49,8 +52,9 @@ function parseSource(value: unknown, asOf: string): Source | null {
 }
 
 function parseTag(row: unknown, asOf: string, rubric: string): MuseTag | null {
+  const usesRiskRubric = rubric === disruptionRiskRubricVersion;
   if (!isRecord(row) || !text(row.ticker, 15) || !/^[A-Z0-9][A-Z0-9.-]*$/.test(row.ticker) ||
-    !inList(row.exposure, levels) || !inList(row.cyclicality, levels) ||
+    !inList(row.exposure, usesRiskRubric ? disruptionLevels : levels) || !inList(row.cyclicality, levels) ||
     !inList(row.cycle_position, cyclePositions) || !inList(row.flag, ["watch", "none", "insufficient-data"] as const) ||
     !isoDate(row.tagged_date) || row.tagged_date > asOf || row.rubric_version !== rubric ||
     !text(row.reason, 800) || !text(row.counterpoint, 800) || !text(row.evidence, 1000) ||
@@ -64,8 +68,14 @@ function parseTag(row: unknown, asOf: string, rubric: string): MuseTag | null {
   if (!broken && row.deterioration_count !== null && row.deterioration_count !== row.deterioration_signals.length) return null;
   const source = parseSource(row.source, asOf);
   if (row.source != null && !source) return null;
+  if (usesRiskRubric) {
+    if ((row.exposure === "med" || row.exposure === "high") && !source) return null;
+    if (row.exposure !== "insufficient-data" && !text(row.escalation_trigger, 600)) return null;
+    if (row.escalation_trigger != null && !text(row.escalation_trigger, 600)) return null;
+  }
   return {
     ticker: row.ticker, exposure: row.exposure, reason: row.reason, counterpoint: row.counterpoint,
+    ...(usesRiskRubric && typeof row.escalation_trigger === "string" ? { escalation_trigger: row.escalation_trigger } : {}),
     disruptor: row.disruptor, evidence: row.evidence, flag: row.flag, cyclicality: row.cyclicality,
     cyclicality_driver: row.cyclicality_driver, cyclicality_reason: row.cyclicality_reason,
     cycle_position: broken ? "unknown" : row.cycle_position,

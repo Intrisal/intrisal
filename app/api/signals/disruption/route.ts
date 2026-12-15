@@ -17,7 +17,10 @@ export async function GET(request: Request) {
       const snapshot = await adminData<{ tag: MuseTag; as_of: string; rubric_version: string } | null>(
         "rpc/read_muse_disruption", { body: { p_ticker: ticker } },
       );
-      return NextResponse.json({ tag: snapshot?.tag ?? null }, { headers: { "Cache-Control": "private, no-store" } });
+      return NextResponse.json(
+        { tag: snapshot?.tag ?? null, rubricVersion: snapshot?.rubric_version ?? null },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
     } catch {
       return NextResponse.json({ error: "Stock context unavailable" }, { status: 503 });
     }

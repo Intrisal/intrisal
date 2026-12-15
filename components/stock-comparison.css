@@ -205,3 +205,44 @@ html:has(.cmp[open]), body:has(.cmp[open]) { overflow: hidden; }
 @keyframes cmp-backdrop-exit { to { opacity: 0; } }
 @keyframes cmp-left { from { opacity: 0; transform: translateX(48%); } }
 @keyframes cmp-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* Stock context uses the comparison dialog shell and motion. */
+:where(.context-trigger,.stock-context) { --risk: var(--ink-2); }
+:is(.context-trigger,.stock-context):is([data-risk="low"],[data-risk="very-low"]) { --risk: #08754d; }
+[data-risk="med"] { --risk: #865d00; }
+[data-risk="high"] { --risk: #bb302e; }
+[data-theme="dark"] :is(.context-trigger,.stock-context):is([data-risk="low"],[data-risk="very-low"]) { --risk: #57dfab; }
+[data-theme="dark"] [data-risk="med"] { --risk: #ffda60; }
+[data-theme="dark"] [data-risk="high"] { --risk: #ff837b; }
+button.context-trigger {
+  display: inline-flex; align-items: center; min-width: 0; min-height: 0; max-width: 100%; padding: 2px 5px; cursor: pointer;
+  font: 650 9px/1.2 var(--font-display), system-ui, sans-serif; text-transform: none; letter-spacing: normal;
+  border-radius: 99px; color: var(--risk); border: 1px solid color-mix(in srgb,var(--risk) 38%,transparent);
+  background: color-mix(in srgb,var(--risk) 12%,var(--panel)); transition: background .2s, border-color .2s;
+}
+.context-trigger:hover { border-color: currentColor; background: color-mix(in srgb,var(--risk) 20%,var(--panel)); }
+.cmp.stock-context { width: min(680px,94vw); overflow-wrap: anywhere; }
+.stock-context .cmp-top { margin: 0; }
+.stock-context h2 span { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 4px 9px; font-size: 13px; letter-spacing: .04em; background: var(--panel-2); border-radius: 9px; color: var(--ink-2); }
+.stock-context .cmp-matchup { --cmp-a: var(--risk); --cmp-b: #76afff; }
+.stock-context .cmp-matchup div { padding: 17px 20px; }
+.stock-context .cmp-matchup b { display: block; font-size: clamp(20px,4vw,29px); letter-spacing: -.04em; }
+.stock-context .cmp-matchup div:first-child b { color: var(--risk); }
+.stock-context section { padding: 18px 0; border-bottom: 1px solid var(--rule); }
+.stock-context section p { margin-top: 6px; font-size: 14px; line-height: 1.5; }
+.context-pair,.context-checks { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 30px; }
+.context-escalation { grid-column: 1 / -1; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel-2); }
+.context-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.context-row strong { font-size: 13px; color: var(--ink-2); }
+.context-checks { margin: 14px 0; font-size: 14px; }
+.context-checks div { display: flex; gap: 8px; align-items: center; }
+.context-checks span { flex: none; width: 20px; line-height: 20px; text-align: center; font-weight: 700; color: #09815a; background: #38ce9220; border-radius: 50%; }
+[data-theme="dark"] .context-checks span { color: #57dfab; }
+.context-checks [data-flagged="true"] span { color: var(--cmp-b); background: #f0ac5920; }
+.stock-context summary { font-size: 15px; margin: 14px 0; }
+.stock-context a { color: var(--cmp-a); }
+@media (max-width: 570px) {
+  .context-pair,.context-checks { grid-template-columns: 1fr; gap: 10px; }
+  .stock-context .cmp-matchup div { padding: 12px; }
+  .stock-context section { padding: 14px 0; }
+}
