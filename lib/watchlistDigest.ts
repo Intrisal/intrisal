@@ -23,6 +23,7 @@ export type DigestChangeRow = {
   date: string;
   from: StockSignal;
   to: StockSignal;
+  reasons: string[];
 };
 
 export type DigestCurrentRow = {
@@ -54,13 +55,15 @@ function daysAgoDateOnly(days: number) {
 }
 
 /** Rebuild signal_history for watchlist names that are missing or older than 18h. */
-async function refreshStaleWatchlistHistories(tickers: string[]) {
+async function refreshStaleWatchlistHistories(tickers: string[], sinceDate: string) {
   if (!tickers.length) return;
   const rows = await readSignalHistoryRows(tickers).catch(() => []);
-  const computedAt = new Map(rows.map((row) => [row.ticker, row.computed_at ?? null]));
+  const byTicker = new Map(rows.map(row => [row.ticker, row]));
   const stale = tickers.filter((ticker) => {
-    const stamp = computedAt.get(ticker);
+    const row = byTicker.get(ticker);
+    const stamp = row?.computed_at;
     if (!stamp) return true;
+    if (row.changes?.some(change => change.date >= sinceDate && !change.reasons?.length)) return true;
     const age = Date.now() - Date.parse(stamp);
     return !Number.isFinite(age) || age > HISTORY_STALE_MS;
   });
@@ -101,7 +104,7 @@ export async function buildWatchlistDigest(
 
   // Weekly Digest reads signal_history. Refresh stale rows so recent Graph Analysis
   // flips (e.g. META Strong Buy → Buy) show up without waiting for a manual backfill.
-  await refreshStaleWatchlistHistories(unique);
+  await refreshStaleWatchlistHistories(unique, sinceDate);
 
   const [histories, names] = await Promise.all([
     readSignalHistories(unique),
@@ -113,7 +116,7 @@ export async function buildWatchlistDigest(
 
   for (const ticker of unique) {
     const rows = (histories[ticker] ?? []) as SignalChange[];
-    const label = names[ticker] || displayCompanyName(ticker);
+    const label = displayCompanyName(ticker, names[ticker]);
 
     for (const change of rows) {
       if (!change?.date || change.date < sinceDate) continue;
@@ -123,6 +126,7 @@ export async function buildWatchlistDigest(
         date: change.date,
         from: change.from,
         to: change.to,
+        reasons: change.reasons?.length ? change.reasons : ["A reason is unavailable for this change."],
       });
     }
 

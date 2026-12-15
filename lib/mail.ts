@@ -84,6 +84,33 @@ export async function sendEmail(input: {
   }
 }
 
+export async function sendWelcomeEmail(user: { name: string; email: string }) {
+  if (!mailConfigured()) return;
+  const firstName = user.name.trim().split(/\s+/)[0] || "there";
+  const url = emailLinkOrigin() + "/pricing";
+  const subject = "Welcome to Intrisal";
+  const intro = "Your account is ready. Start with a stock you follow, then use Intrisal to see how its trend, valuation, and fundamentals fit together.";
+  const features = "Compare two stocks side by side, build a watchlist, and see what changed in your weekly digest.";
+  const trial = "Explore Intrisal with a 7-day free trial. No credit card required.";
+  const text = `Hi ${firstName},\n\n${intro}\n\n${features}\n\n${trial}\n${url}\n\nThe Intrisal team`;
+  const html = `<!DOCTYPE html><html><body style="margin:0;background:#050505;color:#f5f5f5;font-family:Outfit,'Segoe UI',Arial,sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="padding:32px 14px;">
+      <tr><td align="center"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:480px;background:#0a0a0a;border:1px solid #232323;border-radius:16px;padding:24px;">
+        ${brandHeader()}
+        <tr><td><h1 style="font-size:24px;margin:0 0 14px;">Welcome to Intrisal</h1></td></tr>
+        <tr><td style="font-size:15px;line-height:1.55;color:#ccc;">
+          <p>Hi ${escapeHtml(firstName)},</p><p>${intro}</p><p>${features}</p><p>${trial}</p>
+        </td></tr>
+        <tr><td style="padding-top:8px;"><a href="${escapeHtml(url)}" style="display:inline-block;background:#fff;color:#101010;text-decoration:none;font-weight:650;padding:12px 20px;border-radius:999px;">Explore Intrisal</a></td></tr>
+      </table></td></tr>
+    </table></body></html>`;
+  try {
+    await sendEmail({ to: user.email, subject, html, text });
+  } catch (error) {
+    console.error("Welcome email delivery failed", error);
+  }
+}
+
 export function passwordResetEmail(input: { name: string; resetUrl: string }) {
   const first = input.name.trim().split(/\s+/)[0] || "there";
   const subject = "Reset your Intrisal password";
@@ -207,7 +234,7 @@ export function watchlistDigestEmail(input: {
 
   const changeLines = input.digest.changes.map(
     (row) =>
-      `${row.ticker} · ${row.from} → ${row.to} · ${formatDigestChangeDate(row.date)}`,
+      `${row.ticker} · ${row.from} → ${row.to} · ${formatDigestChangeDate(row.date)}\n  ${row.reasons.join(" ")}`,
   );
   const currentLines = input.digest.currentSignals.map(
     (row) => `${row.ticker} · ${row.signal}`,
@@ -285,6 +312,7 @@ export function watchlistDigestEmail(input: {
                         </td>
                         <td style="vertical-align:middle;text-align:right;font-size:12px;color:#7d7d7d;white-space:nowrap;">View →</td>
                       </tr>
+                      <tr><td colspan="2" style="padding-top:9px;font-size:13px;line-height:1.45;color:#b5b5b5;">${escapeHtml(row.reasons.join(" "))}</td></tr>
                     </table>
                   </a>
                 </td>

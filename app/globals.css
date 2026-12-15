@@ -6720,6 +6720,12 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
 .watchlist-digest-row:hover {
   background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
+.watchlist-digest-reason {
+  grid-column: 1 / -1;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
 .watchlist-digest-row:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 1px;

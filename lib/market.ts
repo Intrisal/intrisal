@@ -189,6 +189,16 @@ export function exchangeOf(tk: string): Exchange | undefined {
   return CATALOG.find(([ticker]) => ticker === tk)?.[2];
 }
 
+export function listingExchange(ticker: string): Exchange | "TSXV" | "CSE" | "Cboe Canada" | undefined {
+  const id = normalizeTicker(ticker);
+  const catalogExchange = exchangeOf(id);
+  if (catalogExchange) return catalogExchange;
+  if (CANADIAN_ETF_TICKERS.has(id) || id.endsWith(".TO")) return "TSX";
+  if (id.endsWith(".V")) return "TSXV";
+  if (id.endsWith(".CN")) return "CSE";
+  if (id.endsWith(".NE")) return "Cboe Canada";
+}
+
 export function sample(tk: string): Sample {
   const r = rng(hashStr(tk));
   const price = 24 + r() * 780;

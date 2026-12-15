@@ -36,7 +36,7 @@ import { StockWatchlistButton } from "@/components/StockWatchlistButton";
 import { NotificationBell } from "@/components/NotificationBell";
 import { SignalAlertButton } from "@/components/SignalAlertButton";
 import { useSignalAlerts } from "@/lib/useSignalAlerts";
-import { displayCompanyName, exchangeOf, isCanadianFund, isKnownFund, nameOf, normalizeTicker } from "@/lib/market";
+import { displayCompanyName, exchangeOf, isKnownFund, listingExchange, nameOf, normalizeTicker } from "@/lib/market";
 import { SIM_DEFAULT, readStoredSimState, writeStoredSimState, type SimState } from "@/lib/portfolioSim";
 import { useCompanySnapshot } from "@/lib/useCompanyData";
 import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDirectory";
@@ -1352,7 +1352,7 @@ export function Dashboard() {
                       {companyNamePending
                         ? <strong className="stock-identity-placeholder" aria-hidden="true" />
                         : <strong>{selectedCompanyName}</strong>}
-                      <span>{[selected, exchangeOf(selected) ?? (isCanadianFund(selected) ? "Canada" : undefined)].filter(Boolean).join(" | ")}</span>
+                      <span>{[selected, listingExchange(selected)].filter(Boolean).join(" | ")}</span>
                     </span>
                   </h2>
                 </div>

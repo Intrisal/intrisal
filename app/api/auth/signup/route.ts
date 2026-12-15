@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import {
   createSessionValue,
   createUser,
@@ -10,6 +10,7 @@ import {
 import { checkRateLimit, clientIp, SIGNUP_LIMIT } from "@/lib/authRateLimit";
 import { applyReferralOnSignup } from "@/lib/billing";
 import { TERMS_VERSION } from "@/lib/legal";
+import { sendWelcomeEmail } from "@/lib/mail";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
       hearAbout: body.hearAbout as HearAbout,
       hearAboutOther: body.hearAboutOther ?? null,
     });
+    after(() => sendWelcomeEmail(user));
 
     if (body.referralCode) {
       await applyReferralOnSignup(user.id, body.referralCode);

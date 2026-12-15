@@ -20,7 +20,37 @@ export type SignalChange = {
   date: string;
   from: StockSignal;
   to: StockSignal;
+  reasons?: string[];
 };
+
+type SignalInputs = Parameters<typeof signalFromAverages>;
+
+function explainSignalChange(before: SignalInputs, after: SignalInputs) {
+  const score = (values: SignalInputs) => signalFromAverages(...values);
+  const previous = score(before);
+  const current = score(after);
+  const reasons = [
+    after[0] == null ? "Revenue growth data became unavailable."
+      : before[0] == null ? "Revenue growth data became available."
+        : after[0] > before[0] ? "Revenue growth improved." : "Revenue growth slowed.",
+    after[1] ? "The stock fell below its 50-day moving average." : "The stock moved above its 50-day moving average.",
+    after[2] ? "The stock fell below its 200-day moving average." : "The stock moved above its 200-day moving average.",
+    after[3] === "above" ? "The stock became overvalued."
+      : after[3] === "below" ? "The stock became undervalued."
+        : after[3] === "fair" ? "The stock moved into fair value." : "Valuation data became unavailable.",
+    after[4] == null ? "Return on invested capital data became unavailable."
+      : before[4] == null ? "Return on invested capital data became available."
+        : after[4] > before[4] ? "Return on invested capital improved." : "Return on invested capital weakened.",
+  ];
+  return reasons.filter((_, index) => {
+    if (before[index] === after[index]) return false;
+    const forward = [...before] as SignalInputs;
+    const reverse = [...after] as SignalInputs;
+    forward.splice(index, 1, after[index]);
+    reverse.splice(index, 1, before[index]);
+    return score(forward) !== previous || score(reverse) !== current;
+  });
+}
 
 export type SignalHistoryInputs = {
   dates: string[];
@@ -117,7 +147,7 @@ function sortedRemove(arr: number[], val: number) {
  * Same as-of rules as the live Current signal / signal history walk, using
  * incremental sliding windows so 10Y daily series compute in < 1ms.
  */
-export function stockSignalSeries(inputs: SignalHistoryInputs): Array<StockSignal | null> {
+export function stockSignalSeries(inputs: SignalHistoryInputs, onSession?: (day: number, factors: SignalInputs) => void): Array<StockSignal | null> {
   const { dates, closes, peDays, dailyEv, evQuarters } = inputs;
   const n = Math.min(dates.length, closes.length);
   const series: Array<StockSignal | null> = dates.map(() => null);
@@ -224,13 +254,15 @@ export function stockSignalSeries(inputs: SignalHistoryInputs): Array<StockSigna
 
     const count50 = day < 50 ? day + 1 : 50;
     const count200 = day < 200 ? day + 1 : 200;
-    series[day] = signalFromAverages(
+    const factors: SignalInputs = [
       cachedRevenueGrowth,
       close < sum50 / count50,
       close < sum200 / count200,
       side,
       roicAsOf(inputs.roicHistory, asOf),
-    );
+    ];
+    series[day] = signalFromAverages(...factors);
+    onSession?.(day, factors);
   }
 
   return series;
@@ -264,5 +296,12 @@ export function recentSignalChangesFromSeries(
  */
 export function recentSignalChanges(inputs: SignalHistoryInputs, limit = 5): SignalChange[] {
   if (limit <= 0) return [];
-  return recentSignalChangesFromSeries(inputs.dates, stockSignalSeries(inputs), limit);
+  const factors: SignalInputs[] = [];
+  const series = stockSignalSeries(inputs, (day, values) => { factors[day] = values; });
+  const dayByDate = new Map(inputs.dates.map((date, day) => [date, day]));
+  return recentSignalChangesFromSeries(inputs.dates, series, limit).map(change => {
+    const day = dayByDate.get(change.date)!;
+    const reasons = explainSignalChange(factors[day - 1], factors[day]);
+    return { ...change, reasons: reasons.length ? reasons : ["Several signal factors changed together."] };
+  });
 }

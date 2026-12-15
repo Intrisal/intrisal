@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import {
   createSessionValue,
   SESSION_COOKIE,
@@ -7,6 +7,7 @@ import {
 } from "@/lib/auth";
 import { checkRateLimit, clientIp } from "@/lib/authRateLimit";
 import { applyReferralOnSignup, getBillingStatusForUser, REFERRAL_COOKIE } from "@/lib/billing";
+import { sendWelcomeEmail } from "@/lib/mail";
 import {
   appOrigin,
   exchangeGoogleCode,
@@ -52,6 +53,7 @@ export async function GET(request: Request) {
   try {
     const profile = await exchangeGoogleCode(code);
     const { user, created } = await upsertGoogleUser(profile);
+    if (created) after(() => sendWelcomeEmail(user));
     const refMatch = cookieHeader.match(new RegExp(`(?:^|;\\s*)${REFERRAL_COOKIE}=([^;]+)`));
     const refCode = refMatch?.[1] ? decodeURIComponent(refMatch[1]) : null;
     const isFreshAccount = Date.now() - Date.parse(user.created_at) < 120_000;
