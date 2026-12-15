@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-14 20:47 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-15 01:44 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
@@ -14,18 +14,21 @@
 | `adjusted_eps_history` | 24385 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 591 |
-| `user_watchlists` | 2 |
+| `user_watchlists` | 3 |
 | `company_kpi_history` | 16567 |
 | `edgar_filings` | 31212 |
 | `dividend_payment_history` | 2137 |
 | `strong_buys_cache` | 1 |
-| `user_holdings_vaults` | 2 |
+| `user_holdings_vaults` | 3 |
 | `referrals` | 0 |
-| `app_users` | 6 |
-| `auth_rate_buckets` | 2 |
+| `app_users` | 7 |
+| `auth_rate_buckets` | 3 |
 | `edgar_refresh_jobs` | 26 |
 | `fundamental_projections` | 599 |
 | `current_stock_ratings` | 900 |
+| `stock_valuation_read_models` | 0 |
+| `workflow_runs` | 0 |
+| `workflow_deliveries` | 0 |
 
 `fundamental_projections` stores filing-derived TTM and quarterly chart payloads per ticker. It adds no ticker coverage. Direct access is restricted to the server role.
 
@@ -39,13 +42,13 @@ The account's Holdings display currency is stored in `app_users.holdings_display
 
 Migration `20261206034206_runtime_work_coordination.sql` adds shared sign-in rate counters (`auth_rate_buckets`) and a resumable EDGAR job queue (`edgar_refresh_jobs`). Both tables have row-level security enabled, and all three functions are restricted to the service role. These operational tables add no ticker coverage.
 
-Price history spans **2015-11-30 → 2026-12-14** (2192156 rows, verified by a direct database count).
+Price history spans **2015-11-30 → 2026-12-14** (2192156 rows).
 
 ## Billing and referrals
 
 Billing migration `20261205010000_billing_and_referrals.sql` was applied in the Supabase SQL Editor on **Dec 5, 2026**. `app_users` carries the billing columns: `referral_code`, `referred_by`, `trial_ends_at`, `trial_used`, `stripe_customer_id`, `stripe_subscription_id`, `subscription_status`, `subscription_plan`, `current_period_end`, `cancel_at_period_end`, `referral_months_earned`, `bonus_access_until`, and `billing_exempt`. `referrals` has RLS enabled and is service-role only. It tracks referrer → referee pairs and rewards the referrer only after the referee pays for one month after their 30-day referred trial. Cap: 12 referral months earned per account.
 
-- Accounts with `billing_exempt = true`: **3**. Exempt accounts skip the paywall (`lib/billing.ts` `evaluateAccess`, reason `exempt`). Setting `bonus_access_until` to a future time grants temporary access (reason `bonus`).
+- Accounts with `billing_exempt = true`: **4**. Exempt accounts skip the paywall (`lib/billing.ts` `evaluateAccess`, reason `exempt`). Setting `bonus_access_until` to a future time grants temporary access (reason `bonus`).
 - Accounts that have used their one free trial (`trial_used = true`): **7**.
 - Accounts with `subscription_status` of `active` or `trialing`: **0**.
 - Billing account names and emails are not listed in this file. Query `app_users` in Supabase for them.

@@ -30,7 +30,7 @@ export async function consumeProductBudget(userId: string, budget: RequestBudget
   const mode = process.env.PRODUCT_RATE_LIMIT_MODE ?? (process.env.VERCEL ? "report" : "off");
   if (mode === "off") return 0;
   try {
-    const secret = process.env.AUTH_SECRET?.trim();
+    const secret = process.env.AUTH_SECRET?.trim() || process.env.CRON_SECRET?.trim();
     if (!secret) throw new Error("AUTH_SECRET is required for rate limiting");
     const key = createHmac("sha256", secret).update("product:" + budget.group + ":" + userId).digest("hex");
     const retry = await adminData<number>("rpc/audit_consume_request_budget", {

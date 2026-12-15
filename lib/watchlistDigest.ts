@@ -43,7 +43,7 @@ export type WatchlistDigest = {
 };
 
 function authSecret() {
-  return process.env.AUTH_SECRET?.trim() || "";
+  return process.env.AUTH_SECRET?.trim() || process.env.CRON_SECRET?.trim() || "";
 }
 
 function toDateOnly(d: Date) {
@@ -167,7 +167,7 @@ export async function buildWatchlistDigest(
 
 export function createDigestUnsubscribeToken(userId: string) {
   const secret = authSecret();
-  if (!secret) throw new Error("AUTH_SECRET is required for digest unsubscribe links");
+  if (!secret) throw new Error("AUTH_SECRET (or CRON_SECRET) is required for digest unsubscribe links");
   const sig = createHmac("sha256", secret).update(`digest-unsub:${userId}`).digest("base64url");
   return `${userId}.${sig}`;
 }
