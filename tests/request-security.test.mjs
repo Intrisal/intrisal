@@ -5,14 +5,26 @@ import test from "node:test";
 import ts from "typescript";
 
 function load(name, overrides = {}) {
-  const path = new URL("../lib/" + name + ".ts", import.meta.url);
-  const require = createRequire(path);
-  const compiled = ts.transpileModule(readFileSync(path, "utf8"), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
-  }).outputText;
-  const exports = {};
-  new Function("exports", "require", compiled)(exports, module => overrides[module] ?? require(module));
-  return exports;
+  const cache = new Map();
+  function loadPath(fileUrl) {
+    const key = fileUrl.href;
+    if (cache.has(key)) return cache.get(key);
+    const require = createRequire(fileUrl);
+    const compiled = ts.transpileModule(readFileSync(fileUrl, "utf8"), {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+    }).outputText;
+    const exports = {};
+    cache.set(key, exports);
+    new Function("exports", "require", compiled)(exports, (module) => {
+      if (Object.hasOwn(overrides, module)) return overrides[module];
+      if (module.startsWith("@/")) {
+        return loadPath(new URL("../" + module.slice(2) + ".ts", import.meta.url));
+      }
+      return require(module);
+    });
+    return exports;
+  }
+  return loadPath(new URL("../lib/" + name + ".ts", import.meta.url));
 }
 
 test("request guards enforce same origin and byte and media limits", async () => {
