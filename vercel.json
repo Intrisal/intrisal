@@ -17,10 +17,6 @@
       "schedule": "0 13 * * *"
     },
     {
-      "path": "/api/cron/disruption-watch",
-      "schedule": "30 13 * * *"
-    },
-    {
       "path": "/api/cron/prices",
       "schedule": "15 22 * * 1-5"
     },

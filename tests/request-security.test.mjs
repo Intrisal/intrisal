@@ -27,20 +27,6 @@ function load(name, overrides = {}) {
   return loadPath(new URL("../lib/" + name + ".ts", import.meta.url));
 }
 
-test("disruption candidates require a verbatim quote from a relevant filing", () => {
-  const { filingEvidenceExcerpts, groundedEvidence } = load("disruptionEvidence", {
-    "@/lib/adminData": {}, "@/lib/edgar": {}, "@/lib/market": {}, "@/lib/stockStore": {},
-  });
-  const quote = "We observed customer churn after clients switched to Adobe Photoshop.";
-  const text = filingEvidenceExcerpts(`<DOCUMENT>\n<TYPE>EX-99.1\n<TEXT><p>${quote}</p></TEXT>\n</DOCUMENT>`);
-  const job = { tickers: ["SOURCE"], filed_on: "2026-12-15" };
-  const source = "https://www.sec.gov/Archives/example";
-  const candidate = { category: "pressure", ticker: "ADBE", product: "Photoshop", reason: "Customers switched products.", quote };
-  assert.equal(groundedEvidence(candidate, text, job, source).quote, quote);
-  assert.equal(groundedEvidence({ ...candidate, quote: "Invented quote about Adobe Photoshop." }, text, job, source), null);
-  assert.equal(groundedEvidence({ ...candidate, ticker: "INTU" }, text, job, source), null);
-});
-
 test("request guards enforce same origin and byte and media limits", async () => {
   const { isCrossOriginMutation, readBoundedJson } = load("requestGuards");
   const url = "https://app.example.invalid/api/watchlist";

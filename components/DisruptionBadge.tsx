@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { disruptionExposure, isDisruptionTicker, type DisruptionResults, type DisruptionTicker } from "@/lib/disruptionWatch";
-import type { DisruptionEvidence } from "@/lib/disruptionEvidenceTypes";
 
 const unavailable = Object.fromEntries(Object.keys(disruptionExposure).map(ticker => [ticker, null])) as DisruptionResults;
 let cached: { data: DisruptionResults; until: number } | undefined;
@@ -40,54 +39,8 @@ export function CurrentDisruptionBadge({ ticker }: { ticker: string }) {
   return reviewed ? <DisruptionBadge ticker={ticker} results={results} /> : null;
 }
 
-function EvidenceDetails({ evidence }: { evidence: DisruptionEvidence }) {
-  return <section className="disruption-exposure">
-    <div>
-      <strong>{evidence.product}</strong>
-      <p>{evidence.reason}</p>
-      <blockquote>{evidence.quote}</blockquote>
-      <a href={evidence.source} target="_blank" rel="noreferrer">SEC filing · {evidence.filed_on} ↗</a>
-    </div>
-  </section>;
-}
-
-export function StockDisruptionBadge({ ticker }: { ticker: string }) {
-  const results = useDisruptionResults(isDisruptionTicker(ticker));
-  const [evidence, setEvidence] = useState<Record<string, DisruptionEvidence>>({});
-  const dialog = useRef<HTMLDialogElement>(null);
-  const id = useId();
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/signals/disruption?evidence=1", { signal: controller.signal })
-      .then(response => response.ok ? response.json() : {})
-      .then(data => { if (!controller.signal.aborted) setEvidence(data); })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [ticker]);
-  const reading = evidence[ticker];
-  if (isDisruptionTicker(ticker)) return <DisruptionBadge ticker={ticker} results={results} evidence={reading} />;
-  if (!reading) return null;
-  const label = reading.category === "pressure" ? "Early Pressure" : "Exposure Watch";
-  return <>
-    <button type="button" className="disruption-badge" aria-haspopup="dialog"
-      onClick={() => dialog.current?.showModal()}>{label}</button>
-    {createPortal(<dialog className="disruption-dialog" ref={dialog} aria-labelledby={id}
-      onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
-      <div className="disruption-window">
-        <header className="disruption-header">
-          <h3 id={id}>{label}</h3>
-          <button type="button" className="disruption-close" aria-label="Close disruption details"
-            onClick={() => dialog.current?.close()}>×</button>
-        </header>
-        <div className="disruption-body"><EvidenceDetails evidence={reading} /></div>
-      </div>
-    </dialog>, document.body)}
-  </>;
-}
-
-export function DisruptionBadge({ ticker, results, compact = false, evidence }: {
+export function DisruptionBadge({ ticker, results, compact = false }: {
   ticker: DisruptionTicker; results: DisruptionResults; compact?: boolean;
-  evidence?: DisruptionEvidence;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -96,7 +49,7 @@ export function DisruptionBadge({ ticker, results, compact = false, evidence }: 
   const exposure = disruptionExposure[ticker];
   const reading = results[ticker];
   const warning = reading?.warning === true;
-  const label = warning ? "Disruption Warning" : evidence?.category === "pressure" ? "Early Pressure" : "Disruption Watch";
+  const label = warning ? "Disruption Warning" : "Disruption Watch";
   const style = { className: "disruption-badge", "data-warning": warning };
   if (compact) return <span {...style} title={exposure.reason}>{label}</span>;
   return <>
@@ -113,7 +66,6 @@ export function DisruptionBadge({ ticker, results, compact = false, evidence }: 
             onClick={() => dialog.current?.close()}>×</button>
         </header>
         <div className="disruption-body">
-          {evidence && <EvidenceDetails evidence={evidence} />}
           <div className="disruption-exposure">
             <div><strong>Exposure</strong><p>{exposure.reason}</p></div>
             <div><strong>Counterpoint</strong><p>{exposure.counterpoint}</p></div>

@@ -21,7 +21,6 @@ export function monitoredCron(job: string, run: (request: Request) => Promise<Re
     const result = await response.clone().json().catch(() => null) as Record<string, unknown> | null;
     const metricKeys = ["attempted", "updated", "completed", "checked", "errors", "failed", "unattempted",
       "queued", "deferred", "barsImported", "sent", "skipped", "considered", "tickerCount", "quotaReached",
-      "uncovered", "matched", "candidates",
       "expectedClose", "tsxClose", "suppressed", "paused"] as const;
     const metrics = Object.fromEntries(metricKeys.flatMap(key => {
       const value = result?.[key];

@@ -334,7 +334,7 @@ export async function publishedEarningsIndexDates(dates: string[]) {
 }
 
 /** The SEC publishes a daily index covering all filers, including their accession numbers. */
-export async function listIndexedEarnings(date: string, includeDisclosures = false) {
+export async function listIndexedEarnings(date: string) {
   const url = `${DAILY_INDEX_ROOT}${dailyIndexQuarter(date)}/master.${date.replaceAll("-", "")}.idx`;
   const index = await secFetch(url, true);
   if (index.status === 404) return [];
@@ -344,20 +344,19 @@ export async function listIndexedEarnings(date: string, includeDisclosures = fal
   }
   return body.split(/\r?\n/).flatMap((line) => {
     const [cik, , form, , file] = line.split("|");
-    if (!PERIODIC_FORMS.test(form ?? "") && !(Number(cik) === ASML_CIK && form === "6-K")
-      && !(includeDisclosures && /^(8-K|6-K)(\/A)?$/.test(form ?? ""))) return [];
+    if (!PERIODIC_FORMS.test(form ?? "") && !(Number(cik) === ASML_CIK && form === "6-K")) return [];
     const accession = file?.match(/(\d{10}-\d{2}-\d{6})\.txt\s*$/)?.[1];
     return accession && /^\d+$/.test(cik) ? [{ cik: Number(cik), accession, form }] : [];
   });
 }
 
-export async function loadRecentEarningsIndexes(startedAt: number, includeDisclosures = false) {
+export async function loadRecentEarningsIndexes(startedAt: number) {
   // Look back far enough to retry filings when Company Facts is slow to catch up.
   const since = new Date(startedAt - 14 * 86_400_000).toISOString().slice(0, 10);
   const dates = Array.from({ length: 15 }, (_, index) =>
     new Date(startedAt - (14 - index) * 86_400_000).toISOString().slice(0, 10));
   const published = await publishedEarningsIndexDates(dates);
-  const indexes = await Promise.allSettled(published.map(date => listIndexedEarnings(date, includeDisclosures)));
+  const indexes = await Promise.allSettled(published.map(listIndexedEarnings));
   const filings: (Awaited<ReturnType<typeof listIndexedEarnings>>[number] & { filedOn: string })[] = [];
   const indexErrors: string[] = [];
   for (const [index, result] of indexes.entries()) {

@@ -4,7 +4,8 @@ import { useCallback, useId, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { AnimatedPrice, AnimatedReturn, formatReturn } from "@/components/AnimatedPrice";
 import { ChartReveal } from "@/components/ChartReveal";
 import { EtfHoldingsPanel } from "@/components/EtfHoldingsPanel";
-import { StockDisruptionBadge } from "@/components/DisruptionBadge";
+import { DisruptionBadge, useDisruptionResults } from "@/components/DisruptionBadge";
+import { isDisruptionTicker } from "@/lib/disruptionWatch";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { availableChartRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, STOCK_RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
 import { fmt } from "@/lib/market";
@@ -794,6 +795,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const marketCapBillions = hasFilings ? snapshot.marketCapBillions : null;
   const dividendYieldPercent = hasFilings ? snapshot.dividendYieldPercent : null;
   const signal = snapshot?.signal ?? null;
+  const disruptionResults = useDisruptionResults(isDisruptionTicker(ticker));
   const signalLoading = snapshotLoading;
   const showSignalWarning = signal !== null && snapshot?.signalCaution;
   // First open for a ticker: prefer the stored backfill, else compute once and keep it.
@@ -1104,7 +1106,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
           <div ref={signalHistoryRef}>
             <dt className="stock-current-signal-heading">
               <span>Current signal</span>
-              {!signalLoading && <StockDisruptionBadge ticker={ticker} />}
+              {!signalLoading && isDisruptionTicker(ticker) && <DisruptionBadge ticker={ticker} results={disruptionResults} />}
             </dt>
             <dd
               aria-busy={signalLoading}
