@@ -647,7 +647,8 @@ def main():
               "strong_buys_cache", "user_holdings_vaults", "referrals",
               "app_users", "auth_rate_buckets", "edgar_refresh_jobs", "fundamental_projections",
               "current_stock_ratings", "stock_valuation_read_models",
-              "workflow_runs", "workflow_deliveries"]
+              "workflow_runs", "workflow_deliveries",
+              "disruption_evidence_jobs", "disruption_daily_usage"]
     counts = {}
     for t in tables:
         counts[t] = sb_count(t)
@@ -914,6 +915,10 @@ def main():
                  "have row-level security enabled, and all three functions are "
                  "restricted to the service role. These operational tables add "
                  "no ticker coverage.\n")
+    lines.append("Migration `20261215183708_disruption_evidence.sql` adds the "
+                 "Disruption Watch evidence queue and daily claim counters. "
+                 "These tables and the claim function are restricted to the "
+                 "service role. The queue adds no ticker coverage.\n")
     if latest and earliest:
         lines.append(f"Price history spans **{earliest} → {latest}** "
                      f"({counts.get('price_history') or '?'} rows).\n")

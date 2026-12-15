@@ -6,6 +6,15 @@ test("migrations rebuild and enforce audit guarantees in Postgres", async t => {
   const db = await scratchDatabase();
   t.after(() => db.close());
   const call = async (query, args = []) => (await db.query(query, args)).rows;
+  await t.test("disruption queue leases a pilot filing first and enforces the daily quota", async () => {
+    await call(`insert into public.disruption_evidence_jobs(accession,cik,tickers,filed_on,form,priority)
+      values ('0000000001-26-000001',1,array['OTHER'],current_date,'10-Q',false),
+             ('0000000002-26-000001',2,array['ADBE'],current_date,'8-K',true)`);
+    const claimed = await call("select accession, state, attempts from public.claim_disruption_evidence_job(gen_random_uuid(),1)");
+    assert.deepEqual(claimed, [{ accession: "0000000002-26-000001", state: "running", attempts: 1 }]);
+    assert.deepEqual(await call("select accession from public.claim_disruption_evidence_job(gen_random_uuid(),1)"), []);
+    assert.equal((await call("select has_table_privilege('authenticated','public.disruption_evidence_jobs','SELECT') as readable"))[0].readable, false);
+  });
   const [account] = await call("insert into public.app_users(name,email,password_hash) values ('Test','test@example.invalid','original') returning id");
   const id = account.id;
   const createTokens = (hashes) => call(
