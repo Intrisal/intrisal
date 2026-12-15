@@ -15,6 +15,18 @@ export async function POST(request: Request) {
   try {
     const delivery = parseMuseDelivery(await readBoundedJson(request, 1_500_000));
     if (!delivery) return NextResponse.json({ error: "Invalid Muse delivery" }, { status: 400 });
+    if (new URL(request.url).searchParams.get("dry_run") === "1") {
+      const counts: Record<string, number> = {};
+      for (const tag of delivery.tags) counts[tag.exposure] = (counts[tag.exposure] ?? 0) + 1;
+      return NextResponse.json({
+        result: "validated",
+        run_id: delivery.run_id,
+        rubric_version: delivery.rubric_version,
+        active_tickers: delivery.tags.length,
+        counts,
+        watch_flags: delivery.tags.filter(tag => tag.flag === "watch").length,
+      });
+    }
     const result = await adminData<string>("rpc/publish_muse_disruption", { body: {
       p_run_id: delivery.run_id, p_as_of: delivery.as_of, p_rubric: delivery.rubric_version,
       p_kind: delivery.kind, p_tags: delivery.tags,

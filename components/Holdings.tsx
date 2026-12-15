@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { readHoldingsView, saveHoldingsView, subscribeHoldingsView } from "@/lib/holdingsView";
 import { BrandLogo } from "./BrandLogo";
-import { CurrentDisruptionBadge } from "@/components/DisruptionBadge";
+import { MuseDisruptionContext } from "@/components/MuseDisruptionContext";
 import { SignalDataWarning } from "./SignalDataWarning";
 import { StockWatchlistButton } from "./StockWatchlistButton";
 import { HoldingsStorageDialog, type PreparedHoldingsKey } from "./HoldingsStorageDialog";
@@ -1002,7 +1002,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
                     {signal.signal}{signal.caution && <SignalDataWarning />}
                   </span>
                 )}
-                <CurrentDisruptionBadge ticker={row.ticker} />
+                <MuseDisruptionContext ticker={row.ticker} />
               </span>
               <small>{displayCompanyName(row.ticker, names[row.ticker])}</small>
             </span>
@@ -1036,7 +1036,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           <small className="hold-mobile-label">Signal</small>
           {signal ? <b className={`stock-signal-row ${stockSignalClass(signal.signal) ?? ""}`}>
             {signal.signal}{signal.caution && <SignalDataWarning />}
-            <CurrentDisruptionBadge ticker={row.ticker} />
+            <MuseDisruptionContext ticker={row.ticker} />
           </b> : <small>—</small>}
         </div></>}
         <button className="hold-control hold-position-edit" disabled={!canEdit} aria-label={(editor === row.ticker && !editorClosing ? "Close edit for " : "Edit ") + positionName}

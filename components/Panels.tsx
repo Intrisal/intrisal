@@ -9,7 +9,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { RemoveIcon } from "@/components/Icons";
-import { CurrentDisruptionBadge } from "@/components/DisruptionBadge";
+import { MuseDisruptionContext } from "@/components/MuseDisruptionContext";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { ValuationOverallSignal } from "@/components/ValuationOverallSignal";
 import type { CompanySnapshot } from "@/lib/companyData";
@@ -18,6 +18,7 @@ import type { SimState } from "@/lib/portfolioSim";
 import { stockSignalClass, stockSignalRank } from "@/lib/stockSignal";
 import { useCompanySnapshot, useCompanySnapshots, useWatchlistRows } from "@/lib/useCompanyData";
 import { useAccountWatchSort } from "@/lib/useAccountWatchSort";
+import type { WatchSort } from "@/lib/watchlistSort";
 import type { SignalAlertsApi } from "@/lib/useSignalAlerts";
 import { SignalAlertButton } from "@/components/SignalAlertButton";
 
@@ -105,8 +106,22 @@ export function LineChart({ data, w, h, pad, label }: { data: number[]; w: numbe
   );
 }
 
-const watchMetrics = { value: "Valuation", pe: "Adjusted TTM P/E", revenue: "Revenue growth" } as const;
+const watchMetrics = { value: "Valuation", pe: "Adjusted TTM P/E" } as const;
 type WatchSortKey = "signal" | keyof typeof watchMetrics;
+
+function WatchMetricHead({ metric, sort, onSort }: {
+  metric: keyof typeof watchMetrics;
+  sort: WatchSort;
+  onSort: (key: WatchSortKey) => void;
+}) {
+  const sorted = metric === sort.key;
+  return <th scope="col" aria-sort={!sorted ? "none" : sort.descending ? "descending" : "ascending"}>
+    <button type="button" onClick={() => onSort(metric)}>
+      {watchMetrics[metric]} <span aria-hidden="true">{!sorted ? "↕" : sort.descending ? "↓" : "↑"}</span>
+    </button>
+    <small>{metric === "value" ? "EV/NOPAT & adj. P/E" : "latest multiple"}</small>
+  </th>;
+}
 
 function WatchLoadingDots() {
   return (
@@ -148,7 +163,6 @@ function WatchPanel({
     return {
       tk, snap, overall, value,
       signal: stockSignalRank(snap?.signal),
-      revenue: snap?.revenueGrowth ?? null,
       pe: snap?.adjustedTtmPe ?? null,
     };
   }).sort((left, right) => {
@@ -165,8 +179,7 @@ function WatchPanel({
   function toggleSort(key: WatchSortKey) {
     setSort((prev) => ({
       key,
-      // Signal defaults to Strong Buy → Sell; revenue growth high→low; multiples low→high.
-      descending: prev.key === key ? !prev.descending : key === "revenue",
+      descending: prev.key === key ? !prev.descending : false,
     }));
   }
 
@@ -222,12 +235,9 @@ function WatchPanel({
                   Signal <span aria-hidden="true">{sort.key !== "signal" ? "↕" : sort.descending ? "↓" : "↑"}</span>
                 </button>
               </th>
-              {(Object.keys(watchMetrics) as (keyof typeof watchMetrics)[]).map(key =>
-                <th scope="col" key={key} aria-sort={key !== sort.key ? "none" : sort.descending ? "descending" : "ascending"}>
-                  <button type="button" onClick={() => toggleSort(key)}>
-                    {watchMetrics[key]} <span aria-hidden="true">{key !== sort.key ? "↕" : sort.descending ? "↓" : "↑"}</span>
-                  </button><small>{key === "value" ? "EV/NOPAT & adj. P/E" : key === "revenue" ? "TTM year over year" : "latest multiple"}</small>
-                </th>)}
+              <WatchMetricHead metric="value" sort={sort} onSort={toggleSort} />
+              <th scope="col"><span className="watch-price-heading">Stock Context</span></th>
+              <WatchMetricHead metric="pe" sort={sort} onSort={toggleSort} />
               {ownerId && signalAlerts ? (
                 <th scope="col" className="watch-alert-heading">
                   <span className="watch-price-heading">Alert</span>
@@ -235,7 +245,7 @@ function WatchPanel({
                 </th>
               ) : null}
             </tr></thead>
-            <tbody>{visibleRows.length ? visibleRows.map(({ tk, snap, overall, value, revenue, pe }, index) => {
+            <tbody>{visibleRows.length ? visibleRows.map(({ tk, snap, overall, value, pe }, index) => {
               const name = snap?.name ?? nameOf(tk);
               const missing = loading && !snap ? <WatchLoadingDots /> : "—";
               const alertSignals = ownerId && signalAlerts ? signalAlerts.getRule(tk) : [];
@@ -265,17 +275,14 @@ function WatchPanel({
                       {snap?.signal ?? missing}
                       {snap?.signal && snap.signalCaution && <SignalDataWarning />}
                     </span>
-                    {snap?.signal && <CurrentDisruptionBadge ticker={tk} />}
                   </span>
                 </td>
                 <td className="watch-valuation" data-side={overall?.side}>{overall && value != null ? <>
                   <strong>{overall.label}</strong>
                   <small><AnimatedPercent value={value} decimals={1} /></small>
                 </> : missing}</td>
+                <td className="watch-context"><MuseDisruptionContext ticker={tk} watchlist /></td>
                 <td className="watch-adjusted-pe">{pe == null ? missing : `${pe.toFixed(1)}x`}</td>
-                <td className={revenue == null || revenue === 0 ? "" : revenue > 0 ? "chg-up" : "chg-dn"}>
-                  {revenue == null ? missing : <AnimatedPercent value={revenue} decimals={1} />}
-                </td>
                 {ownerId && signalAlerts ? (
                   <td className="watch-alert-cell">
                     <SignalAlertButton

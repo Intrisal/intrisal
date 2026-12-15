@@ -34,6 +34,7 @@ export type HistoryState = {
   history: StockHistory | null;
   loading: boolean;
   error: string | null;
+  notFound?: boolean;
   loadOlder: () => void;
   loadingOlder: boolean;
 };
@@ -67,6 +68,7 @@ export function useStockHistory(ticker: string, latestCloseDate?: string): Histo
   const [history, setHistory] = useState<StockHistory | null>(cached);
   const [loading, setLoading] = useState(Boolean(id) && !cached);
   const [error, setError] = useState<string | null>(null);
+  const [missingId, setMissingId] = useState("");
   const [activeId, setActiveId] = useState(id);
   const [olderRequest, setOlderRequest] = useState<{ id: string } | null>(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -77,6 +79,7 @@ export function useStockHistory(ticker: string, latestCloseDate?: string): Histo
     setHistory(cached);
     setLoading(Boolean(id) && !cached);
     setError(null);
+    setMissingId("");
     setOlderRequest(null);
     setLoadingOlder(false);
   }
@@ -102,16 +105,21 @@ export function useStockHistory(ticker: string, latestCloseDate?: string): Histo
     }
     setError(null);
     if (entry && !needsNewClose && Date.now() - entry.fetchedAt < HISTORY_FRESH_MS) return;
+    setMissingId("");
 
     const view = warm && warm.earliestDate === undefined ? "" : "&view=chart";
     fetch("/api/market/history?symbol=" + encodeURIComponent(nextId) + view, { cache: "no-store", signal: controller.signal })
       .then(async (res) => {
         const body = await res.json();
-        if (!res.ok) throw new Error(body.error || res.statusText);
+        if (!res.ok) {
+          if (!cancelled) setMissingId(res.status === 404 ? nextId : "");
+          throw new Error(body.error || res.statusText);
+        }
         return sanitizeHistory(body as StockHistory);
       })
       .then((data) => {
         if (cancelled) return;
+        setMissingId("");
         const current = stockHistoryCache.get(nextId)?.history;
         if (current && ((current.asOf ?? "") > (data.asOf ?? "") ||
           (data.hasOlder && current.earliestDate === undefined && current.asOf === data.asOf))) {
@@ -165,7 +173,7 @@ export function useStockHistory(ticker: string, latestCloseDate?: string): Histo
     if (history?.hasOlder && !loadingOlder) setOlderRequest({ id });
   }
 
-  return { history, loading, error, loadOlder, loadingOlder };
+  return { history, loading, error, notFound: Boolean(id) && missingId === id && !history?.closes.length, loadOlder, loadingOlder };
 }
 
 /** Live quotes for a watchlist / panel of tickers. */

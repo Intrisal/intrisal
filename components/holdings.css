@@ -6,9 +6,9 @@
 .hold-title-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .hold-head-actions { display: flex; align-items: center; gap: 10px; }
 .hold-head label, .hold-form label, .holdings-panel small { color: var(--ink-2); font-size: 12px; }
-.holdings-panel :is(input, select, button):where(:not(.stock-watchlist-button, .hold-password-toggle, .sim-share-btn, .disruption-badge)) { font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); padding: 8px 12px; }
-.holdings-panel button:where(:not(.stock-watchlist-button, .sim-share-btn, .disruption-badge)) { cursor: pointer; font-size: 13px; }
-.holdings-panel button:where(:not(.stock-watchlist-button, .sim-share-btn, .disruption-badge)):hover:not(:disabled) { border-color: var(--ink-3); }
+.holdings-panel :is(input, select, button):where(:not(.stock-watchlist-button, .hold-password-toggle, .sim-share-btn, .context-trigger)) { font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); padding: 8px 12px; }
+.holdings-panel button:where(:not(.stock-watchlist-button, .sim-share-btn, .context-trigger)) { cursor: pointer; font-size: 13px; }
+.holdings-panel button:where(:not(.stock-watchlist-button, .sim-share-btn, .context-trigger)):hover:not(:disabled) { border-color: var(--ink-3); }
 .holdings-panel button:disabled {
   opacity: .42;
   cursor: not-allowed;
@@ -235,7 +235,7 @@
 .hold-simple-signal { font-size: 11px; font-weight: 650; white-space: nowrap; }
 .hold-simple-signal .stock-signal-warning svg { width: 13px; height: 13px; }
 .hold-simple-signal .stock-signal-tooltip { width: 185px; max-width: none; white-space: normal; }
-.hold-company-ticker .disruption-badge { font-family: var(--font-display), system-ui, sans-serif; }
+.hold-company-ticker .context-trigger { font-family: var(--font-display), system-ui, sans-serif; }
 .hold-company .hold-cash-icon { display: grid; place-items: center; color: #9fe0c7; background: #213632; font-weight: 700; }
 .hold-storage-dialog { box-sizing: border-box; width: min(460px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel-2); color: var(--ink); }
 .hold-storage-dialog::backdrop { background: rgb(0 0 0 / 65%); }

@@ -1,9 +1,10 @@
+import { readFile } from "node:fs/promises";
 import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
 import { disruptionExposure, disruptionHistory, type DisruptionTicker } from "@/lib/disruptionWatch";
 import { loadDisruptionQuarters } from "@/lib/edgar";
 import { adminData } from "@/lib/adminData";
-import type { MuseTag } from "@/lib/museDisruption";
+import { businessModelRiskRubricVersion, isMuseArchiveTicker, parseMuseDelivery, type MuseTag } from "@/lib/museDisruption";
 
 const latest = unstable_cache(async (ticker: DisruptionTicker) =>
   disruptionHistory(await loadDisruptionQuarters(ticker)).at(-1) ?? null,
@@ -13,7 +14,21 @@ export async function GET(request: Request) {
   const ticker = new URL(request.url).searchParams.get("muse");
   if (ticker !== null) {
     if (!/^[A-Z0-9][A-Z0-9.-]{0,14}$/.test(ticker)) return NextResponse.json({ error: "Invalid ticker" }, { status: 400 });
+    if (isMuseArchiveTicker(ticker)) {
+      return NextResponse.json({ tag: null, rubricVersion: null }, { headers: { "Cache-Control": "private, no-store" } });
+    }
     try {
+      const previewFile = process.env.NODE_ENV === "development" ? process.env.MUSE_STOCK_CONTEXT_PREVIEW_FILE : undefined;
+      if (previewFile) {
+        const delivery = parseMuseDelivery(JSON.parse(await readFile(previewFile, "utf8")));
+        if (!delivery || delivery.rubric_version !== businessModelRiskRubricVersion || delivery.kind !== "full") {
+          return NextResponse.json({ error: "Invalid Stock Context preview" }, { status: 503 });
+        }
+        return NextResponse.json(
+          { tag: delivery.tags.find(tag => tag.ticker === ticker) ?? null, rubricVersion: delivery.rubric_version, preview: true },
+          { headers: { "Cache-Control": "private, no-store" } },
+        );
+      }
       const snapshot = await adminData<{ tag: MuseTag; as_of: string; rubric_version: string } | null>(
         "rpc/read_muse_disruption", { body: { p_ticker: ticker } },
       );

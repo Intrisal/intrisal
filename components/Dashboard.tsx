@@ -1,6 +1,7 @@
 "use client";
 
 import { StockHoldingBadge } from "@/components/StockHoldingBadge";
+import { StockUnavailable } from "@/components/StockUnavailable";
 import { saveHoldingsView } from "@/lib/holdingsView";
 
 import { useValuationHistories } from "@/lib/useValuationHistories";
@@ -1048,18 +1049,34 @@ export function Dashboard() {
     ? DEMO_NVDA_FALLBACK_KPIS : kpis;
   const showAdvanced = isFund || Boolean(selectedSnapshot?.hasAdvancedKpis || advancedMetrics?.length);
   const canUseCompanyAnalysis = !isFund && !analysisUnavailableReason;
+  const mightHaveNoData = isStock && !isFund && !selectedSnapshotLoading &&
+    selectedSnapshot?.sources?.fundamentals === "unavailable" &&
+    selectedSnapshot.price == null && selectedSnapshot.evNopat == null &&
+    !selectedSnapshot.revenueHistory?.length && !selectedSnapshot.valuationPoints?.length && !showAdvanced;
   const valuationSource = selectedSnapshot?.priceAsOf
     ? selectedSnapshot.priceAsOf + ":" + (selectedSnapshot.filingDates?.revenue.at(-1) ?? "") : undefined;
   const [valuationIntent, setValuationIntent] = useState("");
-  const wantsValuation = analysis === "valuation" || compareTicker === selected || valuationIntent === selected;
+  const wantsValuation = analysis === "valuation" || compareTicker === selected || valuationIntent === selected || mightHaveNoData;
   const valuationHistories = useValuationHistories(
     isStock && canUseCompanyAnalysis && !sessionLoading && selectedSnapshot && wantsValuation ? selected : "", valuationSource);
   const stockAnalysis = isFund ? (analysis === "advanced" ? "advanced" : "graph")
     : canUseCompanyAnalysis && (analysis !== "advanced" || showAdvanced || selectedSnapshotLoading) ? analysis : "graph";
-  const fundamentalRatios = useFundamentalRatios(selected, isStock && Boolean(selected) && !isFund && stockAnalysis === "fundamental");
+  const fundamentalRatios = useFundamentalRatios(selected, isStock && Boolean(selected) && !isFund &&
+    (stockAnalysis === "fundamental" || mightHaveNoData));
   const etfOverview = useEtfOverview(isStock && isFund ? selected : null);
   // Start the request while the chart's JavaScript chunk is still downloading.
-  const graphHistory = useStockHistory(isStock && stockAnalysis === "graph" ? selected : "", selectedSnapshot?.priceAsOf);
+  const graphHistory = useStockHistory(isStock && (stockAnalysis === "graph" || mightHaveNoData) ? selected : "", selectedSnapshot?.priceAsOf);
+  const emptyPriceHistory = graphHistory.notFound || (graphHistory.history !== null && graphHistory.history.closes.length === 0);
+  const emptyFundamentals = fundamentalRatios.unavailable ||
+    (fundamentalRatios.data !== null && Object.values(fundamentalRatios.data).every(series => !series?.values.length));
+  const emptyValuation = valuationHistories.daily?.daily.length === 0 && valuationHistories.adjustedPe?.daily.length === 0;
+  const stockHasNoData = mightHaveNoData && emptyPriceHistory && emptyFundamentals && emptyValuation;
+  const stockUnavailableScope = stockNotFound ? "not-found"
+    : stockHasNoData ? "stock"
+    : !isFund && selectedSnapshot && !selectedSnapshotLoading && stockAnalysis === "graph" && emptyPriceHistory ? "graph"
+    : !selectedSnapshotLoading && stockAnalysis === "fundamental" &&
+      selectedSnapshot?.sources?.fundamentals === "unavailable" && emptyFundamentals ? "fundamental"
+    : null;
   const fundamentalsCurrency = fullSnapshot?.reportingCurrency;
   const showPeriodSwitch = stockAnalysis === "fundamental" && !fullSnapshot?.fundamentalFrequency
     && Boolean(fullSnapshot?.quarterlyFundamentals);
@@ -1501,11 +1518,10 @@ export function Dashboard() {
                   </div>
                 </section>
               )}
-              {isStock && selected && stockNotFound ? (
-                <section className="panel" aria-label="Stock not found">
-                  <h2>Stock not found</h2>
-                  <p>Search for another ticker or company name.</p>
-                </section>
+              {isStock && selected && stockUnavailableScope ? (
+                <StockUnavailable key={selected} ticker={selected} name={selectedCompanyName} scope={stockUnavailableScope}
+                  autoOpen={!sessionLoading && !walkthrough.open && !onboarding.phase && (!billing || billing.hasAccess)}
+                  onSearch={() => inputRef.current?.focus()} />
               ) : isStock && selected ? (
                 <>
                   {stockAnalysis === "graph" && <div className="stock-analysis-pane">

@@ -232,6 +232,10 @@ button.context-trigger {
 .stock-context section p { margin-top: 6px; font-size: 14px; line-height: 1.5; }
 .context-pair,.context-checks { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 30px; }
 .context-escalation { grid-column: 1 / -1; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel-2); }
+.context-driver { grid-column: 1 / -1; }
+.context-escalation[data-paired="true"] { grid-column: auto; }
+.context-sources { margin: 0 0 12px; padding: 0; list-style: none; font-size: 13px; }
+.context-sources li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--rule); }
 .context-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .context-row strong { font-size: 13px; color: var(--ink-2); }
 .context-checks { margin: 14px 0; font-size: 14px; }

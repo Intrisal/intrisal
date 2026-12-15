@@ -1,6 +1,6 @@
 "use client";
 
-import { CurrentDisruptionBadge } from "@/components/DisruptionBadge";
+import { MuseDisruptionContext } from "@/components/MuseDisruptionContext";
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -354,7 +354,7 @@ export function HoldingsActionPlanModal({
                                   </span>
                                 )}
                               </div>
-                              {move.signal && <CurrentDisruptionBadge ticker={move.ticker} />}
+                              {move.signal && <MuseDisruptionContext ticker={move.ticker} />}
                               <small className="hold-plan-name">{move.name}</small>
                               <div className="hold-plan-shift">
                                 <span>{formatPct(move.currentPct)}</span>
@@ -430,7 +430,7 @@ export function HoldingsActionPlanModal({
                               </span>
                             )}
                           </div>
-                          {buy.signal && <CurrentDisruptionBadge ticker={buy.ticker} />}
+                          {buy.signal && <MuseDisruptionContext ticker={buy.ticker} />}
                           <small className="hold-plan-name">{buy.name}</small>
                           <div className="hold-plan-shift">
                             <span>{formatPct(buy.beforePct)}</span>

@@ -535,7 +535,7 @@ export function StrongBuysPanel({
                     <span className="stock-signal-row">
                       {row.signal}
                       {row.caution ? <SignalDataWarning /> : null}
-                      {isDisruptionTicker(row.ticker) && <DisruptionBadge compact ticker={row.ticker} results={disruptionResults} />}
+                      {isDisruptionTicker(row.ticker) && <DisruptionBadge ticker={row.ticker} results={disruptionResults} />}
                     </span>
                   </span>
                   <span className="strong-buys-growth" data-growth={row.revenueGrowth == null ? "unavailable" : row.revenueGrowth >= 0 ? "positive" : "negative"}>
