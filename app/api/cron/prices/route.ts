@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { requestStrongBuysRefresh } from "@/lib/stockStore";
-import { authorizedCron } from "@/lib/cronAuth";
+import { monitoredCron } from "@/lib/monitoredCron";
 import {
   fetchBatchLatestEod,
   hasMarketstackKey,
@@ -63,8 +63,7 @@ function daysAgoIso(now: Date, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
-export async function GET(request: Request) {
-  if (!authorizedCron(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+async function run(request: Request) {
   if (marketstackRequestsPaused()) {
     return NextResponse.json({ paused: true, updated: 0, valuationsRefreshed: 0 });
   }
@@ -166,3 +165,5 @@ export async function GET(request: Request) {
   else console.info("Nightly close refresh complete", summary);
   return NextResponse.json(summary, { status: quotaReached ? 429 : failure ? 502 : 200 });
 }
+
+export const GET = monitoredCron("prices", run);

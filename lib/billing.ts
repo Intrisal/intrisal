@@ -241,17 +241,9 @@ export async function getBillingUser(userId: string): Promise<BillingUserRecord 
   return user;
 }
 
-/** Minimal request-path check. Keep billing details and referrals off product API reads. */
-export async function hasProductEntitlement(userId: string) {
-  if (!hasSupabaseAdmin()) throw new Error("Billing storage unavailable");
-  const [user] = await supabaseRest<Pick<BillingUserRecord, "billing_exempt" | "subscription_status" |
-    "trial_ends_at" | "bonus_access_until">[]>("app_users", {
-    select: "billing_exempt,subscription_status,trial_ends_at,bonus_access_until",
-    id: `eq.${userId}`,
-    limit: "1",
-  });
-  if (!user) return false;
-  const now = Date.now();
+/** Evaluate the minimal account record already loaded for session validation. */
+export function hasProductEntitlement(user: Pick<BillingUserRecord, "billing_exempt" | "subscription_status" |
+  "trial_ends_at" | "bonus_access_until">, now = Date.now()) {
   return Boolean(user.billing_exempt)
     || ACTIVE_SUBSCRIPTION_STATUSES.has(user.subscription_status ?? "")
     || Date.parse(user.trial_ends_at ?? "") > now

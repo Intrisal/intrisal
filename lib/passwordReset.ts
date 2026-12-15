@@ -2,7 +2,7 @@
  * Password reset tokens + password update (service role).
  */
 
-import { createHash, randomBytes, timingSafeEqual } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import {
   findUserByEmail,
   hashPassword,
@@ -19,14 +19,6 @@ import {
 
 const TOKEN_BYTES = 32;
 const TOKEN_TTL_MS = 60 * 60 * 1000;
-
-type TokenRow = {
-  id: string;
-  user_id: string;
-  token_hash: string;
-  expires_at: string;
-  used_at: string | null;
-};
 
 async function rest<T>(
   table: string,
@@ -94,16 +86,6 @@ async function invalidateOpenTokens(userId: string) {
   );
 }
 
-async function updatePasswordHash(userId: string, passwordHash: string) {
-  await rest(
-    "app_users",
-    { id: "eq." + userId },
-    { password_hash: passwordHash },
-    "PATCH",
-    "return=minimal",
-  );
-}
-
 /**
  * Always resolves with a generic message. Sends mail only when appropriate.
  */
@@ -158,59 +140,17 @@ export async function requestPasswordReset(emailInput: string): Promise<{ messag
   return { message };
 }
 
+export class InvalidResetToken extends Error {}
+
 export async function resetPasswordWithToken(token: string, password: string): Promise<AppUser> {
-  if (!token?.trim()) throw new Error("Reset link is missing or invalid");
-  if (!password || password.length < 8) throw new Error("Password must be at least 8 characters");
-
-  const tokenHash = hashToken(token.trim());
-  const rows = await rest<TokenRow[]>("password_reset_tokens", {
-    token_hash: "eq." + tokenHash,
-    select: "id,user_id,token_hash,expires_at,used_at",
-    limit: "1",
-  });
-  const row = rows[0];
-  if (!row || row.used_at) throw new Error("This reset link is invalid or has already been used");
-  if (Date.parse(row.expires_at) <= Date.now()) {
-    throw new Error("This reset link has expired. Request a new one.");
-  }
-
-  // Constant-time compare on stored hash vs recomputed (defense in depth).
-  try {
-    const a = Buffer.from(row.token_hash);
-    const b = Buffer.from(tokenHash);
-    if (a.length !== b.length || !timingSafeEqual(a, b)) {
-      throw new Error("This reset link is invalid or has already been used");
-    }
-  } catch {
-    throw new Error("This reset link is invalid or has already been used");
-  }
-
-  await updatePasswordHash(row.user_id, await hashPassword(password));
-  await rest(
-    "password_reset_tokens",
-    { id: "eq." + row.id },
-    { used_at: new Date().toISOString() },
-    "PATCH",
-    "return=minimal",
+  if (!/^[a-f0-9]{64}$/.test(token)) throw new InvalidResetToken("This reset link is invalid or has expired");
+  const [user] = await rest<(Omit<AppUser, "sessionVersion"> & { session_version: number })[]>(
+    "rpc/audit_reset_password", {}, {
+      p_token_hash: hashToken(token),
+      p_password_hash: await hashPassword(password),
+    },
   );
-  await invalidateOpenTokens(row.user_id);
-
-  const users = await rest<
-    { id: string; name: string; email: string; auth_provider: "password" | "google"; hear_about: null; hear_about_other: null; created_at: string }[]
-  >("app_users", {
-    id: "eq." + row.user_id,
-    select: "id,name,email,auth_provider,hear_about,hear_about_other,created_at",
-    limit: "1",
-  });
-  const user = users[0];
-  if (!user) throw new Error("Account not found");
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    auth_provider: user.auth_provider,
-    hear_about: user.hear_about,
-    hear_about_other: user.hear_about_other,
-    created_at: user.created_at,
-  };
+  if (!user) throw new InvalidResetToken("This reset link is invalid, expired or has already been used");
+  const { session_version, ...profile } = user;
+  return { ...profile, sessionVersion: session_version };
 }

@@ -6,7 +6,8 @@ import {
   SESSION_COOKIE,
 } from "@/lib/auth";
 import { checkRateLimit, clientIp } from "@/lib/authRateLimit";
-import { resetPasswordWithToken } from "@/lib/passwordReset";
+import { readBoundedJson, RequestBodyError } from "@/lib/requestGuards";
+import { InvalidResetToken, resetPasswordWithToken } from "@/lib/passwordReset";
 
 export const dynamic = "force-dynamic";
 
@@ -23,18 +24,22 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = (await request.json()) as { token?: string; password?: string };
-    const user = await resetPasswordWithToken(body.token ?? "", body.password ?? "");
+    const body = await readBoundedJson(request) as { token?: unknown; password?: unknown } | null;
+    if (typeof body?.token !== "string" || typeof body.password !== "string"
+      || body.password.length < 8 || body.password.length > 1024) {
+      return NextResponse.json({ error: "Enter a valid reset link and password" }, { status: 400 });
+    }
+    const user = await resetPasswordWithToken(body.token, body.password);
     const response = NextResponse.json({ user: publicUser(user) });
     response.cookies.set(SESSION_COOKIE, await createSessionValue(user), sessionCookieOptions());
     return response;
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not reset password";
-    const status = /invalid|expired|already been used|missing/i.test(message)
-      ? 400
-      : /configured|missing\. Run/i.test(message)
-        ? 503
-        : 400;
-    return NextResponse.json({ error: message }, { status });
+    if (error instanceof RequestBodyError || error instanceof InvalidResetToken) {
+      return NextResponse.json({ error: error.message }, {
+        status: error instanceof RequestBodyError ? error.status : 400,
+      });
+    }
+    console.error("Password reset storage unavailable");
+    return NextResponse.json({ error: "Could not reset password. Try again shortly." }, { status: 503 });
   }
 }

@@ -21,8 +21,8 @@ export function LegalPageShell({
         </header>
         <article className="legal-prose">{children}</article>
         <nav className="legal-page-nav" aria-label="Legal">
-          <Link href="/privacy" aria-current={title === "Privacy Policy" ? "page" : undefined}>Privacy Policy</Link>
-          <Link href="/terms" aria-current={title === "Terms of Service" ? "page" : undefined}>Terms of Service</Link>
+          <Link prefetch={false} href="/privacy" aria-current={title === "Privacy Policy" ? "page" : undefined}>Privacy Policy</Link>
+          <Link prefetch={false} href="/terms" aria-current={title === "Terms of Service" ? "page" : undefined}>Terms of Service</Link>
         </nav>
       </main>
     </PublicPageShell>

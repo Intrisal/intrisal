@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit, clientIp } from "@/lib/authRateLimit";
 import {
+  appOrigin,
   createOAuthState,
   googleAuthorizeUrl,
   googleOAuthConfigured,
@@ -27,7 +28,17 @@ export async function GET(request: Request) {
     );
   }
 
-  const intent = new URL(request.url).searchParams.get("intent");
+  const url = new URL(request.url);
+  const intent = url.searchParams.get("intent");
+  if (intent !== "signup") {
+    const callbackOrigin = new URL(appOrigin());
+    const localHosts = ["localhost", "127.0.0.1"];
+    // A host-only state cookie has to be set by the same local host as the callback.
+    if (localHosts.includes(url.hostname) && localHosts.includes(callbackOrigin.hostname)
+      && request.headers.get("host") !== callbackOrigin.host) {
+      return NextResponse.redirect(new URL(url.pathname + url.search, callbackOrigin));
+    }
+  }
   if (intent === "signup") {
     const cookieHeader = request.headers.get("cookie") ?? "";
     const termsMatch = cookieHeader.match(/(?:^|;\s*)intrisal_terms_ok=([^;]+)/);

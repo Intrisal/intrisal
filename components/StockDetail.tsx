@@ -689,13 +689,14 @@ function PriceChart({
   );
 }
 
-export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, earnings, valuationHistories, isFund, etfOverview }: {
+export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, earnings, valuationHistories, onRequestValuation, isFund, etfOverview }: {
   ticker: string;
   etfOverview: Partial<EtfOverview> | null;
   isFund: boolean; snapshot: Omit<GraphOverview, "view" | "format"> | null; snapshotLoading: boolean;
   priceHistory: HistoryState;
   earnings: EarningsInfo | undefined;
   valuationHistories: ValuationHistories;
+  onRequestValuation?: () => void;
 }) {
   const latestEarnings = earnings?.latest;
   const [showEarnings, setShowEarnings] = useState(false);
@@ -1072,7 +1073,10 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
             showLongSma={showLongSma}
             showEarnings={showEarnings}
             earningsDates={earningsInRange}
-            onScrub={setScrubIndex}
+            onScrub={index => {
+              if (index !== null && !isFund && !valuationReady) onRequestValuation?.();
+              setScrubIndex(index);
+            }}
           />
         ) : (
           <p className="stock-chart-status">Data unavailable. {error || "No price history available yet."}</p>
@@ -1125,7 +1129,10 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
                   loading={historyOpen && !signalHistoryByTicker[ticker] && signalHistoryLoading}
                   onToggle={() => {
                     setTrendHistoryOpen(false);
-                    if (!historyOpen && !signalHistoryByTicker[ticker]) loadOlder();
+                    if (!historyOpen && !signalHistoryByTicker[ticker]) {
+                      if (!isFund && !valuationReady) onRequestValuation?.();
+                      loadOlder();
+                    }
                     setHistoryOpen((open) => !open);
                   }}
                 />

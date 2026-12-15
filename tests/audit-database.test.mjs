@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { scratchDatabase } from "./scratch-database.mjs";
+
+test("migrations rebuild and enforce audit guarantees in Postgres", async t => {
+  const db = await scratchDatabase();
+  t.after(() => db.close());
+  const call = async (query, args = []) => (await db.query(query, args)).rows;
+  const [account] = await call("insert into public.app_users(name,email,password_hash) values ('Test','test@example.invalid','original') returning id");
+  const id = account.id;
+  const createTokens = (hashes) => call(
+    "insert into public.password_reset_tokens(user_id,token_hash,expires_at) select $1, hash, now()+interval '1 hour' from unnest($2::text[]) as hash",
+    [id, hashes],
+  );
+  const first = "1".repeat(64), second = "2".repeat(64), third = "3".repeat(64);
+  await createTokens([first, second]);
+
+  await t.test("one reset wins and consumes every outstanding token", async () => {
+    const results = await Promise.all([
+      call("select id, session_version from public.audit_reset_password($1,$2)", [first, "accepted"]),
+      call("select id, session_version from public.audit_reset_password($1,$2)", [first, "duplicate"]),
+      call("select id, session_version from public.audit_reset_password($1,$2)", [second, "other-link"]),
+    ]);
+    assert.equal(results.flat().length, 1);
+    assert.equal(results.flat()[0].session_version, 1);
+    assert.deepEqual(await call("select session_version, password_hash from public.app_users where id=$1", [id]),
+      [{ session_version: 1, password_hash: "accepted" }]);
+    assert.equal((await call("select count(*)::int as count from public.password_reset_tokens where used_at is not null"))[0].count, 2);
+  });
+
+  await t.test("failed password update rolls token consumption back", async () => {
+    await createTokens([third]);
+    await db.exec("alter table public.app_users add constraint test_password check(password_hash <> 'reject')");
+    await assert.rejects(call("select id from public.audit_reset_password($1,$2)", [third, "reject"]));
+    assert.deepEqual(await call("select used_at from public.password_reset_tokens where token_hash=$1", [third]), [{ used_at: null }]);
+    assert.equal((await call("select session_version from public.app_users where id=$1", [id]))[0].session_version, 1);
+    await call("update public.password_reset_tokens set expires_at=now()-interval '1 minute' where token_hash=$1", [third]);
+    assert.deepEqual(await call("select id from public.audit_reset_password($1,$2)", [third, "expired"]), []);
+  });
+
+  await t.test("weighted quota and delivery leases", async () => {
+    for (const allowed of [true, true, false]) {
+      const retry = (await call("select public.audit_consume_request_budget('test-budget',5,2) as retry"))[0].retry;
+      assert.equal(retry === 0, allowed);
+      assert.ok(retry >= 0 && retry <= 60);
+    }
+    const lease = "12345678-1234-4234-9234-123456789012";
+    const claim = async () => (await call("select public.audit_claim_delivery('stripe','evt_test',$1) as state", [lease]))[0].state;
+    assert.equal(await claim(), "claimed");
+    assert.equal(await claim(), "busy");
+    await db.exec("update public.workflow_deliveries set lease_until=now()-interval '1 second'");
+    assert.equal(await claim(), "claimed");
+    await db.exec("update public.workflow_deliveries set completed_at=now()");
+    assert.equal(await claim(), "completed");
+  });
+
+  await t.test("batch results preserve ordered adjusted closes and role grants", async () => {
+    await db.exec("insert into public.tickers(ticker) values ('TEST'); insert into public.price_history(ticker,date,close,adjusted_close) values ('TEST','2026-12-01',123,119), ('TEST','2026-11-30',117,null)");
+    const rows = await call("select ticker, dates::text[], closes::float8[] from public.audit_simulation_prices(array['TEST','TEST','MISSING'])");
+    assert.deepEqual(rows, [{ ticker: "TEST", dates: ["2026-11-30", "2026-12-01"], closes: [117,119] }]);
+    const grants = await call([
+      "select has_function_privilege('anon','public.audit_reset_password(text,text)','EXECUTE') as reset_anon,",
+      "has_function_privilege('authenticated','public.audit_simulation_prices(text[])','EXECUTE') as history_client,",
+      "has_table_privilege('authenticated','public.signal_history','SELECT') as signal_client,",
+      "has_table_privilege('anon','public.workflow_runs','SELECT') as job_client,",
+      "has_function_privilege('service_role','public.audit_simulation_prices(text[])','EXECUTE') as history_server",
+    ].join(" "));
+    assert.deepEqual(grants, [{ reset_anon:false, history_client:false, signal_client:false, job_client:false, history_server:true }]);
+  });
+
+  await t.test("health overview reports job status and queue counts", async () => {
+    await db.exec("insert into public.workflow_runs(job,status,finished_at) values ('prices','ok',now())");
+    const [row] = await call("select public.audit_workflow_health() as health");
+    assert.equal(row.health.jobs.prices.latest.status, "ok");
+    assert.ok(row.health.jobs.prices.lastSuccessfulAt);
+    assert.equal(row.health.jobs.edgar.latest, null);
+    assert.equal(typeof row.health.ratings.pending, "number");
+  });
+
+  await t.test("unchanged valuation versions skip writes and stale workers cannot publish", async () => {
+    await db.exec("insert into public.current_stock_ratings(ticker,revision) values ('TEST',4) on conflict (ticker) do update set revision=4");
+    const publish = async revision => (await call("select public.audit_publish_stock_valuation('TEST',$1,'{}'::jsonb) as saved", [revision]))[0].saved;
+    assert.equal(await publish(3), false);
+    assert.equal(await publish(4), true);
+    const before = await call("select xmin::text from public.stock_valuation_read_models");
+    assert.equal(await publish(4), true);
+    assert.deepEqual(await call("select xmin::text from public.stock_valuation_read_models"), before);
+  });
+});

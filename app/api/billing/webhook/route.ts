@@ -1,3 +1,5 @@
+import { readBoundedBody, RequestBodyError } from "@/lib/requestGuards";
+import { claimDelivery } from "@/lib/workflowDelivery";
 import { NextResponse } from "next/server";
 import {
   getBillingUser,
@@ -61,7 +63,14 @@ async function syncSubscriptionObject(sub: Record<string, unknown>, checkout = f
 }
 
 export async function POST(request: Request) {
-  const rawBody = await request.text();
+  let rawBody: string;
+  try {
+    rawBody = await readBoundedBody(request, 256 * 1024);
+  } catch (error) {
+    return NextResponse.json({ error: "Invalid webhook body" }, {
+      status: error instanceof RequestBodyError ? error.status : 400,
+    });
+  }
   const signature = request.headers.get("stripe-signature");
 
   if (!verifyStripeWebhookSignature(rawBody, signature)) {
@@ -75,7 +84,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Malformed webhook payload" }, { status: 400 });
   }
 
+  if (typeof event?.id !== "string" || !/^evt_[a-zA-Z0-9]+$/.test(event.id)
+    || typeof event.type !== "string" || !event.data?.object) {
+    return NextResponse.json({ error: "Malformed webhook event" }, { status: 400 });
+  }
+  const supportedEvents = ["checkout.session.completed", "checkout.session.async_payment_succeeded",
+    "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted", "invoice.paid"];
+  if (!supportedEvents.includes(event.type)) return NextResponse.json({ received: true });
+
+  let delivery: Awaited<ReturnType<typeof claimDelivery>> | undefined;
   try {
+    delivery = await claimDelivery("stripe", event.id);
+    if (delivery.state === "completed") return NextResponse.json({ received: true });
+    if (delivery.state === "busy") return NextResponse.json({ error: "Webhook is processing" }, { status: 503 });
     switch (event.type) {
       case "checkout.session.completed":
       case "checkout.session.async_payment_succeeded": {
@@ -121,9 +142,11 @@ export async function POST(request: Request) {
         break;
     }
 
+    await delivery.complete();
     return NextResponse.json({ received: true });
-  } catch (error) {
-    console.error(`Stripe webhook error (${event.type}):`, error);
+  } catch {
+    if (delivery?.state === "claimed") await delivery.release().catch(() => undefined);
+    console.error("Stripe webhook processing failed", { type: event.type });
     return NextResponse.json({ error: "Webhook processing failed" }, { status: 500 });
   }
 }

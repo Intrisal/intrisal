@@ -4,7 +4,8 @@ import {
   getBillingUser,
   updateUserBillingFields,
 } from "@/lib/billing";
-import { authorizedCron } from "@/lib/cronAuth";
+import { monitoredCron, pruneWorkflowLedger } from "@/lib/monitoredCron";
+import { claimDelivery } from "@/lib/workflowDelivery";
 import { appOrigin } from "@/lib/googleOAuth";
 import { mailConfigured, sendEmail, watchlistDigestEmail } from "@/lib/mail";
 import {
@@ -12,7 +13,7 @@ import {
   createDigestUnsubscribeToken,
   DIGEST_SEND_COOLDOWN_DAYS,
 } from "@/lib/watchlistDigest";
-import { listNonEmptyWatchlists } from "@/lib/watchlistStore";
+import { streamNonEmptyWatchlists } from "@/lib/watchlistStore";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -23,10 +24,7 @@ function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export async function GET(request: Request) {
-  if (!authorizedCron(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+async function run(request: Request) {
 
   if (!mailConfigured()) {
     return NextResponse.json({
@@ -46,10 +44,18 @@ export async function GET(request: Request) {
   let sent = 0;
   let skipped = 0;
   let failed = 0;
+  let deferred = 0;
 
   try {
-    const watchlists = await listNonEmptyWatchlists();
-    for (const row of watchlists) {
+    await pruneWorkflowLedger().catch(() => console.warn("workflow_ledger_prune_failed"));
+    const edition = new Date(now);
+    edition.setUTCDate(edition.getUTCDate() - edition.getUTCDay());
+    const week = edition.toISOString().slice(0, 10);
+    for await (const row of streamNonEmptyWatchlists()) {
+      if (Date.now() - now > 250_000) {
+        deferred = 1; // Marker that additional recipients remain.
+        break;
+      }
       considered += 1;
       try {
         const user = await getBillingUser(row.userId);
@@ -82,24 +88,33 @@ export async function GET(request: Request) {
           unsubscribeUrl: `${origin}/api/digest/unsubscribe?token=${encodeURIComponent(unsubToken)}`,
           digest,
         });
-        await sendEmail({ to: user.email, ...content });
+        const delivery = await claimDelivery("watchlist-digest", week + ":" + user.id);
+        if (delivery.state !== "claimed") {
+          skipped += 1;
+          continue;
+        }
+        // Preserve the lease on ambiguous provider failures and reuse the same provider key.
+        await sendEmail({ to: user.email, ...content, idempotencyKey: "digest-" + week + "-" + user.id });
+        await delivery.complete();
+        sent += 1;
         await updateUserBillingFields(user.id, {
           digest_email_last_sent_at: new Date().toISOString(),
         });
-        sent += 1;
         await sleep(SEND_GAP_MS);
-      } catch (error) {
+      } catch {
         failed += 1;
-        console.error("Watchlist digest send failed for", row.userId, error);
+        console.error("Watchlist digest send failed");
       }
     }
-  } catch (error) {
-    console.error("Watchlist digest cron failed", error);
+  } catch {
+    console.error("Watchlist digest cron failed");
     return NextResponse.json(
       { error: "Watchlist digest cron failed", considered, sent, skipped, failed },
       { status: 502 },
     );
   }
 
-  return NextResponse.json({ considered, sent, skipped, failed });
+  return NextResponse.json({ considered, sent, skipped, failed, deferred });
 }
+
+export const GET = monitoredCron("watchlist-digest", run);

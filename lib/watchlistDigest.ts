@@ -43,7 +43,7 @@ export type WatchlistDigest = {
 };
 
 function authSecret() {
-  return process.env.AUTH_SECRET?.trim() || process.env.CRON_SECRET?.trim() || "";
+  return process.env.AUTH_SECRET?.trim() || "";
 }
 
 function toDateOnly(d: Date) {

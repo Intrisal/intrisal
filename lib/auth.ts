@@ -14,6 +14,8 @@ import {
   verifySessionToken,
   type SessionPayload,
 } from "@/lib/authSession";
+import { readSessionAccount } from "@/lib/sessionAccount";
+import { isMissingSessionVersion } from "@/lib/adminData";
 import type { GoogleProfile } from "@/lib/googleOAuth";
 import { TERMS_VERSION } from "@/lib/legal";
 
@@ -29,16 +31,19 @@ export type AppUser = {
   hear_about: HearAbout | null;
   hear_about_other: string | null;
   created_at: string;
+  sessionVersion: number;
 };
 
-type StoredUser = AppUser & {
+type StoredUser = Omit<AppUser, "sessionVersion"> & {
+  session_version?: number;
   password_hash: string | null;
   google_sub: string | null;
 };
 
 const SCRYPT_KEYLEN = 64;
-const USER_SELECT =
+const LEGACY_USER_SELECT =
   "id,name,email,auth_provider,password_hash,google_sub,hear_about,hear_about_other,created_at";
+const USER_SELECT = LEGACY_USER_SELECT + ",session_version";
 
 function authSecret() {
   return process.env.AUTH_SECRET?.trim() || process.env.CRON_SECRET?.trim() || "";
@@ -75,6 +80,9 @@ async function rest<T>(
   });
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
+    if (table === "app_users" && query.select === USER_SELECT && isMissingSessionVersion(detail)) {
+      return rest<T>(table, { ...query, select: LEGACY_USER_SELECT }, rows, method, prefer);
+    }
     if (response.status === 404 || detail.includes("PGRST205")) {
       throw new Error("Auth table is missing. Run supabase/auth-schema.sql in the Supabase SQL editor.");
     }
@@ -100,6 +108,7 @@ function toAppUser(user: StoredUser): AppUser {
     hear_about: user.hear_about,
     hear_about_other: user.hear_about_other,
     created_at: user.created_at,
+    sessionVersion: user.session_version ?? 0,
   };
 }
 
@@ -131,7 +140,7 @@ export async function verifyPassword(password: string, stored: string | null | u
   return timingSafeEqual(prev, next);
 }
 
-export async function createSessionValue(user: Pick<AppUser, "id" | "email" | "name">, onboardingPending = false) {
+export async function createSessionValue(user: Pick<AppUser, "id" | "email" | "name" | "sessionVersion">, onboardingPending = false) {
   return createSessionToken(user, onboardingPending);
 }
 
@@ -325,7 +334,9 @@ export async function getSession(): Promise<SessionPayload | null> {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  return verifySessionToken(token);
+  const session = await verifySessionToken(token);
+  if (!session) return null;
+  return await readSessionAccount(session).catch(() => null) ? session : null;
 }
 
 export function publicUser(user: AppUser) {

@@ -100,7 +100,7 @@ export function ResetPasswordForm() {
 
       <p className="landing-auth-footnote">
         Link expired?{" "}
-        <Link href="/forgot-password" className="landing-auth-switch">
+        <Link prefetch={false} href="/forgot-password" className="landing-auth-switch">
           Request a new one
         </Link>
       </p>

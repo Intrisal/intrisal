@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyError } from "@/lib/requestGuards";
 import { NextResponse } from "next/server";
 import {
   authenticateUser,
@@ -27,7 +28,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = (await request.json()) as { email?: string; password?: string };
+    const body = (await readBoundedJson(request)) as { email?: string; password?: string };
+    if (typeof body?.email !== "string" || body.email.length > 254 ||
+      typeof body.password !== "string" || body.password.length > 1024) {
+      return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
+    }
     const emailKey = normalizeEmail(body.email ?? "") || "missing";
     const emailLimit = await checkRateLimit(
       `login:email:${emailKey}`,
@@ -46,14 +51,12 @@ export async function POST(request: Request) {
     response.cookies.set(SESSION_COOKIE, await createSessionValue(user), sessionCookieOptions());
     return response;
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not sign in";
-    const status = /invalid email or password/i.test(message)
-      ? 401
-      : /Google sign-in/i.test(message)
-        ? 400
-        : /configured/i.test(message)
-          ? 503
-          : 400;
-    return NextResponse.json({ error: message }, { status });
+    if (error instanceof RequestBodyError) return NextResponse.json({ error: error.message }, { status: error.status });
+    const message = error instanceof Error ? error.message : "";
+    if (/^Invalid email or password$|^This email uses Google sign-in\./i.test(message)) {
+      return NextResponse.json({ error: "Invalid email or password. If you signed up with Google, use Google sign-in." }, { status: 401 });
+    }
+    console.error("Sign-in storage unavailable");
+    return NextResponse.json({ error: "Could not sign in. Try again shortly." }, { status: 503 });
   }
 }

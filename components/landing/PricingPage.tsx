@@ -132,7 +132,7 @@ export function PricingPage() {
     }
     if (!user) {
       return (
-        <Link href="/signup" className={className}>
+        <Link prefetch={false} href="/signup" className={className}>
           Create account to start
         </Link>
       );
@@ -165,7 +165,7 @@ export function PricingPage() {
     }
     if (!canSubscribeNow) {
       return (
-        <Link href="/home" className={className}>
+        <Link prefetch={false} href="/home" className={className}>
           Open platform
         </Link>
       );
@@ -252,7 +252,7 @@ export function PricingPage() {
                 Your {billing?.subscriptionPlan === "yearly" ? "yearly" : "monthly"} plan is set. The first charge happens when the trial ends.
               </p>
             </div>
-            <Link href="/home" className="pricing-cta pricing-cta-primary">
+            <Link prefetch={false} href="/home" className="pricing-cta pricing-cta-primary">
               Back to platform
             </Link>
           </div>

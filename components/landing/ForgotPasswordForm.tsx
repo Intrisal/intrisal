@@ -74,7 +74,7 @@ export function ForgotPasswordForm() {
 
       <p className="landing-auth-footnote">
         Remembered it?{" "}
-        <Link href="/login" className="landing-auth-switch">
+        <Link prefetch={false} href="/login" className="landing-auth-switch">
           Sign in
         </Link>
       </p>

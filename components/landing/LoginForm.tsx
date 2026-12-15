@@ -61,7 +61,7 @@ export function LoginForm() {
         <label className="landing-auth-row">
           <span className="landing-auth-label-row">
             <span>Password</span>
-            <Link href="/forgot-password" className="landing-auth-forgot">
+            <Link prefetch={false} href="/forgot-password" className="landing-auth-forgot">
               Forgot password?
             </Link>
           </span>
@@ -96,13 +96,13 @@ export function LoginForm() {
 
       <p className="landing-auth-footnote">
         New to Intrisal?{" "}
-        <Link href="/signup" className="landing-auth-switch">
+        <Link prefetch={false} href="/signup" className="landing-auth-switch">
           Create an account
         </Link>
       </p>
       <p className="landing-auth-legal">
-        See our <Link href="/terms">Terms</Link> and{" "}
-        <Link href="/privacy">Privacy Policy</Link>.
+        See our <Link prefetch={false} href="/terms">Terms</Link> and{" "}
+        <Link prefetch={false} href="/privacy">Privacy Policy</Link>.
       </p>
     </div>
   );

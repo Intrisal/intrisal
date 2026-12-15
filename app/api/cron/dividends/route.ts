@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
-import { authorizedCron } from "@/lib/cronAuth";
+import { monitoredCron } from "@/lib/monitoredCron";
 import { backfillDividendPayments, dueDividendTickers } from "@/lib/dividendHistory";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-export async function GET(request: Request) {
-  if (!authorizedCron(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+async function run(request: Request) {
   const params = new URL(request.url).searchParams;
   const offset = Number(params.get("offset") ?? 0);
   const limit = Number(params.get("limit") ?? 120);
@@ -26,3 +25,5 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Dividend backfill failed" }, { status: 503 });
   }
 }
+
+export const GET = monitoredCron("dividends", run);

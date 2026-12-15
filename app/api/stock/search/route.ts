@@ -56,6 +56,6 @@ export async function GET(request: Request) {
     .slice(0, 8).map(({ ticker, name }) => [ticker, name]);
   return NextResponse.json(ranked, {
     headers: { "Cache-Control": stored.status === "fulfilled" && edgar.status === "fulfilled"
-      ? "public, max-age=300" : "no-store" },
+      ? "private, max-age=300" : "no-store" },
   });
 }

@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
-import { authorizedCron } from "@/lib/cronAuth";
+import { monitoredCron } from "@/lib/monitoredCron";
 import { loadStrongBuys } from "@/lib/strongBuys";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-export async function GET(request: Request) {
-  if (!authorizedCron(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+async function run(request: Request) {
   try {
     const snapshot = await loadStrongBuys();
     return NextResponse.json(snapshot
@@ -17,3 +16,5 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Strong Buys refresh failed" }, { status: 502 });
   }
 }
+
+export const GET = monitoredCron("strong-buys", run);

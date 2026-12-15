@@ -1013,8 +1013,10 @@ export function Dashboard() {
   const canUseCompanyAnalysis = !isFund && !analysisUnavailableReason;
   const valuationSource = selectedSnapshot?.priceAsOf
     ? selectedSnapshot.priceAsOf + ":" + (selectedSnapshot.filingDates?.revenue.at(-1) ?? "") : undefined;
+  const [valuationIntent, setValuationIntent] = useState("");
+  const wantsValuation = analysis === "valuation" || compareTicker === selected || valuationIntent === selected;
   const valuationHistories = useValuationHistories(
-    isStock && canUseCompanyAnalysis && !sessionLoading ? selected : "", valuationSource);
+    isStock && canUseCompanyAnalysis && !sessionLoading && selectedSnapshot && wantsValuation ? selected : "", valuationSource);
   const stockAnalysis = isFund ? (analysis === "advanced" ? "advanced" : "graph")
     : canUseCompanyAnalysis && (analysis !== "advanced" || showAdvanced || selectedSnapshotLoading) ? analysis : "graph";
   const fundamentalRatios = useFundamentalRatios(selected, isStock && Boolean(selected) && !isFund && stockAnalysis === "fundamental");
@@ -1387,6 +1389,8 @@ export function Dashboard() {
                     <button type="button" aria-pressed={stockAnalysis === "valuation"}
                       aria-disabled={Boolean(analysisUnavailableReason) || undefined}
                       aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
+                      onPointerEnter={canUseCompanyAnalysis ? () => setValuationIntent(selected) : undefined}
+                      onFocus={canUseCompanyAnalysis ? () => setValuationIntent(selected) : undefined}
                       onClick={canUseCompanyAnalysis ? () => selectAnalysis("valuation") : undefined}>Valuation</button>
                     <button type="button" aria-pressed={stockAnalysis === "fundamental"}
                       aria-disabled={Boolean(analysisUnavailableReason) || undefined}
@@ -1441,7 +1445,7 @@ export function Dashboard() {
                       history={graphHistory} valuation={valuationHistories} metrics={advancedMetrics}
                       graphOnly={GRAPH_ONLY_COMPANIES} recent={recentSearches} onClose={() => setCompareTicker("")} />}
                     <StockDetail ticker={selected} isFund={isFund} etfOverview={etfOverview} snapshot={selectedSnapshot} snapshotLoading={selectedSnapshotLoading}
-                      priceHistory={graphHistory} valuationHistories={valuationHistories} earnings={earnings?.ticker === selected ? earnings : undefined} />
+                      priceHistory={graphHistory} valuationHistories={valuationHistories} onRequestValuation={() => setValuationIntent(selected)} earnings={earnings?.ticker === selected ? earnings : undefined} />
                     {!isFund && (selectedSnapshot?.isFund === false || exchangeOf(selected) !== undefined) &&
                       <EdgarFilings key={selected} ticker={selected} onEarnings={setEarnings} />}
                   </div>}

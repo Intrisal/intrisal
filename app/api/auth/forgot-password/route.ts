@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyError } from "@/lib/requestGuards";
 import { NextResponse } from "next/server";
 import { checkRateLimit, clientIp } from "@/lib/authRateLimit";
 import { requestPasswordReset } from "@/lib/passwordReset";
@@ -18,14 +19,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    const raw = await request.text();
-    let body: { email?: string } = {};
-    if (raw.trim()) {
-      try {
-        body = JSON.parse(raw) as { email?: string };
-      } catch {
-        return NextResponse.json({ error: "Enter a valid email" }, { status: 400 });
-      }
+    const body = await readBoundedJson(request) as { email?: unknown } | null;
+    if (typeof body?.email !== "string" || body.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())) {
+      return NextResponse.json({ error: "Enter a valid email" }, { status: 400 });
     }
     const email = (body.email ?? "").trim().toLowerCase() || "missing";
     const emailLimit = await checkRateLimit(
@@ -43,8 +39,10 @@ export async function POST(request: Request) {
     const result = await requestPasswordReset(body.email ?? "");
     return NextResponse.json(result);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not start password reset";
-    const status = /configured|RESEND|AUTH_URL|missing\. Run/i.test(message) ? 503 : 400;
-    return NextResponse.json({ error: message }, { status });
+    if (error instanceof RequestBodyError) return NextResponse.json({ error: error.message }, { status: error.status });
+    console.error("Password reset email could not be requested");
+    return NextResponse.json({
+      message: "If an Intrisal password account exists for that email, we sent a reset link. Check your inbox.",
+    });
   }
 }

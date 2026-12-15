@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyError } from "@/lib/requestGuards";
 import { after, NextResponse } from "next/server";
 import {
   createSessionValue,
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = (await request.json()) as {
+    const body = (await readBoundedJson(request)) as {
       name?: string;
       email?: string;
       password?: string;
@@ -35,6 +36,13 @@ export async function POST(request: Request) {
       acceptedTermsVersion?: string;
     };
 
+    if (!body || typeof body.name !== "string" || body.name.length > 100
+      || typeof body.email !== "string" || body.email.length > 254
+      || typeof body.password !== "string" || body.password.length > 1024
+      || (body.hearAboutOther != null && (typeof body.hearAboutOther !== "string" || body.hearAboutOther.length > 500))
+      || (body.referralCode != null && (typeof body.referralCode !== "string" || body.referralCode.length > 100))) {
+      return NextResponse.json({ error: "Check your account details and try again." }, { status: 400 });
+    }
     if (body.acceptedTermsVersion !== TERMS_VERSION) {
       return NextResponse.json(
         { error: "Please agree to the current Terms of Service and Privacy Policy." },
@@ -60,12 +68,17 @@ export async function POST(request: Request) {
     response.cookies.set(SESSION_COOKIE, await createSessionValue(user, true), sessionCookieOptions());
     return response;
   } catch (error) {
+    if (error instanceof RequestBodyError) return NextResponse.json({ error: error.message }, { status: error.status });
     const message = error instanceof Error ? error.message : "Could not create account";
     const status = /already exists|registered with Google/i.test(message)
       ? 409
       : /required|valid|characters|heard|Tell us/i.test(message)
         ? 400
         : 500;
+    if (status >= 500 || /^Supabase|SQL editor|credentials/i.test(message)) {
+      console.error("Signup storage unavailable");
+      return NextResponse.json({ error: "Could not create account. Try again shortly." }, { status: 503 });
+    }
     return NextResponse.json({ error: message }, { status });
   }
 }

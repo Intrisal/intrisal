@@ -1,13 +1,12 @@
 import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
-import { authorizedCron } from "@/lib/cronAuth";
+import { monitoredCron } from "@/lib/monitoredCron";
 import { etfAllocationTag, refreshEtfHoldings } from "@/lib/etfHoldings";
 import universe from "@/lib/marketstackUniverse.json";
 
 export const maxDuration = 120;
 
-export async function GET(request: Request) {
-  if (!authorizedCron(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+async function run(request: Request) {
   const universeTickers = [...universe.etfs, ...universe.canadianEtfs, "DRAM"];
   const requested = new URL(request.url).searchParams.getAll("ticker");
   if (requested.some(ticker => !universeTickers.includes(ticker))) {
@@ -25,3 +24,5 @@ export async function GET(request: Request) {
   }
   return NextResponse.json({ results }, { status: results.some((result) => result.holdingsError) ? 502 : 200 });
 }
+
+export const GET = monitoredCron("etf-holdings", run);

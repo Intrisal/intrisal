@@ -162,23 +162,46 @@ export function readPendingAdvancedKpiProjections(limit: number) {
     { batch_size: limit }, "POST", "return=representation");
 }
 
-export async function readStockValuationProjection(ticker: string) {
-  const [row] = await rest<{
-    revision: number; valuation_revision: number | null; valuation_projection: StockValuationProjection | null;
-  }[]>("current_stock_ratings", {
-    ticker: "eq." + ticker, select: "revision,valuation_revision,valuation_projection", limit: "1",
+type StoredValuationModel = {
+  revision: number;
+  valuation_revision: number | null;
+  valuation_projection: StockValuationProjection | null;
+};
+
+async function readValuationModel(ticker: string, select: string) {
+  // Keep the legacy projection readable until the separate table has coverage.
+  const [row] = await rest<StoredValuationModel[]>("current_stock_ratings", {
+    ticker: "eq." + ticker, limit: "1", select,
   });
   return row;
+}
+
+async function readSeparateValuation<K extends "daily" | "adjustedPe" | null>(ticker: string, part: K) {
+  type Projection = K extends keyof StockValuationProjection ? StockValuationProjection[K] : StockValuationProjection;
+  const select = "valuation_revision:revision," + (part ? "valuation_projection:projection->" + part : "valuation_projection:projection");
+  const [row] = await rest<{ valuation_revision: number; valuation_projection: Projection | null;
+    current: { revision: number } }[]>("stock_valuation_read_models", {
+    ticker: "eq." + ticker, select: select + ",current:current_stock_ratings!inner(revision)", limit: "1",
+  });
+  return row ? { revision: row.current.revision, valuation_revision: row.valuation_revision, valuation_projection: row.valuation_projection } : null;
+}
+
+export async function readStockValuationProjection(ticker: string) {
+  const separate = await readSeparateValuation(ticker, null);
+  return separate ?? readValuationModel(ticker, "revision,valuation_revision,valuation_projection");
 }
 
 export async function readStockValuationVersion(ticker: string) {
-  const [row] = await rest<{revision: number; valuation_revision: number | null}[]>("current_stock_ratings", {
-    ticker: "eq." + ticker, select: "revision,valuation_revision", limit: "1",
+  const [row] = await rest<{ revision: number; valuation_revision: number | null;
+    model: { revision: number } | null }[]>("current_stock_ratings", {
+    ticker: "eq." + ticker, select: "revision,valuation_revision,model:stock_valuation_read_models(revision)", limit: "1",
   });
-  return row;
+  return row ? { revision: row.revision, valuation_revision: row.model?.revision ?? row.valuation_revision } : undefined;
 }
 
 export async function readStockValuationPart<K extends "daily" | "adjustedPe">(ticker: string, part: K) {
+  const separate = await readSeparateValuation(ticker, part);
+  if (separate) return separate.revision === separate.valuation_revision ? separate.valuation_projection : null;
   const [row] = await rest<{
     revision: number; valuation_revision: number | null; result: StockValuationProjection[K] | null;
   }[]>("current_stock_ratings", {
@@ -187,11 +210,10 @@ export async function readStockValuationPart<K extends "daily" | "adjustedPe">(t
   return row && row.revision === row.valuation_revision ? row.result : null;
 }
 
-export async function saveStockValuationProjection(ticker: string, revision: number, projection: StockValuationProjection) {
-  const updated = await rest<{ticker: string}[]>("current_stock_ratings", {
-    ticker: "eq." + ticker, revision: "eq." + revision, select: "ticker",
-  }, { valuation_revision: revision, valuation_projection: projection }, "PATCH", "return=representation");
-  return updated.length > 0;
+export function saveStockValuationProjection(ticker: string, revision: number, projection: StockValuationProjection) {
+  return rest<boolean>("rpc/audit_publish_stock_valuation", {}, {
+    p_ticker: ticker, p_revision: revision, p_projection: projection,
+  });
 }
 
 export async function readStockKpiProjection(ticker: string) {

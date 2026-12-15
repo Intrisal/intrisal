@@ -7,6 +7,7 @@ export type SessionPayload = {
   email: string;
   name: string;
   exp: number;
+  version?: number;
   onboardingPending?: true;
 };
 
@@ -57,13 +58,14 @@ async function encodeSession(payload: SessionPayload) {
 }
 
 export async function createSessionToken(
-  user: { id: string; email: string; name: string },
+  user: { id: string; email: string; name: string; sessionVersion: number },
   onboardingPending = false,
 ) {
   const payload: SessionPayload = {
     sub: user.id,
     email: user.email,
     name: user.name,
+    version: user.sessionVersion,
     exp: Math.floor(Date.now() / 1000) + SESSION_DAYS * 24 * 60 * 60,
   };
   if (onboardingPending) payload.onboardingPending = true;
@@ -79,8 +81,8 @@ export function clearSessionOnboarding(session: SessionPayload) {
 export async function verifySessionToken(token: string): Promise<SessionPayload | null> {
   const secret = authSecret();
   if (!secret) return null;
-  const [body, sig] = token.split(".");
-  if (!body || !sig) return null;
+  const [body, sig, extra] = token.split(".");
+  if (!body || !sig || extra !== undefined) return null;
   try {
     const key = await hmacKey(secret);
     const valid = await crypto.subtle.verify(
@@ -92,7 +94,9 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
     if (!valid) return null;
     const json = new TextDecoder().decode(base64UrlToBytes(body));
     const payload = JSON.parse(json) as SessionPayload;
-    if (!payload?.sub || !payload.email || !payload.exp) return null;
+    if (!payload || typeof payload.email !== "string" || !Number.isFinite(payload.exp)
+      || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(payload.sub ?? "")) return null;
+    if (payload.version !== undefined && (!Number.isSafeInteger(payload.version) || payload.version < 0)) return null;
     if (payload.exp * 1000 < Date.now()) return null;
     return payload;
   } catch {

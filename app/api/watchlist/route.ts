@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBoundedJson, RequestBodyError } from "@/lib/requestGuards";
 import { getSession } from "@/lib/auth";
 import { normalizeWatchlist, readWatchlistVersion, writeUserWatchlist } from "@/lib/watchlistStore";
 
@@ -9,9 +10,9 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   try {
     return NextResponse.json(await readWatchlistVersion(session.sub));
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not load watchlist";
-    return NextResponse.json({ error: message }, { status: 500 });
+  } catch {
+    console.error("Watchlist read failed");
+    return NextResponse.json({ error: "Could not load watchlist" }, { status: 503 });
   }
 }
 
@@ -19,7 +20,7 @@ export async function PUT(request: Request) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   try {
-    const body = (await request.json().catch(() => null)) as { tickers?: unknown; version?: unknown } | null;
+    const body = (await readBoundedJson(request)) as { tickers?: unknown; version?: unknown } | null;
     if (!Array.isArray(body?.tickers) || !body.tickers.every(ticker => typeof ticker === "string")) {
       return NextResponse.json({ error: "A valid watchlist is required" }, { status: 400 });
     }
@@ -31,7 +32,8 @@ export async function PUT(request: Request) {
     return saved ? NextResponse.json(saved)
       : NextResponse.json({ error: "Watchlist changed elsewhere. Reload and try again." }, { status: 409 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not save watchlist";
-    return NextResponse.json({ error: message }, { status: 500 });
+    if (error instanceof RequestBodyError) return NextResponse.json({ error: error.message }, { status: error.status });
+    console.error("Watchlist save failed");
+    return NextResponse.json({ error: "Could not save watchlist" }, { status: 503 });
   }
 }

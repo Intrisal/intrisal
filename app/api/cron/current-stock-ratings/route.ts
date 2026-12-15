@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { authorizedCron } from "@/lib/cronAuth";
+import { monitoredCron } from "@/lib/monitoredCron";
 import { readLatestPriceDate, readPendingAdvancedKpiProjections, readPendingStockRatings, readTicker, readValuationReview } from "@/lib/stockStore";
 import { refreshStoredValuations } from "@/lib/companyData";
 import { canReviewValuation } from "@/lib/valuationReview";
@@ -10,8 +10,7 @@ import { syncChangedScreenerRows } from "@/lib/strongBuys";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-export async function GET(request: Request) {
-  if (!authorizedCron(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+async function run(request: Request) {
 
   const deadline = Date.now() + 250_000;
   const pending = await readPendingStockRatings(420);
@@ -51,3 +50,5 @@ export async function GET(request: Request) {
   else console.info("Nightly stock calculation complete", summary);
   return NextResponse.json(summary);
 }
+
+export const GET = monitoredCron("current-stock-ratings", run);

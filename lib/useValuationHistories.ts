@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { AdjustedPeHistory } from "@/lib/adjustedPe";
 import type { DailyValuationHistory } from "@/lib/dailyValuation";
 
@@ -9,34 +9,44 @@ export type ValuationHistories = {
   adjustedPe?: AdjustedPeHistory | null;
 };
 
-async function fetchHistory<T>(url: string, signal: AbortSignal): Promise<T | null> {
-  try {
-    const response = await fetch(url, { signal });
-    return response.ok ? await response.json() as T : null;
-  } catch {
-    return null;
-  }
+const cachedHistories = new Map<string, { result: ValuationHistories; expiresAt: number }>();
+const pending = new Map<string, Promise<ValuationHistories>>();
+
+function loadHistory(ticker: string, key: string) {
+  const saved = cachedHistories.get(key);
+  if (saved && saved.expiresAt > Date.now()) return Promise.resolve(saved.result);
+  const existing = pending.get(key);
+  if (existing) return existing;
+  const request = fetch("/api/stock/" + encodeURIComponent(ticker) + "/valuation", {
+    signal: AbortSignal.timeout(25_000),
+  }).then(async response => {
+    if (!response.ok) throw new Error("Valuation unavailable");
+    const result = await response.json() as ValuationHistories;
+    cachedHistories.set(key, { result, expiresAt: Date.now() + 120_000 });
+    if (cachedHistories.size > 24) {
+      const oldest = cachedHistories.keys().next().value;
+      if (oldest !== undefined) cachedHistories.delete(oldest);
+    }
+    return result;
+  }).finally(() => pending.delete(key));
+  pending.set(key, request);
+  return request;
 }
 
 export function useValuationHistories(ticker: string, sourceVersion?: string): ValuationHistories {
-  const [result, setResult] = useState<{ ticker: string; histories: ValuationHistories }>();
-  const observedVersion = useRef<{ ticker: string; sourceVersion: string } | undefined>(undefined);
-  const [refresh, setRefresh] = useState(0);
-  useEffect(() => {
-    if (!ticker || !sourceVersion) return;
-    const previous = observedVersion.current;
-    if (previous?.ticker === ticker && previous.sourceVersion !== sourceVersion) setRefresh(count => count + 1);
-    observedVersion.current = { ticker, sourceVersion };
-  }, [ticker, sourceVersion]);
+  const key = ticker ? ticker + ":" + (sourceVersion ?? "") : "";
+  const [result, setResult] = useState<{ key: string; histories: ValuationHistories }>();
   useEffect(() => {
     if (!ticker) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    const path = "/api/stock/" + encodeURIComponent(ticker) + "/valuation";
-    void fetchHistory<ValuationHistories>(path, signal).then((histories) => {
-      if (!signal.aborted) setResult({ ticker, histories: histories ?? { daily: null, adjustedPe: null } });
+    let active = true;
+    void loadHistory(ticker, key).then(histories => {
+      if (active) setResult({ key, histories });
+    }).catch(() => {
+      if (active) setResult(previous => previous?.key === key ? previous
+        : { key, histories: { daily: null, adjustedPe: null } });
     });
-    return () => controller.abort();
-  }, [ticker, refresh]);
-  return result?.ticker === ticker ? result.histories : {};
+    return () => { active = false; };
+  }, [ticker, key]);
+  if (!key) return {};
+  return result?.key === key ? result.histories : cachedHistories.get(key)?.result ?? {};
 }

@@ -132,7 +132,7 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
                   Open platform
                 </button>
               ) : (
-                <Link
+                <Link prefetch={false}
                   className="landing-profile-link"
                   href="/pricing"
                   role="menuitem"
@@ -141,8 +141,8 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
                   {pricingLabel}
                 </Link>
               )}
-              <Link href="/terms" role="menuitem" onNavigate={() => setProfileMenu("closed")}>Terms of Service</Link>
-              <Link href="/privacy" role="menuitem" onNavigate={() => setProfileMenu("closed")}>Privacy Policy</Link>
+              <Link prefetch={false} href="/terms" role="menuitem" onNavigate={() => setProfileMenu("closed")}>Terms of Service</Link>
+              <Link prefetch={false} href="/privacy" role="menuitem" onNavigate={() => setProfileMenu("closed")}>Privacy Policy</Link>
               <div className="landing-profile-signout-block">
                 <button
                   type="button"
@@ -186,11 +186,11 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
           </button>
         )}
         <div className="nav-content" inert={compact}>
-            <Link href="/" className="market-brand">Intrisal</Link>
+            <Link prefetch={false} href="/" className="market-brand">Intrisal</Link>
             <div className="nav-links">
               <a className="nav-features" href={publicPage ? "/#features" : "#features"}>Features</a>
               {showPricing ? (
-                <Link href="/pricing" prefetch={true} className="nav-pricing">
+                <Link prefetch={false} href="/pricing" className="nav-pricing">
                   Pricing
                 </Link>
               ) : null}
@@ -207,7 +207,7 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
                     </svg>
                   </button>
                 ) : (
-                  <Link
+                  <Link prefetch={false}
                     className="market-button small"
                     href="/pricing"
                   >
@@ -218,7 +218,7 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
                   </Link>
                 )
               ) : (
-                <Link
+                <Link prefetch={false}
                   className="market-button small"
                   href={onLogin ? "/signup" : "/login"}
                 >

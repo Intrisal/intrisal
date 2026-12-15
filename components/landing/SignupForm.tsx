@@ -189,11 +189,11 @@ export function SignupForm() {
           />
           <span>
             I agree to the{" "}
-            <Link href="/terms" target="_blank" rel="noopener noreferrer">
+            <Link prefetch={false} href="/terms" target="_blank" rel="noopener noreferrer">
               Terms of Service
             </Link>{" "}
             and acknowledge the{" "}
-            <Link href="/privacy" target="_blank" rel="noopener noreferrer">
+            <Link prefetch={false} href="/privacy" target="_blank" rel="noopener noreferrer">
               Privacy Policy
             </Link>
             . I confirm I am at least 18.
@@ -231,7 +231,7 @@ export function SignupForm() {
 
       <p className="landing-auth-footnote">
         Already have an account?{" "}
-        <Link href="/login" className="landing-auth-switch">
+        <Link prefetch={false} href="/login" className="landing-auth-switch">
           Sign in
         </Link>
       </p>

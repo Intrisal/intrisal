@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { after, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { refreshBackfilledAdjustedEps } from "@/lib/adjustedPe";
-import { authorizedCron } from "@/lib/cronAuth";
+import { monitoredCron } from "@/lib/monitoredCron";
 import { canRefreshCompanyFilings, refreshCompanyFilings } from "@/lib/companyData";
 import { loadRecentEarningsIndexes } from "@/lib/edgar";
 import { valuationCacheTag, valuationFilingsTag } from "@/lib/valuationCache";
@@ -20,10 +20,7 @@ const BATCH_LIMIT = 50;
 /**
  * Check issuers with newly indexed reports first, then continue the regular rotation.
  */
-export async function GET(request: Request) {
-  if (!authorizedCron(request)) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+async function run(request: Request) {
 
   if (!hasStockStore()) return NextResponse.json({ error: "Stock storage unavailable" }, { status: 503 });
   const startedAt = Date.now();
@@ -129,3 +126,5 @@ export async function GET(request: Request) {
     adjustedEpsIndexErrors: adjustedEps?.indexErrors,
   }, { status: !queueSaved || (results.length ? results.every(({ status }) => status === "error") : !rotation && !priority) ? 502 : 200 });
 }
+
+export const GET = monitoredCron("edgar", run);

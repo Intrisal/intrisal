@@ -75,7 +75,7 @@ function sessionIndexOnOrBefore(dates: string[], date: string) {
   return found;
 }
 
-function sanitizeSeries(history: StockHistory): PriceSeries {
+function sanitizeSeries(history: Pick<StockHistory, "ticker" | "dates" | "closes">): PriceSeries {
   const dates: string[] = [];
   const closes: number[] = [];
   for (let i = 0; i < history.closes.length; i++) {
@@ -87,7 +87,51 @@ function sanitizeSeries(history: StockHistory): PriceSeries {
   return { ticker: history.ticker, dates, closes };
 }
 
-const recentSimulationPrices = new Map<string, PriceSeries>();
+const recentSimulationPrices = new Map<string, { data: PriceSeries; storedAt: number }>();
+const simulationPriceTtl = 60_000;
+const simulationBatchSize = 12;
+
+type PriceLoad = { ticker: string; data: PriceSeries | null; error: string | null };
+
+async function loadSimulationPrices(tickers: string[], signal?: AbortSignal): Promise<PriceLoad[]> {
+  const loaded: PriceLoad[] = [];
+  const missing = tickers.filter(ticker => {
+    const cached = recentSimulationPrices.get(ticker);
+    if (!cached || Date.now() - cached.storedAt >= simulationPriceTtl) return true;
+    loaded.push({ ticker, data: cached.data, error: null });
+    return false;
+  });
+  // Bound concurrency for large portfolios. Missing symbols are distinct from a failed batch.
+  for (let i = 0; i < missing.length && !signal?.aborted; i += simulationBatchSize) {
+    const batch = missing.slice(i, i + simulationBatchSize);
+    try {
+      const res = await fetch("/api/market/simulation-history?symbols=" + encodeURIComponent(batch.join(",")), {
+        cache: "no-store", signal,
+      });
+      if (!res.ok) throw new Error(res.status === 429 ? "Price request limit reached. Try again shortly." : "Could not load simulation prices");
+      const histories = await res.json() as Record<string, PriceSeries>;
+      for (const ticker of batch) {
+        const history = histories[ticker];
+        const data = history ? sanitizeSeries(history) : null;
+        if (!data?.dates.length) {
+          loaded.push({ ticker, data: null, error: null });
+          continue;
+        }
+        recentSimulationPrices.delete(ticker);
+        recentSimulationPrices.set(ticker, { data, storedAt: Date.now() });
+        if (recentSimulationPrices.size > 40) {
+          const oldest = recentSimulationPrices.keys().next().value;
+          if (oldest !== undefined) recentSimulationPrices.delete(oldest);
+        }
+        loaded.push({ ticker, data, error: null });
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not load simulation prices";
+      loaded.push(...batch.map(ticker => ({ ticker, data: null, error: message })));
+    }
+  }
+  return loaded;
+}
 
 function usePriceSeries(tickers: string[]) {
   const key = tickers.slice().sort().join(",");
@@ -108,42 +152,15 @@ function usePriceSeries(tickers: string[]) {
     const controller = new AbortController();
     const cached = Object.fromEntries(list.flatMap(ticker => {
       const history = recentSimulationPrices.get(ticker);
-      return history ? [[ticker, history]] : [];
+      return history ? [[ticker, history.data]] : [];
     }));
     setSeries(cached);
     setLoading(list.some(ticker => !cached[ticker]));
-    Promise.all(
-      list.map(async (ticker) => {
-        try {
-          const res = await fetch("/api/market/history?symbol=" + encodeURIComponent(ticker), {
-            cache: "no-store", signal: controller.signal,
-          });
-          const body = await res.json();
-          if (!res.ok) throw new Error(body.error || res.statusText);
-          const data = sanitizeSeries(body as StockHistory);
-          if (!data.dates.length) throw new Error("No stored prices for " + ticker);
-          return { ticker, data, error: null as string | null };
-        } catch (err) {
-          return {
-            ticker,
-            data: null as PriceSeries | null,
-            error: err instanceof Error ? err.message : "Failed to load",
-          };
-        }
-      }),
-    ).then((rows) => {
+    void loadSimulationPrices(list, controller.signal).then(rows => {
       if (cancelled) return;
       const next: Record<string, PriceSeries | null> = {};
       const nextErrors: Record<string, string> = {};
       for (const row of rows) {
-        if (row.data) {
-          recentSimulationPrices.delete(row.ticker);
-          recentSimulationPrices.set(row.ticker, row.data);
-          if (recentSimulationPrices.size > 40) {
-            const oldest = recentSimulationPrices.keys().next().value;
-            if (oldest !== undefined) recentSimulationPrices.delete(oldest);
-          }
-        }
         next[row.ticker] = row.data ?? cached[row.ticker] ?? null;
         if (!row.data) nextErrors[row.ticker] = row.error || "No stored prices";
       }
@@ -1205,20 +1222,9 @@ export function SimulationPanels({
 
     setImportingWatchlist(true);
     try {
-      const results = await Promise.all(
-        toImport.map(async (ticker) => {
-          try {
-            const res = await fetch("/api/market/history?symbol=" + encodeURIComponent(ticker), { cache: "no-store" });
-            const body = await res.json();
-            if (res.status === 404) return { ticker, ok: false as const, failed: false };
-            if (!res.ok) return { ticker, ok: false as const, failed: true };
-            const cleaned = sanitizeSeries(body as StockHistory);
-            return { ticker, ok: hasTenYearPriceHistory(cleaned.dates), failed: false };
-          } catch {
-            return { ticker, ok: false as const, failed: true };
-          }
-        }),
-      );
+      const results = (await loadSimulationPrices(toImport)).map(({ ticker, data, error }) => ({
+        ticker, ok: Boolean(data && hasTenYearPriceHistory(data.dates)), failed: Boolean(error),
+      }));
       const failedTickers = results.filter(row => row.failed).map(row => row.ticker);
       if (failedTickers.length) {
         setAddError("Could not verify prices for " + failedTickers.join(", ") + ". Retry Add Watchlist to keep the intended allocations.");
