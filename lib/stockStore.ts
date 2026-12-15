@@ -3,10 +3,11 @@ import { unstable_cache } from "next/cache";
 import reviewedDescriptions from "@/data/company-description-summaries.json";
 import type { DebtStatus, EdgarFundamentals, FinancialFiling, QuarterlySeries, ReportingCurrency } from "@/lib/edgar";
 import { formatCompanyDescription } from "@/lib/companyDescription";
-import { companyKpiTicker, isAdvancedValueMetric, normalizeSegmentRevenueLabel } from "@/lib/companyKpiMetrics";
+import { advancedMetricKey, advancedMetricOptions, companyKpiTicker, isAdvancedValueMetric, normalizeSegmentRevenueLabel } from "@/lib/companyKpiMetrics";
 import { displayCompanyName, isCanadianFund, isDisplayQuarantinedTicker, isKnownFund } from "@/lib/market";
 import { marketstackSymbol, type StockHistory, type StockQuote } from "@/lib/marketstack";
 import { capSignalWithoutValuation } from "@/lib/stockSignal";
+import { readFiledObligations, RPO_CONCEPT } from "@/lib/remainingPerformanceObligations";
 import { canReviewValuation, prepareValuationReview } from "@/lib/valuationReview";
 
 export type ValuationPoint = {
@@ -231,10 +232,29 @@ export async function saveStockKpiProjection(ticker: string, revision: number, p
 }
 
 export async function hasCompanyKpis(ticker: string) {
-  if (ticker === "MSFT") return true;
-  const rows = await rest<{ metric_name: string; unit: CompanyKpiHistory["unit"] }[]>("company_kpi_history",
-    { ticker: "eq." + companyKpiTicker(ticker), unit: "neq.percent", select: "metric_name,unit" });
-  return rows.some(row => isAdvancedValueMetric(row.metric_name, row.unit));
+  return (await readCompanyKpiSeries(ticker)).length > 0;
+}
+
+export async function refreshReportedObligations(ticker: string, cik: number, filings: readonly FinancialFiling[]) {
+  if (companyKpiTicker(ticker) !== ticker) return;
+  const metricName = "Remaining Performance Obligations";
+  const stored = await rest<{ period_end: string; currency: string | null }[]>("company_kpi_history", {
+    ticker: "eq." + ticker, metric_name: "eq." + metricName,
+    select: "period_end,currency", order: "period_end.desc",
+  });
+  if (stored[0]?.currency !== "USD") return;
+  const covered = new Set(stored.map(row => row.period_end));
+  const pending = filings.filter(filing =>
+    !covered.has(filing.date) && /^10-[QK]$/.test(filing.form ?? "") && filing.filed);
+  for (const filing of pending) {
+    const reported = await readFiledObligations(cik, filing);
+    if (!reported) continue;
+    await rest("company_kpi_history", { on_conflict: "ticker,metric_name,period_end" }, [{
+      ticker, metric_name: metricName, period_end: filing.date, filed_on: filing.filed,
+      value: reported.value, unit: "billions", currency: "USD",
+      source_name: "SEC filing", source_url: reported.url, source_locator: RPO_CONCEPT,
+    }], "POST", "resolution=ignore-duplicates,return=minimal");
+  }
 }
 
 type CurrentStockRatingRow = {
@@ -509,7 +529,10 @@ export async function readCompanyKpiSeries(ticker: string): Promise<CompanyKpiHi
       sourceNote: stored?.sourceNote ?? "Microsoft FY2027 Q1 earnings release",
     });
   }
-  return [...series.values()].sort((a, b) => a.label.localeCompare(b.label));
+  const metrics = [...series.values()];
+  const currentKeys = new Set(advancedMetricOptions(ticker, metrics).map(metric => advancedMetricKey(ticker, metric.label)));
+  return metrics.filter(metric => currentKeys.has(advancedMetricKey(ticker, metric.label)))
+    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 export async function readCompanyKpiHistory(ticker: string): Promise<CompanyKpiHistory | null> {

@@ -1,4 +1,5 @@
 import { refreshFundamentalProjection } from "@/lib/fundamentalProjection";
+import { refreshReportedObligations } from "@/lib/stockStore";
 /**
  * Merge Marketstack EOD prices with EDGAR fundamentals into one snapshot
  * for Graph Analysis / Fundamental / Valuation.
@@ -618,6 +619,9 @@ export async function refreshCompanyFilings(ticker: string) {
     try {
       const filings = await listFinancialFilings(cik, since, false, { recentOnly: true, includeForeignAnnual: true, includeSixK: true });
       await saveIndexedFinancialFilings(ticker, cik, filings);
+      await refreshReportedObligations(ticker, cik, filings).catch(error => {
+        console.warn("Could not refresh remaining performance obligations for " + ticker, error);
+      });
     } catch (error) {
       console.warn("Could not index recent filings for " + ticker, error);
     }

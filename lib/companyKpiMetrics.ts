@@ -1,5 +1,5 @@
 import type { CompanyKpiHistory } from "./stockStore";
-import { isAnnualSeries } from "./fiscalQuarter";
+import { DAY_MS, isAnnualSeries } from "./fiscalQuarter";
 
 const segmentRevenueSuffix = / Segment Revenue(?: \(Annual\))?$/;
 
@@ -83,6 +83,12 @@ export function isAdvancedValueMetric(label: string, unit: CompanyKpiHistory["un
   return unit !== "percent" && !/\b(?:growth|yoy|cagr|percentage|percent)\b|%/i.test(label);
 }
 
+export function hasRecentAdvancedMetric(metric: CompanyKpiHistory, now = Date.now()) {
+  const latest = Date.parse(metric.dates.at(-1) ?? "");
+  const maximumAge = isAnnualAdvancedMetric(metric) ? 460 : 200;
+  return latest >= now - maximumAge * DAY_MS;
+}
+
 function latestReportedAmount(metric: CompanyKpiHistory) {
   const scale = metric.unit === "units" ? 1 : 1_000_000_000;
   return (metric.values.at(-1) ?? -Infinity) * scale;
@@ -109,6 +115,6 @@ export function advancedMetricOptions(ticker: string, metrics: CompanyKpiHistory
     }
     unique.set(key, metric);
   }
-  return [...unique.values()].sort((a, b) =>
+  return [...unique.values()].filter(metric => hasRecentAdvancedMetric(metric)).sort((a, b) =>
     latestReportedAmount(b) - latestReportedAmount(a) || a.label.localeCompare(b.label));
 }

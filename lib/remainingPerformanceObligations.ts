@@ -1,0 +1,52 @@
+import { secFetch, type FinancialFiling } from "@/lib/edgar";
+
+export const RPO_CONCEPT = "us-gaap:RevenueRemainingPerformanceObligation";
+
+export function reportedUsdObligations(html: string, period: string) {
+  const contexts = new Set<string>();
+  const timingContexts = new Set<string>();
+  for (const [, id, body] of html.matchAll(/<xbrli:context\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/xbrli:context>/gi)) {
+    if (body.match(/<xbrli:instant>\s*([^<]+?)\s*<\/xbrli:instant>/i)?.[1] !== period
+      || /<xbrldi:explicitMember\b/i.test(body)) continue;
+    const dimensions = [...body.matchAll(/<xbrldi:typedMember\b[^>]*\bdimension="([^"]+)"/gi)];
+    if (!dimensions.length) contexts.add(id);
+    if (dimensions.length === 1 && dimensions[0][1] === "us-gaap:RevenueRemainingPerformanceObligationExpectedTimingOfSatisfactionStartDateAxis") {
+      timingContexts.add(id);
+    }
+  }
+  const usdUnits = new Set<string>();
+  for (const [, id, body] of html.matchAll(/<xbrli:unit\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/xbrli:unit>/gi)) {
+    if (/^\s*<xbrli:measure>\s*iso4217:USD\s*<\/xbrli:measure>\s*$/i.test(body)) usdUnits.add(id);
+  }
+  const values = new Set<number>();
+  const timedValues = new Set<number>();
+  for (const match of html.matchAll(/<ix:nonFraction\b[^>]*>/gi)) {
+    const tag = match[0];
+    const context = tag.match(/\bcontextRef="([^"]+)"/i)?.[1] ?? "";
+    if (tag.match(/\bname="([^"]+)"/i)?.[1] !== RPO_CONCEPT
+      || (!contexts.has(context) && !timingContexts.has(context))
+      || !usdUnits.has(tag.match(/\bunitRef="([^"]+)"/i)?.[1] ?? "")
+      || /\bsign="-"/i.test(tag)) continue;
+    const text = html.slice(match.index + tag.length, match.index + tag.length + 1000);
+    const raw = text.match(/^(?:\s*<[^/][^>]*>)*\s*([\d,.]+)\s*</)?.[1];
+    if (!raw) continue;
+    const amount = Number(raw.replaceAll(",", "")) * 10 ** Number(tag.match(/\bscale="(-?\d+)"/i)?.[1] ?? 0);
+    if (Number.isFinite(amount)) (contexts.has(context) ? values : timedValues).add(amount);
+  }
+  if (values.size === 1) return [...values][0];
+  if (values.size > 1 || timedValues.size !== 1) return null;
+  // Some issuers tag the headline total with a timing axis. Confirm it in the note.
+  const date = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(period));
+  const plain = html.replace(/<[^>]+>/g, "").replace(/&nbsp;|&#160;/g, " ").replace(/\s+/g, " ");
+  const disclosed = plain.match(/remaining performance obligations(?: and the non-lease elements associated with the lease arrangements)? (?:was|were) \$\s*([\d,.]+) (billion|million) as of ([^.]+)\./i);
+  if (!disclosed || disclosed[3] !== date) return null;
+  const total = Number(disclosed[1].replaceAll(",", "")) * (disclosed[2].toLowerCase() === "billion" ? 1e9 : 1e6);
+  return timedValues.has(total) ? total : null;
+}
+
+export async function readFiledObligations(cik: number, filing: FinancialFiling) {
+  if (!/^\d{10}-\d{2}-\d{6}$/.test(filing.accession) || !/^[\w.-]+\.html?$/i.test(filing.document)) return null;
+  const url = `https://www.sec.gov/Archives/edgar/data/${filing.cik ?? cik}/${filing.accession.replaceAll("-", "")}/${filing.document}`;
+  const amount = reportedUsdObligations(await (await secFetch(url)).text(), filing.date);
+  return amount === null ? null : { url, value: amount / 1e9 };
+}
