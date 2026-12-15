@@ -12,7 +12,8 @@ import { HoldingsShareModal, type HoldingsShareData } from "./HoldingsShareCard"
 import { HoldingsActionPlanModal } from "./HoldingsActionPlan";
 import { useHoldingsSession, type HoldingPosition as Position } from "./HoldingsSession";
 import { cashCurrency, cashId, holdingDrift, holdingsStorageKey, holdingValuation, listingCurrency, readLocalHoldings, readPositions, rebalanceZone, roundWeight, type Currency } from "@/lib/holdingsWeights";
-import { CATALOG, displayCompanyName, normalizeTicker } from "@/lib/market";
+import { HoldingsSetup } from "./HoldingsSetup";
+import { displayCompanyName, normalizeTicker } from "@/lib/market";
 import { decryptHoldings, encryptHoldings, unlockHoldingsKey } from "@/lib/holdingsCrypto";
 import type { HoldingsEnvelope, HoldingsVault } from "@/lib/holdingsEnvelope";
 import type { StockQuote } from "@/lib/useMarketData";
@@ -234,6 +235,65 @@ async function saveDisplayCurrency(currency: Currency, initialize = false, signa
   return (await response.json()).currency;
 }
 
+function HoldingsCurrencyPicker({ value, pending, onChange }: {
+  value: Currency;
+  pending: boolean;
+  onChange: (currency: Currency) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const label = useId();
+  const options = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    function dismissOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", dismissOutside);
+    return () => document.removeEventListener("pointerdown", dismissOutside);
+  }, [open]);
+
+  function closeAndFocus() {
+    setOpen(false);
+    trigger.current?.focus();
+  }
+
+  return <div className="hold-currency" ref={root} data-open={open}
+    onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }}
+    onKeyDown={event => {
+      if (open && event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeAndFocus();
+      }
+    }}>
+    <span id={label}>Display currency</span>
+    <button type="button" ref={trigger} className="hold-currency-trigger" aria-label={"Display currency: " + value}
+      aria-expanded={open} aria-controls={options} aria-disabled={pending}
+      onClick={() => { if (!pending) setOpen(previous => !previous); }}>
+      {value}
+      <svg viewBox="0 0 12 8" width="12" height="8" fill="none" aria-hidden="true">
+        <path d="m2 2 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+    <div className="hold-currency-menu" id={options} role="group" aria-labelledby={label} inert={!open}>
+      {(["USD", "CAD"] as const).map(code => (
+        <button type="button" key={code} aria-pressed={code === value} onClick={() => {
+          closeAndFocus();
+          if (code !== value) onChange(code);
+        }}>
+          <span><strong>{code}</strong><small>{code === "USD" ? "US dollar" : "Canadian dollar"}</small></span>
+          {code === value && <span aria-hidden="true">{"\u2713"}</span>}
+        </button>
+      ))}
+    </div>
+  </div>;
+}
+
 function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyError, storageKey, watchlist, onSelect, watchlistReady, sandbox = false, onBacktest }: WatchlistActions & {
   ownerId: string; currency: Currency; setCurrency: (value: Currency) => void; storageKey: string;
   currencyPending: boolean; currencyError: string;
@@ -287,6 +347,21 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     return () => window.clearTimeout(timer);
   }, [showLockMotion]);
   const modeKey = storageKey + ".mode";
+  const skipKey = storageKey + ".setupSkipped";
+  const [skipped, setSkipped] = useState(false);
+  const unlockRequested = useRef(false);
+  const addedDuringSetup = useRef(false);
+  function skipSetup(value: boolean) {
+    setSkipped(value);
+    try {
+      if (value) localStorage.setItem(skipKey, "1");
+      else localStorage.removeItem(skipKey);
+    } catch { /* Keep this session's choice. */ }
+  }
+  useEffect(() => {
+    if (sandbox) return;
+    try { setSkipped(localStorage.getItem(skipKey) === "1"); } catch {}
+  }, [skipKey, sandbox]);
   const canEdit = ready && !locked && !saving;
   const needsFx = positions.some(p => p.shares > 0 && listingCurrency(p.ticker) !== currency);
   useEffect(() => () => {
@@ -316,8 +391,11 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           if (vault) {
             setMode("encrypted");
             setLocalPositions([]);
-            setPromptVault(vault);
-            setStorageAction("settings");
+            if (unlockRequested.current) {
+              unlockRequested.current = false;
+              setPromptVault(vault);
+              setStorageAction("settings");
+            }
             setReady(true);
             return;
           }
@@ -556,6 +634,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   }
   function start(action: StorageAction) {
     if (locked) {
+      unlockRequested.current = true;
       setVaultCheck(value => value + 1);
     } else if (!mode || action === "settings") {
       pendingEditor.current = null;
@@ -587,20 +666,23 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     if (!vault) throw new Error("Could not create encrypted holdings.");
     if (generation.current !== openedAt) return;
     const active = { ownerId, key: prepared.key, vault, positions: current, saving: false };
-    setPortfolio(active);
-    setLocalPositions([]);
-    rememberEncrypted();
-    continueAction(current, active);
-    try {
-      // Remove plaintext only after the new vault has been acknowledged.
-      if (JSON.stringify(readLocalHoldings(storageKey)) !== JSON.stringify(current)) {
-        setMessage("Local holdings changed in another tab during setup. The local copy was kept.");
-        return;
+    return () => {
+      if (generation.current !== openedAt) return;
+      setPortfolio(active);
+      setLocalPositions([]);
+      rememberEncrypted();
+      continueAction(current, active);
+      try {
+        // Remove plaintext only after the new vault has been acknowledged.
+        if (JSON.stringify(readLocalHoldings(storageKey)) !== JSON.stringify(current)) {
+          setMessage("Local holdings changed in another tab during setup. The local copy was kept.");
+          return;
+        }
+        for (const suffix of ["", ".USD", ".CAD"]) localStorage.removeItem(storageKey + suffix);
+      } catch {
+        setMessage("Encrypted sync is active. The old local copy could not be removed from this browser.");
       }
-      for (const suffix of ["", ".USD", ".CAD"]) localStorage.removeItem(storageKey + suffix);
-    } catch {
-      setMessage("Encrypted sync is active. The old local copy could not be removed from this browser.");
-    }
+    };
   }
   async function unlockVault(vault: HoldingsVault, secret: string, recovery: boolean) {
     const openedAt = generation.current;
@@ -718,7 +800,38 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     if (error) { setMessage(error); return; }
     save([...next, { ticker: symbol, shares: Number(Number(shares).toFixed(4)), target: Number(target), averagePrice: costPerShare }]);
   }
-  return <article className="panel holdings-panel">
+  function lockPortfolio() {
+    setPortfolio(null);
+    setShowLockMotion(true);
+    pendingEditor.current = null;
+    clearEditorCloseTimer();
+    setEditor(null);
+    setEditorClosing(false);
+    setTicker(""); setShares(""); setAveragePrice(""); setTarget(""); setMessage("");
+  }
+  const empty = !sandbox && ready && !locked && !positions.length;
+  const needsChoice = empty && !mode && !skipped;
+  const showEntry = !sandbox && (!ready || locked || (empty && editor !== newCash));
+  const entryClass = showEntry ? "hold-entry" : "panel holdings-panel";
+  return <article className={entryClass} data-setup-complete={addedDuringSetup.current && positions.length > 0 || undefined}>
+    {showEntry ? <>
+      {!ready ? <div role="status">{loadError || "Loading holdings…"}
+        {loadError && <button onClick={() => setVaultCheck(n => n + 1)}>Retry</button>}</div>
+        : !needsChoice && <HoldingsSetup key={locked ? "locked" : skipped ? "skipped" : "picker"} locked={locked} skipped={skipped} saving={saving}
+          watchlist={watchlistReady ? missingWatchlistTickers([]) : []}
+          onBegin={() => locked ? start("settings") : skipSetup(false)}
+          onCash={() => start("cash")}
+          onLock={unlocked ? lockPortfolio : undefined}
+          onSkip={() => { setMessage(""); skipSetup(true); }}
+          onSave={tickers => {
+            if (!canEdit || positions.length || !mode) return;
+            addedDuringSetup.current = true;
+            void save(tickers.map(ticker => ({ ticker, shares: 0, target: 0 })), unlocked,
+              "Use Edit to enter your shares and purchase prices.");
+          }} />}
+      {message && <p role="status">{message}</p>}
+    </> : <>
+
     <header className="hold-head hold-main-head">
       <div className="hold-title-group">
         <h2 className="watch-table-title">Holdings</h2>
@@ -729,13 +842,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
               start("settings");
               return;
             }
-            setPortfolio(null);
-            setShowLockMotion(true);
-            pendingEditor.current = null;
-            clearEditorCloseTimer();
-            setEditor(null);
-            setEditorClosing(false);
-            setTicker(""); setShares(""); setAveragePrice(""); setTarget(""); setMessage("");
+            lockPortfolio();
           }}>
           <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8"
             strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -746,8 +853,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         </button>}
       </div>
       <div className="hold-head-actions">
-        <label>Display currency <select className="hold-control" value={currency} disabled={currencyPending} onChange={e => setCurrency(e.target.value as Currency)}>
-          <option>USD</option><option>CAD</option></select></label>
+        <HoldingsCurrencyPicker value={currency} pending={currencyPending} onChange={setCurrency} />
         <button
           type="button"
           className="sim-share-btn"
@@ -942,6 +1048,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     })}
     </section>
     </div>
+    </>}
     <dialog ref={removeDialog} className="hold-storage-dialog hold-remove-dialog" aria-labelledby={removeTitle}>
       <h3 id={removeTitle}>Are you sure you want to remove this holding?</h3>
       <div className="hold-remove-actions">
@@ -954,7 +1061,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         }}>Remove holding</button>
       </div>
     </dialog>
-    {!sandbox && storageAction && <HoldingsStorageDialog ownerId={ownerId} initialVault={promptVault}
+    {!sandbox && (storageAction || needsChoice) && <HoldingsStorageDialog ownerId={ownerId} initialVault={promptVault}
       onLocal={() => {
         try {
           const current = readLocalHoldings(storageKey);
@@ -964,12 +1071,13 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           setLocalPositions(current);
           continueAction(current, null);
         } catch {
+          if (needsChoice) skipSetup(true);
           setMessage("Your browser could not open local holdings.");
           setStorageAction(null);
         }
       }}
       onFindVault={() => requestVault()} onCreate={createVault} onUnlock={unlockVault}
-      onClose={() => { setStorageAction(null); setPromptVault(null); }} />}
+      onClose={() => { if (needsChoice) skipSetup(true); setStorageAction(null); setPromptVault(null); }} />}
     {showLockMotion && <HoldingsVaultMotion />}
     <HoldingsShareModal
       open={shareOpen}

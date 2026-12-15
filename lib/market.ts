@@ -56,6 +56,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   ["XOM", "Exxon Mobil", "NYSE"],
   ["AMD", "Advanced Micro Devices", "NASDAQ"],
   ["CRM", "Salesforce", "NYSE"],
+  ["NOW", "ServiceNow", "NYSE"],
   ["SHOP", "Shopify", "NASDAQ"],
   ["QQQ", "Invesco QQQ Trust", "NASDAQ"],
   ["SPY", "SPDR S&P 500 ETF", "NYSE Arca"],

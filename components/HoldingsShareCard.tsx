@@ -697,6 +697,23 @@ export function HoldingsShareModal({
   const [aspect, setAspect] = useState<AspectMode>("wide");
   const [status, setStatus] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const [closing, setClosing] = useState(false);
+  const visible = open && data !== null;
+
+  useEffect(() => {
+    if (!visible) {
+      setClosing(false);
+      return;
+    }
+    const previousFocus = document.activeElement;
+    closeButton.current?.focus({ preventScroll: true });
+    return () => {
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus({ preventScroll: true });
+      }
+    };
+  }, [visible]);
 
   useEffect(() => {
     if (!open || !data || !canvasRef.current) return;
@@ -704,13 +721,28 @@ export function HoldingsShareModal({
   }, [open, data, aspect]);
 
   useEffect(() => {
-    if (!open) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
+    if (!visible || !closing) return;
+    const timeout = window.setTimeout(onClose, 240);
+    return () => window.clearTimeout(timeout);
+  }, [visible, closing, onClose]);
+
+  useEffect(() => {
+    if (!visible) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) onClose();
+      else setClosing(true);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  }, [visible, onClose]);
+
+  function dismiss() {
+    if (closing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) onClose();
+    else setClosing(true);
+  }
 
   useEffect(() => {
     if (!status) return;
@@ -759,21 +791,22 @@ export function HoldingsShareModal({
 
   return createPortal(
     <div
-      className="sim-receipt-backdrop"
+      className="sim-receipt-backdrop holdings-share-backdrop"
+      data-closing={closing}
       role="dialog"
       aria-modal="true"
       aria-label="Share holdings allocation"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) dismiss();
       }}
     >
-      <div className="sim-receipt-modal">
+      <div className="sim-receipt-modal" inert={closing}>
         <header className="sim-receipt-head">
           <div>
             <h3>Share Holdings</h3>
             <p>Download or copy your portfolio pie chart and allocation percentages.</p>
           </div>
-          <button type="button" className="sim-receipt-close" onClick={onClose} aria-label="Close">
+          <button type="button" className="sim-receipt-close" ref={closeButton} onClick={dismiss} aria-label="Close">
             ×
           </button>
         </header>

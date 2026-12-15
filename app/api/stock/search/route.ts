@@ -15,7 +15,18 @@ function isPreferredOrDerivativeTicker(ticker: string) {
 }
 
 export async function GET(request: Request) {
-  const query = new URL(request.url).searchParams.get("q")?.trim() ?? "";
+  const params = new URL(request.url).searchParams;
+  if (params.get("directory") === "1") {
+    try {
+      const stored = await readSearchDirectory();
+      return NextResponse.json(stored.filter(([ticker]) => isSearchableTicker(ticker)), {
+        headers: { "Cache-Control": "private, max-age=300" },
+      });
+    } catch {
+      return NextResponse.json([], { status: 503 });
+    }
+  }
+  const query = params.get("q")?.trim() ?? "";
   if (query.length < 2 || query.length > 80) return NextResponse.json([]);
   const includeDerivatives = query.includes("-");
   const [stored, edgar] = await Promise.allSettled([readSearchDirectory(), searchEdgarTickers(query)]);

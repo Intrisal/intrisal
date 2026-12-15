@@ -36,9 +36,10 @@ import { StockWatchlistButton } from "@/components/StockWatchlistButton";
 import { NotificationBell } from "@/components/NotificationBell";
 import { SignalAlertButton } from "@/components/SignalAlertButton";
 import { useSignalAlerts } from "@/lib/useSignalAlerts";
-import { displayCompanyName, exchangeOf, isCanadianFund, isKnownFund, nameOf, normalizeTicker, searchCatalog, searchMatchScore } from "@/lib/market";
+import { displayCompanyName, exchangeOf, isCanadianFund, isKnownFund, nameOf, normalizeTicker } from "@/lib/market";
 import { SIM_DEFAULT, readStoredSimState, writeStoredSimState, type SimState } from "@/lib/portfolioSim";
 import { useCompanySnapshot } from "@/lib/useCompanyData";
+import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDirectory";
 import { useQuotes, useStockHistory } from "@/lib/useMarketData";
 import { SKY_PAN_MS } from "@/components/landing/intro";
 import { decidePlatformArrival, navigateWithCurtain } from "@/lib/routeTransition";
@@ -185,7 +186,8 @@ export function Dashboard() {
   const [fundamentalsInUsd, setFundamentalsInUsd] = useState(false);
   const [menu, setMenu] = useState<MenuId | null>(null);
   const [query, setQuery] = useState("");
-  const [directoryResults, setDirectoryResults] = useState<{ query: string; rows: [string, string][] } | null>(null);
+  const [directoryResults, setDirectoryResults] = useState<{ query: string; rows: [string, string][]; failed?: boolean } | null>(null);
+  const searchDirectory = useStockSearchDirectory();
   const [resultsOpen, setResultsOpen] = useState(false);
   const [searchHistory, setSearchHistory] = useState<{ key: string; rows: [string, string][] } | null>(null);
   const [activeIdx, setActiveIdx] = useState(-1);
@@ -868,7 +870,7 @@ export function Dashboard() {
         setResultsOpen(false);
         setActiveIdx(-1);
       } else {
-        const matches = searchCatalog(value);
+        const matches = rankStockSearch(value, searchDirectory);
         setActiveIdx(matches.length ? 0 : -1);
         setResultsOpen(true);
       }
@@ -883,7 +885,7 @@ export function Dashboard() {
 
   function runSearch(value: string) {
     setQuery(value);
-    const matches = searchCatalog(value);
+    const matches = rankStockSearch(value, searchDirectory);
     setActiveIdx(value.trim() && matches.length ? 0 : -1);
     setResultsOpen(true);
   }
@@ -899,29 +901,30 @@ export function Dashboard() {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       fetch("/api/stock/search?q=" + encodeURIComponent(term), { signal: controller.signal })
-        .then((response) => response.ok ? response.json() as Promise<[string, string][]> : [])
-        .then((rows) => {
-          if (!controller.signal.aborted) setDirectoryResults({ query, rows });
+        .then(response => {
+          if (!response.ok) throw new Error("Stock search unavailable");
+          return response.json() as Promise<[string, string][]>;
         })
-        .catch(() => undefined);
+        .then((rows) => {
+          if (!controller.signal.aborted) setDirectoryResults({ query: term, rows });
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setDirectoryResults({ query: term, rows: [], failed: true });
+        });
     }, 200);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [query, resultsOpen]);
 
-  const localMatches = searchCatalog(query);
-  const remoteMatches = directoryResults?.query === query ? directoryResults.rows : [];
-  const includeDerivatives = query.includes("-");
-  const showRecentSearches = !query.trim() && !walkthrough.open;
-  const showSearchMenu = resultsOpen && (Boolean(query.trim()) || (showRecentSearches && recentSearches.length > 0));
+  const searchTerm = query.trim();
+  const resolvedSearch = directoryResults?.query === searchTerm ? directoryResults : null;
+  const showRecentSearches = !searchTerm && !walkthrough.open;
+  const showSearchMenu = resultsOpen && (Boolean(searchTerm) || (showRecentSearches && recentSearches.length > 0));
   const matches = showRecentSearches ? recentSearches : !showSearchMenu ? []
-    : [...localMatches.map(([ticker, name]) => [ticker, name] as [string, string]),
-      ...remoteMatches.filter(([ticker]) => !localMatches.some(([local]) => local === ticker))]
-      .filter(([ticker]) => includeDerivatives || !/-(?:P[A-Z0-9]*|W[A-Z0-9]*|UN?|RT?)$/i.test(ticker))
-      .map(([ticker, name]) => ({ ticker, name, score: searchMatchScore(query, ticker, name) }))
-      .filter(({ score }) => Number.isFinite(score))
-      .sort((a, b) => a.score - b.score || a.ticker.localeCompare(b.ticker))
-      .slice(0, 8)
-      .map(({ ticker, name }) => [ticker, name] as [string, string]);
+    : rankStockSearch(searchTerm, searchDirectory, resolvedSearch?.rows ?? []);
+  const searchStatus = searchTerm.length < 2 ? "Type at least two characters to search."
+    : !resolvedSearch ? "Searching…"
+    : resolvedSearch.failed ? "Search unavailable. Try again."
+    : `No matches for “${searchTerm}”.`;
 
   function rememberSearch(ticker: string, name: string) {
     if (!searchHistoryKey || walkthrough.open) return;
@@ -1264,7 +1267,7 @@ export function Dashboard() {
                 inert={!showSearchMenu}
                 aria-label={showRecentSearches ? "Recently searched" : "Search results"}>
                 {showRecentSearches && recentSearches.length > 0 && <div className="search-recents-heading" aria-hidden="true">Recently searched</div>}
-                {showSearchMenu && matches.length === 0 && <div className="empty">No matches for “{query.trim()}”.</div>}
+                {showSearchMenu && matches.length === 0 && <div className="empty" role="status">{searchStatus}</div>}
                 {(showSearchMenu || showRecentSearches) &&
                   matches.map(function (entry, i) {
                     const inList = watchlist.indexOf(entry[0]) !== -1;

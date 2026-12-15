@@ -14,21 +14,66 @@
   cursor: not-allowed;
   border-color: var(--line);
 }
-.holdings-panel .hold-head .hold-control {
-  margin-left: 5px;
-  padding-inline: 10px 26px;
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1.5 1.75 6 6.25 10.5 1.75' stroke='%239aa3b2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 9px center;
-  background-size: 10px 7px;
-  cursor: pointer;
+.hold-main-head:has(.hold-currency[data-open="true"]) { position: relative; z-index: 3; }
+.hold-currency {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 12px;
 }
-[data-theme="dark"] .hold-head select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1.5 1.75 6 6.25 10.5 1.75' stroke='%23aab2c1' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+.holdings-panel .hold-currency-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 999px;
+  padding: 6px 11px;
+  font-weight: 600;
 }
-.hold-head .hold-control option { background: var(--panel-2); color: var(--ink); }
+.hold-currency-trigger[aria-disabled="true"] { opacity: .65; cursor: default; }
+.hold-currency-trigger svg { color: var(--ink-2); transition: transform 190ms ease; }
+.hold-currency[data-open="true"] svg { transform: rotate(180deg); }
+.hold-currency-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 156px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel-2);
+  box-shadow: 0 12px 28px #0003;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-5px) scale(.98);
+  transform-origin: top right;
+  transition: opacity 180ms ease, transform 200ms ease, visibility 200ms;
+}
+.hold-currency[data-open="true"] .hold-currency-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.holdings-panel .hold-currency-menu button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 8px 10px;
+}
+.hold-currency-menu small { display: block; font-weight: 400; }
+.holdings-panel .hold-currency-menu button:is(:hover, [aria-pressed="true"]) {
+  background: color-mix(in srgb, #417ad5 17%, var(--panel-2));
+}
+.hold-currency button:focus-visible { outline: 2px solid #417ad5; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .hold-currency-menu, .hold-currency-trigger svg { transition: none; }
+}
 .hold-positions-head { flex-wrap: wrap; }
 .hold-view-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .hold-view-switch {
@@ -274,7 +319,7 @@
   border-color: transparent;
   cursor: not-allowed;
 }
-.hold-recovery-key { padding: 10px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; user-select: all; }
+.hold-recovery-key { padding: 10px; border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
 .hold-storage-dialog [role="alert"] { margin-top: 12px; }
 .hold-vault-dialog {
   width: min(440px, calc(100% - 28px));
@@ -979,5 +1024,122 @@
   }
   .hold-plan-foot-actions .sim-receipt-btn {
     width: 100%;
+  }
+}
+
+.hold-entry {
+  width: min(100%, 570px);
+  margin: clamp(16px, 7vh, 90px) auto;
+  text-align: center;
+}
+.portfolio-start, dialog.hold-storage-design {
+  --setup-blue: #90b5ff;
+  --setup-tint: #1b3055;
+  --setup-card: #161f30;
+  background: linear-gradient(150deg, #19263e, #0b101c 75%);
+  color: #f3f6ff;
+  font-family: var(--font-display), system-ui, sans-serif;
+  box-shadow: 0 22px 70px #0003;
+  border: 1px solid #34435b;
+  border-radius: 26px;
+  padding: clamp(20px, 4vw, 36px);
+}
+[data-theme="light"] :is(.portfolio-start, dialog.hold-storage-design) {
+  --setup-blue: #2358c9;
+  --setup-tint: #e5eeff;
+  --setup-card: white;
+  background: linear-gradient(145deg, #fffaf0, #edf4ff 72%);
+  color: #101c38;
+  border-color: #fff;
+  box-shadow: 0 20px 60px #17345c20;
+}
+dialog.hold-storage-design { width: min(510px, 100% - 28px); text-align: left; }
+.portfolio-start { display: grid; justify-items: center; gap: 14px; }
+.portfolio-mark {
+  display: grid; place-items: center; width: 60px; height: 60px;
+  background: var(--setup-tint); color: var(--setup-blue); border-radius: 20px;
+}
+.portfolio-mark svg { width: 30px; height: 30px; }
+.portfolio-start h2, .hold-storage-design:not(.is-unlock) .hold-vault-heading h3 {
+  margin: 0; font: 500 clamp(30px, 5vw, 42px)/1.08 var(--font-display), system-ui, sans-serif;
+  letter-spacing: -.055em; text-align: center; text-wrap: balance;
+}
+.portfolio-start em, .hold-storage-design em { font: italic 400 1em Georgia, serif; color: var(--setup-blue); }
+.portfolio-start p, .hold-storage-design .hold-storage-choices small {
+  margin: 0; color: var(--ink-2); line-height: 1.5; font-size: 15px; text-wrap: pretty;
+}
+.portfolio-start p { max-width: 38ch; text-wrap: balance; }
+.portfolio-start button, .hold-storage-design button:not(.hold-password-toggle) {
+  cursor: pointer; font: 500 15px var(--font-display), system-ui, sans-serif;
+  background: transparent; color: var(--setup-blue); border: none; padding: 8px 12px; border-radius: 30px;
+  transition: background .2s, transform .2s, border-color .2s;
+}
+.portfolio-start button:disabled, .hold-storage-design button:disabled { opacity: .55; cursor: default; }
+.portfolio-start .portfolio-primary, .hold-storage-design .hold-storage-actions .hold-add-button {
+  background: #2459cf; color: white; padding: 14px 25px; font-weight: 600;
+}
+.portfolio-start .portfolio-primary:hover:enabled { background: #1949b6; transform: translateY(-2px); }
+.portfolio-start input, .hold-storage-design input:not([type="checkbox"]) {
+  width: 100%; min-width: 0; font: inherit; border: 1px solid var(--line); border-radius: 14px;
+  padding: 14px 16px; color: inherit; background: var(--setup-card);
+}
+.hold-storage-design .hold-password-field input { padding-right: 46px; }
+.hold-storage-design div.hold-storage-choices > button:not(:last-child) {
+  background: var(--setup-card); color: inherit; border: 1px solid var(--line); border-radius: 16px; padding: 18px;
+}
+.hold-storage-design div.hold-storage-choices > button:first-child,
+.hold-storage-design div.hold-storage-choices > button:hover { border-color: var(--setup-blue); }
+.hold-storage-design div.hold-storage-choices > button:last-child { justify-content: center; }
+.hold-storage-design .hold-storage-choices strong { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 18px; }
+.hold-storage-design strong span, .portfolio-chips button { border-radius: 25px; padding: 5px 10px; background: var(--setup-tint); color: var(--setup-blue); font-size: 13px; }
+.portfolio-results, .portfolio-chips { width: 100%; max-height: 220px; overflow: auto; }
+.portfolio-results button { display: flex; width: 100%; align-items: center; text-align: left; gap: 10px; color: inherit; border-radius: 12px; }
+.portfolio-results b { margin-left: auto; color: var(--setup-blue); }
+.portfolio-results button:is(:hover,[aria-pressed=true]) { background: var(--setup-tint); }
+.portfolio-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-height: 100px; }
+@media (prefers-reduced-motion: no-preference) {
+  .portfolio-start { animation: hold-vault-dialog-enter .32s ease both; }
+}
+
+.portfolio-start, .hold-storage-design { user-select: none; }
+.portfolio-start input, .hold-storage-design input { user-select: text; }
+.hold-recovery-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hold-recovery-key code { flex: 1 1 12ch; min-width: 0; }
+.hold-storage-design .hold-copy-key { background: var(--setup-tint); }
+.hold-storage-design .hold-copy-key:hover:enabled { box-shadow: inset 0 0 0 1px var(--setup-blue); }
+.hold-copy-status { margin: 0; font-size: 14px; }
+
+.hold-setup-step h3:focus { outline: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .holdings-panel[data-setup-complete] > :is(.hold-main-head, .hold-dashboard),
+  .hold-setup-step:is([data-storage-step="setup"], [data-storage-step="recovery"]) {
+    animation: hold-setup-next 300ms cubic-bezier(.2, .75, .25, 1) both;
+  }
+}
+
+@keyframes hold-setup-next {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .holdings-share-backdrop {
+    animation: hold-vault-fade-in 240ms ease both;
+  }
+  .holdings-share-backdrop .sim-receipt-modal {
+    animation: hold-vault-dialog-enter 300ms cubic-bezier(.2, .75, .25, 1) both;
+  }
+  .holdings-share-backdrop[data-closing="true"] {
+    animation: hold-vault-fade-out 220ms ease both;
+  }
+  .holdings-share-backdrop[data-closing="true"] .sim-receipt-modal {
+    animation: hold-vault-dialog-exit 220ms ease both;
   }
 }

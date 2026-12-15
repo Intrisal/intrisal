@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ChartReveal } from "@/components/ChartReveal";
 import { SimShareReceiptModal, type SimReceiptData } from "@/components/SimShareReceipt";
@@ -766,6 +766,68 @@ function formatCapitalValue(value: number) {
   });
 }
 
+const FREQUENCY_NAMES: Record<SimDcaCadence, string> = {
+  weekly: "Weekly",
+  biweekly: "Every two weeks",
+  monthly: "Monthly",
+};
+
+function ContributionFrequency({ value, onChange }: {
+  value: SimDcaCadence;
+  onChange: (value: SimDcaCadence) => void;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function dismissOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", dismissOutside);
+    return () => document.removeEventListener("pointerdown", dismissOutside);
+  }, [open]);
+
+  function closeAndFocus() {
+    setOpen(false);
+    trigger.current?.focus();
+  }
+
+  return <div className="sim-frequency" ref={root} data-open={open}
+    onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+    }}
+    onKeyDown={event => {
+      if (open && event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        closeAndFocus();
+      }
+    }}>
+    <button type="button" className="sim-dca-cadence" ref={trigger}
+      aria-label={"Recurring contribution frequency: " + FREQUENCY_NAMES[value]}
+      aria-expanded={open} aria-controls={id} onClick={() => setOpen(previous => !previous)}>
+      {SIM_DCA_LABELS[value]}
+      <svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true" fill="none">
+        <path d="m2 2 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </button>
+    <div className="sim-frequency-menu" id={id} role="group" aria-label="Contribution frequencies" inert={!open}>
+      {SIM_DCA_CADENCES.map(cadence => (
+        <button type="button" key={cadence} aria-pressed={cadence === value} onClick={() => {
+          closeAndFocus();
+          onChange(cadence);
+        }}>
+          <span>{FREQUENCY_NAMES[cadence]}</span>
+          {cadence === value && <span aria-hidden="true">{"\u2713"}</span>}
+        </button>
+      ))}
+    </div>
+  </div>;
+}
+
 export function SimulationPanels({
   sim,
   onSim,
@@ -1292,8 +1354,8 @@ export function SimulationPanels({
   return (
     <article className="panel sim sim-workspace">
       <header className="sim-top">
-        <h2>Simulation</h2>
-        <div className="sim-top-tools">
+        <div className="sim-title-group">
+          <h2>Simulation</h2>
           <div className="sim-presets" data-save-open={saveOpen || undefined}>
             <div className="sim-preset-cluster" role="group" aria-label="Simulation presets">
               <div className="sim-preset-row">
@@ -1364,6 +1426,8 @@ export function SimulationPanels({
               </div>
             </div>
           </div>
+        </div>
+        <div className="sim-top-tools">
           <button
             type="button"
             className="sim-share-btn"
@@ -1711,18 +1775,7 @@ export function SimulationPanels({
                     if (e.key === "Enter") e.currentTarget.blur();
                   }}
                 />
-                <select
-                  className="sim-dca-cadence"
-                  aria-label="Recurring contribution frequency"
-                  value={dcaCadence}
-                  onChange={(e) => setDcaCadence(e.target.value as SimDcaCadence)}
-                >
-                  {SIM_DCA_CADENCES.map((cadence) => (
-                    <option key={cadence} value={cadence}>
-                      {SIM_DCA_LABELS[cadence]}
-                    </option>
-                  ))}
-                </select>
+                <ContributionFrequency value={dcaCadence} onChange={setDcaCadence} />
               </div>
             </div>
 

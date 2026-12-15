@@ -22,7 +22,6 @@ export type StrongBuyRow = {
   signal: "Strong Buy" | "Buy" | "Hold" | "Sell";
   revenueGrowth: number | null;
   price: number | null;
-  priceAsOf?: string;
   change: number | null;
   gap: number | null;
   label: string | null;
@@ -570,9 +569,6 @@ export function StrongBuysPanel({
                     {row.price != null ? (
                       <>
                         <AnimatedPrice price={row.price} />
-                        <small className="strong-buys-muted">
-                          {row.priceAsOf ? `Close ${row.priceAsOf}` : "Close date unavailable"}
-                        </small>
                         {row.change != null ? (
                           <small className={row.change >= 0 ? "chg-up" : "chg-dn"}>
                             {row.change >= 0 ? "+" : ""}{fmt(row.change, 2)}%
