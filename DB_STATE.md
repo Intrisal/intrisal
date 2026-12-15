@@ -2,15 +2,15 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-15 15:40 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-15 18:33 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
-| `tickers` | 900 |
-| `price_history` | 2192278 |
-| `fundamentals_quarterly` | 53714 |
+| `tickers` | 901 |
+| `price_history` | 2192653 |
+| `fundamentals_quarterly` | 53780 |
 | `adjusted_eps_history` | 24396 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 592 |
@@ -22,16 +22,16 @@
 | `user_holdings_vaults` | 3 |
 | `referrals` | 0 |
 | `app_users` | 7 |
-| `auth_rate_buckets` | 16 |
+| `auth_rate_buckets` | 17 |
 | `edgar_refresh_jobs` | 26 |
 | `fundamental_projections` | 599 |
-| `current_stock_ratings` | 900 |
-| `stock_valuation_read_models` | 252 |
-| `workflow_runs` | 8 |
+| `current_stock_ratings` | 901 |
+| `stock_valuation_read_models` | 385 |
+| `workflow_runs` | 11 |
 | `workflow_deliveries` | 0 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
-| `muse_disruption_snapshots` | 1 |
+| `muse_disruption_snapshots` | 2 |
 
 `fundamental_projections` stores filing-derived TTM and quarterly chart payloads per ticker. It adds no ticker coverage. Direct access is restricted to the server role.
 
@@ -49,7 +49,7 @@ Migration `20261215183708_disruption_evidence.sql` adds the Disruption Watch evi
 
 Migration `20261215203953_muse_disruption_snapshots.sql` adds versioned Muse stock-context snapshots. The active snapshot is published atomically. Reads and writes use the service role. The stock directory and rating tables are independent.
 
-Price history spans **2015-11-30 → 2026-12-14** (2192278 rows).
+Price history spans **2015-11-30 → 2026-12-15** (2192653 rows).
 
 ## Billing and referrals
 
@@ -62,12 +62,12 @@ Billing migration `20261205010000_billing_and_referrals.sql` was applied in the 
 
 ## Dividend payment history
 
-Supabase held 2,246 stored cash payments across 508 of 900 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
+Supabase held 2,246 stored cash payments across 508 of 901 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
 
 ## Company descriptions
 
-- **889 of 900 ticker records** have a saved description. Supabase records 888 as generated business summaries. ISRG has a plain-language business overview based on Intuitive Surgical's 2025 Form 10-K, filed February 3, 2026.
-- The historic coverage file includes company or fund source references for **599 of 900 tickers**. It records earlier extraction work. See the live summary above for the descriptions currently stored. Forms in the coverage file: 10-K 433, 20-F 32, 40-F 5, 485BPOS 3, SEC company classification 126. Tickers without a suitable SEC source show an unavailable state in the popup.
+- **889 of 901 ticker records** have a saved description. Supabase records 888 as generated business summaries. ISRG has a plain-language business overview based on Intuitive Surgical's 2025 Form 10-K, filed February 3, 2026.
+- The historic coverage file includes company or fund source references for **599 of 901 tickers**. It records earlier extraction work. See the live summary above for the descriptions currently stored. Forms in the coverage file: 10-K 433, 20-F 32, 40-F 5, 485BPOS 3, SEC company classification 126. Tickers without a suitable SEC source show an unavailable state in the popup.
 
 ## Reported segment revenue
 
@@ -76,7 +76,7 @@ Supabase held 2,246 stored cash payments across 508 of 900 tracked tickers at th
 
 ## Per-ticker coverage
 
-- **352 Complete · 500 Gaps · 48 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- **69 Complete · 780 Gaps · 52 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
 
@@ -100,7 +100,7 @@ Supabase held 2,246 stored cash payments across 508 of 900 tracked tickers at th
 
 ## Fundamentals coverage
 
-- `53,714` rows across **600 tickers**, quarters 1992-06-30 → 2026-11-07.
+- `53,780` rows across **601 tickers**, quarters 1992-06-30 → 2026-11-07.
 - **Foreign issuer EDGAR backfill:** Added 506 period rows and filled blank values in 149 existing rows. The [coverage report](FOREIGN_FUNDAMENTALS_BACKFILL.md) has the reporting currency and actual filing frequency for each target.
 - **GOOG and GOOGL:** Backfilled 27 revenue and 30 diluted EPS quarters per ticker from Google and Alphabet SEC filings. Both snapshots match the quarterly table for all 75 quarters from March 2008 through September 2026. Historical EPS reflects the 2014 and 2022 splits, including distinct Q2 2015 values of $0.3215 for GOOG and $0.2465 for GOOGL.
 - **NOW diluted EPS:** Backfilled 19 missing GAAP quarterly values from SEC Company Facts and earnings exhibits on the existing 5-for-1 split basis. Verified 62 consecutive quarters from June 2011 to September 2026 and exact agreement with the snapshot. Q4 2019 is $0.606 per share after adjustment.
