@@ -581,6 +581,13 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         width: 100%;
         animation: section-swap 0.36s cubic-bezier(0.22, 1, 0.36, 1);
       }
+      /* The stage stays mounted when navigating between Watchlist and Signal Screener. */
+      .section-stage:has(.strong-buys-panel) { animation: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        .strong-buys-panel {
+          animation: section-swap 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+      }
       @keyframes section-swap {
         from {
           opacity: 0;
