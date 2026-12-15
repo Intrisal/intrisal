@@ -9,7 +9,8 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 export function EtfHoldingsPanel({ overview }: { overview: Partial<EtfOverview> | null }) {
   const data = overview?.data;
   const showQuantity = data?.holdings.some(holding => holding.ounces !== undefined);
-  const weight = showQuantity ? undefined : data?.holdings.reduce((sum, holding) => sum + (holding.weight ?? 0), 0);
+  const weight = !data?.grossWeights && !showQuantity && data?.holdings.length && data.holdings.every(holding => holding.weight !== null)
+    ? data.holdings.reduce((sum, holding) => sum + holding.weight!, 0) : undefined;
   return (
     <aside className="etf-holdings-panel" aria-label="ETF holdings" aria-busy={data === undefined}>
       <header className="etf-holdings-head">

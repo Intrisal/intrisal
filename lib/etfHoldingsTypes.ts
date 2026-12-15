@@ -7,6 +7,7 @@ export type EtfHolding = {
 
 export type EtfHoldings = {
   holdings: EtfHolding[];
+  grossWeights?: boolean;
   asOf: string;
   source: string;
   sourceLabel: string;
@@ -21,4 +22,25 @@ export type EtfOverview = {
   data: EtfHoldings | null;
   facts: EtfFacts | null;
   holdingsError: boolean;
+};
+
+export type EtfAllocation = {
+  rows: { label: string; weight: number }[];
+  asOf: string | null;
+  source: string;
+  sourceLabel: string;
+};
+
+export type EtfFactorExposure = {
+  observations: number;
+  through: string;
+  rows: { label: string; coefficient: number }[];
+};
+
+export type EtfExposure = {
+  sector?: EtfAllocation;
+  country?: EtfAllocation;
+  marketCap?: EtfAllocation;
+  medianMarketCap?: { value: string; asOf: string | null; source: string };
+  factors: EtfFactorExposure | null;
 };

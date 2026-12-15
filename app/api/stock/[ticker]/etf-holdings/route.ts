@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { readEtfOverview, startEtfOverview } from "@/lib/etfHoldings";
+import { readEtfAllocations, readEtfOverview, startEtfOverview } from "@/lib/etfHoldings";
+import { etfExposureSnapshots } from "@/lib/etfExposureSnapshots";
+import { readEtfFactors } from "@/lib/etfFactorExposure";
 import { exchangeOf, isKnownFund, normalizeTicker } from "@/lib/market";
 import { readStoredStockKind } from "@/lib/stockStore";
 
@@ -13,6 +15,21 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   try {
     const isFund = isKnownFund(ticker) || (!exchangeOf(ticker) && await readStoredStockKind(ticker) === "fund");
     if (!isFund) return NextResponse.json({ error: "ETF not found" }, { status: 404 });
+    if (new URL(request.url).searchParams.get("exposure") === "1") {
+      const [allocations, factors] = await Promise.allSettled([readEtfAllocations(ticker), readEtfFactors(ticker)]);
+      const published = allocations.status === "fulfilled" ? allocations.value : {};
+      const seed = etfExposureSnapshots[ticker];
+      if (!seed && allocations.status === "rejected" && factors.status === "rejected") {
+        return NextResponse.json({ error: "ETF exposure is temporarily unavailable" }, { status: 503 });
+      }
+      return NextResponse.json({
+        sector: published.sector ?? seed?.sector,
+        country: published.country,
+        marketCap: published.marketCap ?? seed?.marketCap,
+        medianMarketCap: published.medianMarketCap ?? seed?.medianMarketCap,
+        factors: factors.status === "fulfilled" ? factors.value : null,
+      });
+    }
     if (!request.headers.get("accept")?.includes("application/x-ndjson")) {
       return NextResponse.json(await readEtfOverview(ticker));
     }

@@ -2,7 +2,7 @@ import { unstable_cache } from "next/cache";
 import { displayCompanyName, isCanadianFund } from "@/lib/market";
 import { readStoredEtfHoldings, saveStoredEtfHoldings } from "@/lib/stockStore";
 import { requestMarketstackEtfHoldings } from "@/lib/marketstack";
-import type { EtfFacts, EtfHolding, EtfHoldings, EtfOverview } from "@/lib/etfHoldingsTypes";
+import type { EtfAllocation, EtfExposure, EtfFacts, EtfHolding, EtfHoldings, EtfOverview } from "@/lib/etfHoldingsTypes";
 
 const blackRockPages: Partial<Record<string, string>> = {
   XEQT: "https://www.blackrock.com/ca/investors/en/products/309480/ishares-core-equity-etf-portfolio-fund",
@@ -298,6 +298,50 @@ async function goldTrustHoldings() {
   };
 }
 
+const roundhillPage = "https://www.roundhillinvestments.com/etf/dram/";
+
+async function roundhillDramHoldings() {
+  const today = new Date();
+  const dates = Array.from({ length: 7 }, (_, offset) => {
+    const day = new Date(today.getTime() - offset * 86_400_000);
+    return day.toISOString().slice(0, 10);
+  }).filter(day => ![0, 6].includes(new Date(day).getUTCDay()));
+  const reports = await Promise.all(dates.map(async day => {
+    const [year, month, date] = day.split("-");
+    const filename = "FilepointRoundhill.40RU.RU_Holdings_" + month + date + year + ".csv";
+    const source = "https://roundhillinvestments.com/assets/data/" + filename;
+    try {
+      const csv = await (await fetch(source, {
+        cache: "no-store", signal: AbortSignal.timeout(5_000), headers: { "User-Agent": "Mozilla/5.0" },
+      })).text();
+      const [header, ...lines] = csv.replace(/^\uFEFF/, "").trim().split(/\r?\n/);
+      if (!header?.startsWith("Date,Account,StockTicker,CUSIP,SecurityName,")) return null;
+      const entries = lines.map(csvCells).filter(row => row[1] === "DRAM");
+      const asOf = issuerDate(entries[0]?.[0]);
+      if (!asOf) return null;
+      // Swaps, collateral and outright shares are published as separate positions.
+      const snapshot = pack(entries.filter(row => row[0] === entries[0][0]).map(row =>
+        holding(row[4], /^TRS$/.test(row[2]?.split(" ")[1] ?? "") ? null : row[2] || null, Number.parseFloat(row[8])),
+      ), asOf, roundhillPage, "Roundhill Investments");
+      return snapshot ? {
+        data: { ...snapshot, grossWeights: true },
+        assets: assets(entries[0][9], "USD", "Roundhill Investments"),
+      } : null;
+    } catch {
+      return null;
+    }
+  }));
+  const latest = reports.filter(report => report !== null).sort((a, b) => b.data.asOf.localeCompare(a.data.asOf))[0];
+  if (!latest) throw new Error("Roundhill DRAM holdings unavailable");
+  return {
+    data: latest.data,
+    facts: {
+      assets: latest.assets,
+      expenseRatio: expenseRatio("0.65%", "Roundhill Investments", "Gross expense ratio"),
+    },
+  };
+}
+
 async function loadIssuerHoldings(ticker: string) {
   const blackRock = blackRockPages[ticker];
   const vanguard = vanguardPages[ticker];
@@ -306,6 +350,7 @@ async function loadIssuerHoldings(ticker: string) {
   if (usVanguardFunds.has(ticker)) return usVanguardHoldings(ticker);
   if (bmoFunds.has(ticker)) return bmoHoldings(ticker);
   if (ticker === "GLD") return goldTrustHoldings();
+  if (ticker === "DRAM") return roundhillDramHoldings();
   const overview = blackRock ? await blackRockHoldings(blackRock)
     : vanguard ? await issuerTable(vanguard, true)
       : ticker === "QQQ" ? await invescoHoldings()
@@ -355,7 +400,7 @@ const bmoMer: Partial<Record<string, number>> = { ZSP: 0.09, ZCN: 0.06 };
 
 function startIssuerOverview(ticker: string, refresh = false) {
   const supported = blackRockPages[ticker] || vanguardPages[ticker] || iSharesUsPages[ticker]
-    || usVanguardFunds.has(ticker) || bmoFunds.has(ticker) || ["SPY", "SPYM", "QQQ", "SCHD", "GLD"].includes(ticker);
+    || usVanguardFunds.has(ticker) || bmoFunds.has(ticker) || ["SPY", "SPYM", "QQQ", "SCHD", "GLD", "DRAM"].includes(ticker);
   const load = refresh ? loadIssuerHoldings : issuerHoldings;
   return supported ? load(ticker).catch(() => null) : Promise.resolve(null);
 }
@@ -367,13 +412,13 @@ async function fetchEtfHoldings(ticker: string, issuer: ReturnType<typeof startI
 export function startEtfOverview(ticker: string) {
   const issuer = startIssuerOverview(ticker);
   const holdings = readStoredEtfHoldings(ticker).catch(() => null).then(async saved => {
-    if (saved) return { data: saved, holdingsError: false };
+    if (saved && (ticker !== "DRAM" || saved.grossWeights)) return { data: saved, holdingsError: false };
     try {
       const data = await fetchEtfHoldings(ticker, issuer);
       if (data) await saveStoredEtfHoldings(ticker, data).catch(() => undefined);
-      return { data, holdingsError: false };
+      return { data: data ?? saved, holdingsError: false };
     } catch {
-      return { data: null, holdingsError: true };
+      return { data: saved, holdingsError: !saved };
     }
   });
 
@@ -406,4 +451,212 @@ export async function readEtfOverview(ticker: string): Promise<EtfOverview> {
   const overview = startEtfOverview(ticker);
   const [holdings, facts] = await Promise.all([overview.holdings, overview.facts]);
   return { ...holdings, facts };
+}
+
+type EtfAllocations = Omit<EtfExposure, "factors">;
+
+function allocation(rows: EtfAllocation["rows"], asOf: string | null, source: string, sourceLabel: string): EtfAllocation | undefined {
+  const valid = rows.filter(({ label, weight }) => label && Number.isFinite(weight) && weight > 0 && weight <= 100);
+  if (!valid.length) return undefined;
+  return { rows: valid.sort((a, b) => b.weight - a.weight), asOf, source, sourceLabel };
+}
+
+function tableRows(html: string) {
+  return [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(([, row]) =>
+    [...row.matchAll(/<(?:td|th)\b[^>]*>([\s\S]*?)<\/(?:td|th)>/gi)].map(([, cell]) => cleanHtml(cell)));
+}
+
+function tableAllocation(html: string, column: number, source: string, sourceLabel: string) {
+  return allocation(tableRows(html).flatMap(cells => cells[column]?.endsWith("%")
+    ? [{ label: cells[0], weight: Number.parseFloat(cells[column]) }] : []),
+    asIsoDate(cleanHtml(html).match(/\bas (?:at|of) ([a-z]{3,9} \d{1,2},? \d{4})/i)?.[1]), source, sourceLabel);
+}
+
+function iSharesAllocation(page: string, variable: string, source: string) {
+  const table = new RegExp("\\b" + variable + "DataTable\\s*=\\s*\\[([\\s\\S]*?)\\];").exec(page);
+  if (!table) return undefined;
+  const rows = [...table[1].matchAll(/"name"\s*:\s*"([^"]+)"\s*,\s*"value"\s*:\s*"([\d.]+)"/g)]
+    .map(([, label, weight]) => ({ label: cleanHtml(label), weight: Number(weight) }));
+  const date = page.slice(table.index + table[0].length).match(/class="component-date-list"[^>]*>\s*as of ([a-z]{3,9} \d{1,2},? \d{4})/i)?.[1];
+  return allocation(rows, asIsoDate(date), source, "iShares");
+}
+
+function vanguardExposures(html: string, source: string) {
+  const section = (name: string) => new RegExp("<" + name + "\\b[^>]*>([\\s\\S]*?)</" + name + ">").exec(html)?.[1] ?? "";
+  const country = tableAllocation(section("europe-core-market-allocation-container"), 2, source, "Vanguard");
+  const marketCap = tableAllocation(section("europe-core-market-capitalization-container"), 1, source, "Vanguard");
+  const characteristics = tableRows(html).find(row => /^median market cap/i.test(row[0] ?? ""));
+  const median = characteristics?.[1];
+  const medianMarketCap = median && /^[\d.,]+\s*[BMT]$/i.test(median)
+    ? { value: "$" + median.replace(/\s+/g, ""), asOf: asIsoDate(characteristics?.at(-1)), source } : undefined;
+  return { country, marketCap, medianMarketCap };
+}
+
+const canadianIsharesDirectory = unstable_cache(async () => {
+  const origin = "https://www.blackrock.com";
+  const html = await (await issuerFetch(origin + "/ca/investors/en/products/product-list")).text();
+  return Object.fromEntries([...html.matchAll(
+    /<a href="(\/ca\/investors\/en\/products\/\d+\/[a-z0-9-]+)">([A-Z][A-Z0-9.]*)<\/a>/g,
+  )].map(([, path, symbol]) => [symbol, origin + path]));
+}, ["etf-canadian-ishares-directory-v1"], { revalidate: 86_400 });
+
+async function issuerAllocations(ticker: string): Promise<EtfAllocations> {
+  const iShares = blackRockPages[ticker] ?? iSharesUsPages[ticker] ??
+    (isCanadianFund(ticker) && ticker.startsWith("X") ? (await canadianIsharesDirectory())[ticker] : undefined);
+  const vanguard = vanguardPages[ticker];
+  const stateStreet = ticker === "SPY" ? SPYPAGE : ticker === "SPYM" ? spdrPortfolioPage : undefined;
+  if (iShares && iSharesUsPages[ticker]) {
+    const csv = await (await issuerFetch(iShares + "/latest-holdings.csv")).text();
+    const rows = csv.replace(/^\uFEFF/, "").split(/\r?\n/).map(csvCells);
+    const date = issuerDate(rows.find(cells => cells[0] === "Fund Holdings as of")?.[1]);
+    const header = rows.findIndex(cells => cells[0] === "Ticker" && cells.includes("Weight (%)"));
+    if (header < 0) return {};
+    const weightIndex = rows[header].indexOf("Weight (%)");
+    function group(column: string) {
+      const index = rows[header].indexOf(column);
+      if (index < 0) return undefined;
+      const totals = new Map<string, number>();
+      for (const row of rows.slice(header + 1)) {
+        const label = row[index];
+        const weight = Number.parseFloat(row[weightIndex]);
+        if (label && label !== "-" && Number.isFinite(weight)) totals.set(label, (totals.get(label) ?? 0) + weight);
+      }
+      const weights = Array.from(totals, ([label, weight]) => ({ label, weight }));
+      // CSV rounding can add up to slightly above 100%, especially for a single country.
+      return allocation(weights.map(row => ({ ...row, weight: row.weight <= 100.5 ? Math.min(100, row.weight) : row.weight })), date, iShares!, "iShares holdings");
+    }
+    return { sector: ticker === "SGOV" ? undefined : group("Sector"), country: group("Location") };
+  }
+  if (iShares) {
+    const html = await (await issuerFetch(iShares)).text();
+    return { sector: iSharesAllocation(html, "tabsSector", iShares), country: iSharesAllocation(html, "subTabsCountries", iShares) };
+  }
+  if (vanguard) return vanguardExposures(await (await issuerFetch(vanguard)).text(), vanguard);
+  if (stateStreet) {
+    const html = await (await issuerFetch(stateStreet)).text();
+    const section = html.match(/Fund Sector Breakdown<\/button>([\s\S]*?<\/table>)/i)?.[1];
+    return { sector: section ? tableAllocation(section, 1, stateStreet, "State Street") : undefined };
+  }
+  return {};
+}
+
+const fundataIds: Partial<Record<string, string>> = {
+  XIC: "2307", XIU: "1982", XEQT: "479187", VEQT: "474490",
+  ZCN: "155291", ZSP: "314797", VCN: "362371", XAW: "415237", XFH: "415240",
+  CSAV: "477872", TEC: "475394", TPE: "429506", VBAL: "454399",
+  VCE: "299967", VDY: "313365", VGRO: "454400", VSP: "313361",
+  ZAG: "173681", ZEB: "157278", ZLB: "299232",
+};
+
+const bondFunds = new Set(["BND", "AGG", "SGOV"]);
+const vanguardUnderlying: Partial<Record<string, string>> = { VFV: "VOO", VUN: "VTI" };
+
+async function fundataAllocations(ticker: string, id: string): Promise<EtfAllocations> {
+  const source = "https://idata.fundata.com/ETF/ETFSnapshot.aspx?IID=" + id;
+  const html = await (await issuerFetch(source)).text();
+  const title = cleanHtml(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "");
+  const heading = cleanHtml(html.slice(0, html.indexOf("<!--Sector Allocation start")));
+  if (!title.includes("(" + ticker + ")") && !heading.includes("(" + ticker + ")")) return {};
+  function chart(name: string, label: string) {
+    const section = html.match(new RegExp("<!--" + name + " Allocation start[\\s\\S]*?<!--" + name + " Allocation end"))?.[0];
+    if (!section) return undefined;
+    const asOf = asIsoDate(cleanHtml(section).match(/As of\s+([a-z]+ \d{1,2}, \d{4})/i)?.[1]);
+    const weights = new Map<string, number>();
+    for (const [, category, weight] of section.matchAll(/<area\b[^>]*\btitle="([^"]+): ([\d.]+)%"/gi)) {
+      weights.set(cleanHtml(category), Number(weight));
+    }
+    if (!asOf) return undefined;
+    return allocation(Array.from(weights, ([label, weight]) => ({ label, weight })), asOf, source, label);
+  }
+  return {
+    sector: chart("Sector", "Fundata sector allocation"),
+    country: chart("Geographic", "Fundata regional allocation"),
+  };
+}
+
+async function usVanguardAllocations(ticker: string, underlying?: string): Promise<EtfAllocations> {
+  const symbol = underlying ?? ticker;
+  const source = "https://investor.vanguard.com/investment-products/etfs/profile/" + symbol.toLowerCase();
+  type Breakdown = {
+    asOfDate?: string;
+    long?: { name: string; value: string }[];
+    exposure?: { name: string; value: string }[];
+  };
+  const response = await issuerFetch("https://investor.vanguard.com/irr/funds/profile/" + symbol);
+  const payload = await response.json() as {
+    portfolioComposition?: { ticker?: string; weightedExposures?: Record<string, Breakdown> };
+  };
+  if (payload.portfolioComposition?.ticker !== symbol) return {};
+  const exposures = payload.portfolioComposition.weightedExposures;
+  const label = underlying ? "Vanguard · " + symbol + " underlying fund" : "Vanguard";
+  function breakdown(group?: Breakdown) {
+    const asOf = issuerDate(group?.asOfDate);
+    if (!asOf) return undefined;
+    return allocation((group?.long ?? group?.exposure ?? []).map(row => ({
+      label: row.name, weight: Number.parseFloat(row.value),
+    })), asOf, source, label);
+  }
+  return {
+    sector: breakdown(ticker === "BND" ? exposures?.issuer : exposures?.sectorExposure),
+    country: breakdown(exposures?.markets),
+  };
+}
+
+async function schwabAllocations(ticker: string, underlying?: string): Promise<EtfAllocations> {
+  const source = "https://www.schwab.wallst.com/Prospect/Research/etfs/portfolio.asp?symbol=" + encodeURIComponent(underlying ?? ticker);
+  const html = await (await issuerFetch(source)).text();
+  if (html.match(/<span class=['"]ticker['"]>([^<]+)<\/span>/i)?.[1].toUpperCase() !== (underlying ?? ticker)) return {};
+  const dateIn = (section: string) => asIsoDate(cleanHtml(section).match(/as of\s+(\d{1,2}\/\d{1,2}\/\d{4})/i)?.[1]);
+  const portfolio = html.match(/id="portfolioBreakdownSide"[\s\S]*?class="breakdownGroups"/i)?.[0] ?? "";
+  const asOf = dateIn(portfolio);
+  const label = underlying ? "Schwab portfolio data · " + underlying + " underlying fund" : "Schwab portfolio data";
+  const equity = html.match(/moduleName="SectorWeightings"[\s\S]*?<\/table>/i)?.[0] ?? "";
+  const fixed = html.match(/<h3>Sector Weightings[^<]*Fixed Income<\/h3>[\s\S]*?<\/table>/i)?.[0] ?? "";
+  const cap = html.match(/<h3>Market Capitalization<\/h3>[\s\S]*?<\/table>/i)?.[0] ?? "";
+  const country = html.match(/id="tthTop10CountriesFundBreakdownTable"[\s\S]*?<\/table>/i)?.[0] ?? "";
+  const rows = (section: string) => tableRows(section).flatMap(([name, weight]) =>
+    weight?.endsWith("%") ? [{ label: name.replace(/^&bull;\s*/, ""), weight: Number.parseFloat(weight) }] : []);
+  const isBond = bondFunds.has(ticker);
+  const sector = isBond
+    ? allocation(rows(fixed), asOf, source, label + " · fixed income")
+    : allocation([...equity.matchAll(/<td tsraw="([^"]+)"[^>]*>[\s\S]*?<\/td>\s*<td tsraw="([\d.]+)" class="percentAssets">/gi)]
+      .map(([, name, weight]) => ({ label: cleanHtml(name), weight: Number(weight) })),
+    dateIn(equity), source, label);
+  return {
+    sector,
+    country: allocation(rows(country), asOf, source, label + " · top 10 countries"),
+    marketCap: isBond || ticker === "GLD" ? undefined : allocation(rows(cap), asOf, source, label),
+  };
+}
+
+export const etfAllocationTag = (ticker: string) => "etf-allocations:" + ticker;
+
+async function loadEtfAllocations(ticker: string): Promise<EtfAllocations> {
+  if (ticker === "GLD") return {};
+  const id = fundataIds[ticker];
+  const underlying = vanguardUnderlying[ticker];
+  const sources = [issuerAllocations(ticker)];
+  if (underlying || usVanguardFunds.has(ticker) || ["VOO", "VTI", "VTV", "BND"].includes(ticker)) {
+    sources.push(usVanguardAllocations(ticker, underlying));
+  }
+  if (id) sources.push(fundataAllocations(ticker, id));
+  if (underlying || !isCanadianFund(ticker)) sources.push(schwabAllocations(ticker, underlying));
+  const results = await Promise.allSettled(sources);
+  const available = results.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
+  if (!available.some(result => result.sector || result.country || result.marketCap || result.medianMarketCap)) {
+    const failure = results.find(result => result.status === "rejected");
+    if (failure?.status === "rejected") throw failure.reason;
+  }
+  return {
+    sector: available.find(value => value.sector)?.sector,
+    country: available.find(value => value.country)?.country,
+    marketCap: available.find(value => value.marketCap)?.marketCap,
+    medianMarketCap: available.find(value => value.medianMarketCap)?.medianMarketCap,
+  };
+}
+
+export function readEtfAllocations(ticker: string) {
+  return unstable_cache(() => loadEtfAllocations(ticker), ["etf-exposure-allocations-v2", ticker], {
+    revalidate: 86_400, tags: ["etf-allocations", etfAllocationTag(ticker)],
+  })();
 }

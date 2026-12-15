@@ -63,6 +63,7 @@ const Panels = dynamic(() => import("@/components/Panels").then((module) => modu
 const StockAnalysis = dynamic(() => import("@/components/Panels").then((module) => module.StockAnalysis));
 const StockDetail = dynamic(() => import("@/components/StockDetail").then((module) => module.StockDetail));
 const EdgarFilings = dynamic(() => import("@/components/EdgarFilings").then((module) => module.EdgarFilings));
+const EtfAdvanced = dynamic(() => import("@/components/EtfAdvanced").then((module) => module.EtfAdvanced));
 const AdvancedKpis = dynamic(() => import("@/components/AdvancedKpis").then((module) => module.AdvancedKpis));
 const WalkthroughTour = dynamic(() => import("@/components/WalkthroughTour").then((module) => module.WalkthroughTour));
 const BillingModal = dynamic(() => import("@/components/BillingModal").then((module) => module.BillingModal));
@@ -966,10 +967,9 @@ export function Dashboard() {
   const companyNamePending = selectedSnapshotLoading && selectedCompanyName === selected;
   const isGraphOnlyCompany = GRAPH_ONLY_COMPANIES.has(normalizeTicker(selected));
   const isFund = isKnownFund(selected) || selectedSnapshot?.isFund === true;
-  const analysisUnavailableReason = isFund ? "Unavailable for ETFs"
-    : isGraphOnlyCompany ? "Unavailable for holdings companies" : null;
+  const analysisUnavailableReason = isGraphOnlyCompany && !isFund ? "Unavailable for holdings companies" : null;
   // KPI availability is independent of the company snapshot and price chart.
-  const kpiTicker = isStock && selected && !analysisUnavailableReason ? selected : null;
+  const kpiTicker = isStock && selected && !isFund && !analysisUnavailableReason ? selected : null;
   const kpiData = kpiTicker ? kpisByTicker[kpiTicker] : undefined;
   const kpis = kpiData?.metrics;
   const shouldLoadKpis = analysis === "advanced" || selectedSnapshot?.hasAdvancedKpis === true;
@@ -1009,15 +1009,16 @@ export function Dashboard() {
   }, [analysis, hasKpiDates, kpis, kpiTicker]);
   const advancedMetrics = walkthrough.open && selected === "NVDA"
     ? DEMO_NVDA_FALLBACK_KPIS : kpis;
-  const showAdvanced = Boolean(selectedSnapshot?.hasAdvancedKpis || advancedMetrics?.length);
-  const canUseCompanyAnalysis = !analysisUnavailableReason;
+  const showAdvanced = isFund || Boolean(selectedSnapshot?.hasAdvancedKpis || advancedMetrics?.length);
+  const canUseCompanyAnalysis = !isFund && !analysisUnavailableReason;
   const valuationSource = selectedSnapshot?.priceAsOf
     ? selectedSnapshot.priceAsOf + ":" + (selectedSnapshot.filingDates?.revenue.at(-1) ?? "") : undefined;
   const valuationHistories = useValuationHistories(
     isStock && canUseCompanyAnalysis && !sessionLoading ? selected : "", valuationSource);
-  const stockAnalysis = canUseCompanyAnalysis && (analysis !== "advanced" || showAdvanced || selectedSnapshotLoading) ? analysis : "graph";
+  const stockAnalysis = isFund ? (analysis === "advanced" ? "advanced" : "graph")
+    : canUseCompanyAnalysis && (analysis !== "advanced" || showAdvanced || selectedSnapshotLoading) ? analysis : "graph";
   const fundamentalRatios = useFundamentalRatios(selected, isStock && Boolean(selected) && !isFund && stockAnalysis === "fundamental");
-  const etfOverview = useEtfOverview(isStock && isFund && stockAnalysis === "graph" ? selected : null);
+  const etfOverview = useEtfOverview(isStock && isFund ? selected : null);
   // Start the request while the chart's JavaScript chunk is still downloading.
   const graphHistory = useStockHistory(isStock && stockAnalysis === "graph" ? selected : "", selectedSnapshot?.priceAsOf);
   const fundamentalsCurrency = fullSnapshot?.reportingCurrency;
@@ -1380,16 +1381,18 @@ export function Dashboard() {
                   </div>}
                 </div>
                 <div className="stock-analysis-switch" role="group" aria-label="Stock analysis"
-                  data-analysis={stockAnalysis} data-advanced={showAdvanced}>
+                  data-analysis={stockAnalysis} data-advanced={showAdvanced} data-fund={isFund || undefined}>
                   <button type="button" aria-pressed={stockAnalysis === "graph"} onClick={() => selectAnalysis("graph")}>Graph Analysis</button>
-                  <button type="button" aria-pressed={stockAnalysis === "valuation"}
-                    aria-disabled={Boolean(analysisUnavailableReason) || undefined}
-                    aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
-                    onClick={canUseCompanyAnalysis ? () => selectAnalysis("valuation") : undefined}>Valuation</button>
-                  <button type="button" aria-pressed={stockAnalysis === "fundamental"}
-                    aria-disabled={Boolean(analysisUnavailableReason) || undefined}
-                    aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
-                    onClick={canUseCompanyAnalysis ? () => selectAnalysis("fundamental") : undefined}>Fundamental</button>
+                  {!isFund && <>
+                    <button type="button" aria-pressed={stockAnalysis === "valuation"}
+                      aria-disabled={Boolean(analysisUnavailableReason) || undefined}
+                      aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
+                      onClick={canUseCompanyAnalysis ? () => selectAnalysis("valuation") : undefined}>Valuation</button>
+                    <button type="button" aria-pressed={stockAnalysis === "fundamental"}
+                      aria-disabled={Boolean(analysisUnavailableReason) || undefined}
+                      aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
+                      onClick={canUseCompanyAnalysis ? () => selectAnalysis("fundamental") : undefined}>Fundamental</button>
+                  </>}
                   {showAdvanced && <button type="button" aria-pressed={stockAnalysis === "advanced"}
                     onClick={() => selectAnalysis("advanced")}>Advanced</button>}
                   {analysisUnavailableReason && <span className="stock-analysis-tooltip" id="stock-analysis-unavailable" role="tooltip">
@@ -1454,7 +1457,8 @@ export function Dashboard() {
                     </div>}
                   {stockAnalysis === "advanced" && (
                     <div className="stock-analysis-pane">
-                      {advancedMetrics?.length ? <AdvancedKpis key={selected} ticker={selected} metrics={advancedMetrics} initialEarningsDates={kpiData?.earningsDates} />
+                      {isFund ? <EtfAdvanced key={selected} ticker={selected} overview={etfOverview} />
+                        : advancedMetrics?.length ? <AdvancedKpis key={selected} ticker={selected} metrics={advancedMetrics} initialEarningsDates={kpiData?.earningsDates} />
                         : <p className="panel" role="status">{kpis ? "KPI data unavailable." : "Loading Advanced data…"}</p>}
                     </div>
                   )}

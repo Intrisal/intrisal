@@ -1,3 +1,5 @@
+import universe from "./marketstackUniverse.json";
+
 type Exchange = "NASDAQ" | "NYSE" | "NYSE Arca" | "TSX";
 type CatalogEntry = readonly [ticker: string, name: string, exchange: Exchange];
 
@@ -73,7 +75,7 @@ export const CATALOG: readonly CatalogEntry[] = [
 
 export const DEFAULT_WATCHLIST = ["VFV", "META", "GOOG", "MSFT", "AMZN", "NFLX", "NVDA", "ASML"];
 
-const FUND_TICKERS = new Set(["QQQ", "SPY", "SCHD", "IVV", "VEA", "VUG", "SPYM", "VXUS", "VGT", "SGOV", "GLD"]);
+const FUND_TICKERS = new Set([...universe.etfs, "DRAM"]);
 
 export function isKnownFund(ticker: string) {
   return FUND_TICKERS.has(normalizeTicker(ticker)) || isCanadianFund(ticker);
