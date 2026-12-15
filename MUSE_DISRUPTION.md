@@ -8,7 +8,7 @@ For source-backed evidence include a `source` object on the relevant row with `u
 
 A successful delivery returns `published` or `duplicate`. A rejected delivery leaves the current snapshot live. The site reads the active snapshot fresh on each stock-page load. Existing stock signals remain independent.
 
-## Stock Context rubric v2
+## Risk Outlook rubric v2
 
 Use `rubric-v2` in the envelope and on every tag. Keep the existing `exposure` field for delivery. It represents disruption risk after weighing the company's defenses over the next three to five years.
 
@@ -24,15 +24,23 @@ For a rated business, include `escalation_trigger` (up to 600 characters) descri
 
 Keep economic sensitivity in `cyclicality` using `low`, `med` (Moderate), `high`, or `insufficient-data`. Consider how revenue and operating earnings react to a named economic or industry cycle. Use comparable quarterly or TTM history, looking for repeated sensitivity where the data allows. Separate durable growth, one-off events, and business mix changes from cyclical effects. Use `cycle_position: "unknown"` when the position is unsupported or sensitivity is Low. Preserve the existing financial checks and their reporting periods.
 
-The importer accepts JSON bodies up to 1,500,000 bytes. A small pilot cannot replace the active full snapshot.
+The importer accepts JSON bodies up to 2,000,000 bytes. A small pilot cannot replace the active full snapshot.
 
-## Stock Context rubric v3
+## Risk Outlook rubric v3
 
 Send the Muse v3 envelope with `run_id`, `as_of_date`, `rubric_version: "rubric-v3"`, `model`, `diff_summary`, and `updates`. Set `run_type` to `quarterly_snapshot` for a full snapshot or `interim_update` for whole records for the affected tickers. Publish the full v3 snapshot before sending v3 interim updates.
 
 Each row uses the v2 risk levels under `business_model_risk` and mirrors the same value in `exposure`. Include `primary_risk_driver`, `reason`, `counterpoint`, `escalation_trigger`, `de_escalation_trigger`, and `rating_change_explanation`. Sources have `title`, `date` (publication date), and an HTTPS `url`. Medium and High require a dated primary source. Watch applies to sourced High ratings.
 
-For concise panel copy, add an optional `overview` object with one plain-language sentence per field. The limits are 95 characters for `primary_risk_driver`, 155 for `reason`, 145 for `counterpoint`, 110 for each trigger, and 125 for `cyclicality_reason`. Keep the full reasoning and source evidence on the record. The panel shows a short excerpt when an overview field is missing, with the full text still available under **Full analysis and sources**.
+Write an `overview` for each rated stock. Use a short, specific phrase for `primary_risk_driver` (95 characters). Use one complete sentence each for `reason` (155), `counterpoint` (145), `escalation_trigger` and `de_escalation_trigger` (110 each), and `cyclicality_reason` when there is a supported sensitivity rating (125). Include a key number only when it clarifies the point. Use plain terms, such as “large cloud providers” or “custom chips.” Keep rubric notes, extra metrics, and detailed evidence in the full text. The panel can still display an older export. It surfaces readable sentences as available and keeps the rest under **Full analysis and sources**.
+
+### Cyclicality review
+
+Rate recurring exposure to external drivers that affect a meaningful part of the company, such as customer spending, commodity prices, inventory cycles, credit losses, or financing conditions. A company's own expansion spending, restructuring, litigation, impairments, accounting changes, and one-time shocks do not count as cycle evidence. Capital spending by the company's customers can count when recurring changes in their budgets affect its orders or sales.
+
+Use comparable periods and continuing operations. Distinguish seasonality, permanent competitive losses, and temporary events from recurring shifts in demand, prices, or volumes. Document the operating measure that moves with the external driver and how the business mix or contracts offset the swings. Use `insufficient-data` when the comparable evidence is too thin to rate. Leave `cycle_position` at `unknown` unless comparable operating history supports it after major distortions are accounted for. Keep reported financial metrics for reference.
+
+Include `cyclicality_segment`, `cyclicality_measure`, `cyclicality_cushion`, and `cyclicality_sources` on Moderate and High rows in new evidence-backed deliveries. Use dated HTTPS sources with the same `title`, `date`, and `url` fields as `primary_sources`. Low and Unavailable rows may include a complete evidence block when it helps explain the decision. Keep this evidence separate from the Business Model Risk sources. Older snapshots without these fields still render with their original notes.
 
 For an Early Pressure update set `early_pressure: true` and provide `early_pressure_evidence` with `affected_product`, `what_changed`, `why_it_matters`, `supporting_quote`, `publication_date`, and `primary_source_url`. Keep the underlying rating evidence in the regular fields.
 
@@ -41,6 +49,14 @@ AES stays in historical snapshots. Leave it out of the active export and interim
 Use the same authenticated POST with `?dry_run=1` to validate the schema and get active counts without calling Supabase. This check validates the request. Database checks for existing tickers, baseline coverage, run history, and concurrent changes run on publish.
 
 To preview a validated v3 full export on stock pages before publishing it, set `MUSE_STOCK_CONTEXT_PREVIEW_FILE` in `.env.local` to the absolute path of the JSON file. The development server reads that file and marks the modal as a local preview. Production builds continue to read the active Supabase snapshot.
+
+## Scheduled Muse deliveries
+
+Deploy the importer and panel, configure the shared bearer secret in production and Muse, and publish the first approved v3 baseline. Point Muse's quarterly full snapshot job and weekly interim job at the import endpoint. Give Muse the latest approved export as its starting data, including reviewer corrections.
+
+For each scheduled run, POST the exact payload with `?dry_run=1` first. After a successful validation, POST the same payload without the query parameter to activate it. Respect review-only runs by stopping after validation. Reuse the same run ID and payload for retries. Report the counts, rating changes, and result to Neil. If either request fails, report the error and leave the last published version live.
+
+Supabase activates one snapshot in a transaction and retains earlier snapshots in history. The stock page and Watchlist read the active snapshot when opened or refreshed. Future data-only updates do not require a deploy.
 
 ## Roll back a published snapshot
 

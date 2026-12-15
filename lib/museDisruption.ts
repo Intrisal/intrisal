@@ -40,6 +40,7 @@ export type MuseTag = {
   de_escalation_trigger?: string;
   rating_change_explanation?: string;
   primary_sources?: PrimarySource[];
+  cyclicality_evidence?: { segment: string; measure: string; cushion: string; sources: PrimarySource[] };
   early_pressure_evidence?: EarlyPressure;
   overview?: ContextOverview;
   flag: "watch" | "none" | "insufficient-data"; cyclicality: Level; cyclicality_driver: string;
@@ -82,21 +83,42 @@ function parseSource(value: unknown, asOf: string): Source | null {
   return url ? { url, date: value.date, quote: value.quote, product: value.product, event: value.event } : null;
 }
 
-function parseBusinessModelRisk(row: Record<string, unknown>, asOf: string): Partial<MuseTag> | null {
-  const risk = row.business_model_risk;
-  if (!inList(risk, disruptionLevels) || risk !== row.exposure ||
-    !text(row.primary_risk_driver, 400) || !text(row.rating_change_explanation, 800) ||
-    !Array.isArray(row.primary_sources) || row.primary_sources.length > 24) return null;
-  if (risk !== "insufficient-data" && (!text(row.escalation_trigger, 600) || !text(row.de_escalation_trigger, 600))) return null;
-  if (row.flag === "watch" && risk !== "high") return null;
+function parsePrimarySources(value: unknown, asOf: string): PrimarySource[] | null {
+  if (!Array.isArray(value) || value.length > 24) return null;
   const sources: PrimarySource[] = [];
-  for (const entry of row.primary_sources) {
+  for (const entry of value) {
     if (!isRecord(entry) || !text(entry.title, 400) || !isoDate(entry.date) || entry.date > asOf) return null;
     const url = httpsUrl(entry.url);
     if (!url) return null;
     sources.push({ title: entry.title, date: entry.date, url });
   }
-  if (!sources.length && (risk === "med" || risk === "high")) return null;
+  return sources;
+}
+
+function parseCyclicalityEvidence(row: Record<string, unknown>, asOf: string): MuseTag["cyclicality_evidence"] | null {
+  const { cyclicality_sources, cyclicality_segment, cyclicality_measure, cyclicality_cushion } = row;
+  if ([cyclicality_sources, cyclicality_segment, cyclicality_measure, cyclicality_cushion].every(value => value === undefined)) {
+    return undefined;
+  }
+  const sources = parsePrimarySources(cyclicality_sources, asOf);
+  if (!sources) return null;
+  const hasDetails = [cyclicality_segment, cyclicality_measure, cyclicality_cushion].some(value => value != null);
+  if (!hasDetails && !sources.length && row.cyclicality !== "med" && row.cyclicality !== "high") return undefined;
+  if (!text(cyclicality_segment, 400) || !text(cyclicality_measure, 800) ||
+    !text(cyclicality_cushion, 800) || !sources.length) return null;
+  return { segment: cyclicality_segment, measure: cyclicality_measure, cushion: cyclicality_cushion, sources };
+}
+
+function parseBusinessModelRisk(row: Record<string, unknown>, asOf: string): Partial<MuseTag> | null {
+  const risk = row.business_model_risk;
+  if (!inList(risk, disruptionLevels) || risk !== row.exposure ||
+    !text(row.primary_risk_driver, 400) || !text(row.rating_change_explanation, 800)) return null;
+  if (risk !== "insufficient-data" && (!text(row.escalation_trigger, 600) || !text(row.de_escalation_trigger, 600))) return null;
+  if (row.flag === "watch" && risk !== "high") return null;
+  const sources = parsePrimarySources(row.primary_sources, asOf);
+  if (!sources || (!sources.length && (risk === "med" || risk === "high"))) return null;
+  const cycleEvidence = parseCyclicalityEvidence(row, asOf);
+  if (cycleEvidence === null) return null;
   let earlyPressure: EarlyPressure | undefined;
   if (row.early_pressure === true) {
     const event = row.early_pressure_evidence;
@@ -117,7 +139,7 @@ function parseBusinessModelRisk(row: Record<string, unknown>, asOf: string): Par
     if (!isRecord(row.overview)) return null;
     for (const field of Object.keys(contextOverviewLimits) as ContextOverviewField[]) {
       const value = row.overview[field];
-      if (value === undefined) continue;
+      if (value === undefined || (value === null && field === "cyclicality_reason" && row.cyclicality === "insufficient-data")) continue;
       if (!text(value, contextOverviewLimits[field])) return null;
       overview[field] = value.trim();
     }
@@ -127,6 +149,7 @@ function parseBusinessModelRisk(row: Record<string, unknown>, asOf: string): Par
     primary_risk_driver: row.primary_risk_driver,
     rating_change_explanation: row.rating_change_explanation,
     primary_sources: sources,
+    ...(cycleEvidence ? { cyclicality_evidence: cycleEvidence } : {}),
     ...(text(row.escalation_trigger, 600) ? { escalation_trigger: row.escalation_trigger } : {}),
     ...(text(row.de_escalation_trigger, 600) ? { de_escalation_trigger: row.de_escalation_trigger } : {}),
     ...(earlyPressure ? { early_pressure_evidence: earlyPressure } : {}),
@@ -164,7 +187,7 @@ function parseTag(row: unknown, asOf: string, rubric: string): MuseTag | null {
     ...(usesRiskRubric && typeof row.escalation_trigger === "string" ? { escalation_trigger: row.escalation_trigger } : {}),
     disruptor: row.disruptor, evidence: row.evidence, flag: row.flag, cyclicality: row.cyclicality,
     cyclicality_driver: row.cyclicality_driver, cyclicality_reason: row.cyclicality_reason,
-    cycle_position: broken || (isV3 && row.cyclicality === "low") ? "unknown" : row.cycle_position,
+    cycle_position: broken || (isV3 && (row.cyclicality === "low" || row.cyclicality === "insufficient-data")) ? "unknown" : row.cycle_position,
     deterioration_signals: broken || row.deterioration_count === null ? [] : row.deterioration_signals,
     deterioration_count: broken || row.deterioration_count === null ? null : row.deterioration_signals.length,
     financial_period: !broken && isoDate(financialPeriod) && financialPeriod <= asOf ? financialPeriod : null,

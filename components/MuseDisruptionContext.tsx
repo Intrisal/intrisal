@@ -24,6 +24,7 @@ const cycle = {
 };
 
 type ContextResponse = { tag: MuseTag | null; rubricVersion: string | null; preview?: boolean };
+const panelTitle = "Risk Outlook";
 
 const overviewHeadings: Record<ContextOverviewField, string> = {
   primary_risk_driver: "Primary risk driver",
@@ -36,13 +37,29 @@ const overviewHeadings: Record<ContextOverviewField, string> = {
 
 const sentences = new Intl.Segmenter("en", { granularity: "sentence" });
 
-function overviewText(text: string, limit: number) {
-  const compact = text.replace(/\s+/g, " ").trim();
-  if (compact.length <= limit) return compact;
-  const firstSentence = sentences.segment(compact).containing(0)?.segment.trim();
-  if (firstSentence && firstSentence.length >= 45 && firstSentence.length <= limit) return firstSentence;
-  const excerpt = compact.slice(0, limit - 1).replace(/\s+\S*$/, "").replace(/[,:;\s]+$/, "");
-  return excerpt + "…";
+const riskDriverLabels: Record<string, string> = {
+  "1": "Technology or product substitution",
+  "2": "Competitive pressure",
+  "3": "Distribution or customer concentration",
+  "4": "Management and execution",
+};
+
+function overviewText(field: ContextOverviewField, full: string, authored?: string) {
+  const limit = contextOverviewLimits[field];
+  if (authored && authored.length <= limit && !/(?:…|\.{3})/.test(authored) &&
+    (field === "primary_risk_driver" || /[.!?]$/.test(authored))) return authored;
+  if (field === "primary_risk_driver") {
+    const categories = Array.from(full.matchAll(/\(([1-4])\)/g), ([, number]) => riskDriverLabels[number]);
+    return categories.length ? [...new Set(categories)].slice(0, 2).join(" and ") : null;
+  }
+  const candidate = sentences.segment(full.trim()).containing(0)?.segment.trim()
+    .replace(/^(?:very low|low|med(?:ium)?|high)\s*:\s*/i, "");
+  // Older exports contain research shorthand. Only surface complete, readable prose in the overview.
+  if (!candidate || candidate.length > limit || !/^[A-Z]/.test(candidate) ||
+    !/[^.!?][.!?]$/.test(candidate) || /[;\/…]|\b(?:v[123]|rubric|calibration|YoY|TTM|ARR|RPO|OI|AOV|ASIC|MNO|FX|EBITDA|pp)\b/i.test(candidate) ||
+    /\b(?:toward|back to|to) (?:med|low|high|very.low)\b|\b(?:borderline|disclosed share)\b/i.test(candidate) ||
+    !/\b(?:is|are|was|were|has|have|had|can|could|may|might|will|would|fell|rose|grew|faces?|expects?|reported|depends?|continues?|remains?)\b/i.test(candidate)) return null;
+  return candidate;
 }
 
 export function MuseDisruptionContext({ ticker, watchlist = false }: { ticker: string; watchlist?: boolean }) {
@@ -59,19 +76,18 @@ export function MuseDisruptionContext({ ticker, watchlist = false }: { ticker: s
     return () => controller.abort();
   }, [ticker]);
 
-  if (result?.ticker !== ticker || !result.tag) return watchlist ? <span aria-label="Stock Context unavailable">—</span> : null;
+  if (result?.ticker !== ticker || !result.tag) return watchlist ? <span aria-label="Business Model Risk unavailable">—</span> : null;
   const tag = result.tag;
   const isV3 = result.rubricVersion === businessModelRiskRubricVersion;
   const riskTitle = isV3 ? "Business Model Risk" : result.rubricVersion === disruptionRiskRubricVersion ? "Disruption risk" : "Disruption exposure";
   const riskLevel = tag.business_model_risk ?? tag.exposure;
   const exposureAvailable = riskLevel !== "insufficient-data";
   const cycleAvailable = tag.cyclicality !== "insufficient-data";
-  if (!exposureAvailable && !cycleAvailable) return watchlist ? <span aria-label="Stock Context unavailable">—</span> : null;
+  if (!exposureAvailable && !cycleAvailable) return watchlist ? <span aria-label="Business Model Risk unavailable">—</span> : null;
   const earlyEvidence = tag.early_pressure_evidence;
   const pressure = exposureAvailable && (isV3 ? !!earlyEvidence : tag.source?.event === "early_pressure");
   const watch = riskLevel === "high" && tag.flag === "watch" && (isV3 ? !!tag.primary_sources?.length : !!tag.source);
-  const label = pressure ? "Early Pressure" : watch ? (isV3 ? "Business Risk Watch" : "Disruption Watch") : "Stock Context";
-  const buttonLabel = watchlist ? "Stock Context" : label;
+  const status = pressure ? "Early Pressure" : watch ? (isV3 ? "Business Risk Watch" : "Disruption Watch") : null;
   function close() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) dialog.current?.close();
     else setClosing(true);
@@ -79,23 +95,25 @@ export function MuseDisruptionContext({ ticker, watchlist = false }: { ticker: s
   const risk = riskLevels[riskLevel];
   const cyclePosition = tag.cyclicality === "med" || tag.cyclicality === "high" ? cycle[tag.cycle_position] : null;
   const checks = tag.deterioration_count;
+  const showCycleExplanation = cycleAvailable || !!tag.overview?.cyclicality_reason;
   const riskFields = (Object.keys(overviewHeadings) as ContextOverviewField[]).filter(field =>
-    !!tag[field] && (field === "cyclicality_reason" ? cycleAvailable : exposureAvailable),
+    !!tag[field] && (field === "cyclicality_reason" ? showCycleExplanation : exposureAvailable),
   );
   const overview = riskFields.map(field => {
     const full = tag[field] ?? "";
-    const text = tag.overview?.[field] ?? full;
-    const cleaned = field === "primary_risk_driver" ? text.replace(/\(\d+\)\s*/g, "")
-      : field === "reason" ? text.replace(/^(?:very low|low|med(?:ium)?|high)(?:\s*\(borderline\))?\s*[:.,—-]\s*/i, "")
-      : text;
-    return { field, full, summary: overviewText(cleaned, contextOverviewLimits[field]) };
+    return { field, full, summary: overviewText(field, full, tag.overview?.[field]) };
   });
+  const riskSummaries = overview.filter(item => item.field !== "cyclicality_reason" && item.summary !== null);
+  const hasBothTriggers = riskSummaries.some(item => item.field === "escalation_trigger") &&
+    riskSummaries.some(item => item.field === "de_escalation_trigger");
   const economicDriver = overview.find(item => item.field === "cyclicality_reason");
   const expandedNotes = overview.filter(item => item.summary !== item.full);
+  const cycleEvidence = tag.cyclicality_evidence;
   return <>
     <button type="button" className="context-trigger" data-risk={riskLevel} aria-haspopup="dialog"
-      title={buttonLabel + " · " + riskTitle + ": " + risk} aria-label={buttonLabel + ", " + riskTitle + ": " + risk}
-      onClick={() => dialog.current?.showModal()}>{buttonLabel}</button>
+      title={panelTitle + " · " + riskTitle + ": " + risk}
+      aria-label={watchlist ? `${ticker} ${riskTitle}: ${risk}. Open Risk Outlook` : `${panelTitle}, ${riskTitle}: ${risk}`}
+      onClick={() => dialog.current?.showModal()}>{watchlist ? risk : panelTitle}</button>
     {createPortal(<dialog ref={dialog} className="cmp stock-context" aria-labelledby={heading}
       data-risk={riskLevel} data-closing={closing}
       onCancel={event => { event.preventDefault(); close(); }}
@@ -106,29 +124,32 @@ export function MuseDisruptionContext({ ticker, watchlist = false }: { ticker: s
       onClick={event => { if (event.target === event.currentTarget) close(); }}>
       <div className="cmp-shell">
         <header className="cmp-top">
-          <h2 id={heading}>{label} <span>{ticker}</span></h2>
-          <button type="button" aria-label="Close stock context" onClick={close}>×</button>
+          <div>
+            <h2 id={heading}>{panelTitle} <span>{ticker}</span></h2>
+            {status && <small className="context-status">{status}</small>}
+          </div>
+          <button type="button" aria-label="Close Risk Outlook" onClick={close}>×</button>
         </header>
         <div className="cmp-matchup">
           <div><small>{riskTitle}</small><b>{risk}</b></div>
-          <div><small>Economic sensitivity</small><b>{sensitivityLevels[tag.cyclicality]}</b></div>
+          <div><small>Cyclicality</small><b className="context-cycle-level" data-risk={tag.cyclicality}>{sensitivityLevels[tag.cyclicality]}</b></div>
         </div>
-        {exposureAvailable && <section className="context-pair">
-          {overview.filter(item => item.field !== "cyclicality_reason").map(({ field, summary }) => {
+        {riskSummaries.length > 0 && <section className="context-pair">
+          {riskSummaries.map(({ field, summary }) => {
             const trigger = field === "escalation_trigger" || field === "de_escalation_trigger";
             return <div key={field} className={trigger ? "context-escalation" : field === "primary_risk_driver" ? "context-driver" : undefined}
-              data-paired={trigger ? !!tag.de_escalation_trigger : undefined}>
+              data-paired={trigger ? hasBothTriggers : undefined}>
               <h3>{overviewHeadings[field]}</h3><p>{summary}</p>
             </div>;
           })}
         </section>}
         {pressure && earlyEvidence && <section>
           <h3>Early Pressure</h3>
-          <p><strong>{earlyEvidence.affected_product}</strong> · {overviewText(earlyEvidence.what_changed, 155)}</p>
+          <p>{overviewText("reason", earlyEvidence.what_changed) ?? earlyEvidence.affected_product}</p>
         </section>}
-        {cycleAvailable && <section>
-          <h3>Economic drivers</h3>
-          <p>{economicDriver?.summary}</p>
+        {(economicDriver?.summary || cyclePosition) && <section>
+          <h3>{cycleAvailable ? "What drives the cycle" : "Why cyclicality is unavailable"}</h3>
+          {economicDriver?.summary && <p>{economicDriver.summary}</p>}
           {cyclePosition && <p>{cyclePosition}</p>}
         </section>}
         <section>
@@ -145,7 +166,7 @@ export function MuseDisruptionContext({ ticker, watchlist = false }: { ticker: s
           </div>}
           {tag.financial_period && <small>Period ended {tag.financial_period}</small>}
         </section>
-        {(exposureAvailable || expandedNotes.length > 0) && <details>
+        {(exposureAvailable || cycleEvidence || expandedNotes.length > 0) && <details>
           <summary>Full analysis and sources</summary>
           {expandedNotes.map(({ field, full }) => <p key={field}>
             <strong>{overviewHeadings[field]}</strong>{full}
@@ -163,6 +184,19 @@ export function MuseDisruptionContext({ ticker, watchlist = false }: { ticker: s
               <small><time dateTime={source.date}>{source.date}</time></small>
             </li>,
           )}</ul> : null}
+          {cycleEvidence && <div className="context-cycle-evidence">
+            <h3>Cyclicality evidence</h3>
+            <dl>
+              <dt>Affected business</dt><dd>{cycleEvidence.segment}</dd>
+              <dt>What moves with the cycle</dt><dd>{cycleEvidence.measure}</dd>
+              <dt>What cushions the business</dt><dd>{cycleEvidence.cushion}</dd>
+            </dl>
+            <ul className="context-sources">{cycleEvidence.sources.map(source =>
+              <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer">{source.title} ↗</a>
+                <small><time dateTime={source.date}>{source.date}</time></small>
+              </li>,
+            )}</ul>
+          </div>}
         </details>}
         <small>{result.preview && "Local preview · "}Reviewed {tag.tagged_date}</small>
       </div>

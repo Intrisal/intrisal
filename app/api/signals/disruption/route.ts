@@ -22,7 +22,7 @@ export async function GET(request: Request) {
       if (previewFile) {
         const delivery = parseMuseDelivery(JSON.parse(await readFile(previewFile, "utf8")));
         if (!delivery || delivery.rubric_version !== businessModelRiskRubricVersion || delivery.kind !== "full") {
-          return NextResponse.json({ error: "Invalid Stock Context preview" }, { status: 503 });
+          return NextResponse.json({ error: "Invalid Risk Outlook preview" }, { status: 503 });
         }
         return NextResponse.json(
           { tag: delivery.tags.find(tag => tag.ticker === ticker) ?? null, rubricVersion: delivery.rubric_version, preview: true },
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
         { headers: { "Cache-Control": "private, no-store" } },
       );
     } catch {
-      return NextResponse.json({ error: "Stock context unavailable" }, { status: 503 });
+      return NextResponse.json({ error: "Risk Outlook unavailable" }, { status: 503 });
     }
   }
   const tickers = Object.keys(disruptionExposure) as DisruptionTicker[];

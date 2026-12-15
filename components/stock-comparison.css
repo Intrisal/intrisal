@@ -206,12 +206,12 @@ html:has(.cmp[open]), body:has(.cmp[open]) { overflow: hidden; }
 @keyframes cmp-left { from { opacity: 0; transform: translateX(48%); } }
 @keyframes cmp-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
-/* Stock context uses the comparison dialog shell and motion. */
+/* Risk Outlook uses the comparison dialog shell and motion. */
 :where(.context-trigger,.stock-context) { --risk: var(--ink-2); }
-:is(.context-trigger,.stock-context):is([data-risk="low"],[data-risk="very-low"]) { --risk: #08754d; }
+:is(.context-trigger,.stock-context,.context-cycle-level):is([data-risk="low"],[data-risk="very-low"]) { --risk: #08754d; }
 [data-risk="med"] { --risk: #865d00; }
 [data-risk="high"] { --risk: #bb302e; }
-[data-theme="dark"] :is(.context-trigger,.stock-context):is([data-risk="low"],[data-risk="very-low"]) { --risk: #57dfab; }
+[data-theme="dark"] :is(.context-trigger,.stock-context,.context-cycle-level):is([data-risk="low"],[data-risk="very-low"]) { --risk: #57dfab; }
 [data-theme="dark"] [data-risk="med"] { --risk: #ffda60; }
 [data-theme="dark"] [data-risk="high"] { --risk: #ff837b; }
 button.context-trigger {
@@ -221,13 +221,16 @@ button.context-trigger {
   background: color-mix(in srgb,var(--risk) 12%,var(--panel)); transition: background .2s, border-color .2s;
 }
 .context-trigger:hover { border-color: currentColor; background: color-mix(in srgb,var(--risk) 20%,var(--panel)); }
+.watch-context .context-trigger { padding: 3px 9px; font-size: 11px; }
 .cmp.stock-context { width: min(680px,94vw); overflow-wrap: anywhere; }
 .stock-context .cmp-top { margin: 0; }
+.stock-context .context-status { display: block; margin-top: 4px; color: var(--risk); }
 .stock-context h2 span { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 4px 9px; font-size: 13px; letter-spacing: .04em; background: var(--panel-2); border-radius: 9px; color: var(--ink-2); }
 .stock-context .cmp-matchup { --cmp-a: var(--risk); --cmp-b: #76afff; }
 .stock-context .cmp-matchup div { padding: 17px 20px; }
 .stock-context .cmp-matchup b { display: block; font-size: clamp(20px,4vw,29px); letter-spacing: -.04em; }
 .stock-context .cmp-matchup div:first-child b { color: var(--risk); }
+.stock-context .context-cycle-level:is([data-risk="low"], [data-risk="med"], [data-risk="high"]) { color: var(--risk); }
 .stock-context section { padding: 18px 0; border-bottom: 1px solid var(--rule); }
 .stock-context section p { margin-top: 6px; font-size: 14px; line-height: 1.5; }
 .context-pair,.context-checks { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 30px; }
@@ -236,6 +239,10 @@ button.context-trigger {
 .context-escalation[data-paired="true"] { grid-column: auto; }
 .context-sources { margin: 0 0 12px; padding: 0; list-style: none; font-size: 13px; }
 .context-sources li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--rule); }
+.context-cycle-evidence { padding: 14px 0 0; border-top: 1px solid var(--rule); }
+.context-cycle-evidence dl { display: grid; grid-template-columns: fit-content(40%) minmax(0,1fr); gap: 8px 16px; margin: 12px 0; font-size: 13px; }
+.context-cycle-evidence dt { font-weight: 600; }
+.context-cycle-evidence dd { margin: 0; color: var(--ink-2); }
 .context-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .context-row strong { font-size: 13px; color: var(--ink-2); }
 .context-checks { margin: 14px 0; font-size: 14px; }

@@ -13,17 +13,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    const delivery = parseMuseDelivery(await readBoundedJson(request, 1_500_000));
+    const delivery = parseMuseDelivery(await readBoundedJson(request, 2_000_000));
     if (!delivery) return NextResponse.json({ error: "Invalid Muse delivery" }, { status: 400 });
     if (new URL(request.url).searchParams.get("dry_run") === "1") {
       const counts: Record<string, number> = {};
-      for (const tag of delivery.tags) counts[tag.exposure] = (counts[tag.exposure] ?? 0) + 1;
+      const cyclicalityCounts: Record<string, number> = {};
+      for (const tag of delivery.tags) {
+        counts[tag.exposure] = (counts[tag.exposure] ?? 0) + 1;
+        cyclicalityCounts[tag.cyclicality] = (cyclicalityCounts[tag.cyclicality] ?? 0) + 1;
+      }
       return NextResponse.json({
         result: "validated",
         run_id: delivery.run_id,
         rubric_version: delivery.rubric_version,
         active_tickers: delivery.tags.length,
         counts,
+        cyclicality_counts: cyclicalityCounts,
+        cyclicality_evidence_tickers: delivery.tags.filter(tag => tag.cyclicality_evidence).length,
         watch_flags: delivery.tags.filter(tag => tag.flag === "watch").length,
       });
     }

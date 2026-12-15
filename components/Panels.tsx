@@ -236,7 +236,7 @@ function WatchPanel({
                 </button>
               </th>
               <WatchMetricHead metric="value" sort={sort} onSort={toggleSort} />
-              <th scope="col"><span className="watch-price-heading">Stock Context</span></th>
+              <th scope="col"><span className="watch-price-heading">Business Model Risk</span></th>
               <WatchMetricHead metric="pe" sort={sort} onSort={toggleSort} />
               {ownerId && signalAlerts ? (
                 <th scope="col" className="watch-alert-heading">
