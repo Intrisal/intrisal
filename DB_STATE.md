@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-15 13:37 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-15 15:40 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
@@ -22,7 +22,7 @@
 | `user_holdings_vaults` | 3 |
 | `referrals` | 0 |
 | `app_users` | 7 |
-| `auth_rate_buckets` | 10 |
+| `auth_rate_buckets` | 16 |
 | `edgar_refresh_jobs` | 26 |
 | `fundamental_projections` | 599 |
 | `current_stock_ratings` | 900 |
@@ -31,6 +31,7 @@
 | `workflow_deliveries` | 0 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
+| `muse_disruption_snapshots` | 1 |
 
 `fundamental_projections` stores filing-derived TTM and quarterly chart payloads per ticker. It adds no ticker coverage. Direct access is restricted to the server role.
 
@@ -45,6 +46,8 @@ The account's Holdings display currency is stored in `app_users.holdings_display
 Migration `20261206034206_runtime_work_coordination.sql` adds shared sign-in rate counters (`auth_rate_buckets`) and a resumable EDGAR job queue (`edgar_refresh_jobs`). Both tables have row-level security enabled, and all three functions are restricted to the service role. These operational tables add no ticker coverage.
 
 Migration `20261215183708_disruption_evidence.sql` adds the Disruption Watch evidence queue and daily claim counters. These tables and the claim function are restricted to the service role. The queue adds no ticker coverage.
+
+Migration `20261215203953_muse_disruption_snapshots.sql` adds versioned Muse stock-context snapshots. The active snapshot is published atomically. Reads and writes use the service role. The stock directory and rating tables are independent.
 
 Price history spans **2015-11-30 → 2026-12-14** (2192278 rows).
 

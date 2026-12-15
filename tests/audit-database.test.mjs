@@ -6,6 +6,24 @@ test("migrations rebuild and enforce audit guarantees in Postgres", async t => {
   const db = await scratchDatabase();
   t.after(() => db.close());
   const call = async (query, args = []) => (await db.query(query, args)).rows;
+  await t.test("Muse publishes complete snapshots and preserves active data on rejection", async () => {
+    await call("insert into public.tickers(ticker,name) select 'MUSE'||i,'Muse test' from generate_series(1,500) i");
+    const publish = async (id, date, kind, tags) => (await call(
+      "select public.publish_muse_disruption($1,$2,'rubric-v1',$3,$4::jsonb) as result",
+      [id, date, kind, JSON.stringify(tags)],
+    ))[0].result;
+    const baseline = Array.from({ length: 500 }, (_, i) => ({ ticker: "MUSE" + (i + 1), reason: "Original" }));
+    const update = [{ ticker: "MUSE1", reason: "Updated" }];
+    assert.equal(await publish("test-first", "2026-12-15", "full", baseline), "published");
+    assert.equal(await publish("test-first", "2026-12-15", "full", baseline), "duplicate");
+    assert.equal(await publish("test-partial", "2026-12-16", "full", update), "incomplete_snapshot");
+    assert.equal(await publish("test-update", "2026-12-16", "interim", update), "published");
+    assert.equal(await publish("test-old", "2026-12-15", "interim", update), "stale");
+    assert.equal(await publish("test-update", "2026-12-16", "interim", baseline), "id_conflict");
+    assert.equal((await call("select public.read_muse_disruption('MUSE1')->'tag'->>'reason' as reason"))[0].reason, "Updated");
+    assert.equal((await call("select public.read_muse_disruption('MUSE2')->'tag'->>'reason' as reason"))[0].reason, "Original");
+    assert.equal((await call("select count(*)::int as count from public.muse_disruption_snapshots"))[0].count, 2);
+  });
   await t.test("disruption queue leases a pilot filing first and enforces the daily quota", async () => {
     await call(`insert into public.disruption_evidence_jobs(accession,cik,tickers,filed_on,form,priority)
       values ('0000000001-26-000001',1,array['OTHER'],current_date,'10-Q',false),

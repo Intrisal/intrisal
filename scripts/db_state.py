@@ -648,7 +648,7 @@ def main():
               "app_users", "auth_rate_buckets", "edgar_refresh_jobs", "fundamental_projections",
               "current_stock_ratings", "stock_valuation_read_models",
               "workflow_runs", "workflow_deliveries",
-              "disruption_evidence_jobs", "disruption_daily_usage"]
+              "disruption_evidence_jobs", "disruption_daily_usage", "muse_disruption_snapshots"]
     counts = {}
     for t in tables:
         counts[t] = sb_count(t)
@@ -919,6 +919,10 @@ def main():
                  "Disruption Watch evidence queue and daily claim counters. "
                  "These tables and the claim function are restricted to the "
                  "service role. The queue adds no ticker coverage.\n")
+    lines.append("Migration `20261215203953_muse_disruption_snapshots.sql` adds "
+                 "versioned Muse stock-context snapshots. The active snapshot is "
+                 "published atomically. Reads and writes use the service role. "
+                 "The stock directory and rating tables are independent.\n")
     if latest and earliest:
         lines.append(f"Price history spans **{earliest} → {latest}** "
                      f"({counts.get('price_history') or '?'} rows).\n")
