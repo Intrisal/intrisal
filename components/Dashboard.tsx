@@ -282,7 +282,7 @@ export function Dashboard() {
       .then((res) => (res.ok ? res.json() : null))
       .then((result: { userId: string | null } | null) => {
         if (result?.userId === userId && onboardingCheckedOwner.current === userId) {
-          setOnboarding({ phase: "choose", experience: null });
+          setOnboarding({ phase: "appearance", experience: null });
         }
       })
       .catch(() => {});
@@ -1513,6 +1513,9 @@ export function Dashboard() {
       {!walkthrough.open && onboarding.phase && (!billing || billing.hasAccess) ? (
         <OnboardingModal
           phase={onboarding.phase}
+          theme={themeChoice}
+          onThemeChange={chooseTheme}
+          onContinue={() => setOnboarding({ phase: "choose", experience: null })}
           userName={user?.name}
           experience={onboarding.experience}
           onSelectExperience={handleSelectExperience}

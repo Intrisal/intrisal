@@ -1,52 +1,55 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import styles from "./OnboardingModal.module.css";
 import { HelpIcon } from "@/components/Icons";
 
 export type InvestorExperience = "beginner" | "intermediate" | "advanced";
-export type OnboardingPhase = "choose" | "welcome";
+export type OnboardingPhase = "appearance" | "choose" | "welcome";
 
-const EXPERIENCE_OPTIONS: {
-  id: InvestorExperience;
-  title: string;
-  description: string;
-}[] = [
+const EXPERIENCE_OPTIONS = [
   {
     id: "beginner",
     title: "Beginner",
-    description: "New to investing or learning the ropes. You will go through a guided walkthrough of Intrisal before you start.",
+    description: "I’m learning how stocks and funds work.",
+    icon: "M12 21v-6C12 8 16 4 22 4c0 6-4 10-10 10M12 17C6 17 2 14 2 8c6 0 10 3 10 9",
   },
   {
     id: "intermediate",
     title: "Intermediate",
-    description: "Comfortable with stocks, ratios, and fundamentals. You can take the walkthrough or skip it.",
+    description: "I compare companies and manage my own investments.",
+    icon: "M3 3v17h18M6 14l5-5 4 3 6-7M16 5h5v5",
   },
   {
     id: "advanced",
     title: "Advanced",
-    description: "Experienced investor focused on valuation, filings, and portfolio tools. You can take the walkthrough or skip it.",
+    description: "I analyze filings, valuations and portfolio risk.",
+    icon: "M12 3 2 8l10 5 10-5-10-5ZM2 12l10 5 10-5M2 16l10 5 10-5",
   },
-];
+] as const;
 
-function HelpButtonMention() {
+function Arrow() {
   return (
-    <span className="onboarding-help-mention">
-      <span className="onboarding-help-chip" aria-hidden="true">
-        <HelpIcon />
-      </span>
-      <span className="sr-only">Help</span>
-    </span>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <path d="M4 12h16m-6-6 6 6-6 6" />
+    </svg>
   );
 }
 
 export function OnboardingModal({
   phase,
+  theme,
+  onThemeChange,
+  onContinue,
   userName,
   experience,
   onSelectExperience,
   onDismissWelcome,
 }: {
   phase: OnboardingPhase;
+  theme: "light" | "dark";
+  onThemeChange: (theme: "light" | "dark") => void;
+  onContinue: () => void;
   userName?: string | null;
   experience: InvestorExperience | null;
   onSelectExperience: (level: InvestorExperience) => void;
@@ -54,80 +57,114 @@ export function OnboardingModal({
 }) {
   const firstName = userName?.trim().split(/\s+/)[0] || "";
 
+  const dialog = useRef<HTMLDialogElement>(null);
+  const choosing = phase === "choose";
+
   useEffect(() => {
-    if (phase !== "welcome") return;
-    function onKeyDown(ev: KeyboardEvent) {
-      if (ev.key === "Escape") {
-        ev.preventDefault();
-        onDismissWelcome();
-      }
+    const modal = dialog.current!;
+    modal.showModal();
+
+    return () => modal.close();
+  }, []);
+
+  useEffect(() => {
+    dialog.current?.querySelector("h2")?.focus({ preventScroll: true });
+  }, [phase]);
+
+  function finishSetup() {
+    const modal = dialog.current;
+    if (!modal || modal.dataset.closing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      onDismissWelcome();
+      return;
     }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [phase, onDismissWelcome]);
+
+    modal.dataset.closing = "true";
+    const exit = modal.animate(
+      [
+        { opacity: 1, transform: "translateY(0) scale(1)" },
+        { opacity: 1, transform: "translateY(-5px) scale(1.008)", offset: 0.22 },
+        { opacity: 0, transform: "translateY(20px) scale(.94)", offset: 0.82 },
+        { opacity: 0, transform: "translateY(20px) scale(.94)" },
+      ],
+      { duration: 520, easing: "ease-in-out", fill: "forwards" },
+    );
+    exit.onfinish = onDismissWelcome;
+  }
 
   return (
-    <div
-      className="onboarding-backdrop"
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialog}
+      data-quick-setup={theme}
+      className={styles.setup}
       aria-labelledby="onboarding-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (phase === "welcome") finishSetup();
+      }}
     >
-      <div className="onboarding-card">
-        {phase === "choose" ? (
+      <div key={phase} className={styles.panel}>
+        <div className={styles.brand}>Intrisal</div>
+        {phase === "appearance" ? (
           <>
-            <p className="onboarding-kicker">Quick setup</p>
-            <h2 id="onboarding-title" className="onboarding-title">
-              {firstName ? `Welcome, ${firstName}. What is your investing experience?` : "What is your investing experience?"}
-            </h2>
-            <p className="onboarding-sub">
-              Pick the option that fits best so we can tailor your start on Intrisal.
-            </p>
-            <div className="onboarding-options" role="group" aria-label="Investing experience level">
-              {EXPERIENCE_OPTIONS.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  className="onboarding-option"
-                  onClick={() => onSelectExperience(option.id)}
-                >
-                  <span className="onboarding-option-head">
-                    <strong>{option.title}</strong>
-                  </span>
-                  <span className="onboarding-option-desc">{option.description}</span>
+            <h2 id="onboarding-title" tabIndex={-1}>Choose your <em>look.</em></h2>
+            <p>Which theme feels right for you?</p>
+            <div className={styles.themes} role="group" aria-label="Appearance">
+              {(["light", "dark"] as const).map((mode) => (
+                <button key={mode} type="button" data-mode={mode} aria-pressed={theme === mode}
+                  onClick={() => onThemeChange(mode)}>
+                  <svg viewBox="0 0 200 100" aria-hidden="true">
+                    <rect x="12" y="12" width="45" height="6" rx="3" fill="currentColor" />
+                    <circle cx="184" cy="15" r="5" fill="#5686ef" />
+                    <g stroke="currentColor" opacity=".12">
+                      <path d="M12 37H188M12 56H188M12 75H188" />
+                    </g>
+                    <path d="M12 81 30 70 42 75 59 53 72 59 88 44 106 60 121 49 134 54 156 32 169 41 188 24"
+                      stroke="#5686ef" strokeWidth="3" strokeLinejoin="round" fill="none" />
+                  </svg>
+                  <strong>{mode === "light" ? "Light" : "Dark"}</strong>
                 </button>
               ))}
             </div>
+            <button type="button" className={styles.start} onClick={onContinue}>Continue <Arrow /></button>
+            <small>You can change this anytime in your profile.</small>
+          </>
+        ) : choosing ? (
+          <>
+            <h2 id="onboarding-title" tabIndex={-1}>Welcome{firstName && ","} <em>{firstName || "to Intrisal"}.</em></h2>
+            <p>How experienced are you with investing?</p>
+            <div className={styles.options} role="group" aria-label="Investing experience">
+              {EXPERIENCE_OPTIONS.map((option) => (
+                <button key={option.id} type="button" onClick={() => onSelectExperience(option.id)}>
+                  <span className={styles.icon}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+                      <path d={option.icon} />
+                    </svg>
+                  </span>
+                  <span><strong>{option.title}</strong>{option.description}</span>
+                  <Arrow />
+                </button>
+              ))}
+            </div>
+            <small>Beginners start with a guided tour. Everyone else can skip it.</small>
           </>
         ) : (
-          <div className="onboarding-welcome">
-            <p className="onboarding-kicker">You are all set</p>
-            <h2 id="onboarding-title" className="onboarding-title">
-              {firstName ? `Welcome to Intrisal, ${firstName}` : "Welcome to Intrisal"}
-            </h2>
-            <p className="onboarding-sub">
-              {experience === "beginner" ? (
-                <>
-                  You have seen the full platform. Start by searching any stock, building your watchlist, or exploring visual lessons in Learn. Click{" "}
-                  <HelpButtonMention /> in the top right anytime for a walkthrough of the page you are on.
-                </>
-              ) : (
-                <>
-                  Everything is ready for you. Search any stock for signals, valuation history, fundamentals, and SEC filings, or build your watchlist and holdings. Click{" "}
-                  <HelpButtonMention /> in the top right anytime for a walkthrough of the page you are on.
-                </>
-              )}
-            </p>
-            <button
-              type="button"
-              className="onboarding-primary-btn"
-              onClick={onDismissWelcome}
-            >
-              Get started
+          <>
+            <svg className={styles.success} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <circle cx="32" cy="32" r="32" fill="currentColor" />
+              <path d="m18 32 10 10 18-20" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <h2 id="onboarding-title" tabIndex={-1}>You’re <em>all set.</em></h2>
+            <p>{experience === "beginner"
+              ? "Explore a lesson in Learn or search for a company you know to start your watchlist."
+              : "Search for a stock to explore its valuation, compare fundamentals or add it to your watchlist."}</p>
+            <button type="button" className={styles.start} onClick={finishSetup}>
+              Get started <Arrow />
             </button>
-          </div>
+            <small>Use <span className={styles.help} aria-label="Help"><HelpIcon /></span> in the top right to replay a page tour.</small>
+          </>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }
