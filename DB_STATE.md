@@ -2,21 +2,21 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-14 17:55 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-14 20:47 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
-| `tickers` | 899 |
-| `price_history` | 2184607 |
-| `fundamentals_quarterly` | 53632 |
+| `tickers` | 900 |
+| `price_history` | 2192156 |
+| `fundamentals_quarterly` | 53714 |
 | `adjusted_eps_history` | 24385 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 591 |
 | `user_watchlists` | 2 |
 | `company_kpi_history` | 16567 |
-| `edgar_filings` | 31098 |
+| `edgar_filings` | 31212 |
 | `dividend_payment_history` | 2137 |
 | `strong_buys_cache` | 1 |
 | `user_holdings_vaults` | 2 |
@@ -24,8 +24,8 @@
 | `app_users` | 6 |
 | `auth_rate_buckets` | 2 |
 | `edgar_refresh_jobs` | 26 |
-| `fundamental_projections` | 598 |
-| `current_stock_ratings` | 899 |
+| `fundamental_projections` | 599 |
+| `current_stock_ratings` | 900 |
 
 `fundamental_projections` stores filing-derived TTM and quarterly chart payloads per ticker. It adds no ticker coverage. Direct access is restricted to the server role.
 
@@ -39,25 +39,25 @@ The account's Holdings display currency is stored in `app_users.holdings_display
 
 Migration `20261206034206_runtime_work_coordination.sql` adds shared sign-in rate counters (`auth_rate_buckets`) and a resumable EDGAR job queue (`edgar_refresh_jobs`). Both tables have row-level security enabled, and all three functions are restricted to the service role. These operational tables add no ticker coverage.
 
-Price history spans **2015-11-30 → 2026-12-14** (2184607 rows).
+Price history spans **2015-11-30 → 2026-12-14** (2192156 rows, verified by a direct database count).
 
 ## Billing and referrals
 
 Billing migration `20261205010000_billing_and_referrals.sql` was applied in the Supabase SQL Editor on **Dec 5, 2026**. `app_users` carries the billing columns: `referral_code`, `referred_by`, `trial_ends_at`, `trial_used`, `stripe_customer_id`, `stripe_subscription_id`, `subscription_status`, `subscription_plan`, `current_period_end`, `cancel_at_period_end`, `referral_months_earned`, `bonus_access_until`, and `billing_exempt`. `referrals` has RLS enabled and is service-role only. It tracks referrer → referee pairs and rewards the referrer only after the referee pays for one month after their 30-day referred trial. Cap: 12 referral months earned per account.
 
 - Accounts with `billing_exempt = true`: **3**. Exempt accounts skip the paywall (`lib/billing.ts` `evaluateAccess`, reason `exempt`). Setting `bonus_access_until` to a future time grants temporary access (reason `bonus`).
-- Accounts that have used their one free trial (`trial_used = true`): **6**.
+- Accounts that have used their one free trial (`trial_used = true`): **7**.
 - Accounts with `subscription_status` of `active` or `trialing`: **0**.
 - Billing account names and emails are not listed in this file. Query `app_users` in Supabase for them.
 
 ## Dividend payment history
 
-Supabase held 2,137 stored cash payments across 486 of 899 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
+Supabase held 2,137 stored cash payments across 486 of 900 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
 
 ## Company descriptions
 
-- **889 of 899 ticker records** have a saved description. Supabase records 888 as generated business summaries. ISRG has a plain-language business overview based on Intuitive Surgical's 2025 Form 10-K, filed February 3, 2026.
-- **599 of 899 tickers** have a saved company or fund description source in the coverage file; descriptions are extracted from SEC filings or SEC issuer classifications and cite the source URL in `tickers`. Forms: 10-K 433, 20-F 32, 40-F 5, 485BPOS 3, SEC company classification 126. Tickers without a suitable SEC source show an unavailable state in the popup.
+- **889 of 900 ticker records** have a saved description. Supabase records 888 as generated business summaries. ISRG has a plain-language business overview based on Intuitive Surgical's 2025 Form 10-K, filed February 3, 2026.
+- **599 of 900 tickers** have a saved company or fund description source in the coverage file; descriptions are extracted from SEC filings or SEC issuer classifications and cite the source URL in `tickers`. Forms: 10-K 433, 20-F 32, 40-F 5, 485BPOS 3, SEC company classification 126. Tickers without a suitable SEC source show an unavailable state in the popup.
 
 ## Reported segment revenue
 
@@ -66,7 +66,7 @@ Supabase held 2,137 stored cash payments across 486 of 899 tracked tickers at th
 
 ## Per-ticker coverage
 
-- **69 Complete · 772 Gaps · 58 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- **69 Complete · 780 Gaps · 51 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
 
@@ -90,7 +90,7 @@ Supabase held 2,137 stored cash payments across 486 of 899 tracked tickers at th
 
 ## Fundamentals coverage
 
-- `53,632` rows across **599 tickers**, quarters 1992-06-30 → 2026-11-01.
+- `53,714` rows across **600 tickers**, quarters 1992-06-30 → 2026-11-07.
 - **Foreign issuer EDGAR backfill:** Added 506 period rows and filled blank values in 149 existing rows. The [coverage report](FOREIGN_FUNDAMENTALS_BACKFILL.md) has the reporting currency and actual filing frequency for each target.
 - **GOOG and GOOGL:** Backfilled 27 revenue and 30 diluted EPS quarters per ticker from Google and Alphabet SEC filings. Both snapshots match the quarterly table for all 75 quarters from March 2008 through September 2026. Historical EPS reflects the 2014 and 2022 splits, including distinct Q2 2015 values of $0.3215 for GOOG and $0.2465 for GOOGL.
 - **NOW diluted EPS:** Backfilled 19 missing GAAP quarterly values from SEC Company Facts and earnings exhibits on the existing 5-for-1 split basis. Verified 62 consecutive quarters from June 2011 to September 2026 and exact agreement with the snapshot. Q4 2019 is $0.606 per share after adjustment.
@@ -120,8 +120,8 @@ Supabase held 2,137 stored cash payments across 486 of 899 tracked tickers at th
 
 ## EDGAR filings (`edgar_filings`)
 
-- `31,098` rows across **543 tickers**, filing dates 2016-12-01 → 2026-12-01 (10-year window, filing_date >= 2016-12-01).
-- Per form: 10-Q 14,743 · 10-K 4,887 · 20-F 135 · 6-K 11,333.
+- `31,212` rows across **571 tickers**, filing dates 2016-12-01 → 2026-12-14 (10-year window, filing_date >= 2016-12-01).
+- Per form: 10-Q 14,761 · 10-K 4,893 · 20-F 135 · 6-K 11,423.
 - **Built Dec 1, 2026** (option A, approved by Neil the same day): 10-Q, 10-K, 20-F, 6-K only; one row per filing, PK `accession_number`, plus a derived sec.gov link. No filing documents stored. Full build doc: `edgar_filings_build_2026-12-01.md`; load SQL: `edgar_filings_load.sql`; loader: `edgar_filings_loader.py`.
 - **6-K volume dominates:** 11,333 of the rows are 6-Ks from 27 foreign issuers (PBR alone 2,590); the quarterly/annual forms (19,765 rows) match the ~22,000-row estimate. The 7 Canadian tickers (BMO, BN, CM, CNI, RY, TD, TRI) file only 6-Ks.
 - **Build decisions:** XOM rows use the operating-filer CIK 34088 (the `tickers` table still wrongly has 2115436); 5 CIKs with two fundamentals tickers (GOOG/GOOGL, BRK.A/BRK.B, FOX/FOXA, NWS/NWSA, PBR/PBR.A) have their rows under the alphabetically-first ticker; TEST skipped; ANT has 0 rows (never filed a 10-Q/K, 20-F or 6-K).
