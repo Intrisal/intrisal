@@ -1,0 +1,28 @@
+﻿Ticker,CIK,Snapshot currency,Snapshot revenue end,Quarterly table revenue end,Review,Source
+E,1002242,EUR,2018-12-31,2018-12-31,Later contract revenue available. Confirm consolidated scope before changing concepts.,https://data.sec.gov/api/xbrl/companyfacts/CIK0001002242.json
+FFH,915191,USD,2022-12-31,2022-12-31,Review annual filing for presentation or accounting changes.,https://data.sec.gov/api/xbrl/companyfacts/CIK0000915191.json
+SAN,891478,EUR,2017-12-31,2017-12-31,Review annual filing for presentation or accounting changes.,https://data.sec.gov/api/xbrl/companyfacts/CIK0000891478.json
+SONY,313838,JPY,2025-03-31,2025-03-31,Review annual filing for presentation or accounting changes.,https://data.sec.gov/api/xbrl/companyfacts/CIK0000313838.json
+SU,311337,CAD,2017-12-31,2017-12-31,Later contract revenue available. Confirm consolidated scope before changing concepts.,https://data.sec.gov/api/xbrl/companyfacts/CIK0000311337.json
+TTE,879764,USD,2017-12-31,2017-12-31,Later contract revenue available. Confirm consolidated scope before changing concepts.,https://data.sec.gov/api/xbrl/companyfacts/CIK0000879764.json
+AZN,901832,USD,2025-06-30,2025-06-30,Interim filing needed,https://data.sec.gov/api/xbrl/companyfacts/CIK0000901832.json
+BN,1001085,USD,2025-06-30,2025-06-30,Interim filing needed,https://data.sec.gov/api/xbrl/companyfacts/CIK0001001085.json
+BP,313807,USD,2025-06-30,2025-06-30,Interim filing needed,https://data.sec.gov/api/xbrl/companyfacts/CIK0000313807.json
+CNI,16868,CAD,2009-09-30,2009-09-30,Interim filing needed,https://data.sec.gov/api/xbrl/companyfacts/CIK0000016868.json
+EQNR,1140625,USD,2025-09-30,2025-09-30,Interim filing needed,https://data.sec.gov/api/xbrl/companyfacts/CIK0001140625.json
+PBR,1119639,USD,2025-06-30,2025-06-30,Interim filing needed,https://data.sec.gov/api/xbrl/companyfacts/CIK0001119639.json
+PBR.A,1119639,USD,2025-06-30,2025-06-30,Interim filing needed,https://data.sec.gov/api/xbrl/companyfacts/CIK0001119639.json
+TRI,1075124,USD,2025-06-30,2025-06-30,Interim filing needed,https://data.sec.gov/api/xbrl/companyfacts/CIK0001075124.json
+TU,868675,CAD,2025-06-30,2025-06-30,Interim filing needed,https://data.sec.gov/api/xbrl/companyfacts/CIK0000868675.json
+UL,217410,EUR,2025-06-30,2025-06-30,Interim filing needed,https://data.sec.gov/api/xbrl/companyfacts/CIK0000217410.json
+BBVA,842180,EUR,,,No stored quarterly revenue. Establish comparable consolidated measure.,https://data.sec.gov/api/xbrl/companyfacts/CIK0000842180.json
+BCS,312069,GBP,,,No stored quarterly revenue. Establish comparable consolidated measure.,https://data.sec.gov/api/xbrl/companyfacts/CIK0000312069.json
+BNS,9631,CAD,,2026-07-31,Quarterly table has separate revenue history despite empty snapshot.,https://data.sec.gov/api/xbrl/companyfacts/CIK0000009631.json
+HSBC,1089113,USD,,,No stored quarterly revenue. Establish comparable consolidated measure.,https://data.sec.gov/api/xbrl/companyfacts/CIK0001089113.json
+SMFG,1022837,JPY,,,No stored quarterly revenue. Establish comparable consolidated measure.,https://data.sec.gov/api/xbrl/companyfacts/CIK0001022837.json
+SNY,1121404,EUR,,,No stored quarterly revenue. Establish comparable consolidated measure.,https://data.sec.gov/api/xbrl/companyfacts/CIK0001121404.json
+SYF,1601712,USD,,,Q3 2026 net interest plus noninterest income equals USD 4.914bn. Verify treatment of retailer share arrangements.,https://data.sec.gov/api/xbrl/companyfacts/CIK0001601712.json
+ASML,937966,,2026-09-27,2026-09-27,Ticker CIK found. Verify local currency or trailing basis before comparing.,https://data.sec.gov/api/xbrl/companyfacts/CIK0000937966.json
+FER,1468522,USD,2026-09-30,2026-09-30,Ticker CIK found. Verify local currency or trailing basis before comparing.,https://data.sec.gov/api/xbrl/companyfacts/CIK0001468522.json
+IBN,1103838,INR,2026-03-31,2026-03-31,No comparable tags in selected Company Facts set.,https://data.sec.gov/api/xbrl/companyfacts/CIK0001103838.json
+PDD,1737806,USD,2026-09-30,2026-09-30,Ticker CIK found. Verify local currency or trailing basis before comparing.,https://data.sec.gov/api/xbrl/companyfacts/CIK0001737806.json

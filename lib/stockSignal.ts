@@ -132,11 +132,14 @@ export function sanitizeHistory<T extends {
 export function roicAsOf(
   points: readonly { end: string; available: string; value: number | null }[] | undefined,
   date: string,
+  revenueEnd?: string,
 ) {
   if (!points) return null;
   for (let i = points.length - 1; i >= 0; i--) {
     const point = points[i];
     if (point.available < date) {
+      // A newer published report supersedes the old ROIC even when inputs are missing.
+      if (revenueEnd && point.end < revenueEnd) return null;
       const age = Date.parse(date) - Date.parse(point.end);
       return age <= 550 * 86_400_000 ? point.value : null;
     }

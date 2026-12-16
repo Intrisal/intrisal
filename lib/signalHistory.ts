@@ -82,7 +82,7 @@ function lastIndexAtOrBefore(dates: string[], target: string, from = 0) {
   return dates[index]! <= target ? index : -1;
 }
 
-function revenueGrowthAsOf(inputs: SignalHistoryInputs, date: string) {
+function revenueAsOf(inputs: SignalHistoryInputs, date: string) {
   const ends: string[] = [];
   const values: number[] = [];
   inputs.revenueEnds.forEach((end, index) => {
@@ -92,7 +92,7 @@ function revenueGrowthAsOf(inputs: SignalHistoryInputs, date: string) {
       values.push(inputs.revenueValues[index]);
     }
   });
-  return trailingGrowth(values, ends);
+  return { growth: trailingGrowth(values, ends), end: ends.at(-1) };
 }
 
 /**
@@ -112,7 +112,7 @@ export function stockSignalAsOf(inputs: SignalHistoryInputs, dayIndex: number): 
     closes: closes.slice(Math.max(0, dayIndex - 199), dayIndex + 1),
   };
 
-  const revenueGrowth = revenueGrowthAsOf(inputs, asOf);
+  const revenue = revenueAsOf(inputs, asOf);
 
   const peIndex = lastIndexAtOrBefore(peDays.map(({ date }) => date), asOf);
   const peAt = peIndex >= 0 ? peDays.slice(0, peIndex + 1) : [];
@@ -130,7 +130,8 @@ export function stockSignalAsOf(inputs: SignalHistoryInputs, dayIndex: number): 
     asOf,
   })?.side ?? null;
 
-  return signalWithRiskOutlook(stockSignal(revenueGrowth, historyAt, side, roicAsOf(inputs.roicHistory, asOf)), riskRule);
+  const roic = roicAsOf(inputs.roicHistory, asOf, revenue.end);
+  return signalWithRiskOutlook(stockSignal(revenue.growth, historyAt, side, roic), riskRule);
 }
 
 /** Show only the rating and risk assessment known for the hovered session. */
@@ -194,7 +195,7 @@ export function stockSignalSeries(inputs: SignalHistoryInputs, onSession?: (day:
   let evEnd = -1;
   const revenueEvents = [...new Set(Object.values(inputs.revenueAvailable ?? {}))].sort();
   let revenueEvent = 0;
-  let cachedRevenueGrowth: number | null = null;
+  let revenue: ReturnType<typeof revenueAsOf> = { growth: null, end: undefined };
 
   let quarterEnd = -1;
 
@@ -237,7 +238,7 @@ export function stockSignalSeries(inputs: SignalHistoryInputs, onSession?: (day:
     // Advance revenue pointer (recompute trailingGrowth only when a new filing arrives).
     const initialRevenueEvent = revenueEvent;
     while (revenueEvents[revenueEvent] && revenueEvents[revenueEvent] < asOf) revenueEvent++;
-    if (revenueEvent !== initialRevenueEvent) cachedRevenueGrowth = revenueGrowthAsOf(inputs, asOf);
+    if (revenueEvent !== initialRevenueEvent) revenue = revenueAsOf(inputs, asOf);
 
     // Advance EV/NOPAT quarterly benchmark pointer (recompute median only on new quarter).
     const quarterCap = evPoint?.quarter;
@@ -284,11 +285,11 @@ export function stockSignalSeries(inputs: SignalHistoryInputs, onSession?: (day:
     }
 
     const factors: SignalInputs = [
-      cachedRevenueGrowth,
+      revenue.growth,
       day >= 49 && close < sum50 / 50,
       day >= 199 && close < sum200 / 200,
       side,
-      roicAsOf(inputs.roicHistory, asOf),
+      roicAsOf(inputs.roicHistory, asOf, revenue.end),
     ];
     series[day] = signalWithRiskOutlook(signalFromAverages(...factors), riskRuleAsOf(inputs.businessRiskHistory, asOf));
     onSession?.(day, factors);

@@ -864,10 +864,14 @@ function revenueSeries(facts: CompanyFacts, currency: ReportingCurrency, ticker:
     "FinancialServicesRevenue",
   ];
   // These issuers report contract revenue as a subset of consolidated revenue.
-  if (["CP", "ENB", "BAM", "AMT", "CCI", "CFG", "ESS", "EXR", "HIG", "KEY", "MET", "SBAC", "UDR"].includes(ticker)) {
+  if ([
+    "AMT", "BAM", "BG", "BRK.A", "BRK.B", "CCI", "CFG", "CMS", "CNC", "CP", "DOC",
+    "ENB", "ESS", "EVRG", "EXR", "FE", "GM", "HIG", "IRM", "KEY", "KKR", "L",
+    "LYB", "MELI", "MET", "MKL", "SBAC", "UDR", "UNP", "URI",
+  ].includes(ticker)) {
     concepts.unshift("Revenues");
   }
-  if (ticker === "IBKR") concepts.unshift("RevenuesNetOfInterestExpense");
+  if (ticker === "IBKR" || ticker === "AXP") concepts.unshift("RevenuesNetOfInterestExpense");
   const quarters = consolidatedQuarters(facts, concepts, currency, "revenue");
   // The 2025 annual tag also contains a partial revenue observation. Use the
   // standalone fourth-quarter income statement filed with the SEC.
@@ -1026,7 +1030,7 @@ function annualRevenueAlternates(cik: number) {
   return [];
 }
 
-export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean, annual = false, history: StockHistory | null = null, quarterly = false, roicOnly = false, priceCurrencyMatches = true, factsNotBefore = 0, filingFacts?: CompanyFacts) {
+export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean, annual = false, history: StockHistory | null = null, quarterly = false, roicOnly = false, priceCurrencyMatches = true, factsNotBefore = 0, filingFacts?: CompanyFacts, storedRevenue?: QuarterlySeries) {
   const empty = { ends: [], values: [] } satisfies QuarterlySeries;
   const cik = filingFacts?.cik ?? await resolveCik(ticker);
   if (cik == null) return { profitMargin: empty, capexIntensity: empty, grossMargin: empty, roic: empty, fcfYield: empty, sharesOutstanding: empty, roicHistory: [] as RoicSignalPoint[] };
@@ -1334,7 +1338,8 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       capexIntensity: includeCapex ? annualRatio(annualAmounts(CAPEX_CONCEPTS), true) : empty,
     };
   }
-  const revenue = revenueSeries(facts, currency, ticker);
+  // Use the same reviewed quarterly amounts as the stock snapshot for chart denominators.
+  const revenue = storedRevenue ?? revenueSeries(facts, currency, ticker);
   const income = consolidatedQuarters(facts, [
     "NetIncomeLoss", "ProfitLossAttributableToOwnersOfParent", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic",
   ], currency);

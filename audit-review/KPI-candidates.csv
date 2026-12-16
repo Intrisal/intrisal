@@ -1,0 +1,23 @@
+﻿Line,Ticker,Metric,End,Billions,Currency,Tag,Accession,Filed,Prior endpoint agrees,Distinct filed values,Source
+5468,ACGL,Net Premiums Earned,2010-12-31,0.632146,USD,PremiumsEarnedNet,0001047469-12-001895,2012-02-29,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000947484.json
+5497,AFL,Net Premiums Earned,2009-12-31,4.347,USD,PremiumsEarnedNet,0001193125-11-047639,2011-02-25,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000004977.json
+5499,AFL,Net Premiums Earned,2022-12-31,3.523,USD,PremiumsEarnedNet,0000004977-24-000053,2024-02-22,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000004977.json
+5642,BAX,Remaining Performance Obligations,2019-09-30,9.0,USD,RevenueRemainingPerformanceObligation,0001628280-20-003692,2020-03-17,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000010456.json
+5692,CB,Net Premiums Earned,2009-12-31,3.387,USD,PremiumsEarnedNet,0001193125-11-047473,2011-02-25,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000896159.json
+5693,CB,Net Premiums Earned,2015-12-31,4.207,USD,PremiumsEarnedNet,0000896159-17-000004,2017-02-28,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000896159.json
+5752,CINF,Net Premiums Earned,2018-09-30,1.298,USD,PremiumsEarnedNet,0000020286-19-000065,2019-10-25,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000020286.json
+5782,CNI,Remaining Performance Obligations,2023-12-31,0.088,CAD,RevenueRemainingPerformanceObligation,0000016868-25-000011,2025-02-04,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000016868.json
+5796,COF,Net Interest Income,2013-12-31,4.423,USD,InterestIncomeExpenseNet,0000927628-15-000026,2015-02-24,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000927628.json
+5919,EG,Net Premiums Earned,2010-12-31,1.020159,USD,PremiumsEarnedNet,0001095073-12-000013,2012-02-29,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0001095073.json
+6024,GL,Net Premiums Earned,2010-03-31,0.670944,USD,PremiumsEarnedNet,0001193125-12-290076,2012-06-29,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000320335.json
+6025,GL,Net Premiums Earned,2010-12-31,0.653418,USD,PremiumsEarnedNet,0001193125-12-290076,2012-06-29,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000320335.json
+6027,GL,Net Premiums Earned,2022-12-31,1.088949,USD,PremiumsEarnedNet,0000320335-24-000006,2024-02-28,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000320335.json
+6265,LHX,Remaining Performance Obligations,2019-06-28,8.3,USD,RevenueRemainingPerformanceObligation,0000202058-20-000011,2020-03-03,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000202058.json
+6265,LHX,Remaining Performance Obligations,2020-01-03,20.6,USD,RevenueRemainingPerformanceObligation,0000202058-21-000008,2021-03-01,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000202058.json
+6549,PFG,Net Premiums Earned,2012-12-31,0.7001,USD,PremiumsEarnedNet,0001047469-14-000817,2014-02-12,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0001126328.json
+6590,PNC,Net Interest Income,2024-06-30,3.302,USD,InterestIncomeExpenseNet,0000713676-25-000060,2025-08-01,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000713676.json
+6590,PNC,Net Interest Income,2024-09-30,3.41,USD,InterestIncomeExpenseNet,0000713676-25-000132,2025-11-03,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000713676.json
+6719,SMCI,Remaining Performance Obligations,2024-06-30,0.4164,USD,RevenueRemainingPerformanceObligation,0001375365-25-000004,2025-02-25,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0001375365.json
+6832,TRMB,Remaining Performance Obligations,2024-03-29,1.7,USD,RevenueRemainingPerformanceObligation,0000864749-25-000012,2025-01-16,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000864749.json
+6832,TRMB,Remaining Performance Obligations,2024-06-28,1.7,USD,RevenueRemainingPerformanceObligation,0000864749-25-000013,2025-01-16,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0000864749.json
+6979,VRSK,Remaining Performance Obligations,2018-12-31,0.3851,USD,RevenueRemainingPerformanceObligation,0001442145-20-000012,2020-02-18,True,1,https://data.sec.gov/api/xbrl/companyfacts/CIK0001442145.json

@@ -214,6 +214,25 @@ test("live Risk Outlook overrides cached Graph Analysis and watchlist signals to
   assert.equal((await (await watchlist.GET(watchlistRequest)).json()).snapshots.TE.signal, "Strong Buy");
 });
 
+test("a new revenue filing retires stale ROIC on the next session", () => {
+  const { stockSignalAsOf, stockSignalSeries } = load("signalHistory");
+  const dates = Array.from({ length: 52 }, (_, day) =>
+    new Date(Date.UTC(2026, 6, day + 1)).toISOString().slice(0, 10));
+  const inputs = {
+    dates, closes: dates.map((_, i) => 200 - i),
+    revenueEnds: ["2026-03-31", "2026-06-30"], revenueValues: [100, 115],
+    revenueAvailable: { "2026-03-31": "2026-05-01", "2026-06-30": dates[49] },
+    roicHistory: [
+      { end: "2026-03-31", available: "2026-05-01", value: 6 },
+      { end: "2026-06-30", available: dates[50], value: 7 },
+    ],
+    peDays: [], dailyEv: [], evQuarters: [],
+  };
+  const expected = ["Hold", "Buy", "Hold"];
+  assert.deepEqual(stockSignalSeries(inputs).slice(-3), expected);
+  assert.deepEqual([49, 50, 51].map(day => stockSignalAsOf(inputs, day)), expected);
+});
+
 test("graph history records risk changes on publication dates and preserves older signals", () => {
   const { graphHoverSignal, recentSignalChanges, stockSignalAsOf, stockSignalSeries } = load("signalHistory");
   const inputs = {

@@ -9,9 +9,11 @@ export async function buildFundamentalProjection(
   const currency = filing.reportingCurrency ?? "USD";
   const quoteCurrency = marketstackSymbol(ticker).endsWith(".TO") ? "CAD" : "USD";
   const history = prices === undefined ? await readPrices(ticker, Infinity) : prices;
+  const storedRevenue = filing.source === "edgar" && filing.periodFrequency !== "annual"
+    && filing.revenue.ends.length ? filing.revenue : undefined;
   const { roicHistory: _roicHistory, ...charts } = await loadFundamentalRatios(
     ticker, currency, true, filing.periodFrequency === "annual", history,
-    ticker === "SKHY" && filing.periodFrequency === "quarterly", false, currency === quoteCurrency, 0, facts,
+    ticker === "SKHY" && filing.periodFrequency === "quarterly", false, currency === quoteCurrency, 0, facts, storedRevenue,
   );
   let quarterlyCharts: FundamentalProjection["quarterly_charts"] = null;
   if (filing.periodFrequency !== "annual") {
@@ -19,7 +21,7 @@ export async function buildFundamentalProjection(
       quarterlyCharts = charts;
     } else {
       const { roicHistory: _quarterlyRoic, ...ratios } = await loadFundamentalRatios(
-        ticker, currency, true, false, history, true, false, currency === quoteCurrency, 0, facts,
+        ticker, currency, true, false, history, true, false, currency === quoteCurrency, 0, facts, storedRevenue,
       );
       quarterlyCharts = ratios;
     }
