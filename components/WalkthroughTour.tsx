@@ -5,7 +5,7 @@ import type { SimState } from "@/lib/portfolioSim";
 import type { StockView } from "@/components/Dashboard";
 
 export type WalkthroughSection = "home" | "learn" | "simulation" | "watchlist" | "strong-buys";
-export type WalkthroughScope = "full" | "home" | "stock" | "learn" | "simulation" | "watchlist" | "strong-buys";
+export type WalkthroughScope = "quick" | "full" | "home" | "stock" | "learn" | "simulation" | "watchlist" | "strong-buys";
 
 export type WalkthroughDriver = {
   goHome: () => void;
@@ -154,6 +154,79 @@ const advancedPickerToggle = ".advanced-kpi-title .advanced-metric-toggle";
 const advancedPicker = '.advanced-kpi-picker[data-open="true"]';
 const holdingsViewButton = (label: string) => () => findButtonByText(".hold-view-switch", label);
 
+// Keep this tour to the essentials. When a feature or layout changes, update its full step and check the quick tour's copy and spotlights.
+function buildQuickSteps(): WalkthroughStep[] {
+  const stops: (Omit<WalkthroughStep, "scopes" | "targets" | "run"> & {
+    targets: string;
+    show: (driver: WalkthroughDriver) => void;
+  })[] = [
+    {
+      id: "quick-search",
+      chapter: "Home",
+      title: "Find a stock or ETF",
+      body: "Search by name or ticker to open its chart and research. Add it to your watchlist from the stock page.",
+      targets: ".search-bar",
+      show: (driver) => driver.goHome(),
+    },
+    {
+      id: "quick-signal",
+      chapter: "Graph Analysis",
+      title: "Read the signal and its history",
+      body: "Check the current signal, price trend, and key stats. Open signal history to see when the rating changed. Use Alert to follow future changes.",
+      targets: ".stock-signal-row",
+      show: (driver) => driver.openStock("NVDA", "graph"),
+    },
+    {
+      id: "quick-research",
+      chapter: "Stock Research",
+      title: "Research and compare",
+      body: "Open Valuation, Fundamentals, or Advanced for deeper research. From Graph Analysis, use Compare to view two stocks or two ETFs side by side.",
+      targets: ".stock-analysis-switch, .compare-launch",
+      show: (driver) => driver.openStock("NVDA", "graph"),
+    },
+    {
+      id: "quick-my-stocks",
+      chapter: "My Stocks",
+      title: "Track your watchlist and holdings",
+      body: "Review saved tickers and signal alerts in Watchlist. Use Holdings to track positions and choose local storage or encrypted sync. Home has the weekly signal digest.",
+      targets: ".watchlist-view-switch",
+      show: (driver) => {
+        driver.setWatchlist((prev) => prev.length ? prev : ["NVDA", "MSFT"]);
+        driver.openMyStocks("watchlist");
+      },
+    },
+    {
+      id: "quick-simulation",
+      chapter: "Simulation",
+      title: "See how a portfolio would have performed",
+      body: "Set starting capital, tickers, and weights, then choose a date range. You can benchmark against SPY and test following Intrisal signals. Results show historical performance.",
+      targets: "#simCapital",
+      show: (driver) => driver.goSection("simulation"),
+    },
+    {
+      id: "quick-navigation",
+      chapter: "Navigation",
+      title: "Find ideas and get help",
+      body: "Use Signal Screener to filter the market and Learn to explore investing concepts. Use Help in the top right to replay a page tour.",
+      targets: "#navDock",
+      cleanup: () => setNavLabelsForced(false),
+      show: (driver) => {
+        driver.goHome();
+        setNavLabelsForced(true);
+      },
+    },
+  ];
+
+  return stops.map(({ show, ...step }) => ({
+    ...step,
+    scopes: ["quick"],
+    run: async (driver, cursor) => {
+      show(driver);
+      await cursor.waitFor(step.targets);
+    },
+  }));
+}
+
 function buildSteps(): WalkthroughStep[] {
   return [
     {
@@ -212,7 +285,7 @@ function buildSteps(): WalkthroughStep[] {
       chapter: "Home",
       scopes: ["full", "home"],
       title: "Weekly digest",
-      body: "A quiet weekly summary of signal flips on names you already watch. Optional email keeps you in the loop without opening the app.",
+      body: "See which watchlist signals changed this week and why. The optional email includes the same reasons.",
       targets: () => [
         document.querySelector(".watchlist-digest-panel") ??
           document.querySelector(".watchlist-digest-launch"),
@@ -332,7 +405,7 @@ function buildSteps(): WalkthroughStep[] {
       chapter: "Graph Tab",
       scopes: ["full", "stock"],
       title: "Current signal & signal history",
-      body: "Every stock gets a rule-based research signal: Strong Buy, Buy, Hold, or Sell. These are educational labels for your own review, not personalized investment advice. Click the arrow beside it to see the last 5 times that rating changed.",
+      body: "Intrisal signals are rule-based research labels. Open the history to see when the rating changed based on the data at the time. Use it alongside the chart, valuation, and Risk Outlook.",
       targets: () => [
         document.querySelector("aside.stock-snapshot dl > div:nth-child(1)"),
         document.querySelector(".stock-signal-row .signal-history-menu"),
@@ -364,12 +437,37 @@ function buildSteps(): WalkthroughStep[] {
       chapter: "Graph Analysis",
       scopes: ["stock"],
       title: "Get notified when a signal changes",
-      body: "Use Alert to follow a ticker’s signal changes. You can also manage alerts from the Alert column in My Stocks.",
+      body: "Use Alert to follow a ticker’s signal changes. Manage individual alerts from My Stocks, and check the weekly digest on Home for a summary of changes and their reasons.",
       targets: ".stock-alert-button",
       run: async (driver, cursor) => {
         driver.openStock("NVDA", "graph");
         await cursor.waitFor(".stock-alert-button", 3500);
         await cursor.moveTo(".stock-alert-button");
+      },
+    },
+    {
+      id: "graph-risk-outlook",
+      chapter: "Graph Analysis",
+      scopes: ["stock"],
+      title: "Check the Risk Outlook",
+      body: "Open Risk Outlook for business model risk, cyclicality, and the evidence behind them. High business model risk can trigger a Sell. High cyclicality can cap a Strong Buy at Buy when the evidence points to a peak or downturn.",
+      targets: () => document.querySelector(".stock-snapshot .context-trigger") ?? document.querySelector(".stock-signal-row"),
+      run: async (driver, cursor) => {
+        closeHistoryPopovers();
+        driver.openStock("NVDA", "graph");
+        await cursor.moveTo(() => document.querySelector(".stock-snapshot .context-trigger") ?? document.querySelector(".stock-signal-row"));
+      },
+    },
+    {
+      id: "graph-compare",
+      chapter: "Graph Analysis",
+      scopes: ["stock"],
+      title: "Compare two tickers side by side",
+      body: "Compare starts with the current ticker on the left. Search for a second ticker to compare prices and returns together, then review signals, valuation, fundamentals, and advanced metrics. ETFs compare with other ETFs.",
+      targets: ".compare-launch",
+      run: async (driver, cursor) => {
+        driver.openStock("NVDA", "graph");
+        await cursor.moveTo(".compare-launch");
       },
     },
     {
@@ -590,7 +688,7 @@ function buildSteps(): WalkthroughStep[] {
       chapter: "Advanced Tab",
       scopes: ["full", "stock"],
       title: "Explore company metrics",
-      body: "Search for a metric, select a report, or drag across the chart to compare two periods. Quarterly data takes priority when both histories are available.",
+      body: "Search for a KPI or reported segment revenue, select a report, or drag across a chart to compare periods. Available metrics and segments vary by company.",
       targets: () => document.querySelector(advancedPicker)
         ?? document.querySelector(".advanced-kpi-header")
         ?? document.querySelector(".stock-analysis-switch"),
@@ -603,6 +701,18 @@ function buildSteps(): WalkthroughStep[] {
         if (toggle?.getAttribute("aria-expanded") === "false") await cursor.click(advancedPickerToggle);
         await cursor.frameNow();
         await cursor.moveTo(advancedPicker + " button:first-of-type");
+      },
+    },
+    {
+      id: "advanced-etf",
+      chapter: "ETF Research",
+      scopes: ["stock"],
+      title: "See what an ETF holds",
+      body: "Open Advanced on an ETF to see its top holdings, concentration, and exposure by sector, geography, or market cap. Use the breakdowns to understand what drives the fund when data is available.",
+      targets: () => document.querySelector(".etf-advanced .fund-switch") ?? document.querySelector(".stock-analysis-switch"),
+      run: async (driver, cursor) => {
+        driver.openStock("SPMO", "advanced");
+        await cursor.moveTo(".etf-advanced .fund-switch");
       },
     },
     {
@@ -625,8 +735,8 @@ function buildSteps(): WalkthroughStep[] {
       id: "home-return-and-nav",
       chapter: "Navigation",
       scopes: ["full", "home"],
-      title: "Switch sections from the left bar",
-      body: "Back on Home, your saved stocks stay in your watchlist. Use the left bar anytime to jump to Learn, Simulation, Signal Screener, or My Stocks.",
+      title: "Switch sections from the navigation dock",
+      body: "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Learn, Simulation, Signal Screener, or My Stocks.",
       targets: () => [
         document.querySelector("#navDock"),
         ...Array.from(document.querySelectorAll("#navList .nav-label")),
@@ -652,7 +762,7 @@ function buildSteps(): WalkthroughStep[] {
       chapter: "Signal Screener",
       scopes: ["full", "strong-buys"],
       title: "Scan the market in Signal Screener",
-      body: "Open Signal Screener from the left navigation to browse current ratings across the market, filter by signal or minimum TTM revenue growth, and sort by market cap or how undervalued a stock looks.",
+      body: "Open Signal Screener from the navigation dock to browse current ratings across the market, filter by signal or minimum TTM revenue growth, and sort by market cap or how undervalued a stock looks.",
       targets: () => [
         document.querySelector("article.strong-buys-panel") ?? document.querySelector('#navList a[data-section="strong-buys"]'),
         document.querySelector("#signalHistoryFilters"),
@@ -804,6 +914,21 @@ function buildSteps(): WalkthroughStep[] {
           }
           await cursor.moveTo('input.sim-holding-slider[aria-label="NVDA allocation percent"]', { rx: 0.92, ry: 0.5 });
         }
+      },
+    },
+    {
+      id: "sim-custom-range",
+      chapter: "Simulation",
+      scopes: ["simulation"],
+      title: "Choose a custom timeframe",
+      body: "Pick a preset or choose Custom to set a start and end date. The earliest selectable date depends on the price history available for the holdings in the simulation.",
+      targets: ".sim-ranges, .sim-custom-dates",
+      run: async (driver, cursor) => {
+        driver.goSection("simulation");
+        await cursor.waitFor(".sim-ranges");
+        if (cursor.isCancelled()) return;
+        driver.setSim((prev) => ({ ...prev, range: "Custom" }));
+        await cursor.moveTo(".sim-custom-dates input");
       },
     },
     {
@@ -1069,7 +1194,7 @@ function buildSteps(): WalkthroughStep[] {
       chapter: "Help Anytime",
       scopes: ["full", "home"],
       title: "Replay any page’s walkthrough from Help",
-      body: "Click the \"?\" button in the top-right corner anytime to view a quick walkthrough for whichever page you are on.",
+      body: "Click the \"?\" button in the top-right corner anytime to replay the walkthrough for the page you are on.",
       targets: "#helpBtn",
       padding: 12,
       run: async (driver, cursor) => {
@@ -1137,7 +1262,7 @@ export function WalkthroughTour({
 }) {
   const allSteps = useMemo(() => buildSteps(), []);
   const steps = useMemo(
-    () => (scope === "full" ? allSteps : allSteps.filter((s) => s.scopes.includes(scope))),
+    () => scope === "quick" ? buildQuickSteps() : scope === "full" ? allSteps : allSteps.filter((s) => s.scopes.includes(scope)),
     [allSteps, scope],
   );
 
@@ -1180,7 +1305,7 @@ export function WalkthroughTour({
   }, [open]);
 
   // On mobile/tablet, #navDock is docked at the bottom — lift the HUD to the top so it never covers it.
-  const hudOnTop = isMobileViewport && currentStep?.id === "home-return-and-nav";
+  const hudOnTop = isMobileViewport && (currentStep?.id === "home-return-and-nav" || currentStep?.id === "quick-navigation");
 
   const measureTarget = useCallback(() => {
     if (!open || !currentStep) {
@@ -1376,7 +1501,7 @@ export function WalkthroughTour({
     setCursorPos((prev) => ({
       x: prev.x || window.innerWidth * 0.5,
       y: prev.y || window.innerHeight * 0.42,
-      visible: prev.visible,
+      visible: false,
       clicking: false,
     }));
 
@@ -1457,12 +1582,7 @@ export function WalkthroughTour({
           <span className="walkthrough-demo-pill">Interactive Demo</span>
           <span className="walkthrough-topbar-sub">Your account won’t be changed</span>
         </div>
-        {allowSkip ? (
-          <button type="button" className="walkthrough-topbar-skip" onClick={onClose}>
-            <span>Skip tour</span>
-            <span className="walkthrough-topbar-skip-x" aria-hidden="true">✕</span>
-          </button>
-        ) : (
+        {!allowSkip && (
           <span className="walkthrough-topbar-required">Complete the tour to continue</span>
         )}
       </header>
@@ -1493,7 +1613,7 @@ export function WalkthroughTour({
         </div>
 
         <div className="walkthrough-hud-main">
-          <div className="walkthrough-hud-copy">
+          <div className="walkthrough-hud-copy" aria-live="polite" aria-atomic="true">
             <div className="walkthrough-card-top">
               <span className="walkthrough-chapter">{currentStep.chapter}</span>
               <span className="walkthrough-counter">
@@ -1505,6 +1625,9 @@ export function WalkthroughTour({
           </div>
 
           <div className="walkthrough-nav-btns">
+            {allowSkip && (
+              <button type="button" className="walkthrough-skip" onClick={onClose}>Skip tour</button>
+            )}
             {stepIndex > 0 ? (
               <button
                 type="button"

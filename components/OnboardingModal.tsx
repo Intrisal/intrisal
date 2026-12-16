@@ -4,26 +4,20 @@ import { useEffect, useRef } from "react";
 import styles from "./OnboardingModal.module.css";
 import { HelpIcon } from "@/components/Icons";
 
-export type InvestorExperience = "beginner" | "intermediate" | "advanced";
+export type WalkthroughPreference = "quick" | "detailed";
 export type OnboardingPhase = "appearance" | "choose" | "welcome";
 
-const EXPERIENCE_OPTIONS = [
+const WALKTHROUGH_OPTIONS = [
   {
-    id: "beginner",
-    title: "Beginner",
-    description: "I’m learning how stocks and funds work.",
-    icon: "M12 21v-6C12 8 16 4 22 4c0 6-4 10-10 10M12 17C6 17 2 14 2 8c6 0 10 3 10 9",
+    id: "quick",
+    title: "Quick walkthrough",
+    description: "See the essentials in six short steps.",
+    icon: "M13 2 4 14h7l-1 8 10-12h-7l1-8Z",
   },
   {
-    id: "intermediate",
-    title: "Intermediate",
-    description: "I compare companies and manage my own investments.",
-    icon: "M3 3v17h18M6 14l5-5 4 3 6-7M16 5h5v5",
-  },
-  {
-    id: "advanced",
-    title: "Advanced",
-    description: "I analyze filings, valuations and portfolio risk.",
+    id: "detailed",
+    title: "Detailed walkthrough",
+    description: "See how each feature works with guided examples.",
     icon: "M12 3 2 8l10 5 10-5-10-5ZM2 12l10 5 10-5M2 16l10 5 10-5",
   },
 ] as const;
@@ -42,8 +36,7 @@ export function OnboardingModal({
   onThemeChange,
   onContinue,
   userName,
-  experience,
-  onSelectExperience,
+  onSelectWalkthrough,
   onDismissWelcome,
 }: {
   phase: OnboardingPhase;
@@ -51,8 +44,7 @@ export function OnboardingModal({
   onThemeChange: (theme: "light" | "dark") => void;
   onContinue: () => void;
   userName?: string | null;
-  experience: InvestorExperience | null;
-  onSelectExperience: (level: InvestorExperience) => void;
+  onSelectWalkthrough: (preference: WalkthroughPreference) => void;
   onDismissWelcome: () => void;
 }) {
   const firstName = userName?.trim().split(/\s+/)[0] || "";
@@ -132,10 +124,10 @@ export function OnboardingModal({
         ) : choosing ? (
           <>
             <h2 id="onboarding-title" tabIndex={-1}>Welcome{firstName && ","} <em>{firstName || "to Intrisal"}.</em></h2>
-            <p>How experienced are you with investing?</p>
-            <div className={styles.options} role="group" aria-label="Investing experience">
-              {EXPERIENCE_OPTIONS.map((option) => (
-                <button key={option.id} type="button" onClick={() => onSelectExperience(option.id)}>
+            <p>How would you like to explore Intrisal?</p>
+            <div className={styles.options} role="group" aria-label="Walkthrough preference">
+              {WALKTHROUGH_OPTIONS.map((option) => (
+                <button key={option.id} type="button" onClick={() => onSelectWalkthrough(option.id)}>
                   <span className={styles.icon}>
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
                       <path d={option.icon} />
@@ -146,7 +138,7 @@ export function OnboardingModal({
                 </button>
               ))}
             </div>
-            <small>Beginners start with a guided tour. Everyone else can skip it.</small>
+            <small>You can skip either walkthrough at any time.</small>
           </>
         ) : (
           <>
@@ -155,9 +147,7 @@ export function OnboardingModal({
               <path d="m18 32 10 10 18-20" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <h2 id="onboarding-title" tabIndex={-1}>You’re <em>all set.</em></h2>
-            <p>{experience === "beginner"
-              ? "Explore a lesson in Learn or search for a company you know to start your watchlist."
-              : "Search for a stock to explore its valuation, compare fundamentals or add it to your watchlist."}</p>
+            <p>Search for a stock or ETF to start exploring, or build your watchlist in My Stocks.</p>
             <button type="button" className={styles.start} onClick={finishSetup}>
               Get started <Arrow />
             </button>

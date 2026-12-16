@@ -2,7 +2,6 @@
 
 import { StockHoldingBadge } from "@/components/StockHoldingBadge";
 import { StockUnavailable } from "@/components/StockUnavailable";
-import { saveHoldingsView } from "@/lib/holdingsView";
 
 import { useValuationHistories } from "@/lib/useValuationHistories";
 import { useFundamentalRatios } from "@/lib/useFundamentalRatios";
@@ -16,7 +15,7 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CompanyDescriptionButton } from "@/components/CompanyDescriptionButton";
-import type { InvestorExperience, OnboardingPhase } from "@/components/OnboardingModal";
+import type { OnboardingPhase, WalkthroughPreference } from "@/components/OnboardingModal";
 import { ResearchDisclaimer } from "@/components/ResearchDisclaimer";
 import type { BillingAccessStatus } from "@/lib/billing";
 import type { EarningsInfo } from "@/lib/filingTypes";
@@ -203,10 +202,8 @@ export function Dashboard() {
     scope: "full",
     allowSkip: true,
   });
-  const [onboarding, setOnboarding] = useState<{
-    phase: OnboardingPhase | null;
-    experience: InvestorExperience | null;
-  }>({ phase: null, experience: null });
+  const [onboardingPhase, setOnboardingPhase] = useState<OnboardingPhase | null>(null);
+  const [setupDemo, setSetupDemo] = useState<{ theme: "light" | "dark" } | null>(null);
   const [billing, setBilling] = useState<BillingAccessStatus | null>(null);
   const [billingStatus, setBillingStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [billingRetry, setBillingRetry] = useState(0);
@@ -274,11 +271,19 @@ export function Dashboard() {
   const skipNextWatchlistSave = useRef(false);
 
   useEffect(() => {
-    if (sessionLoading) return;
+    if (process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).get("demo") === "quick-setup") {
+      setSetupDemo({ theme: "dark" });
+      setOnboardingPhase("appearance");
+    }
+  }, []);
+
+  useEffect(() => {
+    if (setupDemo || sessionLoading) return;
+    if (process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).get("demo") === "quick-setup") return;
     if (!user?.id) {
       onboardingCheckedOwner.current = null;
       pendingWelcomeRef.current = false;
-      setOnboarding({ phase: null, experience: null });
+      setOnboardingPhase(null);
       return;
     }
     if (!user.onboardingPending || !billing?.hasAccess || onboardingCheckedOwner.current === user.id) return;
@@ -288,11 +293,11 @@ export function Dashboard() {
       .then((res) => (res.ok ? res.json() : null))
       .then((result: { userId: string | null } | null) => {
         if (result?.userId === userId && onboardingCheckedOwner.current === userId) {
-          setOnboarding({ phase: "appearance", experience: null });
+          setOnboardingPhase("appearance");
         }
       })
       .catch(() => {});
-  }, [sessionLoading, user, billing?.hasAccess]);
+  }, [setupDemo, sessionLoading, user, billing?.hasAccess]);
 
   useEffect(() => {
     if (sessionLoading) return;
@@ -815,17 +820,15 @@ export function Dashboard() {
     setWalkthrough({ open: true, scope, allowSkip: options?.allowSkip ?? true });
   }
 
-  function handleSelectExperience(level: InvestorExperience) {
-    if (user?.id) saveHoldingsView(user.id, level === "beginner" ? "simple" : "detailed", "default");
+  function handleSelectWalkthrough(preference: WalkthroughPreference) {
     pendingWelcomeRef.current = true;
-    setOnboarding({ phase: null, experience: level });
-    // Beginners get a skippable short tour so they can reach Learn / search faster.
-    startWalkthrough(level === "beginner" ? "home" : "full", { allowSkip: true });
+    setOnboardingPhase(null);
+    startWalkthrough(preference === "quick" ? "quick" : "full");
   }
 
   function dismissOnboardingWelcome() {
     pendingWelcomeRef.current = false;
-    setOnboarding((prev) => ({ ...prev, phase: null }));
+    setOnboardingPhase(null);
   }
 
   function stopWalkthrough() {
@@ -850,7 +853,7 @@ export function Dashboard() {
     window.scrollTo({ top: 0 });
     if (pendingWelcomeRef.current) {
       pendingWelcomeRef.current = false;
-      setOnboarding((prev) => ({ phase: "welcome", experience: prev.experience ?? "beginner" }));
+      setOnboardingPhase("welcome");
     }
   }
 
@@ -1459,12 +1462,12 @@ export function Dashboard() {
                 </div>
                 {stockAnalysis === "graph" && (
                   <div className="stock-analysis-right-controls">
-                    {!walkthrough.open && <button type="button" className="compare-launch" aria-haspopup="dialog"
+                    <button type="button" className="compare-launch" aria-haspopup="dialog" disabled={walkthrough.open}
                       onClick={() => setCompareTicker(selected)}>
                       <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M3 6h14l-4-4M17 14H3l4 4" />
                       </svg>Compare
-                    </button>}
+                    </button>
                     {user?.id && <SignalAlertButton
                       ticker={selected}
                       companyName={selectedCompanyName}
@@ -1521,7 +1524,7 @@ export function Dashboard() {
               )}
               {isStock && selected && stockUnavailableScope ? (
                 <StockUnavailable key={selected} ticker={selected} name={selectedCompanyName} scope={stockUnavailableScope}
-                  autoOpen={!sessionLoading && !walkthrough.open && !onboarding.phase && (!billing || billing.hasAccess)}
+                  autoOpen={!sessionLoading && !walkthrough.open && !onboardingPhase && (!billing || billing.hasAccess)}
                   onSearch={() => inputRef.current?.focus()} />
               ) : isStock && selected ? (
                 <>
@@ -1606,15 +1609,17 @@ export function Dashboard() {
           onBillingChange={setBilling}
         />
       ) : null}
-      {!walkthrough.open && onboarding.phase && (!billing || billing.hasAccess) ? (
+      {!walkthrough.open && onboardingPhase && (setupDemo || !billing || billing.hasAccess) ? (
         <OnboardingModal
-          phase={onboarding.phase}
-          theme={themeChoice}
-          onThemeChange={chooseTheme}
-          onContinue={() => setOnboarding({ phase: "choose", experience: null })}
+          phase={onboardingPhase}
+          theme={setupDemo?.theme ?? themeChoice}
+          onThemeChange={(theme) => {
+            if (setupDemo) setSetupDemo({ theme });
+            else chooseTheme(theme);
+          }}
+          onContinue={() => setOnboardingPhase("choose")}
           userName={user?.name}
-          experience={onboarding.experience}
-          onSelectExperience={handleSelectExperience}
+          onSelectWalkthrough={handleSelectWalkthrough}
           onDismissWelcome={dismissOnboardingWelcome}
         />
       ) : null}
