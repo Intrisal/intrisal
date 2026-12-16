@@ -2,9 +2,9 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-16 15:38 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-16 15:41 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
-> **Unverified at generation time:** row count for price_history. A follow-up check confirmed that the notification event table is absent from the REST schema cache. The alerts API uses signal history until that table becomes available.
+> **Unverified at generation time:** row count for price_history; row count for signal_notification_events; price_history date range.
 
 ## Tables
 
@@ -34,7 +34,7 @@
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
 | `muse_disruption_snapshots` | 2 |
-| `signal_notification_events` | absent from REST schema cache |
+| `signal_notification_events` | unverified |
 
 `fundamental_projections` stores filing-derived TTM and quarterly chart payloads per ticker. It adds no ticker coverage. Direct access is restricted to the server role.
 
@@ -51,8 +51,6 @@ Migration `20261206034206_runtime_work_coordination.sql` adds shared sign-in rat
 Migration `20261215183708_disruption_evidence.sql` adds the Disruption Watch evidence queue and daily claim counters. These tables and the claim function are restricted to the service role. The queue adds no ticker coverage.
 
 Migration `20261215203953_muse_disruption_snapshots.sql` adds versioned Muse stock-context snapshots. The active snapshot is published atomically. Reads and writes use the service role. The stock directory and rating tables are independent.
-
-Price history spans **2015-11-30 → 2026-12-15** (? rows).
 
 ## Billing and referrals
 
@@ -79,7 +77,7 @@ Supabase held 2,249 stored cash payments across 508 of 901 tracked tickers at th
 
 ## Per-ticker coverage
 
-- **67 Complete · 782 Gaps · 52 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- **357 Complete · 492 Gaps · 52 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
 
