@@ -2,16 +2,16 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-16 15:32 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-16 15:38 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
-> **Verified after generation.** A live count returned 2,192,653 price rows. The notification event table is absent from the REST schema cache. The alerts API uses signal history until that table becomes available.
+> **Unverified at generation time:** row count for price_history. A follow-up check confirmed that the notification event table is absent from the REST schema cache. The alerts API uses signal history until that table becomes available.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
 | `tickers` | 901 |
-| `price_history` | 2192653 |
+| `price_history` | unverified |
 | `fundamentals_quarterly` | 53841 |
 | `adjusted_eps_history` | 24397 |
 | `valuation_history` | 176 |
@@ -29,7 +29,7 @@
 | `fundamental_projections` | 600 |
 | `current_stock_ratings` | 901 |
 | `stock_valuation_read_models` | 517 |
-| `workflow_runs` | 142 |
+| `workflow_runs` | 143 |
 | `workflow_deliveries` | 0 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
