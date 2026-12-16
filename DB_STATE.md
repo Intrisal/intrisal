@@ -77,7 +77,7 @@ Supabase held 2,249 stored cash payments across 508 of 901 tracked tickers at th
 
 ## Per-ticker coverage
 
-- **357 Complete · 492 Gaps · 52 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- The last verified ticker inventory reported **67 Complete · 782 Gaps · 52 Thin**. The latest generation could not verify the price date range and skipped the stale-price checks, so the previous `DB_TICKERS.md` and `DB_TICKERS.csv` are retained.
 
 ## Price coverage
 
