@@ -4,6 +4,34 @@ import { createRequire } from "node:module";
 import test from "node:test";
 import ts from "typescript";
 
+test("signal alerts use publication time and respect watchlist membership and rule activation", async () => {
+  const route = load("../app/api/alerts/route", {
+    "@/lib/market": { displayCompanyName: ticker => ticker },
+    "@/lib/auth": {
+      getSession: async () => ({ sub: "owner" }),
+      readSignalAlerts: async () => ({
+        lastReadAt: "2026-12-15T17:00:00Z",
+        rules: [
+          { ticker: "MU", signals: ["Buy"], updatedAt: "2026-12-15T15:00:00Z" },
+          { ticker: "AMD", signals: ["Buy"], updatedAt: "2026-12-15T19:00:00Z" },
+        ],
+      }),
+    },
+    "@/lib/watchlistStore": { readUserWatchlist: async () => ["NVDA"] },
+    "@/lib/stockStore": { hasStockStore: () => true, readTickerNames: async () => ({}) },
+    "@/lib/adminData": { adminData: async () => [
+      { id: 3, ticker: "MU", previous_signal: "Strong Buy", signal: "Buy", published_at: "2026-12-15T18:00:00Z" },
+      { id: 2, ticker: "AMD", previous_signal: "Strong Buy", signal: "Buy", published_at: "2026-12-15T18:00:00Z" },
+      { id: 1, ticker: "NVDA", previous_signal: "Hold", signal: "Buy", published_at: "2026-12-15T16:00:00Z" },
+    ] },
+  });
+  const { notifications } = await (await route.GET()).json();
+  assert.deepEqual(notifications.map(({ ticker, kind, unread }) => [ticker, kind, unread]), [
+    ["MU", "rule", true], ["NVDA", "change", false],
+  ]);
+  assert.equal(notifications[0].publishedAt, "2026-12-15T18:00:00Z");
+});
+
 function load(name, overrides = {}) {
   const cache = new Map();
   function loadPath(fileUrl) {
@@ -121,8 +149,8 @@ test("missing closes and partial moving-average windows cannot produce a rating 
 
 test("live Risk Outlook overrides cached Graph Analysis and watchlist signals together", async () => {
   const overview = { format: 3, ticker: "TE", signal: "Strong Buy", signalCaution: false };
-  let high = new Set(["TE"]);
-  const common = { "@/lib/currentBusinessRisk": { currentHighBusinessRiskTickers: async () => high } };
+  let rules = new Map([["TE", "force-sell"]]);
+  const common = { "@/lib/currentBusinessRisk": { currentRiskSignalRules: async () => rules } };
   const stock = load("../app/api/stock/[ticker]/route", {
     ...common,
     "@/lib/businessRiskHistory": { readBusinessRiskHistory: async () => [{ publishedDate: "2026-12-15", high: true }] },
@@ -154,12 +182,15 @@ test("live Risk Outlook overrides cached Graph Analysis and watchlist signals to
   assert.equal(snapshots.TE.signal, graph.signal);
   assert.equal(snapshots.PWR.signal, "Buy");
 
-  high = new Set();
+  rules = new Map([["TE", "cap-at-buy"]]);
+  assert.equal((await (await stock.GET(graphRequest, params)).json()).signal, "Buy");
+  assert.equal((await (await watchlist.GET(watchlistRequest)).json()).snapshots.TE.signal, "Buy");
+  rules = new Map();
   assert.equal((await (await stock.GET(graphRequest, params)).json()).signal, "Strong Buy");
   assert.equal((await (await watchlist.GET(watchlistRequest)).json()).snapshots.TE.signal, "Strong Buy");
 });
 
-test("graph history applies risk changes from the next trading session and preserves older signals", () => {
+test("graph history records risk changes on publication dates and preserves older signals", () => {
   const { graphHoverSignal, recentSignalChanges, stockSignalAsOf, stockSignalSeries } = load("signalHistory");
   const inputs = {
     dates: ["2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16"],
@@ -170,24 +201,55 @@ test("graph history applies risk changes from the next trading session and prese
     dailyEv: [],
     evQuarters: [],
     businessRiskHistory: [
-      { publishedDate: "2026-12-11", high: true },
+      { publishedDate: "2026-12-12", high: true },
       { publishedDate: "2026-12-15", high: false },
+      { publishedDate: "2026-12-17", high: true },
     ],
   };
-  const expected = [null, "Hold", "Sell", "Sell", "Hold"];
+  const expected = [null, "Hold", "Sell", "Hold", "Hold"];
   assert.deepEqual(stockSignalSeries(inputs), expected);
   assert.deepEqual(inputs.dates.map((_, index) => stockSignalAsOf(inputs, index)), expected);
   assert.deepEqual(recentSignalChanges(inputs), [
-    { date: "2026-12-16", from: "Sell", to: "Hold", reasons: ["Business Model Risk was no longer rated High."] },
-    { date: "2026-12-14", from: "Hold", to: "Sell", reasons: ["Business Model Risk was rated High."] },
+    { date: "2026-12-17", from: "Hold", to: "Sell", reasons: ["Business Model Risk was rated High."] },
+    { date: "2026-12-15", from: "Sell", to: "Hold", reasons: ["Business Model Risk was no longer rated High."] },
+    { date: "2026-12-12", from: "Hold", to: "Sell", reasons: ["Business Model Risk was rated High."] },
   ]);
-  // The hover label agrees with a live risk override even before the risk rating was published.
-  const earlier = 1;
-  const currentSell = { value: "Sell", label: "Sell (current)", title: "Current signal from High Business Model Risk" };
-  assert.deepEqual(graphHoverSignal(inputs, earlier, inputs.dates[earlier], inputs.businessRiskHistory, true),
-    currentSell);
-  assert.deepEqual(graphHoverSignal(inputs, earlier, inputs.dates[earlier], inputs.businessRiskHistory, false),
-    { value: "Hold", label: "Hold" });
-  assert.deepEqual(graphHoverSignal(null, earlier, inputs.dates[earlier], undefined, true),
-    currentSell);
+  assert.deepEqual(inputs.dates.map((date, index) =>
+    graphHoverSignal(inputs, index, date, inputs.businessRiskHistory)?.label ?? null), expected);
+  assert.equal(graphHoverSignal(null, 1, inputs.dates[1], inputs.businessRiskHistory), null);
+  assert.deepEqual(graphHoverSignal(null, 2, inputs.dates[2], inputs.businessRiskHistory),
+    { value: "Sell", label: "Sell", title: "Business Model Risk was rated High for this session" });
+});
+
+test("High cyclicality caps and restores Strong Buy on the dated assessments", () => {
+  const { recentSignalChanges, stockSignalAsOf } = load("signalHistory");
+  const { riskSignalRule } = load("stockSignal");
+  assert.equal(riskSignalRule({ cyclicality: "high", cycle_position: "entering_downturn" }), "cap-at-buy");
+  assert.equal(riskSignalRule({ cyclicality: "high", cycle_position: "near_trough" }), undefined);
+  assert.equal(riskSignalRule({ cyclicality: "med", cycle_position: "near_peak" }), undefined);
+  assert.equal(riskSignalRule({ business_model_risk: "high", cyclicality: "high", cycle_position: "near_peak" }), "force-sell");
+  const benchmark = Array.from({ length: 61 }, (_, i) =>
+    new Date(Date.UTC(2021, i, 2)).toISOString().slice(0, 10));
+  const priorDates = Array.from({ length: 200 }, (_, i) =>
+    new Date(Date.UTC(2025, 11, 31) - (199 - i) * 86_400_000).toISOString().slice(0, 10));
+  const recentDates = ["2026-01-05", "2026-01-06", "2026-01-08"];
+  const inputs = {
+    dates: [...priorDates, ...recentDates], closes: [...priorDates.map(() => 100), 90, 80, 70],
+    revenueEnds: ["2024-09-30", "2025-09-30"], revenueValues: [100, 110],
+    revenueAvailable: { "2024-09-30": "2024-10-31", "2025-09-30": "2025-10-31" },
+    peDays: [...benchmark.map(date => ({ date, pe: 20 })), ...recentDates.map(date => ({ date, pe: 10 }))],
+    evQuarters: benchmark.map(date => ({ date, value: 20 })),
+    dailyEv: recentDates.map(date => ({ date, point: { quarter: "2026-01-02", ev_nopat: 10 } })),
+    businessRiskHistory: [
+      { publishedDate: "2026-01-06", high: false, cycleCap: true },
+      { publishedDate: "2026-01-07", high: false },
+    ],
+  };
+  assert.equal(stockSignalAsOf(inputs, 200), "Strong Buy");
+  assert.equal(stockSignalAsOf(inputs, 201), "Buy");
+  assert.equal(stockSignalAsOf(inputs, 202), "Strong Buy");
+  assert.deepEqual(recentSignalChanges(inputs).slice(0, 2).map(({ date, from, to }) => [date, from, to]), [
+    ["2026-01-07", "Buy", "Strong Buy"],
+    ["2026-01-06", "Strong Buy", "Buy"],
+  ]);
 });

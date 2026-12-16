@@ -2,10 +2,26 @@ import type { ValuationOverallSide } from "@/lib/valuationSignal";
 
 export type StockSignal = "Sell" | "Hold" | "Buy" | "Strong Buy";
 
-export function applyHighBusinessRiskSignal<T extends { signal?: StockSignal | null }>(
-  rating: T, highRisk: boolean,
-): T | (Omit<T, "signal"> & { signal: "Sell"; signalRiskOverride: true }) {
-  return highRisk ? { ...rating, signal: "Sell", signalRiskOverride: true } : rating;
+export type RiskSignalRule = "force-sell" | "cap-at-buy";
+
+export function riskSignalRule(tag: { business_model_risk?: string | null; cyclicality?: string | null; cycle_position?: string | null }): RiskSignalRule | undefined {
+  if (tag.business_model_risk === "high") return "force-sell";
+  if (tag.cyclicality === "high" && (tag.cycle_position === "near_peak" || tag.cycle_position === "entering_downturn")) {
+    return "cap-at-buy";
+  }
+}
+
+export function signalWithRiskOutlook<T extends StockSignal | null | undefined>(signal: T, rule?: RiskSignalRule) {
+  if (rule === "force-sell") return "Sell" as const;
+  if (rule === "cap-at-buy" && signal === "Strong Buy") return "Buy" as const;
+  return signal;
+}
+
+export function applyRiskOutlookSignal<T extends { signal?: StockSignal | null }>(rating: T, rule?: RiskSignalRule) {
+  const signal = signalWithRiskOutlook(rating.signal, rule);
+  if (rule === "force-sell") return { ...rating, signal, signalRiskOverride: true as const };
+  if (signal !== rating.signal) return { ...rating, signal, signalCycleCap: true as const };
+  return rating;
 }
 
 export function capSignalWithoutValuation<T extends StockSignal | null>(signal: T, hasValuation: boolean): T | "Buy" {

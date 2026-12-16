@@ -1,0 +1,51 @@
+{
+  "ADBE": [{
+    "evidenceDate": "2026-12-09",
+    "effectiveDate": "2026-12-10",
+    "high": true,
+    "reason": "Adobe forecast flat Creativity subscription revenue for the following fiscal year as AI competition increased.",
+    "source": "https://news.adobe.com/news/2026/12/adobe-q4fy26-financial-results"
+  }],
+  "CHTR": [{
+    "evidenceDate": "2026-11-06",
+    "effectiveDate": "2026-11-09",
+    "high": true,
+    "reason": "Charter reported that losses in its core internet subscriber base had accelerated.",
+    "source": "https://ir.charter.com/news-releases/news-release-details/charter-announces-third-quarter-2026-results-and-launches-new"
+  }],
+  "ECHO": [{
+    "evidenceDate": "2026-11-03",
+    "effectiveDate": "2026-11-03",
+    "high": true,
+    "reason": "EchoStar's filing showed continued subscriber losses across its remaining pay-TV and wireless businesses.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1415404/000110465926121675/sats-20260930x10q.htm"
+  }],
+  "LULU": [{
+    "evidenceDate": "2026-12-08",
+    "effectiveDate": "2026-12-09",
+    "high": true,
+    "reason": "lululemon reported a 19% drop in Americas comparable sales and forecast further revenue declines.",
+    "source": "https://corporate.lululemon.com/newsroom/press-releases/2026/12-08-2026-210549350"
+  }],
+  "NKE": [{
+    "evidenceDate": "2026-11-17",
+    "effectiveDate": "2026-11-18",
+    "high": true,
+    "reason": "Nike's Investor Day outlook showed continued declines and a recovery expected to take several years.",
+    "source": "https://investors.nike.com/news-events/ir-calendar/detail/20261117-nike-inc-investor-day-2026/transcript"
+  }],
+  "SKYD": [{
+    "evidenceDate": "2026-11-09",
+    "effectiveDate": "2026-11-10",
+    "high": true,
+    "reason": "Skydance disclosed continuing declines in its television business alongside debt obligations from the Warner Bros. Discovery deal.",
+    "source": "https://www.sec.gov/Archives/edgar/data/2041610/000204161026000067/skyd-20260930.htm"
+  }],
+  "TE": [{
+    "evidenceDate": "2026-11-12",
+    "effectiveDate": "2026-11-13",
+    "high": true,
+    "reason": "T1 Energy disclosed that tax credits it depended on for liquidity had yet to be monetized and expansion financing was unfinished.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1992243/000121390026118327/ea031199401ex99-1.htm"
+  }]
+}

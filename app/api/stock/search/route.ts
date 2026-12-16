@@ -4,7 +4,8 @@ import { searchEdgarTickers } from "@/lib/edgar";
 import { displayCompanyName, isCanadianFund, isSearchableTicker, searchMatchScore } from "@/lib/market";
 import { readStoredTickerDirectory } from "@/lib/stockStore";
 
-const readSearchDirectory = unstable_cache(readStoredTickerDirectory, ["stock-search-directory"], { revalidate: 300 });
+const readSearchDirectory = unstable_cache(() => readStoredTickerDirectory(), ["stock-search-directory"], { revalidate: 300 });
+const readFundDirectory = unstable_cache(() => readStoredTickerDirectory(true), ["fund-search-directory"], { revalidate: 300 });
 
 /**
  * Preferred shares (-P, -PA..-PZ, -PR*), warrants (-W, -WS, -WT*), units (-U, -UN),
@@ -29,8 +30,12 @@ export async function GET(request: Request) {
   const query = params.get("q")?.trim() ?? "";
   if (query.length < 2 || query.length > 80) return NextResponse.json([]);
   const includeDerivatives = query.includes("-");
-  const [stored, edgar] = await Promise.allSettled([readSearchDirectory(), searchEdgarTickers(query)]);
-  if (stored.status === "rejected" && edgar.status === "rejected") {
+  const fundsOnly = params.get("kind") === "etf";
+  const [stored, edgar] = await Promise.allSettled([
+    fundsOnly ? readFundDirectory() : readSearchDirectory(),
+    fundsOnly ? Promise.resolve([]) : searchEdgarTickers(query),
+  ]);
+  if (stored.status === "rejected" && (fundsOnly || edgar.status === "rejected")) {
     return NextResponse.json([], { status: 503 });
   }
   const matches = new Map<string, string>(
@@ -41,7 +46,7 @@ export async function GET(request: Request) {
       if (isSearchableTicker(ticker)) matches.set(ticker, name);
     }
   }
-  if ("ALPHABET".startsWith(query.toUpperCase())) {
+  if (!fundsOnly && "ALPHABET".startsWith(query.toUpperCase())) {
     matches.set("GOOG", "Google");
     matches.set("GOOGL", "Google");
   }

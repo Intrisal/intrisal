@@ -648,7 +648,8 @@ def main():
               "app_users", "auth_rate_buckets", "edgar_refresh_jobs", "fundamental_projections",
               "current_stock_ratings", "stock_valuation_read_models",
               "workflow_runs", "workflow_deliveries",
-              "disruption_evidence_jobs", "disruption_daily_usage", "muse_disruption_snapshots"]
+              "disruption_evidence_jobs", "disruption_daily_usage", "muse_disruption_snapshots",
+              "signal_notification_events"]
     counts = {}
     for t in tables:
         counts[t] = sb_count(t)
@@ -923,6 +924,9 @@ def main():
                  "versioned Muse stock-context snapshots. The active snapshot is "
                  "published atomically. Reads and writes use the service role. "
                  "The stock directory and rating tables are independent.\n")
+    if counts["signal_notification_events"] is not None:
+        lines.append("`signal_notification_events` records live rating changes at publication for the "
+                     "in-app notification feed. It uses existing tickers and adds no ticker coverage.\n")
     if latest and earliest:
         lines.append(f"Price history spans **{earliest} → {latest}** "
                      f"({counts.get('price_history') or '?'} rows).\n")

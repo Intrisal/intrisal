@@ -22,9 +22,11 @@ import type { FundamentalCharts } from "@/lib/fundamentalProjectionTypes";
 type Entry = [string, string];
 type Props = {
   ticker: string; name: string; history: HistoryState; valuation: ValuationHistories;
+  isFund: boolean;
   metrics?: CompanyKpiHistory[]; recent: Entry[]; graphOnly: Set<string>; onClose: () => void;
 };
 const defaults = ["NVDA", "AMD", "AAPL", "MSFT", "GOOGL", "AMZN"];
+const defaultFunds = ["SPY", "VOO", "QQQ", "VTI", "VFV", "XEQT"];
 const number = (value: number | null | undefined, suffix = "") =>
   value != null && Number.isFinite(value) ? fmt(value, 2) + suffix : null;
 const quote = (tk: string, value?: number | null) => value != null && value > 0
@@ -34,7 +36,7 @@ function Logo({ ticker }: { ticker: string }) {
   return <span className="stock-identity-logo" aria-hidden="true"><BrandLogo tk={ticker} /></span>;
 }
 
-function Picker({ ticker, recent, pick }: Pick<Props, "ticker" | "recent"> & { pick: (item: Entry) => void }) {
+function Picker({ ticker, recent, isFund, pick }: Pick<Props, "ticker" | "recent" | "isFund"> & { pick: (item: Entry) => void }) {
   const [term, setTerm] = useState("");
   const [remote, setRemote] = useState<{ query: string; rows: Entry[]; failed?: boolean }>();
   const query = term.trim();
@@ -43,7 +45,7 @@ function Picker({ ticker, recent, pick }: Pick<Props, "ticker" | "recent"> & { p
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch("/api/stock/search?q=" + encodeURIComponent(query), { signal: controller.signal });
+        const response = await fetch("/api/stock/search?q=" + encodeURIComponent(query) + (isFund ? "&kind=etf" : ""), { signal: controller.signal });
         if (!response.ok) throw new Error();
         const rows: Entry[] = await response.json();
         if (!controller.signal.aborted) setRemote({ query, rows });
@@ -52,20 +54,20 @@ function Picker({ ticker, recent, pick }: Pick<Props, "ticker" | "recent"> & { p
       }
     }, 200);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [query]);
-  const others = recent.filter(([tk]) => tk !== ticker);
-  const rows = query ? [...searchCatalog(query), ...(remote?.query === query ? remote.rows : [])]
+  }, [query, isFund]);
+  const others = recent.filter(([tk]) => normalizeTicker(tk) !== normalizeTicker(ticker) && (!isFund || isKnownFund(tk)));
+  const rows = query ? [...searchCatalog(query).filter(([tk]) => !isFund || isKnownFund(tk)), ...(remote?.query === query ? remote.rows : [])]
     .sort(([a, an], [b, bn]) => searchMatchScore(query, a, an) - searchMatchScore(query, b, bn))
-    : others.length ? others : defaults.map(t => [t, displayCompanyName(t)] as Entry);
+    : others.length ? others : (isFund ? defaultFunds : defaults).map(t => [t, displayCompanyName(t)] as Entry);
   const matches = rows.filter(([tk], i) => normalizeTicker(tk) !== normalizeTicker(ticker)
     && rows.findIndex(([id]) => id === tk) === i).slice(0, 6);
   return <div className="cmp-picker">
-    <input type="search" autoComplete="off" aria-label="Search for a second stock" placeholder="Name or ticker"
+    <input type="search" autoComplete="off" aria-label={isFund ? "Search for a second ETF" : "Search for a second stock"} placeholder={isFund ? "ETF name or ticker" : "Name or ticker"}
       value={term} onChange={e => setTerm(e.target.value)}
       onKeyDown={e => { if (e.key === "Enter" && matches[0]) pick([matches[0][0], matches[0][1]]); }} />
-    <small>{query ? "Results" : others.length ? "Recent searches" : "Popular stocks"}</small>
+    <small>{query ? "Results" : others.length ? "Recent searches" : isFund ? "Popular ETFs" : "Popular stocks"}</small>
     {!matches.length && <p role="status">{query.length >= 2 && remote?.query !== query ? "Searching…"
-      : normalizeTicker(query) === ticker ? "Choose a different stock."
+      : normalizeTicker(query) === ticker ? (isFund ? "Choose a different ETF." : "Choose a different stock.")
       : remote?.failed && remote.query === query ? "Search unavailable. Try again." : "No matches found."}</p>}
     {matches.map(([tk, name]) => <button key={tk} onClick={() => pick([tk, name])}>
       <Logo ticker={tk} /><span>{displayCompanyName(tk, name)}</span><b>{tk}</b>
@@ -119,7 +121,7 @@ function market(ticker: string, s: CompanySnapshot | null, state: HistoryState, 
   return {
     "Intrisal signal": s?.signal && <span className="cmp-signal">
       <span className={stockSignalClass(s.signal)}>{s.signal}</span>
-      {s.signalCaution && <SignalDataWarning />}
+      {s.signalCaution && !s.isFund && !isKnownFund(ticker) && <SignalDataWarning />}
     </span>,
     "Trend": short && long
       ? <span className={short >= long ? "stock-positive" : "stock-negative"}>{short >= long ? "Bullish" : "Bearish"}</span>
@@ -211,7 +213,7 @@ function Advanced({ left, right, ticker, enabled }: { left?: CompanyKpiHistory[]
   </details>;
 }
 
-export default function StockComparison({ ticker, name, history, valuation, metrics, graphOnly, recent, onClose }: Props) {
+export default function StockComparison({ ticker, name, history, valuation, metrics, graphOnly, recent, isFund, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [closing, setClosing] = useState(false);
   const [selection, setSelection] = useState<Entry>();
@@ -251,7 +253,8 @@ export default function StockComparison({ ticker, name, history, valuation, metr
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) finishClose();
     else setClosing(true);
   }
-  return createPortal(<dialog ref={dialog} className="cmp" data-closing={closing} aria-label="Compare stocks"
+  const title = isFund ? "Compare ETFs" : "Compare stocks";
+  return createPortal(<dialog ref={dialog} className="cmp" data-closing={closing} aria-label={title}
     onCancel={e => { e.preventDefault(); requestClose(); }}
     onAnimationEnd={e => {
       if (e.target === e.currentTarget && e.animationName === "cmp-exit") finishClose();
@@ -259,18 +262,18 @@ export default function StockComparison({ ticker, name, history, valuation, metr
     onClick={e => { if (e.target === e.currentTarget) requestClose(); }}>
     <div className="cmp-shell">
       <header>
-        <div className="cmp-top"><h2>Compare stocks</h2><button onClick={requestClose} aria-label="Close comparison">×</button></div>
+        <div className="cmp-top"><h2>{title}</h2><button onClick={requestClose} aria-label="Close comparison">×</button></div>
         <div className="cmp-matchup">
           <Identity ticker={ticker} name={a?.name ?? name} price={first.price} />
           <span className="cmp-versus" aria-hidden="true">VS</span>
           {selection ? <Identity key={other} ticker={other} name={b?.name ?? selection[1]} price={second.price}
-            change={() => setSelection(undefined)} /> : <div className="cmp-empty">Choose a stock</div>}
+            change={() => setSelection(undefined)} /> : <div className="cmp-empty">{isFund ? "Choose an ETF" : "Choose a stock"}</div>}
         </div>
       </header>
       {!selection ? <div className="cmp-pair cmp-start">
         <div>{rows(["Intrisal signal", "Market cap", "Dividend yield", "Trailing P/E"]).map(([label, value]) =>
           <p key={label}>{label}<strong>{value ?? "—"}</strong></p>)}</div>
-        <Picker ticker={ticker} recent={recent} pick={setSelection} />
+        <Picker ticker={ticker} recent={recent} isFund={isFund} pick={setSelection} />
       </div> : <div key={other} className="cmp-results">
         {(left.error || right.error) && <p role="alert">Couldn’t load company data for {[left.error && ticker, right.error && other].filter(Boolean).join(" and ")}.</p>}
         {history.history && otherHistory.history ? <ComparisonChart left={history.history} right={otherHistory.history}

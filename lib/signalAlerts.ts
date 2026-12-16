@@ -20,7 +20,8 @@ export type AlertNotification = {
   kind: "rule" | "change";
   signal: StockSignal;
   from?: StockSignal;
-  date?: string;
+  publishedAt: string;
+  historicalDate?: true;
   unread: boolean;
 };
 

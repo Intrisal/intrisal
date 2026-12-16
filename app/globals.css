@@ -1831,24 +1831,40 @@
       }
       .range-row button[aria-pressed="true"] { background: var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-bg); }
       .sim-ranges {
-        position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+        position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 2px; width: max-content; padding: 3px; border: 1px solid var(--line); border-radius: 999px;
         background: var(--panel); box-shadow: var(--shadow);
       }
       .sim-ranges::before {
         content: ""; position: absolute; z-index: -1; inset: 3px auto 3px 3px;
-        width: calc((100% - 12px) / 4); border-radius: 999px; background: var(--btn-bg);
+        width: calc((100% - 14px) / 5); border-radius: 999px; background: var(--btn-bg);
         transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none;
       }
       .sim-ranges[data-range="2Y"]::before { transform: translateX(calc(100% + 2px)); }
       .sim-ranges[data-range="5Y"]::before { transform: translateX(calc(200% + 4px)); }
       .sim-ranges[data-range="10Y"]::before { transform: translateX(calc(300% + 6px)); }
+      .sim-ranges[data-range="Custom"]::before { transform: translateX(calc(400% + 8px)); }
       .sim-ranges button {
         position: relative; z-index: 1; min-width: 44px; min-height: 26px; padding: 4px 8px;
         border: 0; border-radius: 999px; background: transparent; color: var(--ink-2);
         transition: color 0.2s ease;
       }
       .sim-ranges button[aria-pressed="true"] { background: transparent; color: var(--btn-ink); border-color: transparent; }
+      .sim-custom-dates {
+        flex-basis: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 150px));
+        justify-content: end; gap: 8px 12px;
+      }
+      .sim-custom-dates label { display: grid; gap: 5px; color: var(--ink-2); font-size: 12px; }
+      .sim-custom-dates input {
+        width: 100%; min-width: 0; box-sizing: border-box; padding: 7px 8px;
+        font: inherit; font-size: 16px; color: var(--ink);
+        border: 1px solid var(--line); background: var(--panel); border-radius: 8px;
+      }
+      .sim-custom-dates p { grid-column: 1 / -1; margin: 0; color: var(--ink-2); font-size: 12px; text-align: right; }
+      @media (max-width: 480px) {
+        .sim-custom-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .sim-ranges button { min-width: 0; padding-inline: 5px; }
+      }
 
       table.mini { width: 100%; border-collapse: collapse; font-size: 14px; }
       table.mini th {
@@ -2183,7 +2199,7 @@
       .sim-chart-fill-signal { fill: var(--stock-green); opacity: 0.09; }
       .sim-chart-label {
         fill: var(--ink-2);
-        font-size: 18px;
+        font-size: 11px;
         font-weight: 500;
         font-variant-numeric: tabular-nums;
       }

@@ -1243,6 +1243,7 @@ export function Dashboard() {
                 open={notifOpen}
                 onToggle={() => {
                   setMenu(null);
+                  if (!notifOpen) signalAlerts.refresh();
                   setNotifOpen((prev) => !prev);
                 }}
                 onClose={() => setNotifOpen(false)}
@@ -1525,7 +1526,7 @@ export function Dashboard() {
               ) : isStock && selected ? (
                 <>
                   {stockAnalysis === "graph" && <div className="stock-analysis-pane">
-                    {compareTicker === selected && <StockComparison ticker={selected} name={selectedCompanyName}
+                    {compareTicker === selected && <StockComparison key={`${selected}:${isFund}`} ticker={selected} name={selectedCompanyName} isFund={isFund}
                       history={graphHistory} valuation={valuationHistories} metrics={advancedMetrics}
                       graphOnly={GRAPH_ONLY_COMPANIES} recent={recentSearches} onClose={() => setCompareTicker("")} />}
                     <StockDetail ticker={selected} isFund={isFund} etfOverview={etfOverview} snapshot={selectedSnapshot} snapshotLoading={selectedSnapshotLoading}

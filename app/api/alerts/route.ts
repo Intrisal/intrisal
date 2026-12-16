@@ -6,7 +6,8 @@ import {
   normalizeSignalAlerts,
   type AlertNotification,
 } from "@/lib/signalAlerts";
-import type { SignalChange } from "@/lib/signalHistory";
+import { adminData, AdminDataError } from "@/lib/adminData";
+import type { StockSignal } from "@/lib/stockSignal";
 import { hasStockStore, readSignalHistories, readTickerNames } from "@/lib/stockStore";
 import { readUserWatchlist } from "@/lib/watchlistStore";
 
@@ -17,10 +18,6 @@ const json = (body: object, status = 200) =>
     status,
     headers: { "Cache-Control": "private, no-store" },
   });
-
-function daysAgoIso(days: number) {
-  return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
-}
 
 function alertVersion(value: unknown) {
   return createHash("sha256").update(JSON.stringify(value)).digest("base64url");
@@ -35,68 +32,70 @@ export async function GET() {
   const state = normalizeSignalAlerts(read.raw);
 
   const watchlist = await readUserWatchlist(session.sub).catch(() => []);
-  const ruleTickers = state.rules.map((r) => r.ticker);
-  const allTickers = [...new Set([...ruleTickers, ...watchlist])];
+  const rules = new Map(state.rules.map(rule => [rule.ticker, rule]));
+  const watched = new Set(watchlist);
+  const allTickers = [...new Set([...rules.keys(), ...watched])]
+    .filter(ticker => /^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/.test(ticker));
 
   const notifications: AlertNotification[] = [];
 
   if (allTickers.length && hasStockStore()) {
-    const [histories, names] = await Promise.all([
-      readSignalHistories(allTickers).catch(() => ({} as Record<string, SignalChange[]>)),
-      readTickerNames(allTickers).catch(() => ({} as Record<string, string>)),
-    ]);
-
-    const lastReadDate = state.lastReadAt ? state.lastReadAt.slice(0, 10) : null;
-    const sinceDate = daysAgoIso(14);
-
-    // 1. Evaluate custom alert rules against each ticker's latest signal.
-    for (const rule of state.rules) {
-      const rows = histories[rule.ticker] ?? [];
-      const latest = rows.reduce<SignalChange | undefined>((current, row) =>
-        !current || row.date > current.date ? row : current, undefined);
-      const currentSignal = latest?.to;
-      if (!currentSignal || !rule.signals.includes(currentSignal)) continue;
-      const name = names[rule.ticker] || displayCompanyName(rule.ticker);
-      const changeDate = latest?.date ?? undefined;
-      const unread = !lastReadDate || !changeDate || changeDate >= lastReadDate;
-      notifications.push({
-        id: `rule:${rule.ticker}:${currentSignal}`,
-        ticker: rule.ticker,
-        name,
-        kind: "rule",
-        signal: currentSignal,
-        from: latest?.from,
-        date: changeDate,
-        unread,
-      });
-    }
-
-    // 2. Include recent 14-day signal changes for watchlist stocks (deduped against triggered rules).
-    const triggeredKeys = new Set(notifications.map((n) => `${n.ticker}:${n.signal}`));
-    const recentChanges: AlertNotification[] = [];
-
-    for (const ticker of watchlist) {
-      const rows = histories[ticker] ?? [];
-      const name = names[ticker] || displayCompanyName(ticker);
-      for (const change of rows) {
-        if (!change?.date || change.date < sinceDate) continue;
-        if (triggeredKeys.has(`${ticker}:${change.to}`)) continue;
-        const unread = !lastReadDate || change.date > lastReadDate;
-        recentChanges.push({
-          id: `change:${ticker}:${change.date}:${change.to}`,
-          ticker,
-          name,
-          kind: "change",
-          signal: change.to,
-          from: change.from,
-          date: change.date,
-          unread,
+    try {
+      const events = await adminData<{
+        id: number; ticker: string; previous_signal: StockSignal; signal: StockSignal; published_at: string;
+      }[]>("signal_notification_events", { query: {
+        select: "id,ticker,previous_signal,signal,published_at",
+        ticker: "in.(" + allTickers.join(",") + ")",
+        published_at: "gte." + new Date(Date.now() - 14 * 86_400_000).toISOString(),
+        order: "published_at.desc,id.desc",
+        limit: "1000",
+      } });
+      const relevant = events.flatMap(event => {
+        const rule = rules.get(event.ticker);
+        const matches = rule?.signals.includes(event.signal) && Date.parse(event.published_at) >= Date.parse(rule.updatedAt);
+        return matches || watched.has(event.ticker) ? [{ event, matches }] : [];
+      }).slice(0, 20);
+      const names = await readTickerNames([...new Set(relevant.map(({ event }) => event.ticker))]).catch(() => ({} as Record<string, string>));
+      for (const { event, matches } of relevant) {
+        notifications.push({
+          id: `event:${event.id}`,
+          ticker: event.ticker,
+          name: displayCompanyName(event.ticker, names[event.ticker]),
+          kind: matches ? "rule" : "change",
+          signal: event.signal,
+          from: event.previous_signal,
+          publishedAt: event.published_at,
+          unread: !state.lastReadAt || Date.parse(event.published_at) > Date.parse(state.lastReadAt),
+        });
+      }
+    } catch (error) {
+      if (!(error instanceof AdminDataError) || error.status !== 404) {
+        return json({ error: "Could not load signal notifications." }, 503);
+      }
+      // During a rolling deployment, the event table may not have been created yet.
+      const histories = await readSignalHistories(allTickers).catch(() => null);
+      if (!histories) return json({ error: "Could not load signal notifications." }, 503);
+      const since = new Date(Date.now() - 14 * 86_400_000).toISOString().slice(0, 10);
+      const historical = allTickers.flatMap(ticker => {
+        const rule = rules.get(ticker);
+        return (histories[ticker] ?? []).flatMap(change => {
+          if (!change.date || change.date < since) return [];
+          const matches = rule?.signals.includes(change.to);
+          if (!matches && !watched.has(ticker)) return [];
+          return [{ ticker, change, matches }];
+        });
+      }).sort((a, b) => b.change.date.localeCompare(a.change.date)).slice(0, 20);
+      const names = await readTickerNames([...new Set(historical.map(row => row.ticker))]).catch(() => ({} as Record<string, string>));
+      for (const { ticker, change, matches } of historical) {
+        notifications.push({
+          id: `history:${ticker}:${change.date}:${change.from}:${change.to}`,
+          ticker, name: displayCompanyName(ticker, names[ticker]),
+          kind: matches ? "rule" : "change", signal: change.to, from: change.from,
+          publishedAt: change.date, historicalDate: true,
+          unread: !state.lastReadAt || change.date > state.lastReadAt.slice(0, 10),
         });
       }
     }
-
-    recentChanges.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
-    notifications.push(...recentChanges.slice(0, 20));
   }
 
   return json({

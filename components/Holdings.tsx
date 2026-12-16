@@ -13,7 +13,7 @@ import { HoldingsActionPlanModal } from "./HoldingsActionPlan";
 import { useHoldingsSession, type HoldingPosition as Position } from "./HoldingsSession";
 import { cashCurrency, cashId, holdingDrift, holdingsStorageKey, holdingValuation, listingCurrency, readLocalHoldings, readPositions, rebalanceZone, roundWeight, type Currency } from "@/lib/holdingsWeights";
 import { HoldingsSetup } from "./HoldingsSetup";
-import { displayCompanyName, normalizeTicker } from "@/lib/market";
+import { displayCompanyName, isKnownFund, normalizeTicker } from "@/lib/market";
 import { decryptHoldings, encryptHoldings, unlockHoldingsKey } from "@/lib/holdingsCrypto";
 import type { HoldingsEnvelope, HoldingsVault } from "@/lib/holdingsEnvelope";
 import type { StockQuote } from "@/lib/useMarketData";
@@ -999,7 +999,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
                 )}
                 {signal && (
                   <span className={`stock-signal-row hold-simple-signal ${stockSignalClass(signal.signal) ?? ""}`}>
-                    {signal.signal}{signal.caution && <SignalDataWarning />}
+                    {signal.signal}{signal.caution && !isKnownFund(row.ticker) && <SignalDataWarning />}
                   </span>
                 )}
                 <MuseDisruptionContext ticker={row.ticker} />
@@ -1035,7 +1035,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         <div className="hold-position-signal" aria-label="Signal">
           <small className="hold-mobile-label">Signal</small>
           {signal ? <b className={`stock-signal-row ${stockSignalClass(signal.signal) ?? ""}`}>
-            {signal.signal}{signal.caution && <SignalDataWarning />}
+            {signal.signal}{signal.caution && !isKnownFund(row.ticker) && <SignalDataWarning />}
             <MuseDisruptionContext ticker={row.ticker} />
           </b> : <small>—</small>}
         </div></>}

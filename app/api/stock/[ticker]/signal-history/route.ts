@@ -9,7 +9,7 @@ import type { BusinessRiskChange } from "@/lib/signalHistory";
 
 const readGraphSignalHistory = unstable_cache(
   (ticker: string, risk: BusinessRiskChange[]) => computeSignalHistory(ticker, 5, risk),
-  ["graph-signal-history-v3"], {
+  ["graph-signal-history-v6"], {
   revalidate: 3600, tags: ["fundamental-ratios", "stock-prices"],
 });
 

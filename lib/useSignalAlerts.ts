@@ -51,6 +51,7 @@ export function useSignalAlerts(ownerId?: string): SignalAlertsApi {
   const version = useRef<string | null>(null);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
   const pendingSave = useRef<SignalAlertState | null>(null);
+  const activeLoad = useRef<{ owner: string } | null>(null);
   ownerRef.current = ownerId;
 
   const flushSave = useCallback((id: string, next: SignalAlertState) => {
@@ -83,15 +84,21 @@ export function useSignalAlerts(ownerId?: string): SignalAlertsApi {
   }, []);
 
   const loadFromServer = useCallback((id: string, signal?: AbortSignal) => {
+    if (activeLoad.current?.owner === id) return;
+    const request = { owner: id };
+    activeLoad.current = request;
     setLoading(true);
     fetch("/api/alerts", { cache: "no-store", signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((body: { rules?: unknown; lastReadAt?: unknown; notifications?: AlertNotification[]; version?: string } | null) => {
         if (!body || signal?.aborted || ownerRef.current !== id || typeof body.version !== "string") return;
         confirmedOwner.current = id;
-        version.current = body.version;
+        if (!changedHere.current || !version.current) version.current = body.version;
         if (Array.isArray(body.notifications)) {
-          setNotifications(body.notifications);
+          const readAt = changedHere.current ? stateRef.current.lastReadAt : null;
+          setNotifications(readAt ? body.notifications.map(item => ({
+            ...item, unread: Date.parse(item.publishedAt) > Date.parse(readAt),
+          })) : body.notifications);
         }
         if (!changedHere.current) {
           const serverState = normalizeSignalAlerts({
@@ -109,7 +116,12 @@ export function useSignalAlerts(ownerId?: string): SignalAlertsApi {
         }
       })
       .catch(() => undefined)
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (activeLoad.current === request) {
+          activeLoad.current = null;
+          setLoading(false);
+        }
+      });
   }, [flushSave]);
 
   useEffect(() => {
@@ -117,6 +129,7 @@ export function useSignalAlerts(ownerId?: string): SignalAlertsApi {
     confirmedOwner.current = null;
     version.current = null;
     pendingSave.current = null;
+    activeLoad.current = null;
     const local = readLocalAlerts(ownerId);
     stateRef.current = local;
     setState(local);
@@ -124,7 +137,18 @@ export function useSignalAlerts(ownerId?: string): SignalAlertsApi {
     if (!ownerId) return;
     const controller = new AbortController();
     loadFromServer(ownerId, controller.signal);
-    return () => controller.abort();
+    const refreshVisible = () => {
+      if (document.visibilityState === "visible") loadFromServer(ownerId, controller.signal);
+    };
+    const timer = window.setInterval(refreshVisible, 15_000);
+    document.addEventListener("visibilitychange", refreshVisible);
+    window.addEventListener("focus", refreshVisible);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refreshVisible);
+      window.removeEventListener("focus", refreshVisible);
+    };
   }, [ownerId, loadFromServer]);
 
   const persist = useCallback(

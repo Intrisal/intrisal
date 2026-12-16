@@ -7,14 +7,13 @@ import { stockSignalClass } from "@/lib/stockSignal";
 import { usePresence } from "@/lib/usePresence";
 import type { SignalAlertsApi } from "@/lib/useSignalAlerts";
 
-function formatShortDate(iso?: string) {
-  if (!iso) return "";
-  const parsed = Date.parse(iso + "T00:00:00Z");
+function formatShortDate(iso: string, historical = false) {
+  const parsed = Date.parse(iso);
   if (!Number.isFinite(parsed)) return iso;
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
-    timeZone: "UTC",
+    ...(historical ? { timeZone: "UTC" } : {}),
   }).format(new Date(parsed));
 }
 
@@ -158,9 +157,10 @@ export function NotificationBell({
                             <span className="notif-item-tag">
                               {item.kind === "rule" ? "Alert matched" : "Signal change"}
                             </span>
-                            {item.date && (
-                              <time className="notif-item-date">
-                                {formatShortDate(item.date)}
+                            {item.publishedAt && (
+                              <time className="notif-item-date" dateTime={item.publishedAt}
+                                title={item.historicalDate ? "Historical signal date" : new Date(item.publishedAt).toLocaleString()}>
+                                {formatShortDate(item.publishedAt, item.historicalDate)}
                               </time>
                             )}
                           </span>

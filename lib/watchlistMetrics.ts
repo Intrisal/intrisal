@@ -219,7 +219,8 @@ export async function loadCompactWatchlist(tickers: string[]): Promise<Record<st
     const company = identities.get(ticker);
     const [last, previous] = prices.get(ticker) ?? [];
     const rating = ratings[ticker];
-    const revenue = company?.revenue && !isKnownFund(ticker) && !isStoredFund(company)
+    const isFund = isKnownFund(ticker) || isStoredFund(company);
+    const revenue = company?.revenue && !isFund
       ? rollingTtm(company.revenue, QUARTERLY_FILING_BACKFILLS.has(ticker)) : null;
     return [ticker, {
       name: displayCompanyName(ticker, company?.name),
@@ -227,7 +228,7 @@ export async function loadCompactWatchlist(tickers: string[]): Promise<Record<st
       change: last ? closingPriceChange(last, previous) : null,
       priceAsOf: last?.date,
       signal: rating?.signal ?? null,
-      signalCaution: rating?.caution ?? false,
+      signalCaution: !isFund && (rating?.caution ?? false),
       overallValuation: rating?.overallValuation ?? null,
       adjustedTtmPe: rating?.adjustedTtmPe ?? null,
       revenueGrowth: revenue ? trailingGrowth(revenue.values, revenue.ends) : null,

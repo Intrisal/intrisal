@@ -14,7 +14,7 @@ import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { ValuationOverallSignal } from "@/components/ValuationOverallSignal";
 import type { CompanySnapshot } from "@/lib/companyData";
 import type { MuseTag } from "@/lib/museDisruption";
-import { fmt, nameOf } from "@/lib/market";
+import { fmt, isKnownFund, nameOf } from "@/lib/market";
 import type { SimState } from "@/lib/portfolioSim";
 import { stockSignalClass, stockSignalRank } from "@/lib/stockSignal";
 import { useCompanySnapshot, useCompanySnapshots, useWatchlistRows } from "@/lib/useCompanyData";
@@ -285,7 +285,7 @@ function WatchPanel({
                   <span className="watch-signal">
                     <span className="stock-signal-row">
                       {snap?.signal ?? missing}
-                      {snap?.signal && snap.signalCaution && <SignalDataWarning />}
+                      {snap?.signal && snap.signalCaution && !isKnownFund(tk) && !("isFund" in snap && snap.isFund) && <SignalDataWarning />}
                     </span>
                   </span>
                 </td>

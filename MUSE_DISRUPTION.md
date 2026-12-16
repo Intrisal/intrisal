@@ -36,6 +36,14 @@ Write an `overview` for each rated stock. Use a short, specific phrase for `prim
 
 ### Cyclicality review
 
+Use `entering_downturn` when dated evidence shows that a recurring external cycle has begun to weaken a material part of the business. A High cyclicality rating paired with `near_peak` or `entering_downturn` caps Strong Buy at Buy. High Business Model Risk still forces Sell. Historical signals use the cycle position recorded on each date.
+
+### Historical cycle replay
+
+Run `node scripts/backfill-cycle-history.mjs` to refresh the checked-in filing replay for the active snapshot's High cyclicality cohort. The script reads Supabase and SEC Company Facts. It uses original filing accessions and currencies, builds trailing revenue and operating income from comparable reports, and applies a new observation after its filing date. Published assessments take precedence starting with the first published rating for the ticker.
+
+The replay is a financial proxy for cycle position. It requires a prior revenue and operating income drawdown and a subsequent recovery before identifying a new peak or early downturn. Peak requires operating income within 5% of its trailing three-year high, revenue within 5% of its high, and operating margin within two percentage points of the prior observation. Early downturn requires lower revenue and operating income after a qualifying position, with operating income still at least 75% of its recent high. Weak or missing evidence leaves the signal uncapped. The cap expires after 150 days without a new comparable filing.
+
 Rate recurring exposure to external drivers that affect a meaningful part of the company, such as customer spending, commodity prices, inventory cycles, credit losses, or financing conditions. A company's own expansion spending, restructuring, litigation, impairments, accounting changes, and one-time shocks do not count as cycle evidence. Capital spending by the company's customers can count when recurring changes in their budgets affect its orders or sales.
 
 Use comparable periods and continuing operations. Distinguish seasonality, permanent competitive losses, and temporary events from recurring shifts in demand, prices, or volumes. Document the operating measure that moves with the external driver and how the business mix or contracts offset the swings. Use `insufficient-data` when the comparable evidence is too thin to rate. Leave `cycle_position` at `unknown` unless comparable operating history supports it after major distortions are accounted for. Keep reported financial metrics for reference.

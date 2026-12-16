@@ -3,8 +3,8 @@ import { trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isDisplayQuarantinedTicker, isKnownFund } from "@/lib/market";
 import { stockClassification } from "@/lib/sectorCatalog";
 import { readQuoteCatalog } from "@/lib/quoteCatalog";
-import { applyHighBusinessRiskSignal, capSignalWithoutValuation } from "@/lib/stockSignal";
-import { currentHighBusinessRiskTickers } from "@/lib/currentBusinessRisk";
+import { applyRiskOutlookSignal, capSignalWithoutValuation } from "@/lib/stockSignal";
+import { currentRiskSignalRules } from "@/lib/currentBusinessRisk";
 import {
   claimStrongBuysRefresh, listSignalHistoryTickers, publishStrongBuysCache,
   patchStrongBuysRows, readPendingScreenerRatings,
@@ -134,7 +134,7 @@ export function loadStrongBuys() {
 }
 
 export async function getPublishedStrongBuys() {
-  const [snapshot, highRiskTickers] = await Promise.all([readStrongBuysCache(), currentHighBusinessRiskTickers()]);
+  const [snapshot, riskRules] = await Promise.all([readStrongBuysCache(), currentRiskSignalRules()]);
   if (!snapshot?.rows || !snapshot.computed_at) return null;
   const hasCurrentSchema = snapshot.rows.every((row) =>
     row != null && row.signalRuleVersion === 2 && typeof row.signal === "string" && Object.prototype.hasOwnProperty.call(row, "revenueGrowth"));
@@ -142,18 +142,18 @@ export async function getPublishedStrongBuys() {
     await requestStrongBuysRefresh().catch(() => undefined);
     return null;
   }
-  const rows = snapshot.rows.map(row => applyHighBusinessRiskSignal({
+  const rows = snapshot.rows.map(row => applyRiskOutlookSignal({
     ...row,
     ...stockClassification(row.ticker),
     signal: capSignalWithoutValuation(row.signal, Number.isFinite(row.gap)),
-  }, highRiskTickers.has(row.ticker)));
+  }, riskRules.get(row.ticker)));
   const cachedTickers = new Set(rows.map(row => row.ticker));
-  const missingHighRisk = [...highRiskTickers].filter(ticker => !cachedTickers.has(ticker) &&
-    !isKnownFund(ticker) && !isDisplayQuarantinedTicker(ticker));
+  const missingHighRisk = [...riskRules].filter(([ticker, rule]) => rule === "force-sell" && !cachedTickers.has(ticker) &&
+    !isKnownFund(ticker) && !isDisplayQuarantinedTicker(ticker)).map(([ticker]) => ticker);
   if (missingHighRisk.length) {
     const additional = await loadWatchlistSnapshots(missingHighRisk).catch(() => ({} as Record<string, CompanySnapshot>));
     for (const stock of Object.values(additional)) {
-      const row = strongBuyRow(applyHighBusinessRiskSignal(stock, true));
+      const row = strongBuyRow(applyRiskOutlookSignal(stock, "force-sell"));
       if (row) rows.push(row);
     }
   }

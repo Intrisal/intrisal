@@ -3,7 +3,7 @@ const disruptionLevels = [...levels, "very-low"] as const;
 export const disruptionRiskRubricVersion = "rubric-v2";
 export const businessModelRiskRubricVersion = "rubric-v3";
 export const isMuseArchiveTicker = (ticker: string) => ticker === "AES";
-const cyclePositions = ["near_peak", "mid", "near_trough", "unknown"] as const;
+const cyclePositions = ["near_peak", "entering_downturn", "mid", "near_trough", "unknown"] as const;
 export const deteriorationLabels = {
   revenue_growth_decelerating: "Revenue growth decelerating",
   operating_margin_compressing: "Operating margin compressing",

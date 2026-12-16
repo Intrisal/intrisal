@@ -7,6 +7,7 @@ import { DAY_MS, filingAvailability, isFiscalQuarterGap } from "@/lib/fiscalQuar
 import { verifiedAdjustment } from "@/lib/adjustedPe";
 import { isKnownFund } from "@/lib/market";
 import { recentSignalChanges, type BusinessRiskChange, type SignalChange } from "@/lib/signalHistory";
+import { readBusinessRiskHistory } from "@/lib/businessRiskHistory";
 import { sanitizeHistory } from "@/lib/stockSignal";
 import {
   isStoredFund,
@@ -209,7 +210,7 @@ export async function computeSignalHistory(ticker: string, limit = 5, businessRi
     revenueEnds,
     revenueAvailable,
     roicHistory,
-    businessRiskHistory,
+    businessRiskHistory: businessRiskHistory ?? await readBusinessRiskHistory(ticker),
     peDays,
     dailyEv,
     evQuarters,

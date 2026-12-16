@@ -4,7 +4,7 @@
  */
 
 import { trailingGrowth } from "@/lib/fiscalQuarter";
-import { roicAsOf, signalFromAverages, stockSignal, type StockSignal } from "@/lib/stockSignal";
+import { roicAsOf, signalFromAverages, signalWithRiskOutlook, stockSignal, type RiskSignalRule, type StockSignal } from "@/lib/stockSignal";
 import {
   DEFAULT_SIGNAL_MEDIAN_YEARS,
   monthsBefore,
@@ -23,11 +23,13 @@ export type SignalChange = {
   reasons?: string[];
 };
 
-export type BusinessRiskChange = { publishedDate: string; high: boolean };
+export type BusinessRiskChange = { publishedDate: string; high: boolean; historicalReason?: string; cycleCap?: true; cycleReplay?: true };
 
-/** Daily replay uses the next trading session after a risk snapshot was published. */
-export function isHighBusinessRiskAsOf(changes: readonly BusinessRiskChange[] | undefined, date: string) {
-  return changes?.findLast(change => change.publishedDate < date)?.high ?? false;
+/** A published risk rating takes effect on its market calendar date. */
+function riskRuleAsOf(changes: readonly BusinessRiskChange[] | undefined, date: string): RiskSignalRule | undefined {
+  const change = changes?.findLast(change => change.publishedDate <= date);
+  if (change?.high) return "force-sell";
+  if (change?.cycleCap) return "cap-at-buy";
 }
 
 type SignalInputs = Parameters<typeof signalFromAverages>;
@@ -102,7 +104,8 @@ export function stockSignalAsOf(inputs: SignalHistoryInputs, dayIndex: number): 
   if (dayIndex < 0 || dayIndex >= dates.length || dayIndex >= closes.length) return null;
 
   const asOf = dates[dayIndex]!;
-  if (isHighBusinessRiskAsOf(inputs.businessRiskHistory, asOf)) return "Sell";
+  const riskRule = riskRuleAsOf(inputs.businessRiskHistory, asOf);
+  if (riskRule === "force-sell") return "Sell";
   if (dayIndex < 1) return null;
   const historyAt = {
     price: closes[dayIndex]!,
@@ -127,22 +130,23 @@ export function stockSignalAsOf(inputs: SignalHistoryInputs, dayIndex: number): 
     asOf,
   })?.side ?? null;
 
-  return stockSignal(revenueGrowth, historyAt, side, roicAsOf(inputs.roicHistory, asOf));
+  return signalWithRiskOutlook(stockSignal(revenueGrowth, historyAt, side, roicAsOf(inputs.roicHistory, asOf)), riskRule);
 }
 
-/** The chart keeps the live risk override visible while the user browses older prices. */
+/** Show only the rating and risk assessment known for the hovered session. */
 export function graphHoverSignal(
   inputs: SignalHistoryInputs | null,
   dayIndex: number,
   date: string | undefined,
   riskHistory: BusinessRiskChange[] | undefined,
-  currentRiskOverride: boolean,
 ): { value: StockSignal; label: string; title?: string } | null {
-  if (currentRiskOverride) {
-    return { value: "Sell", label: "Sell (current)", title: "Current signal from High Business Model Risk" };
+  if (date && riskRuleAsOf(riskHistory, date) === "force-sell") {
+    const risk = riskHistory?.findLast(change => change.publishedDate <= date);
+    return { value: "Sell", label: "Sell", title: risk?.historicalReason
+      ? "Historical review: " + risk.historicalReason
+      : "Business Model Risk was rated High for this session" };
   }
-  const value = inputs ? stockSignalAsOf(inputs, dayIndex)
-    : date && isHighBusinessRiskAsOf(riskHistory, date) ? "Sell" : null;
+  const value = inputs ? stockSignalAsOf(inputs, dayIndex) : null;
   return value ? { value, label: value } : null;
 }
 
@@ -177,7 +181,7 @@ export function stockSignalSeries(inputs: SignalHistoryInputs, onSession?: (day:
   const { dates, closes, peDays, dailyEv, evQuarters } = inputs;
   const n = Math.min(dates.length, closes.length);
   const series: Array<StockSignal | null> = dates.map(() => null);
-  if (n && isHighBusinessRiskAsOf(inputs.businessRiskHistory, dates[0]!)) series[0] = "Sell";
+  if (n && riskRuleAsOf(inputs.businessRiskHistory, dates[0]!) === "force-sell") series[0] = "Sell";
   if (n < 2) return series;
 
   const months = DEFAULT_SIGNAL_MEDIAN_YEARS * 12;
@@ -286,7 +290,7 @@ export function stockSignalSeries(inputs: SignalHistoryInputs, onSession?: (day:
       side,
       roicAsOf(inputs.roicHistory, asOf),
     ];
-    series[day] = isHighBusinessRiskAsOf(inputs.businessRiskHistory, asOf) ? "Sell" : signalFromAverages(...factors);
+    series[day] = signalWithRiskOutlook(signalFromAverages(...factors), riskRuleAsOf(inputs.businessRiskHistory, asOf));
     onSession?.(day, factors);
   }
 
@@ -317,22 +321,49 @@ export function recentSignalChangesFromSeries(
 
 /**
  * Walk the full price history once and return the most recent `limit` signal changes.
- * Dates are the first trading day the new signal would have printed.
+ * Price-driven changes use trading days. Risk changes can also occur between sessions.
  */
 export function recentSignalChanges(inputs: SignalHistoryInputs, limit = 5): SignalChange[] {
   if (limit <= 0) return [];
   const factors: SignalInputs[] = [];
-  const series = stockSignalSeries(inputs, (day, values) => { factors[day] = values; });
-  const dayByDate = new Map(inputs.dates.map((date, day) => [date, day]));
-  return recentSignalChangesFromSeries(inputs.dates, series, limit).map(change => {
+  stockSignalSeries(inputs, (day, values) => { factors[day] = values; });
+  const tradingDates = inputs.dates.slice(0, inputs.closes.length);
+  const riskDates = (inputs.businessRiskHistory ?? [])
+    .map(change => change.publishedDate).filter(date => date >= tradingDates[0]);
+  const dates = [...new Set([...tradingDates, ...riskDates])].sort();
+  let session = -1;
+  const sessionByDate = dates.map(date => {
+    while (session + 1 < tradingDates.length && tradingDates[session + 1] <= date) session++;
+    return session;
+  });
+  const series = dates.map((date, index) => {
+    const values = factors[sessionByDate[index]];
+    return signalWithRiskOutlook(values ? signalFromAverages(...values) : null, riskRuleAsOf(inputs.businessRiskHistory, date));
+  });
+  const dayByDate = new Map(dates.map((date, day) => [date, day]));
+  return recentSignalChangesFromSeries(dates, series, limit).map(change => {
     const day = dayByDate.get(change.date)!;
-    const wasHigh = isHighBusinessRiskAsOf(inputs.businessRiskHistory, inputs.dates[day - 1]!);
-    const isHigh = isHighBusinessRiskAsOf(inputs.businessRiskHistory, change.date);
+    const previousRule = riskRuleAsOf(inputs.businessRiskHistory, dates[day - 1]!);
+    const rule = riskRuleAsOf(inputs.businessRiskHistory, change.date);
+    const wasHigh = previousRule === "force-sell";
+    const isHigh = rule === "force-sell";
     if (wasHigh !== isHigh) {
-      return { ...change, reasons: [isHigh ? "Business Model Risk was rated High."
+      const risk = inputs.businessRiskHistory?.findLast(event => event.publishedDate <= change.date);
+      return { ...change, reasons: [risk?.historicalReason ? "Historical review: " + risk.historicalReason
+        : isHigh ? "Business Model Risk was rated High."
         : "Business Model Risk was no longer rated High."] };
     }
-    const reasons = explainSignalChange(factors[day - 1], factors[day]);
+    const before = factors[sessionByDate[day - 1]];
+    const after = factors[sessionByDate[day]];
+    if (previousRule !== rule && before && after &&
+      (signalFromAverages(...before) === "Strong Buy" || signalFromAverages(...after) === "Strong Buy")) {
+      const assessment = inputs.businessRiskHistory?.findLast(event => event.publishedDate <= change.date);
+      const reason = rule === "cap-at-buy"
+        ? "High cyclicality near a peak or entering a downturn capped the signal at Buy."
+        : "The cycle outlook no longer caps the signal at Buy.";
+      return { ...change, reasons: [(assessment?.cycleReplay ? "Historical filing replay: " : "") + reason] };
+    }
+    const reasons = before && after ? explainSignalChange(before, after) : [];
     return { ...change, reasons: reasons.length ? reasons : ["Several signal factors changed together."] };
   });
 }

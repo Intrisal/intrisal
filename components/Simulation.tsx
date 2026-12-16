@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { ChartReveal } from "@/components/ChartReveal";
 import { SimShareReceiptModal, type SimReceiptData } from "@/components/SimShareReceipt";
@@ -26,6 +26,7 @@ import {
   resolveEntrySession,
   resolveExitSession,
   simStateFromPreset,
+  simulationDateBounds,
   statsFromScaledPath,
   SIM_DCA_CADENCES,
   SIM_DCA_LABELS,
@@ -232,6 +233,7 @@ function fetchEntryGraphSignalBundle(
       revenueEnds,
       revenueAvailable: snapshot?.signalRevenueAvailable,
       roicHistory: snapshot?.signalRoicHistory,
+      businessRiskHistory: snapshot?.businessRiskHistory,
       peDays,
       dailyEv: dailyEv.map(({ date, point }) => ({
         date,
@@ -393,6 +395,7 @@ function usePortfolioGraphSignals(
 }
 
 const MONTH_YEAR = new Intl.DateTimeFormat("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
+const MONTH_DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const YEAR_ONLY = new Intl.DateTimeFormat("en-US", { year: "numeric", timeZone: "UTC" });
 const CLOSE_DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -408,8 +411,10 @@ function formatAxisMoney(value: number) {
   return "$" + fmt(value, value >= 100 ? 0 : 2);
 }
 
-function formatAxisDate(iso: string, range: SimRange) {
+function formatAxisDate(iso: string, range: SimRange, spanDays: number) {
   const date = new Date(iso + "T00:00:00Z");
+  if (range === "Custom" && spanDays <= 180) return MONTH_DAY.format(date);
+  if (range === "Custom" && spanDays > 3 * 365) return YEAR_ONLY.format(date);
   return range === "10Y" || range === "5Y" ? YEAR_ONLY.format(date) : MONTH_YEAR.format(date);
 }
 
@@ -444,14 +449,10 @@ function PortfolioChart({
   showSignals?: boolean;
   revealKey: string;
 }) {
-  const BASE_W = 920;
-  const padL = 78;
-  const padR = 36;
-  const padT = 12;
-  const padB = 42;
   const plotRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
-  const [chartH, setChartH] = useState(340);
+  const [{ width: w, height: h }, setPlotSize] = useState({ width: 480, height: 300 });
+  const hasPlot = values.length >= 2 && dates.length >= 2;
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const prevRevealKey = useRef(revealKey);
   const previousKey = prevRevealKey.current;
@@ -463,27 +464,30 @@ function PortfolioChart({
     setHoverIndex(null);
   }, [revealKey]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = plotRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
+    if (!hasPlot || !el) return;
     const sync = () => {
       const width = el.clientWidth;
       const height = el.clientHeight;
       if (width <= 0 || height <= 0) return;
-      setChartH(Math.max(260, Math.round(BASE_W * (height / width))));
+      setPlotSize(previous => previous.width === width && previous.height === height
+        ? previous : { width, height });
     };
     sync();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", sync);
+      return () => window.removeEventListener("resize", sync);
+    }
     const ro = new ResizeObserver(sync);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [hasPlot]);
 
-  const w = BASE_W;
-  const h = chartH;
-  const plotLeft = padL;
-  const plotRight = w - padR;
-  const plotTop = padT;
-  const plotBottom = h - padB;
+  const plotLeft = Math.min(52, w * .22);
+  const plotRight = w - 23;
+  const plotTop = 10;
+  const plotBottom = h - 27;
   const spyActive = Boolean(
     showSpy && spyValues && values.length >= 2 && spyValues.length === values.length,
   );
@@ -491,7 +495,7 @@ function PortfolioChart({
     showSignals && signalValues && values.length >= 2 && signalValues.length === values.length,
   );
 
-  if (values.length < 2 || dates.length < 2) {
+  if (!hasPlot) {
     return (
       <div className="sim-chart-wrap">
         <div className="sim-chart-empty">
@@ -522,7 +526,8 @@ function PortfolioChart({
   const max = max0 + span * 0.035;
   span = max - min;
   const yTicks = niceAxisTicks(min, max, 5);
-  const xIndexes = dateTickIndexes(dates.length, range === "1Y" || range === "2Y" ? 5 : 6);
+  const xIndexes = dateTickIndexes(dates.length, Math.min(w < 400 ? 4 : 6, range === "1Y" || range === "2Y" ? 5 : 6));
+  const spanDays = (Date.parse(dates.at(-1) ?? "") - Date.parse(dates[0] ?? "")) / 86_400_000;
 
   function xAt(index: number) {
     return plotLeft + ((plotRight - plotLeft) * index) / (dollarValues.length - 1);
@@ -566,7 +571,7 @@ function PortfolioChart({
   const signalArea = signalD
     ? signalD + " L" + lastX.toFixed(1) + " " + plotBottom + " L" + plotLeft.toFixed(1) + " " + plotBottom + " Z"
     : null;
-  const scrub = hoverIndex !== null ? {
+  const scrub = hoverIndex !== null && hoverIndex < dates.length && hoverIndex < dollarValues.length ? {
     index: hoverIndex,
     x: xAt(hoverIndex),
     y: yAt(dollarValues[hoverIndex]!),
@@ -584,6 +589,7 @@ function PortfolioChart({
           ref={svgRef}
           className="sim-chart-svg"
           viewBox={"0 0 " + w + " " + h}
+          preserveAspectRatio="none"
           role="img"
           aria-label={
             spyActive
@@ -599,7 +605,7 @@ function PortfolioChart({
             return (
               <g key={"y-" + tick}>
                 <line x1={plotLeft} x2={plotRight} y1={y} y2={y} className="sim-chart-grid" />
-                <text x={plotLeft - 10} y={y + 3.5} textAnchor="end" className="sim-chart-label">
+                <text x={plotLeft - 6} y={y + 3.5} textAnchor="end" className="sim-chart-label">
                   {formatAxisMoney(tick)}
                 </text>
               </g>
@@ -609,7 +615,7 @@ function PortfolioChart({
             const x = xAt(index);
             return (
               <text key={"x-" + index} x={x} y={h - 12} textAnchor="middle" className="sim-chart-label">
-                {formatAxisDate(dates[index]!, range)}
+                {formatAxisDate(dates[index]!, range, spanDays)}
               </text>
             );
           })}
@@ -973,9 +979,19 @@ export function SimulationPanels({
   const activeTickers = sim.holdings.filter((row) => row.amount > 0).map((row) => row.ticker);
   const { series, loading, errors, retry: retryPrices } = usePriceSeries(tickers);
   const delayedTickers = activeTickers.filter(ticker => errors[ticker]);
+  const customBounds = useMemo(() => simulationDateBounds(sim.holdings, series), [sim.holdings, series]);
+  const customDates = useMemo(() => {
+    if (!customBounds) return undefined;
+    const clamp = (date: string) => date < customBounds.start ? customBounds.start
+      : date > customBounds.end ? customBounds.end : date;
+    return sim.customRange ? {
+      start: sim.customRange.start ? clamp(sim.customRange.start) : "",
+      end: sim.customRange.end ? clamp(sim.customRange.end) : "",
+    } : customBounds;
+  }, [customBounds, sim.customRange]);
   const path = useMemo(
-    () => buildPortfolioPath(sim.capital, sim.holdings, series, sim.range, dcaAmount, dcaCadence),
-    [sim.capital, sim.holdings, series, sim.range, dcaAmount, dcaCadence],
+    () => buildPortfolioPath(sim.capital, sim.holdings, series, sim.range, dcaAmount, dcaCadence, customDates),
+    [sim.capital, sim.holdings, series, sim.range, dcaAmount, dcaCadence, customDates],
   );
   const dcaScaled = sim.capital > 0 && dcaAmount > 0 ? (dcaAmount / sim.capital) * 100 : 0;
   const contributedScaled = path?.contributed ?? 100;
@@ -1331,6 +1347,7 @@ export function SimulationPanels({
   const signalVsTone = signalVsBh > 0 ? "stock-positive" : signalVsBh < 0 ? "stock-negative" : "";
   const chartRevealKey = [
     sim.range,
+    sim.range === "Custom" ? `${customDates?.start}:${customDates?.end}` : "",
     String(sim.capital),
     String(dcaAmount),
     dcaCadence,
@@ -1456,6 +1473,24 @@ export function SimulationPanels({
             ))}
           </div>
         </div>
+        {sim.range === "Custom" && <div className="sim-custom-dates" role="group" aria-label="Custom simulation dates">
+          <label>Start date
+            <input type="date" value={customDates?.start ?? ""} min={customBounds?.start}
+              max={customDates?.end || customBounds?.end} disabled={!customDates}
+              onChange={event => {
+                if (customDates) onSim({ ...sim, customRange: { ...customDates, start: event.target.value } });
+              }} />
+          </label>
+          <label>End date
+            <input type="date" value={customDates?.end ?? ""} min={customDates?.start || customBounds?.start}
+              max={customBounds?.end} disabled={!customDates}
+              onChange={event => {
+                if (customDates) onSim({ ...sim, customRange: { ...customDates, end: event.target.value } });
+              }} />
+          </label>
+          {!customBounds && <p>{loading ? "Loading available dates…" : "Add a holding with price history to choose dates."}</p>}
+          {customBounds && !path && <p role="status">Choose a valid date range with at least one trading session.</p>}
+        </div>}
       </header>
 
       <div className="sim-body">

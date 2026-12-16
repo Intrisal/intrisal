@@ -18,6 +18,7 @@ const riskLevels = { high: "High", med: "Medium", low: "Low", "very-low": "Very 
 const sensitivityLevels = { high: "High", med: "Moderate", low: "Low", "insufficient-data": "Unavailable" };
 const cycle = {
   near_peak: "Operating income is near its historical high.",
+  entering_downturn: "The company is entering a downturn in its business cycle.",
   mid: "Operating income is in the middle of its historical range.",
   near_trough: "Operating income is near its historical low.",
   unknown: null,

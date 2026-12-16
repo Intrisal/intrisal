@@ -2,7 +2,9 @@ import type { StockSignal } from "@/lib/stockSignal";
 
 /** Buy-and-hold portfolio simulation from stored EOD closes. */
 
-export type SimRange = "1Y" | "2Y" | "5Y" | "10Y";
+export type SimPresetRange = "1Y" | "2Y" | "5Y" | "10Y";
+export type SimRange = SimPresetRange | "Custom";
+export type SimDateRange = { start: string; end: string };
 
 export type SimDcaCadence = "weekly" | "biweekly" | "monthly";
 
@@ -37,6 +39,7 @@ export type SimState = {
   capital: number;
   holdings: SimHolding[];
   range: SimRange;
+  customRange?: SimDateRange;
   showSpy: boolean;
   /** Optional recurring dollar-cost averaging contribution in dollars (0 = off). */
   dcaAmount?: number;
@@ -44,9 +47,9 @@ export type SimState = {
   dcaCadence?: SimDcaCadence;
 };
 
-export const SIM_RANGES: SimRange[] = ["1Y", "2Y", "5Y", "10Y"];
+export const SIM_RANGES: SimRange[] = ["1Y", "2Y", "5Y", "10Y", "Custom"];
 
-export const SIM_RANGE_YEARS: Record<SimRange, number> = {
+export const SIM_RANGE_YEARS: Record<SimPresetRange, number> = {
   "1Y": 1,
   "2Y": 2,
   "5Y": 5,
@@ -101,7 +104,7 @@ export function emptySimWorkspace(): SimState {
 export function simStateFromHoldingsPortfolio(
   positions: { ticker: string; value: number }[],
   totalValue: number,
-  options?: { range?: SimRange; showSpy?: boolean },
+  options?: { range?: SimRange; showSpy?: boolean; customRange?: SimDateRange },
 ): SimState {
   const holdings = positions
     .filter((row) => row.ticker && Number.isFinite(row.value) && row.value > 0)
@@ -117,6 +120,7 @@ export function simStateFromHoldingsPortfolio(
     capital,
     holdings,
     range: options?.range && isSimRange(options.range) ? options.range : SIM_DEFAULT.range,
+    ...(options?.customRange ? { customRange: { ...options.customRange } } : {}),
     showSpy: Boolean(options?.showSpy),
   };
 }
@@ -128,6 +132,7 @@ export function cloneSimState(state: SimState): SimState {
   return {
     capital: state.capital,
     range: state.range,
+    ...(state.customRange ? { customRange: { ...state.customRange } } : {}),
     showSpy: state.showSpy,
     ...(dcaAmount > 0 ? { dcaAmount } : {}),
     ...(state.dcaCadence && state.dcaCadence !== "monthly" ? { dcaCadence: state.dcaCadence } : {}),
@@ -142,6 +147,34 @@ export function cloneSimState(state: SimState): SimState {
 
 export function isSimEntryDate(value: unknown): value is string {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function validSimDateRange(range: SimDateRange | undefined): range is SimDateRange {
+  const valid = (value: string) => isSimEntryDate(value) && Number.isFinite(Date.parse(value))
+    && new Date(value).toISOString().slice(0, 10) === value;
+  return !!range && valid(range.start) && valid(range.end) && range.start <= range.end;
+}
+
+export function simulationDateBounds(
+  holdings: SimHolding[],
+  series: Record<string, PriceSeries | null | undefined>,
+): SimDateRange | null {
+  let earliest: string | undefined;
+  let latest: string | undefined;
+  let commonClose: string | undefined;
+  for (const holding of holdings) {
+    if (holding.amount <= 0) continue;
+    const dates = series[holding.ticker]?.dates;
+    const first = dates?.[0];
+    const last = dates?.at(-1);
+    if (!first || !last) return null;
+    if (!earliest || first < earliest) earliest = first;
+    if (!latest || last > latest) latest = last;
+    if ((!isSimEntryDate(holding.exitDate) || holding.exitDate > last) && (!commonClose || last < commonClose)) {
+      commonClose = last;
+    }
+  }
+  return earliest && latest ? { start: earliest, end: commonClose ?? latest } : null;
 }
 
 /** First session on or after `entryDate` that has a usable close. */
@@ -199,10 +232,12 @@ function parseSimState(value: unknown): SimState {
   const rawDca = Number(parsed.dcaAmount);
   const dcaAmount = Number.isFinite(rawDca) && rawDca > 0 ? Math.round(rawDca * 100) / 100 : 0;
   const dcaCadence = isSimDcaCadence(parsed.dcaCadence) ? parsed.dcaCadence : "monthly";
+  const customRange = validSimDateRange(parsed.customRange) ? parsed.customRange : undefined;
   return {
     capital: Number.isFinite(capital) && capital >= 0 ? Math.round(capital * 100) / 100 : SIM_DEFAULT.capital,
     holdings: parseSimHoldings(parsed.holdings),
     range: isSimRange(parsed.range) ? parsed.range : SIM_DEFAULT.range,
+    ...(customRange ? { customRange } : {}),
     showSpy: Boolean(parsed.showSpy),
     ...(dcaAmount > 0 ? { dcaAmount } : {}),
     ...(dcaCadence !== "monthly" ? { dcaCadence } : {}),
@@ -559,6 +594,7 @@ export function buildPortfolioPath(
   range: SimRange,
   dcaAmount = 0,
   dcaCadence: SimDcaCadence = "monthly",
+  customRange?: SimDateRange,
 ): PortfolioPath | null {
   const total = capital > 0 ? capital : 0;
   const active = holdings.filter((row) => row.amount > 0);
@@ -570,7 +606,7 @@ export function buildPortfolioPath(
       endValue: 100,
       difference: 0,
       cagr: 0,
-      years: SIM_RANGE_YEARS[range],
+      years: range === "Custom" ? 0 : SIM_RANGE_YEARS[range],
     };
   }
 
@@ -600,7 +636,16 @@ export function buildPortfolioPath(
   latest = commonClose ?? latest;
   if (!latest) return null;
 
-  const from = cutoffDate(latest, SIM_RANGE_YEARS[range]);
+  let from: string;
+  if (range === "Custom") {
+    const bounds = simulationDateBounds(active, seriesByTicker);
+    if (!bounds || !validSimDateRange(customRange) || customRange.start < bounds.start
+      || customRange.end > bounds.end) return null;
+    from = customRange.start;
+    latest = customRange.end;
+  } else {
+    from = cutoffDate(latest, SIM_RANGE_YEARS[range]);
+  }
   const allCustomEntries = active.every((row) => isSimEntryDate(row.entryDate));
 
   type Draft = {
@@ -617,7 +662,7 @@ export function buildPortfolioPath(
   for (const row of active) {
     const series = seriesByTicker[row.ticker]!;
     const map = forwardFillMap(series.dates, series.closes);
-    const inRange = series.dates.filter((date) => date >= from && map.has(date));
+    const inRange = series.dates.filter((date) => (range === "Custom" || date >= from) && map.has(date));
     if (!inRange.length) return null;
 
     let customBuy: string | null = null;
@@ -645,7 +690,9 @@ export function buildPortfolioPath(
   // Keep the selected range axis unless every holding uses a custom entry date —
   // then start at the earliest buy so a recent Strong Buy test is not years of cash.
   let start: string;
-  if (allCustomEntries) {
+  if (range === "Custom") {
+    start = from;
+  } else if (allCustomEntries) {
     start = drafts.reduce((min, item) => {
       const buy = item.customBuy!;
       return buy < min ? buy : min;
@@ -659,8 +706,9 @@ export function buildPortfolioPath(
   }
 
   for (const item of drafts) {
-    const buyDate = item.customBuy ?? start;
-    const sellDate = item.customSell && item.customSell > buyDate ? item.customSell : null;
+    const requestedBuy = item.customBuy ?? (range === "Custom" && item.firstInRange > start ? item.firstInRange : start);
+    const buyDate = range === "Custom" && requestedBuy < start ? start : requestedBuy;
+    const sellDate = item.customSell && (range === "Custom" || item.customSell > requestedBuy) ? item.customSell : null;
     // Forward-fill onto the buy session when the name skipped that exact calendar day.
     let buyPrice = item.map.get(buyDate) ?? null;
     if (buyPrice == null) {

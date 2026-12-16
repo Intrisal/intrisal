@@ -4,8 +4,8 @@ import { lookupStockKind } from "@/lib/edgar";
 import { exchangeOf, isKnownFund, normalizeTicker } from "@/lib/market";
 import { hasCompanyKpis, hasStockStore, readGraphOverview, readStoredStockKind, saveGraphOverview } from "@/lib/stockStore";
 import { loadCurrentStockRatings } from "@/lib/watchlistMetrics";
-import { currentHighBusinessRiskTickers } from "@/lib/currentBusinessRisk";
-import { applyHighBusinessRiskSignal } from "@/lib/stockSignal";
+import { currentRiskSignalRules } from "@/lib/currentBusinessRisk";
+import { applyRiskOutlookSignal } from "@/lib/stockSignal";
 import { readBusinessRiskHistory } from "@/lib/businessRiskHistory";
 
 export const dynamic = "force-dynamic";
@@ -17,17 +17,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   }
   const headers = { "Cache-Control": "private, no-store" };
   const overview = new URL(request.url).searchParams.get("view") === "overview";
-  const [savedOverview, highRiskTickers, businessRiskHistory] = await Promise.all([
+  const [savedOverview, riskRules, businessRiskHistory] = await Promise.all([
     overview && hasStockStore() ? readGraphOverview(ticker).catch(() => null) : null,
-    currentHighBusinessRiskTickers(),
+    currentRiskSignalRules(),
     hasStockStore() ? readBusinessRiskHistory(ticker).catch(() => undefined) : undefined,
   ]);
-  const highRisk = highRiskTickers.has(ticker);
+  const riskRule = riskRules.get(ticker);
   if (savedOverview?.overview_projection?.format === 3 &&
       (savedOverview.dirty_at || savedOverview.revision === savedOverview.overview_revision)) {
-    return NextResponse.json(applyHighBusinessRiskSignal({
+    return NextResponse.json(applyRiskOutlookSignal({
       ...savedOverview.overview_projection, businessRiskHistory,
-    }, highRisk), { headers });
+    }, riskRule), { headers });
   }
   let isFund = isKnownFund(ticker);
   if (!isFund && !exchangeOf(ticker)) {
@@ -68,9 +68,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
         });
       });
     }
-    return NextResponse.json(applyHighBusinessRiskSignal({ ...projection, businessRiskHistory }, highRisk), { headers });
+    return NextResponse.json(applyRiskOutlookSignal({ ...projection, businessRiskHistory }, riskRule), { headers });
   }
-  return NextResponse.json(applyHighBusinessRiskSignal({
+  return NextResponse.json(applyRiskOutlookSignal({
     ...snapshot, signal, signalCaution, hasAdvancedKpis, businessRiskHistory,
-  }, highRisk), { headers });
+  }, riskRule), { headers });
 }

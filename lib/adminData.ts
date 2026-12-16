@@ -8,7 +8,7 @@ export function isMissingSessionVersion(body: string) {
 }
 
 export class AdminDataError extends Error {
-  constructor(status: number, readonly missingSessionVersion: boolean) {
+  constructor(readonly status: number, readonly missingSessionVersion: boolean) {
     super("Server storage request failed (" + status + ")");
   }
 }

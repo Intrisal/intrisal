@@ -165,7 +165,7 @@ function SignalHistoryMenu({
             <ul>
               {changes.map((change) => (
                 <li key={`${change.date}-${change.from}-${change.to}`}>
-                  <span className="signal-history-transition">
+                  <span className="signal-history-transition" title={change.reasons?.join(" ")}>
                     <span className={stockSignalClass(change.from)}>{change.from}</span>
                     <span className="signal-history-arrow" aria-hidden="true">→</span>
                     <span className={stockSignalClass(change.to)}>{change.to}</span>
@@ -796,7 +796,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const dividendYieldPercent = hasFilings ? snapshot.dividendYieldPercent : null;
   const signal = snapshot?.signal ?? null;
   const signalLoading = snapshotLoading;
-  const showSignalWarning = signal !== null && snapshot?.signalCaution;
+  const showSignalWarning = !isFund && signal !== null && snapshot?.signalCaution;
   // First open for a ticker: prefer the stored backfill, else compute once and keep it.
   useEffect(() => {
     if (!historyOpen) return;
@@ -867,40 +867,21 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     };
   }, [historyOpen, history, snapshot, ticker, valuationReady, daily, adjustedPe, signalHistoryByTicker, error]);
 
-  // After history exists for this ticker, prepend live Current signal flips and keep 5.
+  // Refresh the dated history when a new live rating or risk assessment arrives.
   useEffect(() => {
     if (signalLoading) return;
     const previous = settledSignalRef.current;
     const riskOverride = snapshot?.signalRiskOverride;
     settledSignalRef.current = { ticker, signal, riskOverride };
-    if (previous.ticker === ticker && previous.riskOverride !== riskOverride) {
+    if (previous.ticker === ticker && (previous.riskOverride !== riskOverride || previous.signal !== signal)) {
       setSignalHistoryByTicker((map) => {
         if (!map[ticker]) return map;
         const next = { ...map };
         delete next[ticker];
         return next;
       });
-      return;
     }
-    if (
-      previous.ticker === ticker
-      && previous.signal
-      && signal
-      && previous.signal !== signal
-    ) {
-      const date = (priceDate || history?.asOf || history?.dates.at(-1) || "").slice(0, 10);
-      if (date) {
-        const entry: SignalChange = { date, from: previous.signal, to: signal };
-        setSignalHistoryByTicker((map) => {
-          const existing = map[ticker];
-          if (!existing) return map;
-          const top = existing[0];
-          if (top && top.date === entry.date && top.from === entry.from && top.to === entry.to) return map;
-          return { ...map, [ticker]: [entry, ...existing].slice(0, 5) };
-        });
-      }
-    }
-  }, [ticker, signal, signalLoading, snapshot?.signalRiskOverride, priceDate, history]);
+  }, [ticker, signal, signalLoading, snapshot?.signalRiskOverride]);
 
   const graphDataLoading = loading || snapshotLoading;
   const etfAssets = etfOverview?.facts?.assets;
@@ -1001,10 +982,8 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const scrubSignal = useMemo(() => {
     if (scrubIndex === null || !scrubActive) return null;
     const index = rangeStart + scrubIndex;
-    return graphHoverSignal(scrubSignalInputs, index, chart.dates[index], snapshot?.businessRiskHistory,
-      snapshot?.ticker === ticker && snapshot.signalRiskOverride === true);
-  }, [scrubIndex, scrubActive, scrubSignalInputs, rangeStart, chart.dates, snapshot?.businessRiskHistory,
-    snapshot?.ticker, snapshot?.signalRiskOverride, ticker]);
+    return graphHoverSignal(scrubSignalInputs, index, chart.dates[index], snapshot?.businessRiskHistory);
+  }, [scrubIndex, scrubActive, scrubSignalInputs, rangeStart, chart.dates, snapshot?.businessRiskHistory]);
 
   return (
     <section className="panel stock-detail" data-fund={isFund || undefined} aria-label={ticker + (isFund ? " ETF details" : " stock details")}>
@@ -1132,7 +1111,9 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
             >
               {signalLoading
                 ? loadingPlaceholder
-                : signal === "Buy" || signal === "Strong Buy"
+                : snapshot?.signalCycleCap
+                  ? <span title="High cyclicality near a peak or entering a downturn" aria-label="Buy capped due to high cyclicality and cycle position">{signal}</span>
+                  : signal === "Buy" || signal === "Strong Buy"
                   ? <SnapshotGlow label={signal} />
                   : snapshot?.signalRiskOverride
                     ? <span title="High Business Model Risk" aria-label="Sell due to High Business Model Risk">{signal}</span>

@@ -189,10 +189,12 @@ async function invescoHoldings() {
     facts: { assets: null, expenseRatio: null } };
 }
 
-const SCHD_RESEARCH = "https://www.schwab.wallst.com/Prospect/Research/etfs/portfolio.asp?symbol=SCHD";
-
-async function schwabHoldings() {
-  const page = await (await issuerFetch(SCHD_RESEARCH)).text();
+async function schwabHoldings(ticker: string) {
+  const source = "https://www.schwab.wallst.com/Prospect/Research/etfs/portfolio.asp?symbol=" + encodeURIComponent(ticker);
+  const page = await (await issuerFetch(source)).text();
+  if (page.match(/<span class=['"]ticker['"]>([^<]+)<\/span>/i)?.[1].toUpperCase() !== ticker) {
+    throw new Error("Unexpected ETF in Schwab holdings response");
+  }
   const section = page.split('<div moduleName="PortfolioDetails"')[1]?.split("</table>")[0] ?? "";
   const date = section.match(/Portfolio Details data as of (\d{2})\/(\d{2})\/(\d{4})/);
   const rows = [...section.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(([, row]) => {
@@ -202,7 +204,7 @@ async function schwabHoldings() {
     return symbol && name ? holding(cleanHtml(name), symbol, Number(weight)) : null;
   });
   return {
-    data: pack(rows, date ? asIsoDate(date[3] + "-" + date[1] + "-" + date[2]) : null, SCHD_RESEARCH, "Schwab Research"),
+    data: pack(rows, date ? asIsoDate(date[3] + "-" + date[1] + "-" + date[2]) : null, source, "Schwab Research"),
     facts: { assets: null, expenseRatio: null },
   };
 }
@@ -366,7 +368,7 @@ async function loadIssuerHoldings(ticker: string) {
   const overview = blackRock ? await blackRockHoldings(blackRock)
     : vanguard ? await issuerTable(vanguard, true)
       : ticker === "QQQ" ? await invescoHoldings()
-        : ticker === "SCHD" ? await schwabHoldings()
+        : ticker === "SCHD" || ticker === "SPMO" ? await schwabHoldings(ticker)
           : await issuerTable(ticker === "SPYM" ? spdrPortfolioPage : SPYPAGE, false);
   if (!overview.data && !overview.facts.assets && !overview.facts.expenseRatio) throw new Error("ETF issuer data unavailable");
   return overview;
@@ -412,7 +414,7 @@ const bmoMer: Partial<Record<string, number>> = { ZSP: 0.09, ZCN: 0.06 };
 
 function startIssuerOverview(ticker: string, refresh = false) {
   const supported = blackRockPages[ticker] || vanguardPages[ticker] || iSharesUsPages[ticker]
-    || usVanguardFunds.has(ticker) || bmoFunds.has(ticker) || ["SPY", "SPYM", "QQQ", "SCHD", "GLD", "DRAM"].includes(ticker);
+    || usVanguardFunds.has(ticker) || bmoFunds.has(ticker) || ["SPY", "SPYM", "QQQ", "SCHD", "SPMO", "GLD", "DRAM"].includes(ticker);
   const load = refresh ? loadIssuerHoldings : issuerHoldings;
   return supported ? load(ticker).catch(() => null) : Promise.resolve(null);
 }
@@ -631,7 +633,7 @@ async function schwabAllocations(ticker: string, underlying?: string): Promise<E
   const isBond = bondFunds.has(ticker);
   const sector = isBond
     ? allocation(rows(fixed), asOf, source, label + " · fixed income")
-    : allocation([...equity.matchAll(/<td tsraw="([^"]+)"[^>]*>[\s\S]*?<\/td>\s*<td tsraw="([\d.]+)" class="percentAssets">/gi)]
+    : allocation([...equity.matchAll(/<tr\b[^>]*>\s*<td tsraw="([^"]+)"[^>]*>(?:(?!<\/td>)[\s\S])*<\/td>\s*<td tsraw="([\d.]+)" class="percentAssets">/gi)]
       .map(([, name, weight]) => ({ label: cleanHtml(name), weight: Number(weight) })),
     dateIn(equity), source, label);
   return {
@@ -668,7 +670,7 @@ async function loadEtfAllocations(ticker: string): Promise<EtfAllocations> {
 }
 
 export function readEtfAllocations(ticker: string) {
-  return unstable_cache(() => loadEtfAllocations(ticker), ["etf-exposure-allocations-v2", ticker], {
+  return unstable_cache(() => loadEtfAllocations(ticker), ["etf-exposure-allocations-v3", ticker], {
     revalidate: 86_400, tags: ["etf-allocations", etfAllocationTag(ticker)],
   })();
 }

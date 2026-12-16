@@ -542,17 +542,19 @@ export async function readCompanyKpiHistory(ticker: string): Promise<CompanyKpiH
   ), null);
 }
 
-export async function readStoredTickerDirectory(): Promise<[string, string][]> {
+export async function readStoredTickerDirectory(fundsOnly = false): Promise<[string, string][]> {
   if (!hasStockStore()) return [];
   const directory: [string, string][] = [];
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
-    const rows = await rest<{ ticker: string; name: string }[]>("tickers", {
-      select: "ticker,name", name: "not.is.null", ticker: "not.is.null",
+    const rows = await rest<{ ticker: string; name: string; cik: number | null }[]>("tickers", {
+      select: fundsOnly ? "ticker,name,cik" : "ticker,name", name: "not.is.null", ticker: "not.is.null",
       order: "ticker.asc", limit: String(pageSize), offset: String(offset),
     });
-    for (const { ticker, name } of rows) {
-      if (name.trim() && !isDisplayQuarantinedTicker(ticker)) directory.push([ticker, name]);
+    for (const row of rows) {
+      const { ticker, name } = row;
+      if (name.trim() && !isDisplayQuarantinedTicker(ticker)
+        && (!fundsOnly || isKnownFund(ticker) || isStoredFund(row))) directory.push([ticker, name]);
     }
     if (rows.length < pageSize) break;
   }
