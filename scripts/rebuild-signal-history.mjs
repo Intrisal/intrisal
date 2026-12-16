@@ -1,21 +1,24 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { registerHooks } from "node:module";
-import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { extname, resolve } from "node:path";
 
-// Run from the repository root with Node 24+.
+const require = createRequire(import.meta.url);
+const ts = require("typescript");
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 registerHooks({
   resolve(specifier, context, next) {
-    const target = specifier.startsWith("@/")
-      ? pathToFileURL(resolve(specifier.slice(2) + ".ts")).href
-      : specifier;
-    return next(target, context);
+    if (!specifier.startsWith("@/")) return next(specifier, context);
+    const local = specifier.slice(2);
+    return next(resolve(extname(local) ? local : local + ".ts"), context);
   },
 });
+require.extensions[".ts"] = (module, file) => module._compile(ts.transpileModule(readFileSync(file, "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, esModuleInterop: true, target: ts.ScriptTarget.ES2022 },
+}).outputText, file);
 
-const { listSignalHistoryTickers } = await import("../lib/stockStore.ts");
-const { rebuildSignalHistory } = await import("../lib/buildSignalHistory.ts");
+const { listSignalHistoryTickers } = require("../lib/stockStore.ts");
+const { rebuildSignalHistory } = require("../lib/buildSignalHistory.ts");
 
 const requested = new Set(process.argv.slice(2).map((ticker) => ticker.toUpperCase()));
 const all = await listSignalHistoryTickers();

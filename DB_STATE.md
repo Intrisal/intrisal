@@ -2,22 +2,22 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-16 15:41 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-16 16:32 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
-> **Unverified at generation time:** row count for price_history; row count for signal_notification_events; price_history date range.
+> **Unverified at generation time:** row count for signal_notification_events.
 
 ## Tables
 
 | Table | Rows |
 |---|---|
 | `tickers` | 901 |
-| `price_history` | unverified |
+| `price_history` | 2192653 |
 | `fundamentals_quarterly` | 53841 |
 | `adjusted_eps_history` | 24397 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 593 |
 | `user_watchlists` | 3 |
-| `company_kpi_history` | 17326 |
+| `company_kpi_history` | 17480 |
 | `edgar_filings` | 32047 |
 | `dividend_payment_history` | 2249 |
 | `strong_buys_cache` | 1 |
@@ -28,8 +28,8 @@
 | `edgar_refresh_jobs` | 34 |
 | `fundamental_projections` | 600 |
 | `current_stock_ratings` | 901 |
-| `stock_valuation_read_models` | 517 |
-| `workflow_runs` | 143 |
+| `stock_valuation_read_models` | 524 |
+| `workflow_runs` | 154 |
 | `workflow_deliveries` | 0 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
@@ -51,6 +51,8 @@ Migration `20261206034206_runtime_work_coordination.sql` adds shared sign-in rat
 Migration `20261215183708_disruption_evidence.sql` adds the Disruption Watch evidence queue and daily claim counters. These tables and the claim function are restricted to the service role. The queue adds no ticker coverage.
 
 Migration `20261215203953_muse_disruption_snapshots.sql` adds versioned Muse stock-context snapshots. The active snapshot is published atomically. Reads and writes use the service role. The stock directory and rating tables are independent.
+
+Price history spans **2015-11-30 → 2026-12-15** (2192653 rows).
 
 ## Billing and referrals
 
@@ -77,7 +79,7 @@ Supabase held 2,249 stored cash payments across 508 of 901 tracked tickers at th
 
 ## Per-ticker coverage
 
-- The last verified ticker inventory reported **67 Complete · 782 Gaps · 52 Thin**. The latest generation could not verify the price date range and skipped the stale-price checks, so the previous `DB_TICKERS.md` and `DB_TICKERS.csv` are retained.
+- **67 Complete · 782 Gaps · 52 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
 
@@ -121,7 +123,7 @@ Supabase held 2,249 stored cash payments across 508 of 901 tracked tickers at th
 
 ## Company KPIs (`company_kpi_history`)
 
-- `17,326` rows across **342 tickers** and **1364 ticker-metric series**, period ends 2008-06-30 → 2026-11-30.
+- `17,480` rows across **342 tickers** and **1364 ticker-metric series**, period ends 2008-06-30 → 2026-11-30.
 - **Dec 3, 2026 SEC backfill:** Added 6,950 observations, giving 214 stocks their first KPI history. 350 SEC-identified stocks still have no stored KPI series. See [the backfill report](KPI_BACKFILL.md) and [per-series coverage](KPI_BACKFILL_COVERAGE.csv).
 - **Built Nov 30, 2026** from SEC EDGAR filings only (segment/revenue notes + earnings-release text), so quarterly updates cost nothing extra. Full per-ticker/per-metric coverage, exclusions and fix-up passes: `kpi_build_2026-11-30.md`; load SQL: `kpi_load.sql`.
 - **Schema:** PK `(ticker, metric_name, period_end)`; unit in ('billions', 'peopleBillions', 'units', 'countBillions', 'percent'). The multi-metric migration (`supabase/migrations/20261130221500_company_kpi_history_multi_metric.sql`) was applied by Neil in the SQL editor Nov 30, 2026 — confirmed by the successful load (the upsert's ON CONFLICT target resolves). GOOG only, never GOOGL.
