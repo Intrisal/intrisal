@@ -1062,7 +1062,8 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
   ]);
   const longDebt = instants([
     "LongTermDebtNoncurrent", "LongTermDebtAndFinanceLeaseObligationsNoncurrent",
-    "LongTermDebtAndCapitalLeaseObligationsNoncurrent", "NoncurrentBorrowings", "LongtermBorrowings",
+    "LongTermDebtAndCapitalLeaseObligationsNoncurrent", "LongTermDebtAndCapitalLeaseObligations",
+    "NoncurrentBorrowings", "LongtermBorrowings", "BorrowingsNoncurrent", "LoansAndBorrowingsNoncurrent",
   ]);
   const currentDebt = instants([
     "LongTermDebtCurrent", "LongTermDebtAndFinanceLeaseObligationsCurrent",
@@ -1138,6 +1139,8 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     }
     return result;
   }
+  const capexTags = [...CAPEX_CONCEPTS, "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"];
+  const ttmCapex = !roicOnly && !annual && !quarterly ? trailingCashFlow(capexTags) : undefined;
   function extraRatios(ends: string[], sales: Map<string, number>, amounts: (tags: string[], cashFlow?: boolean) => Map<string, number>) {
     const gross = roicOnly ? new Map<string, number>() : amounts(grossTags);
     // https://www.sec.gov/Archives/edgar/data/1009829/000118518526000629/jakkex10-1.htm
@@ -1176,10 +1179,8 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       }
     }
     const cfo = roicOnly ? new Map<string, number>() : amounts(cfoTags, true);
-    const capexTags = [...CAPEX_CONCEPTS, "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"];
     const capex = roicOnly ? new Map<string, number>() : amounts(capexTags, true);
     const ttmCfo = !roicOnly && !annual ? trailingCashFlow(cfoTags) : null;
-    const ttmCapex = !roicOnly && !annual ? trailingCashFlow(capexTags) : null;
     const reportedShares = history ? new Map(reportedShareObservations(facts)) : new Map<string, number>();
     const savedShares = (savedShareData?.default as Record<string, ShareObservation[]> | undefined)?.[ticker] ?? [];
     const backedShareCounts = new Map([...savedShares, ...reportedShares]);
@@ -1275,6 +1276,18 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       const firstPrice = history.dates[0];
       const lastPrice = history.dates.at(-1)!;
       const dates = [...backedShareCounts.keys()].filter((date) => date >= firstPrice && date <= lastPrice).sort();
+      // Annual cover pages can be dated more than 45 days after year-end.
+      // Tie those observations to the latest balance sheet in the same accession.
+      const yearEnds = new Map<string, string>();
+      for (const { accn, end, form } of pickUnit(facts, ["Assets"], [currency])) {
+        if (accn && form === "10-K" && end > (yearEnds.get(accn) ?? "")) yearEnds.set(accn, end);
+      }
+      const annualCovers = new Map<string, string>();
+      for (const point of facts.facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares ?? []) {
+        const end = point.accn && yearEnds.get(point.accn);
+        if (end && point.form === "10-K" && point.filed && point.end <= point.filed
+          && reportedShares.get(point.end) === point.val) annualCovers.set(point.end, end);
+      }
       const adjusted = sharesOnPriceBasis({
         operatingIncome: { ends: dates, values: [] },
         balances: Object.fromEntries(dates.map((date) => [date, { shares: backedShareCounts.get(date)!, cash: null, debt: null }])),
@@ -1285,7 +1298,9 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
         // Prefer fiscal-end counts. Cover-page disclosures may be dated after period end.
         const next = ends[i + 1] ?? "9999-12-31";
         const observation = adjusted.shares.has(end) ? end : dates.find((date) =>
-          date > end && date < next && (daysBetween(end, date) ?? Infinity) <= 45 && adjusted.shares.has(date));
+          date > end && date < next && adjusted.shares.has(date)
+          && ((daysBetween(end, date) ?? Infinity) <= 45
+            || (annualCovers.get(date) === end && (daysBetween(end, date) ?? Infinity) <= 90)));
         if (!observation) continue;
         series.ends.push(end);
         series.values.push(adjusted.shares.get(observation)! * adjusted.factorAfter(observation) / 1e9);
@@ -1345,14 +1360,14 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
   ], currency);
   const capex = new Map<string, number>();
   if (includeCapex) {
-    for (const concept of [...CAPEX_CONCEPTS, "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"]) {
+    for (const concept of capexTags) {
       for (const { end, val } of cashFlowQuarters(pickUnit(facts, [concept], [currency]))) {
         if (Number.isFinite(val) && !capex.has(end)) capex.set(end, Math.abs(val));
       }
     }
   }
 
-  function trailingRatio(numerator: Map<string, number>): QuarterlySeries {
+  function trailingRatio(numerator: Map<string, number>, trailing?: Map<string, number>): QuarterlySeries {
     const ends: string[] = [];
     const values: number[] = [];
     const warmup = quarterly ? 0 : 3;
@@ -1363,17 +1378,20 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
         return gap != null && isFiscalQuarterGap(gap);
       })) continue;
       const amounts = quarters.map((end) => numerator.get(end));
-      if (!amounts.every((amount): amount is number => amount != null && Number.isFinite(amount))) continue;
+      const total = amounts.every((amount): amount is number => amount != null && Number.isFinite(amount))
+        ? amounts.reduce((sum, value) => sum + value, 0) : trailing?.get(revenue.ends[i]);
+      if (total == null || !Number.isFinite(total) || (numerator === capex && total < 0)) continue;
       const sales = revenue.values.slice(i - warmup, i + 1).reduce((sum, value) => sum + value, 0) * 1e9;
       if (!(sales > 0)) continue;
       ends.push(revenue.ends[i]);
-      values.push(amounts.reduce((sum, value) => sum + value, 0) / sales * 100);
+      values.push(total / sales * 100);
     }
     return { ends, values };
   }
 
   return {
-    profitMargin: trailingRatio(income), capexIntensity: trailingRatio(capex),
+    profitMargin: trailingRatio(income, quarterly ? undefined : trailingCashFlow(["NetIncomeLoss", "ProfitLoss"])),
+    capexIntensity: trailingRatio(capex, includeCapex ? ttmCapex : undefined),
     ...extraRatios(revenue.ends, new Map(revenue.ends.map((end, i) => [end, revenue.values[i] * 1e9])),
       (tags, cashFlow) => {
         if (!cashFlow) return consolidatedQuarters(facts, tags, currency);

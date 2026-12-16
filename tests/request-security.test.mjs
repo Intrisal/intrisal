@@ -413,6 +413,46 @@ test("The live SEC feed accepts filings by acceptance time and rejects invalid f
   assert.throws(() => parseCurrentFilings("<html>Request unavailable</html>", 0));
 });
 
+test("Fiscal-year ratios use filed totals and only accept late cover shares from the matching 10-K", async () => {
+  const { loadFundamentalRatios } = load("edgar", {
+    "@/lib/market": {}, fs: {}, path: { default: { join: (...parts) => parts.join("/") } },
+    "../data/shares-outstanding.json": { default: {} },
+    "@/lib/valuationReview": { sharesOnPriceBasis: ({ balances }) => ({
+      shares: new Map(Object.entries(balances).map(([date, value]) => [date, value.shares])), factorAfter: () => 1,
+    }) },
+  });
+  const ends = ["2022-12-31", "2023-03-31", "2023-06-30", "2023-09-30", "2023-12-31"];
+  const report = { form: "10-K", accn: "annual", filed: "2024-03-01" };
+  const cover = { ...report, end: "2024-02-22", val: 123000000 };
+  const usd = records => ({ units: { USD: records } });
+  const starts = ["2023-01-01", "2023-04-01", "2023-07-01", "2023-10-01"];
+  const flow = val => usd(ends.slice(1).map((end, i) => ({ end, start: starts[i], val })));
+  const facts = { cik: 1, facts: {
+    dei: { EntityCommonStockSharesOutstanding: { units: { shares: [cover] } } },
+    "us-gaap": {
+      Assets: usd([ends[4], ends[0]].map(end => ({ ...report, end, val: 300 }))),
+      StockholdersEquity: usd(ends.map(end => ({ end, val: 100 }))),
+      CashAndCashEquivalentsAtCarryingValue: usd(ends.map(end => ({ end, val: 10 }))),
+      LongTermDebtAndCapitalLeaseObligations: usd(ends.map(end => ({ end, val: 100 }))),
+      LongTermDebtCurrent: usd(ends.map(end => ({ end, val: 10 }))),
+      OperatingIncomeLoss: flow(10), IncomeTaxExpenseBenefit: flow(2),
+      IncomeLossFromContinuingOperationsBeforeIncomeTaxes: flow(10),
+      PaymentsToAcquirePropertyPlantAndEquipment: usd([{ start: "2023-01-01", end: ends[4], val: 40 }]),
+    },
+  } };
+  const run = quarterly => loadFundamentalRatios("TEST", "USD", true, false,
+    { dates: [ends[0], report.filed], rawCloses: [20, 22] }, quarterly, false, true, 0, facts,
+    { ends, values: ends.map(() => 1e-7) });
+  const annual = await run(false);
+  assert.deepEqual(annual.capexIntensity.values, [10]);
+  assert.deepEqual(annual.roic.values, [16]);
+  assert.deepEqual(annual.sharesOutstanding, { ends: [ends[4]], values: [0.123] });
+  cover.accn = "different";
+  const quarter = await run(true);
+  assert.deepEqual(quarter.capexIntensity.ends, []);
+  assert.deepEqual(quarter.sharesOutstanding.ends, []);
+});
+
 test("Annual EDGAR backfills keep annual history and require comparable same-currency totals", () => {
   const { extendAnnualFundamentals } = load("edgar", { "@/lib/market": {}, "@/lib/valuationReview": {}, fs: {}, path: { default: { join: (...parts) => parts.join("/") } } });
   const empty = { ends: [], values: [] };
