@@ -2,9 +2,9 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-16 11:46 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-16 12:47 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
-> **Verified after generation** — the notification event table is absent. The alerts API uses signal history until that table becomes available.
+> **Verified after generation** — the notification event table is absent from the REST schema cache. The alerts API uses signal history until that table becomes available.
 
 ## Tables
 
@@ -17,24 +17,24 @@
 | `valuation_history` | 176 |
 | `valuation_history_review` | 593 |
 | `user_watchlists` | 3 |
-| `company_kpi_history` | 16987 |
+| `company_kpi_history` | 17323 |
 | `edgar_filings` | 32046 |
 | `dividend_payment_history` | 2249 |
 | `strong_buys_cache` | 1 |
 | `user_holdings_vaults` | 3 |
 | `referrals` | 0 |
 | `app_users` | 7 |
-| `auth_rate_buckets` | 9 |
+| `auth_rate_buckets` | 10 |
 | `edgar_refresh_jobs` | 34 |
 | `fundamental_projections` | 600 |
 | `current_stock_ratings` | 901 |
-| `stock_valuation_read_models` | 506 |
-| `workflow_runs` | 96 |
+| `stock_valuation_read_models` | 517 |
+| `workflow_runs` | 108 |
 | `workflow_deliveries` | 0 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
 | `muse_disruption_snapshots` | 2 |
-| `signal_notification_events` | absent |
+| `signal_notification_events` | absent from REST schema cache |
 
 `fundamental_projections` stores filing-derived TTM and quarterly chart payloads per ticker. It adds no ticker coverage. Direct access is restricted to the server role.
 
@@ -123,7 +123,7 @@ Supabase held 2,249 stored cash payments across 508 of 901 tracked tickers at th
 
 ## Company KPIs (`company_kpi_history`)
 
-- `16,987` rows across **341 tickers** and **1361 ticker-metric series**, period ends 2008-06-30 → 2026-11-30.
+- `17,323` rows across **341 tickers** and **1361 ticker-metric series**, period ends 2008-06-30 → 2026-11-30.
 - **Dec 3, 2026 SEC backfill:** Added 6,950 observations, giving 214 stocks their first KPI history. 350 SEC-identified stocks still have no stored KPI series. See [the backfill report](KPI_BACKFILL.md) and [per-series coverage](KPI_BACKFILL_COVERAGE.csv).
 - **Built Nov 30, 2026** from SEC EDGAR filings only (segment/revenue notes + earnings-release text), so quarterly updates cost nothing extra. Full per-ticker/per-metric coverage, exclusions and fix-up passes: `kpi_build_2026-11-30.md`; load SQL: `kpi_load.sql`.
 - **Schema:** PK `(ticker, metric_name, period_end)`; unit in ('billions', 'peopleBillions', 'units', 'countBillions', 'percent'). The multi-metric migration (`supabase/migrations/20261130221500_company_kpi_history_multi_metric.sql`) was applied by Neil in the SQL editor Nov 30, 2026 — confirmed by the successful load (the upsert's ON CONFLICT target resolves). GOOG only, never GOOGL.
