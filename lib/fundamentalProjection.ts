@@ -1,17 +1,17 @@
-import { loadFundamentalRatios, type EdgarFundamentals } from "@/lib/edgar";
+import { loadFundamentalRatios, type CompanyFacts, type EdgarFundamentals } from "@/lib/edgar";
 import type { FundamentalProjection } from "@/lib/fundamentalProjectionTypes";
 import { marketstackSymbol, type StockHistory } from "@/lib/marketstack";
 import { readFundamentalProjection, readPrices, saveFundamentalProjection } from "@/lib/stockStore";
 
 export async function buildFundamentalProjection(
-  ticker: string, filing: EdgarFundamentals, prices?: StockHistory | null,
+  ticker: string, filing: EdgarFundamentals, prices?: StockHistory | null, facts?: CompanyFacts,
 ): Promise<FundamentalProjection> {
   const currency = filing.reportingCurrency ?? "USD";
   const quoteCurrency = marketstackSymbol(ticker).endsWith(".TO") ? "CAD" : "USD";
   const history = prices === undefined ? await readPrices(ticker, Infinity) : prices;
   const { roicHistory: _roicHistory, ...charts } = await loadFundamentalRatios(
     ticker, currency, true, filing.periodFrequency === "annual", history,
-    ticker === "SKHY" && filing.periodFrequency === "quarterly", false, currency === quoteCurrency,
+    ticker === "SKHY" && filing.periodFrequency === "quarterly", false, currency === quoteCurrency, 0, facts,
   );
   let quarterlyCharts: FundamentalProjection["quarterly_charts"] = null;
   if (filing.periodFrequency !== "annual") {
@@ -19,7 +19,7 @@ export async function buildFundamentalProjection(
       quarterlyCharts = charts;
     } else {
       const { roicHistory: _quarterlyRoic, ...ratios } = await loadFundamentalRatios(
-        ticker, currency, true, false, history, true, false, currency === quoteCurrency,
+        ticker, currency, true, false, history, true, false, currency === quoteCurrency, 0, facts,
       );
       quarterlyCharts = ratios;
     }
@@ -34,13 +34,13 @@ export async function buildFundamentalProjection(
   };
 }
 
-export async function refreshFundamentalProjection(ticker: string, filing: EdgarFundamentals, force = false) {
+export async function refreshFundamentalProjection(ticker: string, filing: EdgarFundamentals, force = false, facts?: CompanyFacts) {
   if (!force) {
     const previous = await readFundamentalProjection(ticker, "source_accession,latest_period,quarterly_charts");
     if (previous && previous.source_accession === (filing.filingAccession ?? null)
       && previous.latest_period === (filing.revenue.ends.at(-1) ?? null)
       && (filing.periodFrequency === "annual" || previous.quarterly_charts)) return false;
   }
-  await saveFundamentalProjection(await buildFundamentalProjection(ticker, filing));
+  await saveFundamentalProjection(await buildFundamentalProjection(ticker, filing, undefined, facts));
   return true;
 }

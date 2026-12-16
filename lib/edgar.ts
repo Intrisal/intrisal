@@ -1,3 +1,4 @@
+import { mergeInlineFilingFacts } from "@/lib/inlineFilingFacts";
 import { sharesOnPriceBasis } from "@/lib/valuationReview";
 import type { StockHistory } from "@/lib/marketstack";
 /**
@@ -504,10 +505,14 @@ export async function readMetaCashPoolDebt(reported2019Debt: number) {
   return Math.abs(toBillions(opening) - reported2019Debt) < 0.000001 ? balances : new Map<string, number>();
 }
 
-export async function latestFinancialFiling(cik: number) {
+export type FormalFiling = {
+  accession: string; periodEnd?: string; document?: string; filed?: string; form: string;
+};
+
+export async function latestFinancialFiling(cik: number): Promise<FormalFiling | undefined> {
   const response = await secFetch(`https://data.sec.gov/submissions/CIK${String(cik).padStart(10, "0")}.json`);
   const data = await response.json() as {
-    filings?: { recent?: { form: string[]; accessionNumber: string[]; isXBRL?: (number | boolean)[] } };
+    filings?: { recent?: { form: string[]; accessionNumber: string[]; reportDate?: string[]; primaryDocument?: string[]; filingDate?: string[]; isXBRL?: (number | boolean)[] } };
   };
   const recent = data.filings?.recent;
   if (!recent || !Array.isArray(recent.form) || !Array.isArray(recent.accessionNumber)) {
@@ -517,7 +522,42 @@ export async function latestFinancialFiling(cik: number) {
     /^(10-K|10-Q|20-F|40-F)(\/A)?$/.test(form) &&
     recent.isXBRL?.[i] !== 0 && recent.isXBRL?.[i] !== false && Boolean(recent.accessionNumber[i]),
   );
-  return index < 0 ? undefined : recent.accessionNumber[index];
+  return index < 0 ? undefined : {
+    accession: recent.accessionNumber[index],
+    periodEnd: recent.reportDate?.[index],
+    document: recent.primaryDocument?.[index],
+    filed: recent.filingDate?.[index],
+    form: recent.form[index],
+  };
+}
+
+export async function loadFormalFilingFacts(cik: number, filing: FormalFiling, recent: FinancialFiling[] = []) {
+  const facts = await loadCompanyFacts(cik, true).catch(() => ({ cik }) as CompanyFacts);
+  const byPeriod = new Map<string, FormalFiling>();
+  if (filing.periodEnd) byPeriod.set(filing.periodEnd, filing);
+  for (const item of recent) {
+    if (byPeriod.size >= 4) break;
+    if (item.cik !== cik || !item.form || !PERIODIC_FORMS.test(item.form) || !item.date || !filing.periodEnd
+      || item.date >= filing.periodEnd || byPeriod.has(item.date)) continue;
+    byPeriod.set(item.date, { accession: item.accession, periodEnd: item.date, document: item.document, filed: item.filed, form: item.form });
+  }
+  for (const report of byPeriod.values()) {
+    if (!report.periodEnd || !report.document || !report.filed || report.filed < report.periodEnd
+      || !/^\d{10}-\d{2}-\d{6}$/.test(report.accession) || !/^[\w.-]+\.html?$/i.test(report.document)) continue;
+    const companyFactsIndexed = Object.values(facts.facts ?? {}).some(taxonomy =>
+      Object.values(taxonomy).some(concept => Object.values(concept.units ?? {}).some(points =>
+        points.some(point => point.accn === report.accession && point.end === report.periodEnd))));
+    if (companyFactsIndexed && cik !== 1841666) continue;
+    const url = "https://www.sec.gov/Archives/edgar/data/" + cik + "/" + report.accession.replaceAll("-", "") + "/" + report.document;
+    try {
+      const html = await (await secFetch(url)).text();
+      mergeInlineFilingFacts(facts, html, { cik, accession: report.accession, periodEnd: report.periodEnd, filed: report.filed, form: report.form });
+    } catch (error) {
+      if (report.accession === filing.accession) throw error;
+      console.warn("Could not read preceding formal SEC filing " + report.accession, error);
+    }
+  }
+  return facts;
 }
 
 function daysBetween(start?: string, end?: string) {
@@ -968,12 +1008,12 @@ export function reportedShareObservations(facts: CompanyFacts): ShareObservation
 
 export type RoicSignalPoint = { end: string; available: string; value: number | null };
 
-export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean, annual = false, history: StockHistory | null = null, quarterly = false, roicOnly = false, priceCurrencyMatches = true, factsNotBefore = 0) {
+export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean, annual = false, history: StockHistory | null = null, quarterly = false, roicOnly = false, priceCurrencyMatches = true, factsNotBefore = 0, filingFacts?: CompanyFacts) {
   const empty = { ends: [], values: [] } satisfies QuarterlySeries;
   const cik = await resolveCik(ticker);
   if (cik == null) return { profitMargin: empty, capexIntensity: empty, grossMargin: empty, roic: empty, fcfYield: empty, sharesOutstanding: empty, roicHistory: [] as RoicSignalPoint[] };
   const [facts, savedShareData] = await Promise.all([
-    loadCompanyFacts(cik, false, factsNotBefore),
+    filingFacts ?? loadCompanyFacts(cik, false, factsNotBefore),
     roicOnly || !history ? null : import("../data/shares-outstanding.json", { with: { type: "json" } }),
   ]);
   const grossTags = ["GrossProfit"];
@@ -1412,13 +1452,13 @@ export function splitAdjustedEps(facts: CompanyFacts, eps: FactPoint[]) {
  * pass live price later to compute market cap / EV / yield.
  */
 export async function fetchEdgarFundamentals(
-  ticker: string, refresh = false, filing?: { cik: number; accession?: string },
+  ticker: string, refresh = false, filing?: { cik: number; accession?: string; facts?: CompanyFacts },
 ): Promise<EdgarFundamentals | null> {
   const id = ticker.trim().toUpperCase();
   const cik = filing?.cik ?? await resolveCik(id);
   if (cik == null) return null;
 
-  const facts = await loadCompanyFacts(cik, refresh);
+  const facts = filing?.facts ?? await loadCompanyFacts(cik, refresh);
   if (filing?.accession && !Object.values(facts.facts ?? {}).some((taxonomy) =>
     Object.values(taxonomy).some((concept) => Object.values(concept.units ?? {}).some(
       (points) => points.some((point) => point.accn === filing.accession),
@@ -1748,6 +1788,69 @@ export async function fetchEdgarFundamentals(
     dividendPerShare,
     lastReportEnd,
     source: "edgar",
+  };
+}
+
+/** Extend an existing annual series from exact full-year facts in a formal report. */
+export function extendAnnualFundamentals(previous: EdgarFundamentals, facts: CompanyFacts, filing: FormalFiling): EdgarFundamentals | null {
+  const end = filing.periodEnd;
+  const currency = previous.reportingCurrency ?? "USD";
+  if (previous.periodFrequency !== "annual" || previous.cik !== facts.cik || !end
+    || !/^(?:10-K|20-F|40-F)(?:\/A)?$/.test(filing.form)) return null;
+
+  function fiscalValues(tags: string[], unit: string) {
+    for (const tag of tags) {
+      const candidates = new Map<string, Set<number>>();
+      for (const point of pickUnit(facts, [tag], [unit])) {
+        const length = daysBetween(point.start, point.end);
+        if (point.accn !== filing.accession || point.end > end! || length == null || length < 330 || length > 400 || !Number.isFinite(point.val)) continue;
+        const values = candidates.get(point.end) ?? new Set<number>();
+        values.add(point.val);
+        candidates.set(point.end, values);
+      }
+      const values = new Map([...candidates].flatMap(([date, entries]) =>
+        entries.size !== 1 ? [] : [[date, [...entries][0]!] as const]));
+      if (values.has(end!)) return values;
+    }
+    return new Map<string, number>();
+  }
+
+  const revenue = fiscalValues(["Revenue", "Revenues", "SalesRevenueNet"], currency);
+  if (!(Number(revenue.get(end)) > 0)) return null;
+  const oldEnd = previous.revenue.ends.at(-1);
+  const oldRevenue = previous.revenue.values.at(-1);
+  const comparable = oldEnd && revenue.get(oldEnd);
+  // Verify continuity whenever the current report includes our stored fiscal year.
+  if (typeof comparable === "number" && oldRevenue && Math.abs(comparable / 1e9 - oldRevenue) > oldRevenue * 0.025) return null;
+
+  function extend(old: QuarterlySeries, values: Map<string, number>, divisor = 1e9): QuarterlySeries {
+    const points = new Map(old.ends.map((date, index) => [date, old.values[index]]));
+    for (const [date, value] of values) {
+      if (!points.has(date)) points.set(date, value / divisor);
+    }
+    const ends = [...points.keys()].sort();
+    return { ends, values: ends.map(date => points.get(date)!) };
+  }
+
+  const cfo = fiscalValues(["NetCashProvidedByUsedInOperatingActivities", "CashFlowsFromUsedInOperatingActivities"], currency);
+  const capex = fiscalValues(CAPEX_CONCEPTS, currency);
+  const freeCashFlow = new Map([...cfo].flatMap(([date, value]) => {
+    const spend = capex.get(date);
+    return spend === undefined ? [] : [[date, value - Math.abs(spend)] as const];
+  }));
+  return {
+    ...previous,
+    asOf: new Date().toISOString().slice(0, 10),
+    lastReportEnd: end,
+    filingAccession: filing.accession,
+    revenue: extend(previous.revenue, revenue),
+    operatingIncome: extend(previous.operatingIncome, fiscalValues(["OperatingIncomeLoss", "ProfitLossFromOperatingActivities"], currency)),
+    tax: extend(previous.tax, fiscalValues(["IncomeTaxExpenseBenefit", "IncomeTaxExpenseContinuingOperations"], currency)),
+    pretax: extend(previous.pretax, fiscalValues([
+      "ProfitLossBeforeTax", "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+    ], currency)),
+    // Retain the existing EPS basis unless a separately verified split/ADR history is available.
+    freeCashFlow: extend(previous.freeCashFlow, freeCashFlow),
   };
 }
 

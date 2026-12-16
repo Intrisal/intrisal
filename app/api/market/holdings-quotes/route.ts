@@ -2,15 +2,11 @@ import { createHash } from "node:crypto";
 import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
 import { readQuoteCatalog } from "@/lib/quoteCatalog";
-import { readStrongBuysCache } from "@/lib/stockStore";
+import { readCurrentSignalCatalog } from "@/lib/stockStore";
 import { currentRiskSignalRules } from "@/lib/currentBusinessRisk";
 import { applyRiskOutlookSignal } from "@/lib/stockSignal";
 
-const signalCatalog = unstable_cache(async () => {
-  const snapshot = await readStrongBuysCache();
-  return Object.fromEntries((snapshot?.rows ?? []).map(({ ticker, signal, caution }) =>
-    [ticker, { signal, caution }]));
-}, ["holdings-signal-catalog-v1"], { revalidate: 300 });
+const signalCatalog = unstable_cache(readCurrentSignalCatalog, ["holdings-signal-catalog-v2"], { revalidate: 300 });
 
 export async function GET(request: Request) {
   try {

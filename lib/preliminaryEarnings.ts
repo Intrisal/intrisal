@@ -1,18 +1,18 @@
 import { unstable_cache } from "next/cache";
 import { listFinancialFilings, resolveCik, secFetch } from "@/lib/edgar";
-import avgo from "../data/preliminary-earnings.json";
+import verifiedReleases from "../data/preliminary-earnings.json";
 import type { PreliminaryEarnings } from "@/lib/preliminaryEarningsTypes";
 
 const SEC_ARCHIVE = "https://www.sec.gov/Archives/edgar/data/";
 const DATE = /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2},?\s+\d{4}\b/i;
-const QUARTER = /(?:fiscal\s+)?quarter\s+ended|(?:three|3)[ -]months?\s+ended/i;
-const OTHER_DURATION = /(?:six|nine|twelve|6|9|12)[ -]months?\s+ended|(?:fiscal\s+)?year\s+ended/i;
+const QUARTER = /(?:fiscal\s+)?quarter\s+ended|(?:three|3)[ -]months?\s+ended|(?:12|13|14|16|17)[ -]weeks?\s+ended/i;
+const OTHER_DURATION = /(?:six|nine|twelve|6|9|12)[ -]months?\s+ended|(?:24|26|28|36|39|40|52|53)[ -]weeks?\s+ended|(?:fiscal\s+)?year\s+ended/i;
 const NON_GAAP = /non[ -]?gaap|adjusted results|reconciliation|constant currency/i;
 
 function text(value: string) {
   return value.replace(/<[^>]*>/g, " ").replace(/&(?:nbsp|#160|#xA0);/gi, " ")
     .replace(/&(?:minus|#8722);/gi, "-").replace(/&(?:ndash|mdash|#8211|#8212);/gi, "–")
-    .replace(/&dollar;/gi, "$").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
+    .replace(/&#(?:8203|x200b);|\u200b/gi, "").replace(/&dollar;/gi, "$").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
 }
 
 function numberCell(cell: string) {
@@ -22,37 +22,123 @@ function numberCell(cell: string) {
   return Number.isFinite(value) ? value : null;
 }
 
+// Match two comparable year-end columns. Never assume an absent debt line is zero.
+function averageCapital(html: string, period: string, scale: number) {
+  for (const table of html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)) {
+    const title = text(html.slice(Math.max(0, table.index! - 2000), table.index));
+    if (!/consolidated balance sheets?/i.test(title) || !/in millions/i.test(title) || scale !== 1e6) continue;
+    const rows = [...table[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
+      .map(([, row]) => [...row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(([, cell]) => text(cell)).filter(Boolean));
+    const dates = [...rows.slice(0, 4).flat().join(" ").matchAll(new RegExp(DATE.source, "gi"))]
+      .map(match => Date.parse(match[0] + " UTC"));
+    const days = (dates[0] - dates[1]) / 86400000;
+    if (dates.length !== 2 || dates[0] !== Date.parse(period) || !(days >= 345 && days <= 385)) continue;
+    const cash = rows.find(([name]) => /^cash and cash equivalents$/i.test(name));
+    const equity = rows.find(([name]) => /^total (?:stockholders|shareholders)(?:.|&#8217;)? equity$/i.test(name));
+    const debt = rows.filter(([name]) => /debt|borrowings|notes payable/i.test(name));
+    if (!cash || !equity || debt.length !== 2 || !(debt.every(([name]) => /^debt$/i.test(name))
+      || (/^short.term debt$/i.test(debt[0][0]) && /^long.term debt$/i.test(debt[1][0])))) continue;
+    const pair = (row: string[]) => row.slice(1).filter(c => c !== "$")
+      .map(c => /^[-–—]$/.test(c) ? 0 : numberCell(c));
+    const pairs = [equity, cash, ...debt].map(pair);
+    if (!pairs.every(values => values.length === 2 && values.every(v => v != null && v >= 0))) continue;
+    const capital = [0, 1].map(i => pairs[0][i]! - pairs[1][i]! + pairs[2][i]! + pairs[3][i]!);
+    if (capital.every(v => v > 0)) return (capital[0] + capital[1]) / 2;
+  }
+}
+
+function cashFlow(html: string, period: string) {
+  for (const table of html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)) {
+    const rows = [...table[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
+      .map(([, row]) => [...row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(([, cell]) => text(cell)).filter(Boolean));
+    const header = rows.slice(0, 10).flat().join(" ");
+    const title = text(html.slice(Math.max(0, table.index! - 2000), table.index)) + " " + header;
+    const date = header.match(DATE)?.[0];
+    const scale = /in millions/i.test(title) ? 1e6 : /in thousands/i.test(title) ? 1e3 : 0;
+    if (!/statements? of cash flows/i.test(title) || !scale || !date || Date.parse(date + " UTC") !== Date.parse(period)
+      || !QUARTER.test(header) || (OTHER_DURATION.test(header) && header.search(OTHER_DURATION) < header.search(QUARTER)) || NON_GAAP.test(header)) continue;
+    const read = (pattern: RegExp) => {
+      const cell = rows.find(row => pattern.test(row[0]))?.slice(1).find(c => !/^[$€£]$/.test(c));
+      return cell ? numberCell(cell) : null;
+    };
+    const cash = read(/^net cash (?:provided by|from|used in) operating activities$/i);
+    const purchases = read(/^(?:(?:purchases?|additions) (?:of|to) property,? (?:plant (?:and |& )?)?equipment|(?:purchases of|additions to) property and equipment|capital expenditures)$/i);
+    if (cash != null && purchases != null && purchases <= 0) return { capex: -purchases * scale, fcf: (cash + purchases) * scale };
+  }
+  return {};
+}
+
+// Accept only quarter-first segment tables that reconcile exactly to consolidated sales.
+function segmentValues(html: string, revenue: number, scale: number, period: string) {
+  for (const table of html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)) {
+    const rows = [...table[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
+      .map(([, row]) => [...row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(([, cell]) => text(cell)).filter(Boolean));
+    const header = rows.slice(0, 16).flat().join(" ");
+    const heading = header.match(/(?:revenue by segment|segment results information)/i);
+    if (!heading) continue;
+    const columns = header.slice(heading.index);
+    const quarter = columns.match(/\bQ[1-4][ '’]*(?:20)?(\d\d)\b/i);
+    if (!quarter || /\bFY|full year|non-gaap/i.test(columns.slice(0, quarter.index))
+      || Math.abs(Number(quarter[1]) - Number(period.slice(2, 4))) > 1) continue;
+    const segments: Record<string, number> = {};
+    let group = "";
+    for (const row of rows) {
+      if (!row.length) continue;
+      const name = row[0];
+      if (/^non-gaap/i.test(name)) break;
+      if (/ group$/i.test(name)) group = name;
+      if (/segment results information/i.test(heading[0]) && !(group && /^revenue$/i.test(name))) continue;
+      const value = numberCell(row.slice(1).find(c => c !== "$") ?? "");
+      if (value == null || value <= 0 || value >= revenue || !/^[A-Za-z][\w &,-]{1,75}$/.test(name)) continue;
+      segments[(group || name).replace(/ segment$/i, "").replace(/CrossLab/g, "Cross Lab") + " Segment Revenue"] = value * scale;
+      if (Object.keys(segments).length >= 2 && Object.values(segments).reduce((a,b) => a+b, 0) === revenue * scale) return segments;
+    }
+  }
+  return {};
+}
+
 export function parsePreliminaryEarnings(html: string, source: string, filed: string, currency: string): PreliminaryEarnings | null {
   for (const table of html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)) {
     const rows = [...table[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
       .map(([, row]) => [...row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(([, cell]) => text(cell)));
     const names = rows.map((row) => row.find(Boolean) ?? "");
-    const revenueIndex = names.findIndex((name) => /^(?:total |net )?(?:revenue[s]?|net sales)(?:\s*\(\d+\))?$/i.test(name));
+    const consolidatedRevenue = names.findIndex((name) => /^(?:total|consolidated) (?:net )?revenues?(?:\s*\(\d+\))?$/i.test(name));
+    const revenueIndex = consolidatedRevenue >= 0 ? consolidatedRevenue
+      : names.findIndex((name) => /^(?:net revenues?|revenues?|(?:net )?sales(?: and revenues?)?)(?:\s*\(\d+\))?$/i.test(name));
     if (revenueIndex < 0) continue;
 
     const before = text(html.slice(Math.max(0, table.index! - 1_500), table.index));
-    const header = rows.slice(0, revenueIndex).flat().filter(Boolean).join(" ");
+    // The first revenue line marks the end of the column headers, even if total revenue appears later.
+    const headerEnd = names.findIndex((name) => /^(?:(?:net )?sales|(?:total |net )?revenues?)(?:\s*\(\d+\))?$/i.test(name));
+    const header = rows.slice(0, headerEnd >= 0 ? headerEnd : revenueIndex).flat().filter(Boolean).join(" ");
     const title = before + " " + header;
     const statementHeadings = [...title.matchAll(/(?:statements? of (?:operations|income|earnings)|income statements?)/gi)];
     const statement = statementHeadings.at(-1);
-    if (!statement || NON_GAAP.test(title.slice(Math.max(0, statement.index! - 22)))) continue;
+    // Some releases open with exact reported results and put the quarter end in the lead paragraph.
+    // Accept that format only for a dated quarter-first table with unadjusted net income and EPS.
+    const lead = table.index! < 80_000 ? text(html.slice(0, table.index)) : "";
+    const summaryDate = !statement && /\bnews release\b/i.test(lead)
+      && /\bfourth quarter\b.*\bfull year\b/i.test(header) && !NON_GAAP.test(header)
+      && names.some(name => /^net income$/i.test(name)) && names.some(name => /^(?:fully )?diluted eps$/i.test(name))
+      ? lead.match(new RegExp("\\bfourth quarter ended\\s+(" + DATE.source + ")", "i"))?.[1] : undefined;
+    if ((!statement && !summaryDate) || (statement && NON_GAAP.test(title.slice(Math.max(0, statement.index! - 22))))) continue;
     const timeHeading = header.split(/\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d/i)[0];
     const quarterAt = timeHeading.search(QUARTER);
     const otherAt = timeHeading.search(OTHER_DURATION);
-    if (quarterAt < 0 || (otherAt !== -1 && otherAt < quarterAt)) continue;
-    const firstDate = header.match(DATE)?.[0];
+    if (!summaryDate && (quarterAt < 0 || (otherAt !== -1 && otherAt < quarterAt))) continue;
+    const firstDate = summaryDate ?? header.match(DATE)?.[0];
     if (!firstDate) continue;
     const time = Date.parse(firstDate + " UTC");
     if (!Number.isFinite(time)) continue;
     const periodEnd = new Date(time).toISOString().slice(0, 10);
     if (periodEnd > filed || Date.parse(filed) - time > 120 * 86_400_000) continue;
     const scale = /\bin\s+millions\b/i.test(title) ? 1e6 : /\bin\s+thousands\b/i.test(title) ? 1e3 : null;
-    const statementText = title.slice(Math.max(0, statement.index! - 30));
+    const statementText = statement ? title.slice(Math.max(0, statement.index! - 30)) : header;
     const explicitCurrency = /\b(?:US\$|USD|U\.?S\.? dollars?)\b/i.test(statementText) ? "USD"
       : /C\$|\bCAD\b|Canadian dollars?/i.test(statementText) ? "CAD"
       : /€|\bEUR\b|\beuros?\b/i.test(statementText) ? "EUR"
       : /£|\bGBP\b|pounds sterling/i.test(statementText) ? "GBP" : null;
-    const statementCurrency = explicitCurrency ?? (currency === "USD" && rows[revenueIndex].join(" ").includes("$") ? "USD" : null);
+    const statementCurrency = explicitCurrency ?? (currency === "USD" && rows.some(row => row.some(cell => cell.includes("$"))) ? "USD" : null);
     if (!scale || !statementCurrency) continue;
 
     function firstValue(index: number) {
@@ -71,11 +157,59 @@ export function parsePreliminaryEarnings(html: string, source: string, filed: st
     if (revenue == null || revenue < 0) continue;
     const operatingIncome = scaled(/^(?:income|loss|income \(loss\)|profit) from operations$|^operating (?:income|loss|income \(loss\)|profit)$/i);
     const netIncome = scaled(/^net (?:income|loss|income \(loss\))(?: attributable to .+)?$/i);
-    const epsIndex = names.findIndex((name, index) => /^(?:diluted (?:earnings|income|loss) per (?:common )?share|(?:earnings|income|loss) per (?:common )?share\s*[-–:]\s*diluted)$/i.test(name)
-      || (/^diluted$/i.test(name) && names.slice(Math.max(index - 3, 0), index).some((prior) => /per (?:common )?share/i.test(prior))));
+    const epsIndex = names.findIndex((name, index) => /^(?:diluted (?:net )?(?:earnings|income|loss) per (?:common )?share|(?:earnings|income|loss) per (?:common )?share\s*[-–:]\s*diluted)$/i.test(name)
+      || (Boolean(summaryDate) && /^(?:fully )?diluted eps$/i.test(name))
+      || (/^net income per share$/i.test(name) && names.slice(Math.max(index - 3, 0), index).some(prior => /^diluted income \(loss\) per share/i.test(prior)))
+      || (/^diluted(?: earnings| loss)?$/i.test(name) && names.slice(Math.max(index - 3, 0), index).some((prior) => /^(?:net )?(?:income|earnings|loss|profit).*per (?:common )?share/i.test(prior)) && !names.slice(Math.max(index - 3, 0), index).some(prior => /shares|weighted average/i.test(prior))));
     const dilutedEps = firstValue(epsIndex);
     if (operatingIncome === undefined && netIncome === undefined && dilutedEps === undefined) continue;
-    return { periodEnd, filed, source, currency: statementCurrency, revenue: revenue * scale, dilutedEps, operatingIncome, netIncome };
+    const grossIndex = names.findIndex(n => /^gross profit$/i.test(n));
+    const gross = firstValue(grossIndex);
+    const metrics: Record<string, number> = segmentValues(html, revenue, scale, periodEnd);
+    for (let i = 0; i < revenueIndex; i++) {
+      const name = names[i].replace(/:$/, "");
+      const value = firstValue(i);
+      if (value != null && value >= 0 && value <= revenue && /^net sales$/i.test(name)) metrics["Net Sales"] = value * scale;
+      if (value != null && value >= 0 && value <= revenue && /^(subscription|product|services?|licenses?|advertising|membership fees)( revenues?)?$/i.test(name)) {
+        metrics[name.replace(/ revenues?$/i, "").replace(/^membership fees$/i, "Membership Fee") + " Revenue"] = value * scale;
+      }
+    }
+    const prose = text(html.slice(0, 60000));
+    for (const [label, pattern] of [
+      ["Remaining Performance Obligations", /remaining performance obligations(?: \([^)]{1,24}\))? (?:were|was|of|totaled) \$([\d.]+) billion/i],
+      ["Total Adobe Annual Recurring Revenue", /Total Adobe Annualized Recurring Revenue.{0,35}exiting the quarter was \$([\d.]+) billion/i],
+    ] as const) {
+      const amount = Number(prose.match(pattern)?.[1]);
+      if (statementCurrency === "USD" && amount > 0 && Number.isFinite(amount)) metrics[label] = amount * 1e9;
+    }
+    let averageBasicShares = scaled(/^shares used to compute basic net income per share$|^weighted.average basic shares outstanding$/i);
+    const basicIndex = names.findIndex((n,i) => /^basic$/i.test(n) &&
+      /(?:weighted.average.*shares|average shares outstanding|shares used in calculation)/i.test(names[i-1] ?? ""));
+    const count = firstValue(basicIndex);
+    if (count && count > 0 && dilutedEps && netIncome) {
+      const shareScale = /000s|thousands/i.test(names[basicIndex-1]) ? 1000 : scale;
+      const implied = netIncome / dilutedEps;
+      const shares = count * shareScale;
+      if (implied > 0 && shares >= implied * 0.8 && shares <= implied * 1.1) averageBasicShares = shares;
+    }
+    let annualRoic;
+    let annualGrossMargin;
+    const dates = [...header.matchAll(new RegExp(DATE.source, "gi"))];
+    const annualColumn = dates.length - 2;
+    if (/twelve months ended|year ended/i.test(header) && [4, 5].includes(dates.length) && dates[annualColumn][0] === firstDate) {
+      const annual = (index: number) => index < 0 ? null : numberCell(rows[index].filter(Boolean).slice(1).filter(c => !/^[$€£]$/.test(c))[annualColumn] ?? "");
+      const operating = annual(names.findIndex(n => /^operating income$/i.test(n)));
+      const pretax = annual(names.findIndex(n => /^income before income taxes$/i.test(n)));
+      const tax = annual(names.findIndex(n => /^provision for (?:\(benefit from\) )?income taxes$/i.test(n)));
+      if (operating != null && pretax && pretax > 0 && tax != null && tax >= 0 && tax <= pretax) {
+        const capital = averageCapital(html, periodEnd, scale);
+        if (capital) annualRoic = operating * (1 - tax / pretax) / capital * 100;
+      }
+      const sales = annual(revenueIndex), profit = annual(grossIndex);
+      if (sales && sales >= revenue && profit != null && profit <= sales) annualGrossMargin = profit / sales * 100;
+    }
+    return { averageBasicShares, annualRoic, ...cashFlow(html, periodEnd), metrics, annualGrossMargin, grossProfit: gross == null ? undefined : gross * scale,
+      periodEnd, filed, source, currency: statementCurrency, revenue: revenue * scale, dilutedEps, operatingIncome, netIncome };
   }
   return null;
 }
@@ -99,27 +233,45 @@ async function readRelease(cik: number, accession: string, filed: string, curren
   return null;
 }
 
-export const readCachedRelease = unstable_cache(readRelease, ["preliminary-earnings-exhibit-v2"], { revalidate: 86400 });
+export const readCachedRelease = unstable_cache(readRelease, ["preliminary-earnings-exhibit-v9"], { revalidate: 86400 });
 
-export const readPreliminaryEarnings = unstable_cache(async (ticker: string, currency: string, storedPeriod: string) => {
-  const seed = (avgo as Record<string, PreliminaryEarnings>)[ticker] ?? null;
-  try {
-    const cik = await resolveCik(ticker);
-    if (!cik) return { release: seed, formalAccession: null };
-    const since = new Date(Date.now() - 140 * 86_400_000).toISOString().slice(0, 10);
-    const filings = await listFinancialFilings(cik, since, false, {
-      recentOnly: true, includeForeignAnnual: true, includeSixK: true, includeEarningsReleases: true, includeDividendNotices: false,
+function fallbackRelease(ticker: string, currency: string, storedPeriod: string) {
+  const seed = (verifiedReleases as Record<string, PreliminaryEarnings>)[ticker];
+  return seed && seed.currency === currency && seed.periodEnd > storedPeriod
+    && Date.now() - Date.parse(seed.filed) <= 140 * 86_400_000 ? seed : null;
+}
+
+const readLatestEarnings = unstable_cache(async (ticker: string, currency: string, storedPeriod: string) => {
+  const seed = fallbackRelease(ticker, currency, storedPeriod);
+  const cik = await resolveCik(ticker);
+  if (!cik) return { release: seed, formalAccession: null, releaseUnavailable: false };
+  const since = new Date(Date.now() - 140 * 86_400_000).toISOString().slice(0, 10);
+  const filings = await listFinancialFilings(cik, since, false, {
+    recentOnly: true, includeForeignAnnual: true, includeSixK: true, includeEarningsReleases: true, includeDividendNotices: false,
+  });
+  const formalAccession = storedPeriod ? filings
+    .find((filing) => !filing.earningsRelease && !filing.sixK && filing.date > storedPeriod)?.accession ?? null : null;
+  const candidates = filings.filter((filing) => (filing.earningsRelease || filing.sixK)
+    && (filing.filed ?? filing.date) > storedPeriod).slice(0, 3);
+  let releaseUnavailable = false;
+  for (const filing of candidates) {
+    const result = await readCachedRelease(cik, filing.accession, filing.filed ?? filing.date, currency).catch(() => {
+      releaseUnavailable = true;
+      return null;
     });
-    const formalAccession = storedPeriod ? filings
-      .find((filing) => !filing.earningsRelease && !filing.sixK && filing.date > storedPeriod)?.accession ?? null : null;
-    const candidates = filings.filter((filing) => (filing.earningsRelease || filing.sixK)
-      && (filing.filed ?? filing.date) > storedPeriod).slice(0, 3);
-    for (const filing of candidates) {
-      const result = await readCachedRelease(cik, filing.accession, filing.filed ?? filing.date, currency).catch(() => null);
-      if (result && result.periodEnd > storedPeriod) return { release: result, formalAccession };
+    if (result && result.currency === currency && result.periodEnd > storedPeriod) {
+      const release = seed && (seed.periodEnd > result.periodEnd ||
+        (seed.periodEnd === result.periodEnd && seed.filed > result.filed)) ? seed : result;
+      return { release, formalAccession, releaseUnavailable };
     }
-    return { release: seed && seed.periodEnd > storedPeriod ? seed : null, formalAccession };
-  } catch {
-    return { release: seed && seed.periodEnd > storedPeriod ? seed : null, formalAccession: null };
   }
-}, ["preliminary-earnings-latest-v3"], { revalidate: 60 });
+  return { release: seed, formalAccession, releaseUnavailable };
+}, ["preliminary-earnings-latest-v12"], { revalidate: 30 });
+
+export function readPreliminaryEarnings(ticker: string, currency: string, storedPeriod: string) {
+  return readLatestEarnings(ticker, currency, storedPeriod).catch(() => ({
+    release: fallbackRelease(ticker, currency, storedPeriod),
+    formalAccession: null,
+    releaseUnavailable: true,
+  }));
+}

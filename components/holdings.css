@@ -125,7 +125,6 @@
 }
 .hold-position-actions > .stock-watchlist-button { gap: 5px; }
 .hold-position-actions > .stock-watchlist-button svg { width: 12px; height: 12px; }
-.holdings-panel .hold-form button[type=submit] { background: #9fe0c7; border-color: transparent; color: #10291f; font-weight: 700; }
 .layout > .center:has(#holdings-view:not([hidden])) { max-width: 1640px; }
 .holdings-panel { container-type: inline-size; }
 .hold-dashboard { display: grid; grid-template-columns: minmax(255px, .85fr) minmax(0, 2fr); gap: clamp(18px, 2vw, 32px); align-items: start; }
@@ -191,7 +190,6 @@
 .hold-summary progress { width: 100%; height: 4px; accent-color: #63bd9b; }
 .holdings-panel [data-gain="positive"] { color: var(--stock-green, #63bd9b); }
 .holdings-panel [data-gain="negative"] { color: var(--stock-red, #ff8f82); }
-.hold-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 14px; background: var(--panel-2); border-radius: 12px; }
 .hold-editor-motion {
   display: grid;
   grid-template-rows: 1fr;
@@ -204,9 +202,6 @@
 @starting-style {
   .hold-editor-motion { grid-template-rows: 0fr; opacity: 0; }
 }
-.hold-form label { display: grid; flex: 1 1 100px; gap: 5px; }
-.hold-form input { width: 100%; min-width: 0; background: var(--panel); }
-.hold-form .hold-remove { color: var(--stock-red, #dc8179); }
 .hold-empty { padding: 34px 18px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
 .hold-empty p { margin: 8px auto 0; max-width: 44ch; color: var(--ink-2); }
 .hold-position, .hold-column-head {
@@ -235,7 +230,14 @@
 .hold-simple-signal { font-size: 11px; font-weight: 650; white-space: nowrap; }
 .hold-simple-signal .stock-signal-warning svg { width: 13px; height: 13px; }
 .hold-simple-signal .stock-signal-tooltip { width: 185px; max-width: none; white-space: normal; }
-.hold-company-ticker .context-trigger { font-family: var(--font-display), system-ui, sans-serif; }
+.hold-position-signal-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0; }
+:is(.hold-company-ticker, .hold-position-signal-badges, .hold-plan-ticker-line) button.context-trigger {
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
 .hold-company .hold-cash-icon { display: grid; place-items: center; color: #9fe0c7; background: #213632; font-weight: 700; }
 .hold-storage-dialog { box-sizing: border-box; width: min(460px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel-2); color: var(--ink); }
 .hold-storage-dialog::backdrop { background: rgb(0 0 0 / 65%); }
@@ -685,6 +687,25 @@
   border: 1px solid var(--line);
   background: var(--panel-2);
 }
+.hold-plan-mode-content { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; overflow-y: auto; }
+.hold-plan-controls-motion { display: grid; grid-template-rows: 0fr; opacity: 0; }
+.hold-plan-controls-clip { min-height: 0; overflow: clip; }
+.hold-plan-controls-clip > .hold-plan-controls { margin-bottom: 12px; }
+.hold-plan-mode-content[data-mode="deploy"] .hold-plan-controls-motion { grid-template-rows: 1fr; opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .hold-plan-controls-motion {
+    transition: grid-template-rows 300ms cubic-bezier(.22, 1, .36, 1), opacity 190ms ease;
+  }
+  .hold-plan-mode-content[data-mode="deploy"] { --hold-plan-slide: 10px; }
+  .hold-plan-mode-content[data-mode="rebalance"] { --hold-plan-slide: -10px; }
+  .hold-plan-mode-content > .hold-plan-body {
+    animation: hold-plan-mode-enter 260ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+  @keyframes hold-plan-mode-enter {
+    from { opacity: 0; transform: translateX(var(--hold-plan-slide)); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+}
 .hold-plan-source {
   display: inline-grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1032,7 +1053,7 @@
   margin: clamp(16px, 7vh, 90px) auto;
   text-align: center;
 }
-.portfolio-start, dialog.hold-storage-design {
+.portfolio-start, dialog.hold-storage-design, .hold-form {
   --setup-blue: #90b5ff;
   --setup-tint: #1b3055;
   --setup-card: #161f30;
@@ -1044,7 +1065,7 @@
   border-radius: 26px;
   padding: clamp(20px, 4vw, 36px);
 }
-[data-theme="light"] :is(.portfolio-start, dialog.hold-storage-design) {
+[data-theme="light"] :is(.portfolio-start, dialog.hold-storage-design, .hold-form) {
   --setup-blue: #2358c9;
   --setup-tint: #e5eeff;
   --setup-card: white;
@@ -1052,6 +1073,63 @@
   color: #101c38;
   border-color: #fff;
   box-shadow: 0 20px 60px #17345c20;
+}
+.hold-form {
+  display: grid;
+  gap: 18px;
+  border-radius: 20px;
+  padding: clamp(14px, 2vw, 24px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+.hold-form-header { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.hold-form-mark {
+  display: grid; place-items: center; flex: 0 0 42px; height: 42px;
+  border-radius: 13px; overflow: hidden; background: var(--setup-tint);
+  color: var(--setup-blue); font-size: 24px; font-weight: 600;
+}
+.hold-form-mark .brand-cdn { width: 100%; height: 100%; object-fit: cover; }
+.hold-form-mark .brand-monogram { font-size: 15px; }
+.hold-form-header h3 { margin: 0; font-size: 24px; line-height: 1.12; font-weight: 600; letter-spacing: -.045em; }
+.hold-form-header p { margin: 4px 0 0; color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; }
+.hold-form-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); gap: 12px; align-items: end; }
+.hold-form-fields[data-cash] { max-width: 480px; }
+.hold-form-fields > label { display: grid; min-width: 0; gap: 6px; }
+.hold-form-currency { padding: 0; margin: 0; min-inline-size: 0; border: 0; }
+.hold-form-currency legend, .hold-form-fields > label { color: var(--ink-2); font-size: 13px; font-weight: 550; }
+.hold-form-currency legend { margin-bottom: 6px; }
+.hold-form-currency > div {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+  padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--setup-card);
+}
+.hold-form-currency label { position: relative; cursor: pointer; }
+.hold-form-currency input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.hold-form-currency label span {
+  display: grid; place-items: center; min-height: 36px; border-radius: 8px;
+  color: var(--ink-2); font-size: 13px; font-weight: 650;
+  transition: background 160ms ease, color 160ms ease;
+}
+.hold-form-currency input:is(:checked, :hover) + span { background: var(--setup-tint); color: var(--setup-blue); }
+.hold-form-currency input:focus-visible + span { outline: 2px solid var(--setup-blue); }
+.holdings-panel .hold-form-fields > label input {
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px;
+  border-radius: 12px; background: var(--setup-card); color: var(--ink); font: inherit; font-size: 15px;
+}
+.hold-form-fields > label input:focus-visible { outline: 2px solid var(--setup-blue); outline-offset: -1px; }
+.hold-form-footer {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding-top: 14px; border-top: 1px solid var(--line);
+}
+.hold-form-footer > div { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; justify-content: flex-end; }
+.holdings-panel .hold-form-footer button {
+  min-height: 42px; border-radius: 999px; padding-inline: 15px; font-weight: 600; background: var(--setup-card);
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.holdings-panel .hold-form-footer button[type=submit] { background: #2459cf; color: white; border-color: transparent; }
+.holdings-panel .hold-form-footer button[type=submit]:hover:enabled { background: #1949b6; border-color: transparent; }
+.holdings-panel .hold-form-footer .hold-remove { color: var(--stock-red); background: transparent; border-color: transparent; }
+.hold-form-message { color: var(--stock-red); margin: 0; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) {
+  .hold-form-currency label span, .holdings-panel .hold-form-footer button { transition: none; }
 }
 dialog.hold-storage-design { width: min(510px, 100% - 28px); text-align: left; }
 .portfolio-start { display: grid; justify-items: center; gap: 14px; }

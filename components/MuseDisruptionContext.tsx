@@ -24,7 +24,7 @@ const cycle = {
   unknown: null,
 };
 
-type ContextResponse = { tag: MuseTag | null; rubricVersion: string | null; preview?: boolean };
+type ContextResponse = { tag: MuseTag | null; rubricVersion: string | null };
 const panelTitle = "Risk Outlook";
 
 const overviewHeadings: Record<ContextOverviewField, string> = {
@@ -63,9 +63,10 @@ function overviewText(field: ContextOverviewField, full: string, authored?: stri
   return candidate;
 }
 
-export function MuseDisruptionContext({ ticker, watchlist = false, onRiskLevel }: {
+export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel = false, onRiskLevel }: {
   ticker: string;
   watchlist?: boolean;
+  showRiskLabel?: boolean;
   onRiskLevel?: (ticker: string, level: MuseTag["exposure"] | null) => void;
 }) {
   const [result, setResult] = useState<ContextResponse & { ticker: string }>();
@@ -102,6 +103,7 @@ export function MuseDisruptionContext({ ticker, watchlist = false, onRiskLevel }
     else setClosing(true);
   }
   const risk = riskLevels[riskLevel];
+  const buttonLabel = showRiskLabel ? (exposureAvailable ? `${risk} Risk` : "Risk unavailable") : watchlist ? risk : panelTitle;
   const cyclePosition = tag.cyclicality === "med" || tag.cyclicality === "high" ? cycle[tag.cycle_position] : null;
   const checks = tag.deterioration_count;
   const showCycleExplanation = cycleAvailable || !!tag.overview?.cyclicality_reason;
@@ -121,8 +123,8 @@ export function MuseDisruptionContext({ ticker, watchlist = false, onRiskLevel }
   return <>
     <button type="button" className="context-trigger" data-risk={riskLevel} aria-haspopup="dialog"
       title={panelTitle + " · " + riskTitle + ": " + risk}
-      aria-label={watchlist ? `${ticker} ${riskTitle}: ${risk}. Open Risk Outlook` : `${panelTitle}, ${riskTitle}: ${risk}`}
-      onClick={() => dialog.current?.showModal()}>{watchlist ? risk : panelTitle}</button>
+      aria-label={showRiskLabel ? `${ticker} ${buttonLabel}. Open Risk Outlook` : watchlist ? `${ticker} ${riskTitle}: ${risk}. Open Risk Outlook` : `${panelTitle}, ${riskTitle}: ${risk}`}
+      onClick={() => dialog.current?.showModal()}>{buttonLabel}</button>
     {createPortal(<dialog ref={dialog} className="cmp stock-context" aria-labelledby={heading}
       data-risk={riskLevel} data-closing={closing}
       onCancel={event => { event.preventDefault(); close(); }}
@@ -173,7 +175,7 @@ export function MuseDisruptionContext({ ticker, watchlist = false, onRiskLevel }
               </div>;
             })}
           </div>}
-          {tag.financial_period && <small>Period ended {tag.financial_period}</small>}
+          {tag.financial_period && <small>Recent quarter · <time dateTime={tag.financial_period}>{tag.financial_period}</time></small>}
         </section>
         {(exposureAvailable || cycleEvidence || expandedNotes.length > 0) && <details>
           <summary>Full analysis and sources</summary>
@@ -207,7 +209,6 @@ export function MuseDisruptionContext({ ticker, watchlist = false, onRiskLevel }
             )}</ul>
           </div>}
         </details>}
-        <small>{result.preview && "Local preview · "}Reviewed {tag.tagged_date}</small>
       </div>
     </dialog>, document.body)}
   </>;

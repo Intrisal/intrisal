@@ -253,3 +253,219 @@ test("High cyclicality caps and restores Strong Buy on the dated assessments", (
     ["2026-01-06", "Strong Buy", "Buy"],
   ]);
 });
+
+test("Fundamental first response includes the release and replaces it when the formal quarter loads", async () => {
+  const prior = "2026-08-02";
+  const current = "2026-11-01";
+  const release = { periodEnd: current, currency: "USD", revenue: 35_442_000_000 };
+  let reported = prior;
+  let formalAccession = null;
+  let waitingForFacts = false;
+  const { getFundamentalSnapshot } = load("fundamentalSnapshot", {
+    "next/cache": { unstable_cache: fn => fn, revalidateTag() {} },
+    "@/lib/companyData": {
+      getCompanySnapshot: async () => ({ sources: { fundamentals: "edgar" }, filingDates: { revenue: [reported] } }),
+      refreshCompanyFilings: async () => {
+        if (waitingForFacts) throw new Error("Company Facts pending");
+        reported = current;
+        return "updated";
+      },
+    },
+    "@/lib/preliminaryEarnings": { readPreliminaryEarnings: async () => ({ release, formalAccession }) },
+    "@/lib/stockStore": { readFundamentalProjection: async () => ({ latest_period: reported, charts: { roic: { ends: [reported] } } }) },
+  });
+
+  const preliminary = await getFundamentalSnapshot("AVGO", false);
+  assert.equal(preliminary.preliminaryEarnings, release);
+  assert.deepEqual(preliminary.projectedFundamentals.charts.roic.ends, [prior]);
+
+  formalAccession = "0001730168-26-000090";
+  waitingForFacts = true;
+  const pending = await getFundamentalSnapshot("AVGO", false);
+  assert.equal(pending.preliminaryEarnings, release);
+  assert.deepEqual(pending.projectedFundamentals.charts.roic.ends, [prior]);
+
+  waitingForFacts = false;
+  const formal = await getFundamentalSnapshot("AVGO", false);
+  assert.equal(formal.preliminaryEarnings, null);
+  assert.deepEqual(formal.filingDates.revenue, [current]);
+  assert.deepEqual(formal.projectedFundamentals.charts.roic.ends, [current]);
+});
+
+test("SEC releases for week-based retailers use consolidated revenue, including membership fees", () => {
+  const { parsePreliminaryEarnings } = load("preliminaryEarnings", {
+    "next/cache": { unstable_cache: fn => fn },
+    "@/lib/edgar": {},
+    "../data/preliminary-earnings.json": {},
+  });
+  const statement = `<h2>Condensed Consolidated Statements of Income (dollars in millions, except per share data)</h2>
+    <table><tr><td>12 Weeks Ended</td></tr><tr><td>November 22, 2026</td><td>November 23, 2025</td></tr>
+    <tr><td>Net sales</td><td>$</td><td>74,355</td><td>65,978</td></tr>
+    <tr><td>Membership fees</td><td>1,412</td><td>1,329</td></tr>
+    <tr><td>Total revenue</td><td>75,767</td><td>67,307</td></tr>
+    <tr><td>Operating income</td><td>2,920</td><td>2,463</td></tr>
+    <tr><td>Net income</td><td>$</td><td>2,514</td><td>2,001</td></tr>
+    <tr><td>Net income per common share</td></tr>
+    <tr><td>Basic</td><td>5.66</td><td>4.51</td></tr>
+    <tr><td>Diluted</td><td>5.66</td><td>4.50</td></tr></table>`;
+  const released = parsePreliminaryEarnings(statement, "https://www.sec.gov/example", "2026-12-10", "USD");
+  assert.equal(released?.periodEnd, "2026-11-22");
+  assert.equal(released.revenue, 75_767_000_000);
+  assert.equal(released.dilutedEps, 5.66);
+  assert.equal(released.operatingIncome, 2_920_000_000);
+  assert.equal(parsePreliminaryEarnings(statement.replace("12 Weeks Ended", "52 Weeks Ended"), "", "2026-12-10", "USD"), null);
+});
+
+test("Inline XBRL fallback uses consolidated facts from the filing issuer and rejects conflicting values", () => {
+  const { mergeInlineFilingFacts } = load("inlineFilingFacts");
+  const context = (id, issuer, segment = "") => `<xbrli:context id="${id}"><xbrli:entity>
+    <xbrli:identifier>${issuer}</xbrli:identifier>${segment}</xbrli:entity>
+    <xbrli:period><xbrli:startDate>2026-07-01</xbrli:startDate><xbrli:endDate>2026-09-30</xbrli:endDate></xbrli:period></xbrli:context>`;
+  const item = (name, contextRef, content, sign = "") =>
+    `<ix:nonFraction name="us-gaap:${name}" contextRef="${contextRef}" unitRef="USD" format="ixt:num-dot-decimal" scale="6" ${sign}>${content}</ix:nonFraction>`;
+  const html = `
+    ${context("consolidated", 123)}
+    ${context("segment", 123, "<xbrli:segment><xbrldi:explicitMember>Segment</xbrldi:explicitMember></xbrli:segment>")}
+    ${context("subsidiary", 456)}
+    <xbrli:unit id="USD"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit>
+    ${item("Revenues", "consolidated", "1,250")}
+    ${item("Revenues", "segment", "700")}
+    ${item("Revenues", "subsidiary", "500")}
+    ${item("NetIncomeLoss", "consolidated", "30", 'sign="-"')}
+    ${item("Assets", "consolidated", "200").replace(' format="ixt:num-dot-decimal"', "")}
+    ${item("OperatingIncomeLoss", "consolidated", "12")}
+    ${item("OperatingIncomeLoss", "consolidated", "13")}
+  `;
+  const facts = mergeInlineFilingFacts({ cik: 123 }, html, {
+    cik: 123, accession: "0000000123-26-000100", periodEnd: "2026-09-30", filed: "2026-11-05", form: "10-Q",
+  });
+  const concepts = facts.facts["us-gaap"];
+  assert.deepEqual(concepts.Revenues.units.USD.map(point => point.val), [1_250_000_000]);
+  assert.equal(concepts.NetIncomeLoss.units.USD[0].val, -30_000_000);
+  assert.equal(concepts.Assets.units.USD[0].val, 200_000_000);
+  assert.equal(concepts.OperatingIncomeLoss, undefined);
+});
+
+test("The live SEC feed accepts filings by acceptance time and rejects invalid feed responses", () => {
+  const { parseCurrentFilings } = load("currentSecFilings", { "@/lib/edgar": {} });
+  const entry = (cik, accession, time) => `<entry>
+    <link href="https://www.sec.gov/Archives/edgar/data/${cik}/${accession.replaceAll("-", "")}/${accession}-index.htm"/>
+    <updated>${time}</updated><category term="10-Q"/>
+    </entry>`;
+  const xml = `<feed xmlns="http://www.w3.org/2005/Atom">
+    ${entry(909832, "0000909832-26-000181", "2026-12-15T16:10:00-05:00")}
+    ${entry(1730168, "0001730168-26-000089", "2026-12-10T16:10:00-05:00")}
+    </feed>`;
+  assert.deepEqual(parseCurrentFilings(xml, Date.parse("2026-12-15T21:00:00Z")), [{
+    cik: 909832, accession: "0000909832-26-000181", form: "10-Q", published: Date.parse("2026-12-15T21:10:00Z"),
+  }]);
+  assert.throws(() => parseCurrentFilings("<html>Request unavailable</html>", 0));
+});
+
+test("Annual EDGAR backfills keep annual history and require comparable same-currency totals", () => {
+  const { extendAnnualFundamentals } = load("edgar", { "@/lib/market": {}, "@/lib/valuationReview": {}, fs: {}, path: { default: { join: (...parts) => parts.join("/") } } });
+  const empty = { ends: [], values: [] };
+  const prev = {
+    cik: 123, reportingCurrency: "USD", periodFrequency: "annual",
+    revenue: { ends: ["2025-06-30"], values: [51.262] },
+    operatingIncome: empty, freeCashFlow: empty, tax: empty, pretax: empty,
+  };
+  const ref = { accession: "0000000123-26-000100", periodEnd: "2026-06-30", form: "20-F" };
+  const prior = { accn: ref.accession, start: "2024-07-01", end: "2025-06-30", val: 51_262_000_000 };
+  const next = { accn: ref.accession, start: "2025-07-01", end: "2026-06-30", val: 58_760_000_000 };
+  function facts(currency, points) {
+    return { cik: 123, facts: { "ifrs-full": { Revenue: { units: { [currency]: points } } } } };
+  }
+  const annual = extendAnnualFundamentals(prev, facts("USD", [prior, next]), ref);
+  assert.deepEqual(annual.revenue.values, [51.262, 58.76]);
+  assert.equal(annual.periodFrequency, "annual");
+  assert.equal(extendAnnualFundamentals(prev, facts("EUR", [prior, next]), ref), null);
+  assert.equal(extendAnnualFundamentals(prev, facts("USD", [{ ...prior, val: 40_000_000_000 }, next]), ref), null);
+  assert.equal(extendAnnualFundamentals(prev, facts("USD", [prior, { ...next, start: "2026-04-01" }]), ref), null);
+});
+
+test("quarterly releases separate diluted EPS, share counts, revenue and cash flows", () => {
+  const { parsePreliminaryEarnings } = load("preliminaryEarnings", {
+    "next/cache": { unstable_cache: fn => fn },
+    "@/lib/edgar": {},
+    "../data/preliminary-earnings.json": {},
+  });
+  const row = (key, value) => "<tr><td>" + key + "</td><td>" + value + "</td></tr>";
+  const header = row("Three Months Ended", "November 27, 2026");
+  const income = "Consolidated Statements of Income (in millions)<table>" + header +
+    row("Subscription", "$6,675") + row("Total revenue", "$6,866") + row("Subscription", "681") +
+    row("Gross profit", "6053") + row("Net income", "1865") + row("Diluted net income per share", "4.80") +
+    row("Weighted average shares", "") + row("Diluted", "388") + "</table>";
+  const cash = "Consolidated Statements of Cash Flows (in millions)<table>" + header +
+    row("Net cash provided by operating activities", "2,802") + row("Purchases of property and equipment", "(50)") + "</table>";
+  const parse = html => parsePreliminaryEarnings(html, "", "2026-12-09", "USD");
+  const result = parse(income + cash);
+  assert.equal(result.dilutedEps, 4.8);
+  assert.equal(result.fcf, 2752000000);
+  assert.equal(result.metrics["Subscription Revenue"], 6675000000);
+  assert.equal(result.grossProfit, 6053000000);
+  assert.equal(parse(income.replace("Diluted net income per share", "Basic net income per share")).dilutedEps, undefined);
+  assert.equal(parse(income + cash.replace("Three Months", "Nine Months")).fcf, undefined);
+  assert.equal(parse(income + cash.replace("November 27", "November 26")).fcf, undefined);
+});
+
+test("year-end release ROIC requires comparable capital and distinguishes average basic shares", () => {
+  const { parsePreliminaryEarnings } = load("preliminaryEarnings", {
+    "next/cache": { unstable_cache: fn => fn },
+    "@/lib/edgar": {},
+    "../data/preliminary-earnings.json": {},
+  });
+  const row = (...cells) => "<tr>" + cells.map(c => "<td>" + c + "</td>").join("") + "</tr>";
+  const dates = ["November 27, 2026", "November 28, 2025"];
+  const html = "Consolidated Statements of Income (in millions)<table>" +
+    row("Three Months Ended", "Twelve Months Ended") + row(...dates, ...dates) +
+    row("Total revenue", "$6,866", 6194, 26642, 23769) + row("Gross profit", 6053, 5545, 23687, 21218) +
+    row("Operating income", 2418, 2261, 9428, 8706) + row("Income before income taxes", 2376, 2264, 9393, 8734) +
+    row("Provision for income taxes", 511, 408, 2100, 1604) +
+    row("Shares used to compute basic net income per share", 387, 417, 399, 427) +
+    "</table>Consolidated Balance Sheets (in millions)<table>" + row(...dates) +
+    row("Cash and cash equivalents", 4726, 5431) + row("Debt", 1349, "&#8212;") + row("Debt", 4743, 6210) +
+    row("Total stockholders&#8217; equity", 12161, 11623) + "</table>";
+  const parse = text => parsePreliminaryEarnings(text, "", "2026-12-09", "USD");
+  assert.equal(parse(html).averageBasicShares, 387000000);
+  assert.equal(parse(html).annualRoic.toFixed(2), "56.46");
+  assert.equal(parse(html.replace("4743", "unknown")).annualRoic, undefined);
+  assert.equal(parse(html.replaceAll("November 28, 2025", "August 28, 2026")).annualRoic, undefined);
+});
+
+test("quarterly segments must reconcile and share units can differ from dollars", () => {
+  const { parsePreliminaryEarnings } = load("preliminaryEarnings", {
+    "next/cache": { unstable_cache: fn => fn },
+    "@/lib/edgar": {},
+    "../data/preliminary-earnings.json": {},
+  });
+  const row = (...cells) => "<tr>" + cells.map(c => "<td>" + c + "</td>").join("") + "</tr>";
+  const html = "Consolidated Statements of Income (in millions)<table>" +
+    row("12 Weeks Ended", "November 22, 2026") + row("Net sales", "$74,355") +
+    row("Membership fees", "1,412") + row("Total revenue", "75,767") +
+    row("Net income", "2,514") + row("Diluted earnings per share", "5.66") +
+    row("Shares used in calculation (000s):") + row("Basic", "443,847") +
+    "</table><table>" + row("Revenue by segment", "Q4 26") +
+    row("East", 50000) + row("West", 25767) + "</table>";
+  const parse = text => parsePreliminaryEarnings(text, "", "2026-12-10", "USD");
+  const release = parse(html);
+  assert.equal(release.averageBasicShares, 443847000);
+  assert.equal(release.metrics["Net Sales"], 74355000000);
+  assert.equal(release.metrics["Membership Fee Revenue"], 1412000000);
+  assert.equal(release.metrics["East Segment Revenue"], 50000000000);
+  assert.equal(parse(html.replace("25767", "25768")).metrics["East Segment Revenue"], undefined);
+  assert.equal(parse(html.replace("Q4 26", "FY 26")).metrics["East Segment Revenue"], undefined);
+});
+
+test("Fundamental charts require a current uninterrupted suffix", () => {
+  const { currentFundamentalHistory: history } = load("fiscalQuarter");
+  const dates = ["2024-09-01", "2024-11-24", "2025-05-11", "2025-08-31", "2025-11-23"];
+  const values = [1, 2, 0, 4, 5];
+  assert.deepEqual(history(dates, values, dates[4]).values, [0, 4, 5]);
+  assert.deepEqual(history(dates, values, "2026-11-22").values, []);
+  assert.deepEqual(history(dates, values, dates[2]).values, []);
+  assert.deepEqual(history(dates, [1, 2, 3, NaN, 5], dates[4]).values, []);
+  assert.deepEqual(history(dates, [1], dates[4]).values, []);
+  assert.deepEqual(history(["2024-09-01", "2025-08-31"], [1, 2], "2025-08-31", true).values, [1, 2]);
+  assert.deepEqual(history(["2024-09-01", "2026-08-30"], [1, 2], "2026-08-30", true).values, []);
+});

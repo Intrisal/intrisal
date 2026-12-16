@@ -1986,11 +1986,7 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   color: #15803d;
 }
 
-.watch-alert-heading {
-  text-align: right !important;
-}
 .watch-alert-cell {
-  text-align: right;
   width: 1%;
   white-space: nowrap;
 }
@@ -2301,9 +2297,6 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   .watch-alert-chip {
     width: 30px;
     padding: 0;
-  }
-  .watch-alert-heading small {
-    display: none;
   }
 }
 @media (max-width: 640px) {

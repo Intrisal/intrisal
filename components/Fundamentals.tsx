@@ -7,8 +7,7 @@ import { createPortal } from "react-dom";
 import { availableChartRanges } from "@/components/ChartRangeControl";
 import type { CompanySnapshot } from "@/lib/companyData";
 import type { loadFundamentalRatios, ReportingCurrency } from "@/lib/edgar";
-import { DAY_MS, isAnnualSeries, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
-import { usePreliminaryEarnings } from "@/lib/usePreliminaryEarnings";
+import { currentFundamentalHistory, DAY_MS, isAnnualSeries, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 import { fmt } from "@/lib/market";
 import { useCompanySnapshot } from "@/lib/useCompanyData";
 
@@ -325,10 +324,12 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
   const selectedIndex = selected == null ? -1 : displayedDates.indexOf(selected);
   const activeIndex = Math.min(preview ?? (selectedIndex < 0 ? last : selectedIndex), last);
   const annual = frequency ? frequency === "annual" : isAnnualSeries(dates);
-  const quarter = displayedDates[activeIndex] ? chartPeriodLabel(displayedDates[activeIndex], annual) : null;
   const periodName = annual ? "Annual" : "Quarterly";
-  const preliminary = Boolean(preliminaryEnd && displayedDates[activeIndex] === preliminaryEnd);
+  const activeDate = displayedDates[activeIndex];
+  const preliminary = Boolean(preliminaryEnd && activeDate === preliminaryEnd);
+  const quarter = activeDate ? chartPeriodLabel(activeDate, annual) : null;
   const title = label.replace(/^TTM\s+/, "");
+  const releaseLabel = title === "Shares Outstanding" ? "Quarter average" : title === "Free Cash Flow Yield" ? "Est. · avg. shares" : "Preliminary";
   const isTtm = label !== title;
   const rangeLabel = unit === "percent" ? "Change in percentage points" : "Compound annual growth";
   const estimated = estimatedEnds?.includes(displayedDates[activeIndex]);
@@ -354,7 +355,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
         <header className="fundamental-card-header">
           <div>
             <h3>{title}</h3>
-            <p>{hasValue ? quarter + (isTtm ? " · TTM" : "") + (preliminary ? " · Preliminary" : "") : sourceNote}</p>
+            <p>{hasValue ? quarter + (isTtm ? " · TTM" : "") + (preliminary ? " · " + releaseLabel : "") : sourceNote}</p>
             {hasValue && <strong className="fundamental-value">{formatValue(displayedValues[0], unit, 2, currency)}</strong>}
           </div>
         </header>
@@ -408,7 +409,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
   return (
     <article className="panel fundamental-card">
       <header className="fundamental-card-header">
-        <div><h3>{title}</h3><p>{quarter ?? sourceNote} · {isTtm ? "TTM" : periodName}{shareBasis && ` · ${shareBasis}`}{preliminary && " · Preliminary"}</p></div>
+        <div><h3>{title}</h3><p>{quarter ?? sourceNote} · {isTtm ? "TTM" : periodName}{shareBasis && ` · ${shareBasis}`}{preliminary && " · " + releaseLabel}</p></div>
         <button type="button" className="fundamental-chart-action" aria-haspopup="dialog"
           aria-controls={dialogId} aria-label={"Expand " + title + " chart"}
           onClick={() => {
@@ -449,7 +450,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
             </header>
             {expanded && <>
               <div className="fundamental-dialog-value">
-                {quarter && <span>{quarter}{preliminary && " · Preliminary"}</span>}
+                {quarter && <span>{quarter}{preliminary && " · " + releaseLabel}</span>}
                 <strong className="fundamental-value" title={estimated ? "Estimated using historical exchange rates" : undefined}>{headline}</strong>
               </div>
               {chart(true)}
@@ -501,9 +502,11 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
   const { data: ratios, loading: ratiosLoading } = ratioState;
   const formalEnd = snapshot?.quarterlyFundamentals?.revenue.ends.at(-1)
     ?? snapshot?.filingDates?.revenue.at(-1) ?? "";
-  const quarterlyRatios = useFundamentalRatios(ticker, quarterly, localCurrency, formalEnd);
-  const preliminary = usePreliminaryEarnings(snapshot?.sources.fundamentals === "edgar" && !snapshot.isFund ? ticker : "",
-    localCurrency, formalEnd);
+  const storedQuarterly = snapshot?.projectedFundamentals?.quarterly_currency === localCurrency
+    ? snapshot.projectedFundamentals.quarterly_charts : null;
+  const fallbackQuarterly = useFundamentalRatios(ticker, quarterly && !storedQuarterly, localCurrency, formalEnd);
+  const quarterlyRatios = storedQuarterly ? { data: storedQuarterly, loading: false } : fallbackQuarterly;
+  const preliminary = snapshot?.preliminaryEarnings;
   if (loading && !snapshot) return <FundamentalLoading />;
   if (snapshot?.sources.fundamentals !== "edgar") return <p className="panel">Data unavailable. No fundamental filings for {ticker}.</p>;
   const isUsdView = showUsd && localCurrency !== "USD" && !reportedPeriods;
@@ -515,10 +518,42 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
   const dates = snapshot.filingDates;
   function ratioMetric(label: string, key: keyof RatioMetrics, formula: string, historyRequirement: string) {
     const view = quarterly && key !== "roic" ? quarterlyRatios : ratioState;
+    const series = view.data?.[key];
+    let next: number | undefined;
+    if (series && preliminary && preliminary.currency === localCurrency && preliminary.revenue > 0
+      && (series.ends.at(-1) ?? "") < preliminary.periodEnd && (key === "grossMargin" || key === "capexIntensity")) {
+      const amount = key === "grossMargin" ? preliminary.grossProfit : preliminary.capex;
+      const sales = snapshot?.quarterlyFundamentals?.revenue;
+      const prior = storedQuarterly?.[key];
+      if (quarterly && amount != null) next = amount / preliminary.revenue * 100;
+      else if (!quarterly && key === "grossMargin" && preliminary.annualGrossMargin != null) next = preliminary.annualGrossMargin;
+      else if (!quarterly && amount != null && sales && prior && sales.ends.length >= 3) {
+        const ends = [...sales.ends.slice(-3), preliminary.periodEnd];
+        const indexes = ends.slice(0, 3).map(end => prior.ends.indexOf(end));
+        if (indexes.every(i => i >= 0) && ends.slice(1).every((end, i) =>
+          isFiscalQuarterGap((Date.parse(end) - Date.parse(ends[i])) / DAY_MS))) {
+          const revenues = sales.values.slice(-3);
+          const total = revenues.reduce((sum, v) => sum + v, preliminary.revenue / 1e9);
+          next = revenues.reduce((sum, v, i) => sum + v * prior.values[indexes[i]], amount / 1e9 * 100) / total;
+        }
+      }
+    }
+    if (preliminary && preliminary.currency === localCurrency && series && (series.ends.at(-1) ?? "") < preliminary.periodEnd) {
+      if (key === "roic") next = preliminary.annualRoic;
+      if (key === "fcfYield" && preliminary.periodClose && preliminary.averageBasicShares && preliminary.averageBasicShares > 0) {
+        const cash = monetaryMetric(prefix + "Free Cash Flow", "fcf", snapshot?.fcfHistory ?? [], "billions");
+        const value = cash.values.at(-1);
+        if (cash.dates.at(-1) === preliminary.periodEnd && value != null) {
+          next = value * 1e9 / (preliminary.periodClose * preliminary.averageBasicShares) * 100;
+        }
+      }
+    }
+    const append = preliminary && series && next != null && Number.isFinite(next);
     return {
       label,
-      dates: view.data?.[key]?.ends ?? [],
-      values: view.data?.[key]?.values ?? [],
+      dates: append ? [...series.ends, preliminary.periodEnd] : series?.ends ?? [],
+      values: append && next != null ? [...series.values, next] : series?.values ?? [],
+      preliminaryEnd: append ? preliminary.periodEnd : undefined,
       unit: "percent" as const,
       currency: localCurrency,
       sourceNote: formula,
@@ -538,9 +573,10 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
       missingUsd: isUsdView && (reported?.values ?? local).length >= 2,
     };
     if (!preliminary || isUsdView || preliminary.currency !== currency || reportedPeriods === "annual"
-      || (base.dates.at(-1) ?? "") >= preliminary.periodEnd || key === "fcf") return base;
+      || (base.dates.at(-1) ?? "") >= preliminary.periodEnd) return base;
     const value = key === "revenue" ? preliminary.revenue / 1e9
       : key === "operatingIncome" ? preliminary.operatingIncome !== undefined ? preliminary.operatingIncome / 1e9 : undefined
+      : key === "fcf" ? preliminary.fcf !== undefined ? preliminary.fcf / 1e9 : undefined
       : snapshot?.fundamentalEpsBasis === "diluted" && !snapshot.fundamentalEpsShareBasis ? preliminary.dilutedEps : undefined;
     if (value === undefined) return base;
     let nextValue = value;
@@ -556,6 +592,10 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
       preliminaryEnd: preliminary.periodEnd };
   }
 
+  const shares = ratios?.sharesOutstanding;
+  const average = preliminary?.averageBasicShares;
+  const appendAverage = preliminary && shares && average && average > 0 && !snapshot.fundamentalEpsShareBasis
+    && (shares.ends.at(-1) ?? "") < preliminary.periodEnd;
   const metrics = [
     monetaryMetric(prefix + "Revenue", "revenue", snapshot.revenueHistory, "billions"),
     {
@@ -570,8 +610,9 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
       shareBasis: "split adjusted",
       unit: "shareCount" as const,
       currency: localCurrency,
-      dates: ratios?.sharesOutstanding?.ends ?? [],
-      values: ratios?.sharesOutstanding?.values ?? [],
+      dates: appendAverage ? [...shares.ends, preliminary.periodEnd] : shares?.ends ?? [],
+      values: appendAverage ? [...shares.values, average / 1e9] : shares?.values ?? [],
+      preliminaryEnd: appendAverage ? preliminary.periodEnd : undefined,
       sourceNote: "Split-adjusted reported share counts. Uses a nearby filing count when the fiscal period-end count is unavailable.",
       dataLoading: ratiosLoading,
       unavailableMessage: !ratiosLoading && !ratios ? "Share counts could not be loaded. Try refreshing the page." : undefined,
@@ -589,11 +630,24 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
     monetaryMetric(prefix + "Operating Income", "operatingIncome", snapshot.operatingIncomeHistory, "billions"),
   ];
 
+  const annual = reportedPeriods === "annual";
+  const latest = [
+    formalEnd, ...Object.values(snapshot.filingDates ?? {}).map(series => series.at(-1) ?? ""),
+    annual ? "" : preliminary?.periodEnd ?? "",
+  ].sort().at(-1) ?? "";
   return (
     <div className="fundamental-grid">
-      {metrics.map((metric) => (
-        <MetricCard key={metric.label} {...metric} frequency={quarterly ? "quarterly" : reportedPeriods} />
-      ))}
+      {metrics.map(metric => {
+        const history = currentFundamentalHistory(metric.dates, metric.values, latest, annual);
+        const reason = metric.dates.length && !history.dates.length
+          ? metric.dates.includes(latest)
+            ? "This chart needs two consecutive reports, including the latest one."
+            : "The latest report is missing data needed for this chart. Older figures are hidden."
+          : undefined;
+        return <MetricCard key={metric.label} {...metric} {...history}
+          unavailableMessage={("unavailableMessage" in metric && metric.unavailableMessage) || reason}
+          frequency={quarterly ? "quarterly" : reportedPeriods} />;
+      })}
     </div>
   );
 }

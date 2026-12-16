@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { getCompanySnapshot, type GraphOverview } from "@/lib/companyData";
+import { getFundamentalSnapshot } from "@/lib/fundamentalSnapshot";
 import { lookupStockKind } from "@/lib/edgar";
 import { exchangeOf, isKnownFund, normalizeTicker } from "@/lib/market";
 import { hasCompanyKpis, hasStockStore, readGraphOverview, readStoredStockKind, saveGraphOverview } from "@/lib/stockStore";
@@ -16,7 +17,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     return NextResponse.json({ error: "Invalid ticker" }, { status: 400 });
   }
   const headers = { "Cache-Control": "private, no-store" };
-  const overview = new URL(request.url).searchParams.get("view") === "overview";
+  const view = new URL(request.url).searchParams.get("view");
+  const overview = view === "overview";
   const [savedOverview, riskRules, businessRiskHistory] = await Promise.all([
     overview && hasStockStore() ? readGraphOverview(ticker).catch(() => null) : null,
     currentRiskSignalRules(),
@@ -41,7 +43,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     }
   }
   const [snapshot, hasAdvancedKpis] = await Promise.all([
-    getCompanySnapshot(ticker, isFund),
+    view === "fundamental" ? getFundamentalSnapshot(ticker, isFund) : getCompanySnapshot(ticker, isFund),
     !isFund && hasStockStore() ? hasCompanyKpis(ticker).catch(() => undefined) : false,
   ]);
   const ratings = await loadCurrentStockRatings([ticker]).catch((error) => {

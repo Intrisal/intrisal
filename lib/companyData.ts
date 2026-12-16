@@ -1,3 +1,5 @@
+import type { PreliminaryEarnings } from "@/lib/preliminaryEarningsTypes";
+import type { FundamentalProjection } from "@/lib/fundamentalProjectionTypes";
 import { refreshFundamentalProjection } from "@/lib/fundamentalProjection";
 import { refreshReportedObligations } from "@/lib/stockStore";
 /**
@@ -6,7 +8,7 @@ import { refreshReportedObligations } from "@/lib/stockStore";
  */
 
 import { readFile } from "node:fs/promises";
-import { EPS_SPLIT_BASIS_VERSION, fetchEdgarFundamentals, hasTrailingFilingSeries, listFinancialFilings, loadSignalRoic, latestFinancialFiling, resolveCik, type EdgarFundamentals, type QuarterlySeries, type ReportingCurrency, type RoicSignalPoint } from "@/lib/edgar";
+import { EPS_SPLIT_BASIS_VERSION, extendAnnualFundamentals, fetchEdgarFundamentals, hasTrailingFilingSeries, listFinancialFilings, loadSignalRoic, latestFinancialFiling, loadFormalFilingFacts, resolveCik, type EdgarFundamentals, type FinancialFiling, type QuarterlySeries, type ReportingCurrency, type RoicSignalPoint } from "@/lib/edgar";
 import { marketstackSymbol } from "@/lib/marketstack";
 import { currentMarketCap } from "@/lib/marketCap";
 import { displayCompanyName, isDisplayQuarantinedTicker, isKnownFund, normalizeTicker } from "@/lib/market";
@@ -67,6 +69,8 @@ export type CompanySnapshot = {
   reportingCurrency?: ReportingCurrency;
   fundamentalFrequency?: "annual" | "quarterly";
   fundamentalEpsShareBasis?: string;
+  preliminaryEarnings?: PreliminaryEarnings | null;
+  projectedFundamentals?: Pick<FundamentalProjection, "charts" | "quarterly_charts" | "quarterly_currency">;
   quarterlyFundamentals?: FundamentalSeries;
   usdQuarterlyFundamentals?: FundamentalSeries & { epsPerAdr: boolean; estimatedEpsEnds: string[] };
   usdFundamentals?: {
@@ -605,10 +609,10 @@ export function canRefreshCompanyFilings(
 ) {
   const exhibitBackfill = QUARTERLY_FILING_BACKFILLS.has(ticker) && ticker !== "CP" && ticker !== "ENB";
   return ticker !== "TEST" && !isDisplayQuarantinedTicker(ticker) && !isKnownFund(ticker) && !exhibitBackfill
-    && !EPS_SPLIT_CHECK_EXEMPT_TICKERS.has(ticker) && source !== "edgar-6k" && frequency !== "annual";
+    && !EPS_SPLIT_CHECK_EXEMPT_TICKERS.has(ticker) && source !== "edgar-6k";
 }
 
-export async function refreshCompanyFilings(ticker: string) {
+export async function refreshCompanyFilings(ticker: string, repairRecent = false) {
   const stored = await readTicker(ticker);
   if (ticker === "TEST" || isDisplayQuarantinedTicker(ticker) || isKnownFund(ticker) || isStoredFund(stored)) {
     return "excluded";
@@ -617,12 +621,13 @@ export async function refreshCompanyFilings(ticker: string) {
   // The current listed registrant can differ from the one in an older snapshot.
   const resolved = await resolveCik(ticker);
   const cik = resolved ?? previous?.cik ?? stored?.cik;
+  let indexed: FinancialFiling[] = [];
   if (cik && stored) {
-    const since = new Date(Date.now() - 120 * DAY_MS).toISOString().slice(0, 10);
+    const since = new Date(Date.now() - 240 * DAY_MS).toISOString().slice(0, 10);
     try {
-      const filings = await listFinancialFilings(cik, since, false, { recentOnly: true, includeForeignAnnual: true, includeSixK: true });
-      await saveIndexedFinancialFilings(ticker, cik, filings);
-      await refreshReportedObligations(ticker, cik, filings).catch(error => {
+      indexed = await listFinancialFilings(cik, since, false, { recentOnly: true, includeForeignAnnual: true, includeSixK: true });
+      await saveIndexedFinancialFilings(ticker, cik, indexed);
+      await refreshReportedObligations(ticker, cik, indexed).catch(error => {
         console.warn("Could not refresh remaining performance obligations for " + ticker, error);
       });
     } catch (error) {
@@ -633,9 +638,26 @@ export async function refreshCompanyFilings(ticker: string) {
     if (stored) await markFilingsChecked(ticker);
     return "excluded";
   }
-  const accession = cik ? await latestFinancialFiling(cik) : undefined;
+  const latestFiling = cik ? await latestFinancialFiling(cik) : undefined;
+  if (cik && latestFiling && previous?.periodFrequency === "annual") {
+    if (latestFiling.accession === previous.filingAccession) {
+      const projected = await refreshFundamentalProjection(ticker, previous);
+      await markFilingsChecked(ticker);
+      return projected ? "projected" : "unchanged";
+    }
+    const facts = await loadFormalFilingFacts(cik, latestFiling);
+    const next = extendAnnualFundamentals(previous, facts, latestFiling);
+    if (!next) return "unavailable";
+    const merged = await saveFundamentals(ticker, next);
+    await refreshFundamentalProjection(ticker, merged, true, facts);
+    return "updated";
+  }
+  const accession = latestFiling?.accession;
+  const expectedEnd = latestFiling?.periodEnd;
+  const storedEnd = previous?.revenue.ends.at(-1) ?? "";
   if (!cik || !accession || (
-    accession === previous?.filingAccession && cik === previous.cik && canUseDilutedEps(ticker, previous)
+    !repairRecent && accession === previous?.filingAccession && cik === previous.cik && canUseDilutedEps(ticker, previous)
+      && (!expectedEnd || storedEnd >= expectedEnd)
   )) {
     if (previous && accession && canReviewValuation(ticker, previous)) {
       const revised = await readValuationReview(ticker);
@@ -646,13 +668,20 @@ export async function refreshCompanyFilings(ticker: string) {
     await markFilingsChecked(ticker);
     return projected ? "projected" : previous ? "unchanged" : "unavailable";
   }
-  const filing = await fetchEdgarFundamentals(ticker, true, { cik, accession });
+  const facts = latestFiling ? await loadFormalFilingFacts(cik, latestFiling, indexed) : undefined;
+  const filing = await fetchEdgarFundamentals(ticker, true, { cik, accession, facts });
   if (!filing || filing.revenue.values.length < 4) {
     await markFilingsChecked(ticker);
     return "unavailable";
   }
+  const filingEnd = filing.revenue.ends.at(-1) ?? "";
+  if (expectedEnd && expectedEnd > storedEnd && filingEnd < expectedEnd) {
+    throw new Error("The new reporting period is not yet available in SEC Company Facts");
+  }
   const merged = await saveFundamentals(ticker, filing);
-  await refreshStoredValuations(ticker, merged);
-  await refreshFundamentalProjection(ticker, merged);
+  await refreshFundamentalProjection(ticker, merged, true, facts);
+  await refreshStoredValuations(ticker, merged).catch(error => {
+    console.error("Could not update valuation after publishing fundamentals for " + ticker, error);
+  });
   return "updated";
 }

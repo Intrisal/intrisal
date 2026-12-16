@@ -6,5 +6,13 @@ export type PreliminaryEarnings = {
   revenue: number;
   dilutedEps?: number;
   operatingIncome?: number;
+  averageBasicShares?: number;
+  annualRoic?: number;
+  periodClose?: number;
+  capex?: number;
+  fcf?: number;
+  grossProfit?: number;
+  annualGrossMargin?: number;
+  metrics?: Record<string, number>;
   netIncome?: number;
 };

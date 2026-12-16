@@ -235,6 +235,23 @@ export async function hasCompanyKpis(ticker: string) {
   return (await readCompanyKpiSeries(ticker)).length > 0;
 }
 
+export async function saveReleaseMetrics(ticker: string, release: import("./preliminaryEarningsTypes").PreliminaryEarnings) {
+  if (companyKpiTicker(ticker) !== ticker || !release.metrics || !Object.keys(release.metrics).length) return;
+  const rows = await rest<{metric_name: string; period_end: string}[]>("company_kpi_history", {
+    ticker: "eq." + ticker, select: "metric_name,period_end", currency: "eq." + release.currency,
+    unit: "eq.billions", order: "period_end.desc", period_end: "gte." + new Date(Date.parse(release.periodEnd) - 150 * 86400000).toISOString().slice(0, 10),
+  });
+  const additions = Object.entries(release.metrics).flatMap(([label, value]) => {
+    const last = rows.find(row => row.metric_name.toLowerCase() === label.toLowerCase());
+    if (!last || Date.parse(release.periodEnd) - Date.parse(last.period_end) < 65 * 86400000) return [];
+    return [{ ticker, metric_name: last.metric_name, period_end: release.periodEnd, filed_on: release.filed,
+      value: value / 1e9, unit: "billions", currency: release.currency, source_name: "SEC earnings release",
+      source_url: release.source, source_locator: label }];
+  });
+  if (additions.length) await rest("company_kpi_history", { on_conflict: "ticker,metric_name,period_end" },
+    additions, "POST", "resolution=ignore-duplicates,return=minimal");
+}
+
 export async function refreshReportedObligations(ticker: string, cik: number, filings: readonly FinancialFiling[]) {
   if (companyKpiTicker(ticker) !== ticker) return;
   const metricName = "Remaining Performance Obligations";
@@ -275,6 +292,27 @@ export async function readCurrentStockRatings(tickers: string[]) {
     const signal = capSignalWithoutValuation(row.rating.signal, Boolean(row.rating.overallValuation));
     return signal === row.rating.signal ? row : { ...row, rating: { ...row.rating, signal } };
   });
+}
+
+export async function readCurrentSignalCatalog() {
+  type Row = { ticker: string; signal: import("@/lib/stockSignal").StockSignal | null; caution: boolean | null;
+    overall_valuation: CurrentStockRating["overallValuation"] };
+  const signals: Record<string, { signal: NonNullable<Row["signal"]>; caution: boolean }> = {};
+  for (let offset = 0; ; offset += 500) {
+    const page = await rest<Row[]>("current_stock_ratings", {
+      select: "ticker,signal:rating->>signal,caution:rating->caution,overall_valuation:rating->overallValuation",
+      order: "ticker.asc", offset: String(offset), limit: "500",
+    });
+    for (const row of page) {
+      if (row.signal && !isDisplayQuarantinedTicker(row.ticker)) {
+        signals[row.ticker] = {
+          signal: capSignalWithoutValuation(row.signal, Boolean(row.overall_valuation)),
+          caution: row.caution ?? false,
+        };
+      }
+    }
+    if (page.length < 500) return signals;
+  }
 }
 
 export async function readPendingStockRatings(limit: number) {
@@ -346,7 +384,8 @@ async function upsert(table: string, key: string, rows: object[]) {
 }
 
 export async function readFundamentalProjection(
-  ticker: string, select: "charts" | "quarterly_charts,quarterly_currency,latest_period" | "source_accession,latest_period,quarterly_charts",
+  ticker: string, select: "charts" | "quarterly_charts,quarterly_currency,latest_period" | "source_accession,latest_period,quarterly_charts"
+    | "charts,quarterly_charts,quarterly_currency,latest_period",
 ) {
   const [row] = await rest<Partial<FundamentalProjection>[]>("fundamental_projections",
     { ticker: "eq." + ticker, select, limit: "1" });
@@ -652,12 +691,14 @@ export async function trackedFilingIssuers() {
     ticker: string;
     cik: number;
     accession: string | null;
+    period: string | null;
+    currency: ReportingCurrency | null;
     source: EdgarFundamentals["source"] | null;
     frequency: EdgarFundamentals["periodFrequency"] | null;
   }[] = [];
   for (let offset = 0; ; offset += 500) {
     const page = await rest<typeof issuers>("tickers", {
-      select: "ticker,cik,accession:edgar_snapshot->>filingAccession,source:edgar_snapshot->>source,frequency:edgar_snapshot->>periodFrequency",
+      select: "ticker,cik,accession:edgar_snapshot->>filingAccession,period:edgar_snapshot->revenue->ends->>-1,currency:edgar_snapshot->>reportingCurrency,source:edgar_snapshot->>source,frequency:edgar_snapshot->>periodFrequency",
       cik: "not.is.null",
       order: "edgar_fetched_at.asc.nullsfirst,ticker.asc",
       limit: "500",

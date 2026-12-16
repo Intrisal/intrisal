@@ -231,7 +231,9 @@ export function HoldingsActionPlanModal({
               </button>
             </div>
 
-            {mode === "deploy" && (
+            <div className="hold-plan-mode-content" data-mode={mode}>
+            <div className="hold-plan-controls-motion" inert={mode !== "deploy"}>
+              <div className="hold-plan-controls-clip">
               <div className="hold-plan-controls">
               {hasCash && (
                 <div className="hold-plan-source" role="group" aria-label="Funding source">
@@ -309,9 +311,10 @@ export function HoldingsActionPlanModal({
                 </span>
               </label>
               </div>
-            )}
+              </div>
+            </div>
 
-            <div className="hold-plan-body">
+            <div key={mode} className="hold-plan-body">
               {mode === "rebalance" ? (
                 rebalanceMoves.length === 0 ? (
                   <div className="hold-plan-empty">
@@ -353,8 +356,8 @@ export function HoldingsActionPlanModal({
                                     {move.signal}
                                   </span>
                                 )}
+                                {move.signal && <MuseDisruptionContext ticker={move.ticker} showRiskLabel />}
                               </div>
-                              {move.signal && <MuseDisruptionContext ticker={move.ticker} />}
                               <small className="hold-plan-name">{move.name}</small>
                               <div className="hold-plan-shift">
                                 <span>{formatPct(move.currentPct)}</span>
@@ -429,8 +432,8 @@ export function HoldingsActionPlanModal({
                                 {buy.signal}
                               </span>
                             )}
+                            {buy.signal && <MuseDisruptionContext ticker={buy.ticker} showRiskLabel />}
                           </div>
-                          {buy.signal && <MuseDisruptionContext ticker={buy.ticker} />}
                           <small className="hold-plan-name">{buy.name}</small>
                           <div className="hold-plan-shift">
                             <span>{formatPct(buy.beforePct)}</span>
@@ -488,6 +491,7 @@ export function HoldingsActionPlanModal({
                   </p>
                 </div>
               )}
+            </div>
             </div>
 
             <footer className="hold-plan-foot">

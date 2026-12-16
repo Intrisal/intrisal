@@ -325,6 +325,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [editor, setEditor] = useState<string | null>(null);
   const removeDialog = useRef<HTMLDialogElement>(null);
   const removeTitle = useId();
+  const editorTitle = useId();
   const [editorClosing, setEditorClosing] = useState(false);
   const closeTimer = useRef<number | null>(null);
   const pendingEditor = useRef<(() => void) | null>(null);
@@ -740,6 +741,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     const symbol = editor || normalizeTicker(ticker);
     const existingCash = cashCurrency(symbol);
     const editingCash = !!existingCash || editor === newCash;
+    const title = existingCash ? "Edit cash balance" : editingCash ? "Add cash" : editor ? "Edit holding" : "Add holding";
     return <div key={editor} className={`hold-editor-motion${editorClosing ? " is-closing" : ""}`}
       onTransitionEnd={event => {
         if (editorClosing && event.target === event.currentTarget && event.propertyName === "grid-template-rows") {
@@ -747,30 +749,55 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         }
       }}>
       <div className="hold-editor-clip">
-      <form className="hold-form" inert={saving || editorClosing} onSubmit={submit}>
-      {editingCash ? <>
-        {editor === newCash && <label>Currency<select value={cashInputCurrency}
-          onChange={e => setCashInputCurrency(e.target.value as Currency)}>
-          <option>USD</option><option>CAD</option>
-        </select></label>}
-        <label>Amount{existingCash ? ` (${existingCash})` : ""}
-          <input ref={focusEditorInput} required type="number" min="0.01" step="0.01" value={shares}
-            onChange={e => setShares(e.target.value)} />
-        </label>
-      </> : <>
-      {!editor && <label>Ticker<input ref={focusEditorInput} required value={ticker}
-        placeholder="e.g. AAPL" onChange={e => setTicker(e.target.value.toUpperCase())} /></label>}
-      <label>Shares<input ref={editor ? focusEditorInput : undefined} required type="number" min="0" step="0.0001" value={shares}
-        onChange={e => setShares(limitShareDecimals(e.target.value))} /></label>
-      <label>Avg. price per share{tickerPattern.test(symbol) ? ` (${listingCurrency(symbol)})` : ""}
-        <input type="number" min="0" step="any" placeholder="Optional" value={averagePrice}
-          onChange={e => setAveragePrice(e.target.value)} /></label>
-      <label>Target (%)<input required type="number" min="0" max="100" step="0.01" value={target} onChange={e => setTarget(e.target.value)} /></label>
-      </>}
-      <button type="submit">Save</button><button type="button" onClick={() => { closeEditor(); setMessage(""); }}>Cancel</button>
-      {editor && editor !== newCash && <button className="hold-remove" type="button"
-        onClick={() => removeDialog.current?.showModal()}>Remove</button>}
-      </form>
+        <form id={editorTitle + "-card"} className="hold-form" aria-labelledby={editorTitle} inert={saving || editorClosing} onSubmit={submit}>
+          <header className="hold-form-header">
+            <span className="hold-form-mark" aria-hidden="true">
+              {editingCash ? "$" : editor ? <BrandLogo tk={symbol} /> : "+"}
+            </span>
+            <div>
+              <h3 id={editorTitle}>{title}</h3>
+              {existingCash ? <p>{existingCash} cash</p> : editor && !editingCash
+                ? <p>{symbol} · {displayCompanyName(symbol, names[symbol])}</p> : null}
+            </div>
+          </header>
+          <div className="hold-form-fields" data-cash={editingCash || undefined}>
+            {editingCash ? <>
+              {editor === newCash && <fieldset className="hold-form-currency">
+                <legend>Currency</legend>
+                <div>
+                  {(["USD", "CAD"] as const).map(code => <label key={code}>
+                    <input type="radio" name="cash-currency" value={code} checked={cashInputCurrency === code}
+                      onChange={() => setCashInputCurrency(code)} />
+                    <span>{code}</span>
+                  </label>)}
+                </div>
+              </fieldset>}
+              <label>Amount{existingCash ? ` (${existingCash})` : ""}
+                <input ref={focusEditorInput} required type="number" min="0.01" step="0.01" placeholder="0.00" value={shares}
+                  onChange={e => setShares(e.target.value)} />
+              </label>
+            </> : <>
+              {!editor && <label>Ticker<input ref={focusEditorInput} required value={ticker}
+                placeholder="e.g. AAPL" onChange={e => setTicker(e.target.value.toUpperCase())} /></label>}
+              <label>Shares<input ref={editor ? focusEditorInput : undefined} required type="number" min="0" step="0.0001" value={shares}
+                onChange={e => setShares(limitShareDecimals(e.target.value))} /></label>
+              <label>Average price{tickerPattern.test(symbol) ? ` (${listingCurrency(symbol)})` : ""}
+                <input type="number" min="0" step="any" placeholder="Optional" value={averagePrice}
+                  onChange={e => setAveragePrice(e.target.value)} /></label>
+              <label>Target weight (%)<input required type="number" min="0" max="100" step="0.01"
+                value={target} onChange={e => setTarget(e.target.value)} /></label>
+            </>}
+          </div>
+          {message && <p className="hold-form-message" role="alert">{message}</p>}
+          <footer className="hold-form-footer">
+            {editor && editor !== newCash && <button className="hold-remove" type="button"
+              onClick={() => removeDialog.current?.showModal()}>Remove</button>}
+            <div>
+              <button type="button" onClick={() => { closeEditor(); setMessage(""); }}>Cancel</button>
+              <button type="submit">{existingCash || (editor && !editingCash) ? "Save changes" : title}</button>
+            </div>
+          </footer>
+        </form>
       </div>
     </div>;
   }
@@ -951,8 +978,10 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           </button>
         )}
         <button className="hold-control" disabled={!canEdit} aria-expanded={editor === newCash && !editorClosing}
+          aria-controls={editor === newCash ? editorTitle + "-card" : undefined}
           onClick={() => start("cash")}>Add Cash</button>
         <button className="hold-control" disabled={!canEdit} aria-expanded={editor === "" && !editorClosing}
+          aria-controls={editor === "" ? editorTitle + "-card" : undefined}
           onClick={() => start("add")}>Add holding</button>
       </div>
     </div>
@@ -962,7 +991,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       <p role="alert">{loadError}</p>
       <button type="button" onClick={() => setVaultCheck(value => value + 1)}>Retry</button>
     </div>}
-    {message && <p role="alert">{message}</p>}
+    {message && editor === null && <p role="alert">{message}</p>}
     {ready && !locked && !rows.length && <div className="hold-empty"><h3>Add your first holding</h3>
       <p>Enter shares and a target weight to see how far each position drifts from your plan.</p></div>}
     {rows.length > 0 && <div className="hold-column-head" aria-hidden="true">
@@ -1002,7 +1031,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
                     {signal.signal}{signal.caution && !isKnownFund(row.ticker) && <SignalDataWarning />}
                   </span>
                 )}
-                <MuseDisruptionContext ticker={row.ticker} />
+                <MuseDisruptionContext ticker={row.ticker} showRiskLabel />
               </span>
               <small>{displayCompanyName(row.ticker, names[row.ticker])}</small>
             </span>
@@ -1034,13 +1063,16 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         </div>
         <div className="hold-position-signal" aria-label="Signal">
           <small className="hold-mobile-label">Signal</small>
-          {signal ? <b className={`stock-signal-row ${stockSignalClass(signal.signal) ?? ""}`}>
-            {signal.signal}{signal.caution && !isKnownFund(row.ticker) && <SignalDataWarning />}
-            <MuseDisruptionContext ticker={row.ticker} />
-          </b> : <small>—</small>}
+          {signal ? <div className="hold-position-signal-badges">
+            <b className={`stock-signal-row ${stockSignalClass(signal.signal) ?? ""}`}>
+              {signal.signal}{signal.caution && !isKnownFund(row.ticker) && <SignalDataWarning />}
+            </b>
+            <MuseDisruptionContext ticker={row.ticker} showRiskLabel />
+          </div> : <small>—</small>}
         </div></>}
         <button className="hold-control hold-position-edit" disabled={!canEdit} aria-label={(editor === row.ticker && !editorClosing ? "Close edit for " : "Edit ") + positionName}
           aria-expanded={editor === row.ticker && !editorClosing}
+          aria-controls={editor === row.ticker ? editorTitle + "-card" : undefined}
           onClick={() => toggleEditor(row)}>Edit</button>
         </section>
         {editor === row.ticker && renderEditor()}

@@ -29,3 +29,19 @@ export function trailingGrowth(values: number[], dates: string[] = []) {
 export function isFiscalQuarterGap(days: number) {
   return Number.isFinite(days) && days >= 70 && days <= 120;
 }
+
+/** Keep only a continuous series ending at the issuer's latest report. */
+export function currentFundamentalHistory(dates: string[], values: number[], latest: string, annual = false) {
+  const empty = { dates: [], values: [] };
+  if (!latest || !Number.isFinite(Date.parse(latest)) || dates.length !== values.length) return empty;
+  const end = dates.lastIndexOf(latest);
+  if (end < 1 || !Number.isFinite(values[end])) return empty;
+  let start = end;
+  while (start > 0 && Number.isFinite(values[start - 1])) {
+    const days = (Date.parse(dates[start]) - Date.parse(dates[start - 1])) / DAY_MS;
+    if (annual ? !(days >= 345 && days <= 385) : !isFiscalQuarterGap(days)) break;
+    start--;
+  }
+  if (start === end) return empty;
+  return { dates: dates.slice(start, end + 1), values: values.slice(start, end + 1) };
+}

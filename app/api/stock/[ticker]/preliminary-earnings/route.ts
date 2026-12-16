@@ -1,13 +1,9 @@
-import { revalidateTag, unstable_cache } from "next/cache";
-import { refreshCompanyFilings } from "@/lib/companyData";
+import { refreshFormalEarnings } from "@/lib/fundamentalSnapshot";
 import { after, NextResponse } from "next/server";
 import { normalizeTicker } from "@/lib/market";
 import { readPreliminaryEarnings } from "@/lib/preliminaryEarnings";
 
 export const maxDuration = 60;
-
-const refreshFormal = unstable_cache(async (ticker: string, _accession: string) =>
-  refreshCompanyFilings(ticker), ["preliminary-formal-reconciliation-v1"], { revalidate: 60 });
 
 export async function GET(request: Request, { params }: { params: Promise<{ ticker: string }> }) {
   const ticker = normalizeTicker((await params).ticker);
@@ -21,11 +17,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   if (formalAccession) {
     after(async () => {
       try {
-        const status = await refreshFormal(ticker, formalAccession);
-        if (status === "updated" || status === "projected") {
-          revalidateTag("fundamental-projection:" + ticker, { expire: 0 });
-          revalidateTag("fundamental-ratios", { expire: 0 });
-        }
+        await refreshFormalEarnings(ticker, formalAccession);
       } catch (error) {
         console.error("Formal earnings reconciliation failed for " + ticker, error);
       }

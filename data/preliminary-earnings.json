@@ -1,5 +1,53 @@
 {
+  "A": {
+    "averageBasicShares": 282000000,
+    "metrics": {
+      "Life Sciences and Diagnostics Markets Segment Revenue": 843000000,
+      "Agilent Cross Lab Segment Revenue": 799000000,
+      "Applied Markets Segment Revenue": 398000000
+    },
+    "periodEnd": "2026-10-31",
+    "filed": "2026-11-23",
+    "source": "https://www.sec.gov/Archives/edgar/data/1090872/000109087226000082/exhibit991-q426pressrelease.htm",
+    "currency": "USD",
+    "revenue": 2040000000,
+    "dilutedEps": 1.59,
+    "operatingIncome": 509000000,
+    "netIncome": 451000000
+  },
+  "ADBE": {
+    "averageBasicShares": 387000000,
+    "annualRoic": 56.46322668790936,
+    "capex": 50000000,
+    "fcf": 2752000000,
+    "metrics": {
+      "Subscription Revenue": 6675000000,
+      "Product Revenue": 87000000,
+      "Remaining Performance Obligations": 23360000000,
+      "Total Adobe Annual Recurring Revenue": 28100000000
+    },
+    "annualGrossMargin": 88.90849035357706,
+    "grossProfit": 6053000000,
+    "periodEnd": "2026-11-27",
+    "filed": "2026-12-09",
+    "source": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000177/adbeex991q426.htm",
+    "currency": "USD",
+    "revenue": 6866000000,
+    "dilutedEps": 4.8,
+    "operatingIncome": 2418000000,
+    "netIncome": 1865000000
+  },
   "AVGO": {
+    "averageBasicShares": 4779000000,
+    "annualRoic": 35.10755076761123,
+    "capex": 945000000,
+    "fcf": 13344000000,
+    "metrics": {
+      "Semiconductor solutions Segment Revenue": 26534000000,
+      "Infrastructure software Segment Revenue": 8908000000
+    },
+    "annualGrossMargin": 68.53685781603477,
+    "grossProfit": 23985000000,
     "periodEnd": "2026-11-01",
     "filed": "2026-12-09",
     "source": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
@@ -8,5 +56,83 @@
     "dilutedEps": 3.22,
     "operatingIncome": 19436000000,
     "netIncome": 15719000000
+  },
+  "AZO": {
+    "averageBasicShares": 16120000,
+    "metrics": {},
+    "grossProfit": 2613390000,
+    "periodEnd": "2026-11-21",
+    "filed": "2026-12-08",
+    "source": "https://www.sec.gov/Archives/edgar/data/866787/000117184326007951/exh_991.htm",
+    "currency": "USD",
+    "revenue": 4961535000,
+    "dilutedEps": 37.51,
+    "netIncome": 615760000
+  },
+  "COST": {
+    "averageBasicShares": 443847000,
+    "capex": 2180000000,
+    "fcf": 3246000000,
+    "metrics": {
+      "Net Sales": 74355000000,
+      "Membership Fee Revenue": 1412000000
+    },
+    "periodEnd": "2026-11-22",
+    "filed": "2026-12-10",
+    "source": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000181/costex9918-k121026.htm",
+    "currency": "USD",
+    "revenue": 75767000000,
+    "dilutedEps": 5.66,
+    "operatingIncome": 2920000000,
+    "netIncome": 2514000000
+  },
+  "DE": {
+    "metrics": {},
+    "periodEnd": "2026-11-01",
+    "filed": "2026-11-25",
+    "source": "https://www.sec.gov/Archives/edgar/data/315189/000110465926131741/de-ex99d1.htm",
+    "currency": "USD",
+    "revenue": 12115000000,
+    "dilutedEps": 3.89,
+    "netIncome": 1051000000
+  },
+  "KEYS": {
+    "averageBasicShares": 170000000,
+    "metrics": {
+      "Communications Solutions Group Segment Revenue": 1496000000,
+      "Electronic Industrial Solutions Group Segment Revenue": 498000000
+    },
+    "periodEnd": "2026-10-31",
+    "filed": "2026-11-19",
+    "source": "https://www.sec.gov/Archives/edgar/data/1601046/000160104626000040/exhibit991-q426pressrelease.htm",
+    "currency": "USD",
+    "revenue": 1994000000,
+    "dilutedEps": 2.82,
+    "operatingIncome": 586000000,
+    "netIncome": 486000000
+  },
+  "NDSN": {
+    "averageBasicShares": 55645000,
+    "metrics": {},
+    "annualGrossMargin": 54.87908549107164,
+    "grossProfit": 464204000,
+    "periodEnd": "2026-10-31",
+    "filed": "2026-12-15",
+    "source": "https://www.sec.gov/Archives/edgar/data/72331/000007233126000085/ndsn-20261213xex991.htm",
+    "currency": "USD",
+    "revenue": 848124000,
+    "dilutedEps": 3.22,
+    "operatingIncome": 241473000,
+    "netIncome": 180464000
+  },
+  "SNPS": {
+    "metrics": {},
+    "periodEnd": "2026-10-31",
+    "filed": "2026-12-08",
+    "source": "https://www.sec.gov/Archives/edgar/data/883241/000119312526491035/d165275dex991.htm",
+    "currency": "USD",
+    "revenue": 2612353000,
+    "operatingIncome": 346312000,
+    "netIncome": 161820000
   }
 }

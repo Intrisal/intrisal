@@ -38,7 +38,7 @@ import { SignalAlertButton } from "@/components/SignalAlertButton";
 import { useSignalAlerts } from "@/lib/useSignalAlerts";
 import { displayCompanyName, exchangeOf, isKnownFund, listingExchange, nameOf, normalizeTicker } from "@/lib/market";
 import { SIM_DEFAULT, readStoredSimState, writeStoredSimState, type SimState } from "@/lib/portfolioSim";
-import { useCompanySnapshot } from "@/lib/useCompanyData";
+import { prefetchFundamentalSnapshot, useCompanySnapshot } from "@/lib/useCompanyData";
 import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDirectory";
 import { useQuotes, useStockHistory } from "@/lib/useMarketData";
 import { SKY_PAN_MS } from "@/components/landing/intro";
@@ -102,7 +102,7 @@ type PlatformSection = "home" | "learn" | "simulation" | "watchlist" | "strong-b
 type NavItem = { id: PlatformSection; href: string; label: string; icon: ReactNode };
 
 function usesCompactHeader(section: Section | "stock") {
-  return section === "learn" || section === "watchlist" || section === "strong-buys";
+  return section === "simulation" || section === "learn" || section === "watchlist" || section === "strong-buys";
 }
 
 function animateHeaderElement(element: HTMLElement | null, start: DOMRect | null) {
@@ -541,7 +541,6 @@ export function Dashboard() {
 
   useEffect(() => {
     function onKey(ev: KeyboardEvent) {
-      if (section === "simulation") return;
       const input = inputRef.current;
       const tag = document.activeElement?.tagName ?? "";
       if (ev.key === "/" && document.activeElement !== input && !/INPUT|TEXTAREA/.test(tag)) {
@@ -989,11 +988,10 @@ export function Dashboard() {
     closeResults();
   }
 
-  const hideSearch = section === "simulation";
   const selectedIsWatched = watchlist.includes(selected);
   const [compareTicker, setCompareTicker] = useState("");
   useEffect(() => { setCompareTicker(""); }, [selected, analysis, isStock]);
-  const { snapshot, loading: snapshotLoading, notFound: stockNotFound } = useCompanySnapshot(isStock ? selected : "", true, analysis !== "fundamental");
+  const { snapshot, loading: snapshotLoading, notFound: stockNotFound } = useCompanySnapshot(isStock ? selected : "", true, analysis !== "fundamental", analysis === "fundamental");
   const selectedSnapshot = snapshot?.ticker === selected ? snapshot : null;
   const fullSnapshot = selectedSnapshot && !("view" in selectedSnapshot) ? selectedSnapshot : null;
   const selectedSnapshotLoading = snapshotLoading || (snapshot !== null && selectedSnapshot === null);
@@ -1008,46 +1006,37 @@ export function Dashboard() {
   const kpis = kpiData?.metrics;
   const shouldLoadKpis = analysis === "advanced" || selectedSnapshot?.hasAdvancedKpis === true;
   useEffect(() => {
-    if (!kpiTicker || !shouldLoadKpis || kpis) return;
+    if (!kpiTicker || !shouldLoadKpis) return;
     const controller = new AbortController();
     const ticker = kpiTicker;
     void import("@/components/AdvancedKpis").catch(() => {});
+    let busy = false;
     async function loadKpis() {
+      if (busy || document.hidden) return;
+      busy = true;
       try {
-        const response = await fetch(`/api/stock/${encodeURIComponent(ticker)}/kpis`, { signal: controller.signal });
-        if (!response.ok) {
-          if (!controller.signal.aborted) {
-            setKpisByTicker((existing) => ({ ...existing, [ticker]: { metrics: [] } }));
-          }
-          return;
-        }
-        const data = await response.json() as { metrics: CompanyKpiHistory[] };
-        if (!controller.signal.aborted) {
-          setKpisByTicker((existing) => ({ ...existing, [ticker]: data }));
-        }
+        const response = await fetch(`/api/stock/${encodeURIComponent(ticker)}/kpis?includeDates=1`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Advanced data unavailable");
+        const data = await response.json() as { metrics: CompanyKpiHistory[]; earningsDates: Record<string, string> };
+        if (!controller.signal.aborted) setKpisByTicker(existing => {
+          if (!data.metrics.length && existing[ticker]?.metrics.length) return existing;
+          return JSON.stringify(existing[ticker]) === JSON.stringify(data) ? existing : { ...existing, [ticker]: data };
+        });
       } catch {
-        if (!controller.signal.aborted) {
-          setKpisByTicker((existing) => ({ ...existing, [ticker]: { metrics: [] } }));
-        }
+        if (!controller.signal.aborted) setKpisByTicker(existing => existing[ticker] ? existing : { ...existing, [ticker]: { metrics: [] } });
+      } finally {
+        busy = false;
       }
     }
     void loadKpis();
-    return () => controller.abort();
-  }, [kpiTicker, kpis, shouldLoadKpis]);
-  const hasKpiDates = kpiData?.earningsDates !== undefined;
-  useEffect(() => {
-    if (!kpiTicker || analysis !== "advanced" || !kpis?.length || hasKpiDates) return;
-    const controller = new AbortController();
-    const ticker = kpiTicker;
-    fetch(`/api/stock/${encodeURIComponent(ticker)}/kpis?earningsDates=1`, { signal: controller.signal })
-      .then(response => response.ok ? response.json() as Promise<{ earningsDates: Record<string, string> }> : { earningsDates: {} })
-      .then(data => {
-        if (!data || controller.signal.aborted) return;
-        setKpisByTicker(existing => ({ ...existing, [ticker]: { metrics: kpis, earningsDates: data.earningsDates } }));
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [analysis, hasKpiDates, kpis, kpiTicker]);
+    const timer = analysis === "advanced" ? window.setInterval(loadKpis, 60000) : undefined;
+    document.addEventListener("visibilitychange", loadKpis);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", loadKpis);
+    };
+  }, [kpiTicker, shouldLoadKpis, analysis]);
   const advancedMetrics = walkthrough.open && selected === "NVDA"
     ? DEMO_NVDA_FALLBACK_KPIS : kpis;
   const showAdvanced = isFund || Boolean(selectedSnapshot?.hasAdvancedKpis || advancedMetrics?.length);
@@ -1064,8 +1053,10 @@ export function Dashboard() {
     isStock && canUseCompanyAnalysis && !sessionLoading && selectedSnapshot && wantsValuation ? selected : "", valuationSource);
   const stockAnalysis = isFund ? (analysis === "advanced" ? "advanced" : "graph")
     : canUseCompanyAnalysis && (analysis !== "advanced" || showAdvanced || selectedSnapshotLoading) ? analysis : "graph";
-  const fundamentalRatios = useFundamentalRatios(selected, isStock && Boolean(selected) && !isFund &&
-    (stockAnalysis === "fundamental" || mightHaveNoData));
+  const storedCharts = fullSnapshot?.projectedFundamentals?.charts;
+  const fallbackRatios = useFundamentalRatios(selected, isStock && Boolean(selected) && !isFund && !storedCharts &&
+    (Boolean(fullSnapshot) && stockAnalysis === "fundamental" || mightHaveNoData));
+  const fundamentalRatios = storedCharts ? { data: storedCharts, loading: false } : fallbackRatios;
   const etfOverview = useEtfOverview(isStock && isFund ? selected : null);
   // Start the request while the chart's JavaScript chunk is still downloading.
   const graphHistory = useStockHistory(isStock && (stockAnalysis === "graph" || mightHaveNoData) ? selected : "", selectedSnapshot?.priceAsOf);
@@ -1298,7 +1289,7 @@ export function Dashboard() {
             </div>
           </nav><main className="center">
             <div className={isHomeHub ? "home-hero" : "home-hero-slot"}>
-            <div className="search-dock">{!isStock && !compactSectionHeader && wordmark}{hideSearch ? null : <div className="search-wrap" ref={searchRef}>
+            <div className="search-dock">{!isStock && !compactSectionHeader && wordmark}<div className="search-wrap" ref={searchRef}>
               <div className="search-bar"><SearchIcon /><input
                   ref={inputRef}
                   id="searchInput"
@@ -1355,7 +1346,7 @@ export function Dashboard() {
                     );
                   })}
               </div>
-            </div>}</div>
+            </div></div>
             <div className="watch-dock" ref={watchDockRef}>
               {(watchlistReady || walkthrough.open) && watchlist.length === 0 && isHomeHub ? (
                 <button type="button" className="watch-create" onClick={createWatchlist}>
@@ -1452,6 +1443,8 @@ export function Dashboard() {
                     <button type="button" aria-pressed={stockAnalysis === "fundamental"}
                       aria-disabled={Boolean(analysisUnavailableReason) || undefined}
                       aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
+                      onPointerEnter={canUseCompanyAnalysis ? () => prefetchFundamentalSnapshot(selected) : undefined}
+                      onFocus={canUseCompanyAnalysis ? () => prefetchFundamentalSnapshot(selected) : undefined}
                       onClick={canUseCompanyAnalysis ? () => selectAnalysis("fundamental") : undefined}>Fundamental</button>
                   </>}
                   {showAdvanced && <button type="button" aria-pressed={stockAnalysis === "advanced"}

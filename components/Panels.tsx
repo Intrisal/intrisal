@@ -107,10 +107,10 @@ export function LineChart({ data, w, h, pad, label }: { data: number[]; w: numbe
   );
 }
 
-const watchMetrics: Record<WatchSortKey, { label: string; subtitle?: string }> = {
-  signal: { label: "Signal" },
+const watchMetrics: Record<WatchSortKey, { label: string; subtitle: string }> = {
+  signal: { label: "Signal", subtitle: "current rating" },
   value: { label: "Valuation", subtitle: "EV/NOPAT & adj. P/E" },
-  risk: { label: "Business Model Risk" },
+  risk: { label: "Business Model Risk", subtitle: "from Risk Outlook" },
   pe: { label: "Adjusted TTM P/E", subtitle: "latest multiple" },
 };
 
@@ -129,7 +129,7 @@ function WatchMetricHead({ metric, sort, onSort }: {
     <button type="button" onClick={() => onSort(metric)}>
       {label} <span aria-hidden="true">{!sorted ? "↕" : sort.descending ? "↓" : "↑"}</span>
     </button>
-    {subtitle && <small>{subtitle}</small>}
+    <small>{subtitle}</small>
   </th>;
 }
 
@@ -251,7 +251,7 @@ function WatchPanel({
               <WatchMetricHead metric="risk" sort={sort} onSort={toggleSort} />
               <WatchMetricHead metric="pe" sort={sort} onSort={toggleSort} />
               {ownerId && signalAlerts ? (
-                <th scope="col" className="watch-alert-heading">
+                <th scope="col">
                   <span className="watch-price-heading">Alert</span>
                   <small>notify on signal</small>
                 </th>
