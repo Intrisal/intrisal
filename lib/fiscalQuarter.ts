@@ -30,6 +30,20 @@ export function isFiscalQuarterGap(days: number) {
   return Number.isFinite(days) && days >= 70 && days <= 120;
 }
 
+export function reportedPeriodChange(
+  current: { time: number; value: number },
+  previous: { time: number; value: number } | undefined,
+  annual: boolean,
+) {
+  if (!previous || previous.value === 0) return null;
+  const days = (current.time - previous.time) / DAY_MS;
+  const fraction = (current.value - previous.value) / Math.abs(previous.value);
+  if (!(days > 0) || !Number.isFinite(fraction)) return null;
+  const basis = annual && days >= 345 && days <= 385 ? "YoY"
+    : !annual && isFiscalQuarterGap(days) ? "QoQ" : "vs. prior report";
+  return { fraction, basis };
+}
+
 /** Keep only a continuous series ending at the issuer's latest report. */
 export function currentFundamentalHistory(dates: string[], values: number[], latest: string, annual = false) {
   const empty = { dates: [], values: [] };

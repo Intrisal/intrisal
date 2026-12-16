@@ -264,6 +264,36 @@ export function Dashboard() {
   const isStock = section === "stock";
   const isHomeHub = routeSection === "home" && !isStock;
   const compactSectionHeader = usesCompactHeader(section);
+  const watchShortcutKey = watchlistReady ? "intrisal:watch-shortcuts:" + user?.id : null;
+  const [watchShortcutHistory, setWatchShortcutHistory] = useState<{ key: string; tickers: string[] } | null>(null);
+  useEffect(() => {
+    if (!watchShortcutKey) return;
+    let tickers: string[] = [];
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(watchShortcutKey) ?? "[]");
+      if (Array.isArray(saved)) tickers = saved.filter((ticker): ticker is string => typeof ticker === "string").slice(0, 8);
+    } catch {
+      // Shortcuts still work for this session when storage is unavailable.
+    }
+    setWatchShortcutHistory({ key: watchShortcutKey, tickers });
+  }, [watchShortcutKey]);
+
+  const recentWatchTickers = watchShortcutHistory?.key === watchShortcutKey ? watchShortcutHistory.tickers : [];
+  const viewedWatchTicker = isStock && watchlist.includes(selected) ? selected : "";
+  useEffect(() => {
+    if (!watchShortcutKey || watchShortcutHistory?.key !== watchShortcutKey || walkthrough.open || !viewedWatchTicker
+      || watchShortcutHistory.tickers[0] === viewedWatchTicker) return;
+    const tickers = [viewedWatchTicker, ...watchShortcutHistory.tickers.filter(ticker => ticker !== viewedWatchTicker)].slice(0, 8);
+    setWatchShortcutHistory({ key: watchShortcutKey, tickers });
+    try { localStorage.setItem(watchShortcutKey, JSON.stringify(tickers)); } catch { /* Session only. */ }
+  }, [watchShortcutKey, watchShortcutHistory, viewedWatchTicker, walkthrough.open]);
+
+  // The shortcut rail is recent-first without reordering the saved watchlist.
+  const watchShortcuts = walkthrough.open ? watchlist.slice(0, 8) : [...new Set([
+    viewedWatchTicker,
+    ...recentWatchTickers,
+    ...watchlist,
+  ])].filter(ticker => ticker && watchlist.includes(ticker)).slice(0, 8);
 
   const watchlistOwner = useRef<string | null>(null);
   const watchlistSaveTimer = useRef<number | null>(null);
@@ -482,7 +512,13 @@ export function Dashboard() {
 
     const animations = watchMotionItems(dock).flatMap((item) => {
       const before = start.get(item.dataset.watchMotion!);
-      if (!before) return [];
+      if (!before) {
+        if (item.dataset.watchMotion !== selected || !start.size || start.has("strip")) return [];
+        return [item.animate(
+          [{ opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1 }],
+          { duration: 240, easing: "ease-out" },
+        )];
+      }
       const after = item.getBoundingClientRect();
       const dx = before.left - after.left;
       const dy = before.top - after.top;
@@ -493,7 +529,7 @@ export function Dashboard() {
       )];
     });
     return () => animations.forEach((animation) => animation.cancel());
-  }, [section]);
+  }, [section, selected]);
 
   useLayoutEffect(() => {
     const start = headerMotionStart.current;
@@ -599,10 +635,12 @@ export function Dashboard() {
     setMenu((open) => (open === id ? null : id));
   }
 
-  function captureSectionMotion(next: Section | "stock") {
+  function captureSectionMotion(next: Section | "stock", nextTicker?: string) {
     const leavingHome = section === "home" || isStock;
     const enteringHome = next === "home" || next === "stock";
-    if (leavingHome !== enteringHome && watchDockRef.current) {
+    const reordering = next === "stock" && nextTicker && nextTicker !== selected
+      && watchlist.includes(nextTicker) && nextTicker !== watchShortcuts[0];
+    if ((leavingHome !== enteringHome || reordering) && watchDockRef.current) {
       const items = watchMotionItems(watchDockRef.current);
       watchDockStart.current = new Map(items.map((item) => [item.dataset.watchMotion!, item.getBoundingClientRect()]));
     }
@@ -725,7 +763,7 @@ export function Dashboard() {
     }
     setAnalysis("graph");
     setSelected(tk);
-    captureSectionMotion("stock");
+    captureSectionMotion("stock", tk);
     setStockOpen(true);
     setRevealHomeWordmark(false);
     const next = "/home/graph/" + encodeURIComponent(tk);
@@ -884,7 +922,7 @@ export function Dashboard() {
       const normalized = normalizeTicker(tk);
       setAnalysis(view);
       setSelected(normalized);
-      captureSectionMotion("stock");
+      captureSectionMotion("stock", normalized);
       setStockOpen(true);
       setRevealHomeWordmark(false);
       const next = "/home/" + view + "/" + encodeURIComponent(normalized);
@@ -1382,7 +1420,7 @@ export function Dashboard() {
                 <>
                   <div className="watch-strip" data-watch-motion="strip" role="group" aria-label="Stock shortcuts">
                     <div className="watch-row" id="watchRow">
-                      {watchlist.slice(0, 8).map((tk, index) => (
+                      {watchShortcuts.map((tk, index) => (
                         <div key={tk} data-watch-motion={tk} style={isHomeHub ? { "--watch-chip-index": index } as CSSProperties : undefined}
                           className={"watch-chip" + (tk === selected ? " selected" : "") + (index > 5 ? " mobile-watch-overflow" : "")}>
                           <span className="coin-wrap">

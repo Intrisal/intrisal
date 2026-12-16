@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
+import { DAY_MS, isFiscalQuarterGap, reportedPeriodChange } from "@/lib/fiscalQuarter";
 import { ChartRangeControl, monthsBefore, RANGE_MONTHS } from "@/components/ChartRangeControl";
 import { formatValue, metricAxis } from "@/components/Fundamentals";
 import { ExploreChevronIcon, SearchIcon } from "@/components/Icons";
@@ -78,7 +78,10 @@ function contiguousHistory(metric: Metric): Metric {
     if (annual ? days < 300 || days > 410 : !isFiscalQuarterGap(days)) break;
     first--;
   }
-  return first <= 0 ? metric : { ...metric, dates: metric.dates.slice(first), values: metric.values.slice(first) };
+  return first <= 0 ? metric : {
+    ...metric, dates: metric.dates.slice(first), values: metric.values.slice(first),
+    sources: metric.sources?.slice(first),
+  };
 }
 
 export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker: string; metrics: CompanyKpiHistory[]; initialEarningsDates?: Record<string, string> }) {
@@ -184,8 +187,10 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
   const draftFirst = options.find(m => m.label === draft[0]);
   const isSegment = Boolean(metric && segmentRevenueName(metric.label));
   const { chartSeries, dates, available, range, points, visible, timeline, stackable } = useMemo(() => {
-    const points = (metric?.dates ?? []).map((date, index) => ({ date, time: Date.parse(date), value: metric.values[index]! }));
     const chartSeries = active.map(contiguousHistory);
+    const reportSeries = chartSeries.find(series => series.label === metric?.label);
+    const points = (reportSeries?.dates ?? []).map((date, index) =>
+      ({ date, time: Date.parse(date), value: reportSeries!.values[index] }));
     const reportedPeriods = chartSeries.map(series => new Set(series.dates));
     const dates = (chartSeries[0]?.dates ?? []).filter(date => reportedPeriods.every(periods => periods.has(date)));
     const end = Date.parse(dates.at(-1)!);
@@ -390,11 +395,11 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
         <div className="advanced-kpi-history" key={metric.label + range} tabIndex={0} role="region" aria-label="Reported values">
           <table>
             <thead><tr><th scope="col">{isSegment ? "Period ended" : "Earnings date"}</th><th scope="col">Value</th>
-              <th scope="col" aria-label="Quarter-over-quarter change">QoQ</th></tr></thead>
-            <tbody>{visible.slice().reverse().map(({ date, time, value }, index) => {
+              <th scope="col">Change</th></tr></thead>
+            <tbody>{visible.slice().reverse().map((point, index) => {
+              const { date, value } = point;
               const previous = points[points.length - 2 - index];
-              const delta = previous && previous.value !== 0 && isFiscalQuarterGap((time - previous.time) / DAY_MS)
-                ? (value - previous.value) / Math.abs(previous.value) : null;
+              const change = reportedPeriodChange(point, previous, isAnnualAdvancedMetric(metric));
               const earningsDate = isSegment ? date : earningsDates[ticker + ":" + date] ?? initialEarningsDates?.[date];
               const onChart = timeline.includes(date) && chartSeries.some(item => item.label === metric.label && item.dates.includes(date));
               return <tr key={date} data-current={date === period}><th scope="row">
@@ -406,8 +411,10 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
                     : <span aria-label="Earnings date unavailable">—</span>}
                 </button>
               </th><td>{amount(metric, value)}</td>
-              <td className={!delta ? undefined : delta > 0 ? "stock-positive" : "stock-negative"}>
-                {delta === null || !Number.isFinite(delta) ? "—" : qoq.format(delta)}
+              <td className={!change?.fraction ? undefined : change.fraction > 0 ? "stock-positive" : "stock-negative"}
+                title={change && previous ? "Compared with period ended " + dateFormat.format(previous.time) : undefined}>
+                {change ? <>{qoq.format(change.fraction)}<small className="kpi-change-basis">{change.basis}</small></>
+                  : <span aria-label={previous?.value === 0 ? "Previous reported value is zero" : "No comparison available"}>—</span>}
               </td></tr>;
             })}</tbody>
           </table>
@@ -435,8 +442,7 @@ function ComparisonChart({ series, dates, mode, color, title, focus, onHover, on
   }, [selection]);
   const start = useRef<number | null>(null);
   const stacked = mode === "Stacked";
-  const { rows, axis, slots, annual } = useMemo(() => {
-    const annual = isAnnualAdvancedMetric(series[0]);
+  const { rows, axis } = useMemo(() => {
     const byDate = series.map(m => new Map(m.dates.map((date, i) => [date, m.values[i]])));
     const rows = dates.map(date => byDate.map(values => values.get(date)));
     const values = rows.flatMap(row => {
@@ -445,21 +451,15 @@ function ComparisonChart({ series, dates, mode, color, title, focus, onHover, on
       return numbers.length === series.length ? [numbers.reduce((sum, v) => sum + v, 0)] : [];
     });
     const axis = metricAxis(values.length ? values : [0]);
-    // Keep space for unreported quarters without inserting invented observations.
-    const slots = [0];
-    for (let i = 1; i < dates.length; i++) {
-      const days = (Date.parse(dates[i]) - Date.parse(dates[i - 1])) / DAY_MS;
-      slots.push(slots[i - 1] + Math.max(1, Math.round(days / (annual ? 365.25 : 91.31))));
-    }
-    return { rows, axis, slots, annual };
+    return { rows, axis };
   }, [series, dates, stacked]);
   const y = (value: number) => 100 * (axis.max - value) / (axis.max - axis.min);
-  const step = 100 / (slots.at(-1)! + 1);
-  const x = (i: number) => (slots[i] + .5) * step;
+  const step = 100 / dates.length;
+  const x = (i: number) => (i + .5) * step;
   const position = (event: React.PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const target = (event.clientX - rect.left) / rect.width * 100;
-    return slots.reduce((nearest, _, i) => Math.abs(x(i) - target) < Math.abs(x(nearest) - target) ? i : nearest, 0);
+    return Math.max(0, Math.min(dates.length - 1, Math.floor(target / step)));
   };
   function preview(index: number | null) {
     setCursor(index);
@@ -514,11 +514,9 @@ function ComparisonChart({ series, dates, mode, color, title, focus, onHover, on
     }} />}
     {cursor !== null && <div className="kpi-guide" style={{ left: x(cursor) + "%" }} />}
     {mode === "Lines" ? series.map((m, j) => {
-      const maxGap = annual ? 410 : 120;
       const path = rows.map((row, i) => {
         if (row[j] == null) return "";
-        const connected = rows[i-1]?.[j] != null && Date.parse(dates[i]) - Date.parse(dates[i-1]) <= maxGap * DAY_MS;
-        return (connected ? "L" : "M") + x(i) + " " + y(row[j]);
+        return (rows[i - 1]?.[j] != null ? "L" : "M") + x(i) + " " + y(row[j]);
       }).join(" ");
       return <div className="kpi-line" key={m.label} style={{ color: color(m) }}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">

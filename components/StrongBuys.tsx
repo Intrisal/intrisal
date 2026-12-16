@@ -32,6 +32,8 @@ export type StrongBuyRow = {
 };
 
 let cachedRows: StrongBuyRow[] | null = null;
+let cachedComputedAt: string | null = null;
+const snapshotDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "America/New_York" });
 
 function sortStrongBuys(rows: StrongBuyRow[], sort: StrongBuySort) {
   return [...rows].sort((a, b) => {
@@ -107,6 +109,7 @@ export function StrongBuysPanel({
 }) {
   const watched = new Set(watchlist);
   const [result, setResult] = useState(cachedRows);
+  const [computedAt, setComputedAt] = useState(cachedComputedAt);
   const [partial, setPartial] = useState<StrongBuyRow[]>([]);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -177,7 +180,7 @@ export function StrongBuysPanel({
             buffered = lines.pop() ?? "";
             for (const line of lines) {
               const data = JSON.parse(line) as {
-                rows: StrongBuyRow[]; tickerCount: number; scanned?: number; computedAt?: string; error?: string; retry?: boolean; stale?: boolean;
+                rows: StrongBuyRow[]; tickerCount: number; scanned?: number; computedAt?: string; error?: string; retry?: boolean;
               };
               if (data.error) throw new Error(data.error);
               if (data.retry) {
@@ -191,7 +194,9 @@ export function StrongBuysPanel({
                 retryDelay = 5000;
                 cachedRows = data.rows;
                 setResult(data.rows);
-                setError(data.stale ? "Refresh delayed" : null);
+                cachedComputedAt = data.computedAt;
+                setComputedAt(data.computedAt);
+                setError(null);
               } else if (cachedRows === null && data.scanned != null) {
                 setPartial(data.rows);
                 setProgress(Math.min(100, Math.round(data.scanned / Math.max(1, data.tickerCount) * 100)));
@@ -204,7 +209,7 @@ export function StrongBuysPanel({
         if (!complete && !controller.signal.aborted) throw new Error("Signal history response interrupted");
       } catch {
         if (!controller.signal.aborted) {
-          setError("Could not refresh signal history");
+          if (cachedRows === null) setError("Could not refresh signal history");
           window.clearTimeout(retryTimer);
           retryTimer = window.setTimeout(refresh, retryDelay);
           retryDelay = Math.min(30_000, retryDelay * 2);
@@ -293,6 +298,9 @@ export function StrongBuysPanel({
             {stillBootstrapping
               ? progress > 0 ? `Scanning the market · ${progress}%` : "Preparing signal history…"
               : `${rows.length} of ${allRows.length} compan${allRows.length === 1 ? "y" : "ies"}`}
+            {computedAt && Number.isFinite(Date.parse(computedAt)) && <>
+              {" · Data as of "}<time dateTime={computedAt}>{snapshotDate.format(Date.parse(computedAt))}</time>
+            </>}
           </p>
         </div>
         <div className="signal-history-controls">
@@ -504,11 +512,6 @@ export function StrongBuysPanel({
 
       {error && !rows.length ? (
         <p className="strong-buys-empty" role="alert">{error}</p>
-      ) : null}
-      {error && rows.length ? (
-        <p className="strong-buys-partial" role="status">
-          Refresh delayed · showing the last available results
-        </p>
       ) : null}
       {!rows.length && stillBootstrapping && !error ? (
         <p className="strong-buys-empty" role="status">Loading signal history…</p>

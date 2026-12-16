@@ -524,6 +524,21 @@ test("Fundamental charts require a current uninterrupted suffix", () => {
   assert.deepEqual(history(["2024-09-01", "2026-08-30"], [1, 2], "2026-08-30", true).values, []);
 });
 
+test("Advanced report changes distinguish consecutive quarters from missing quarters and annual reports", () => {
+  const { reportedPeriodChange } = load("fiscalQuarter");
+  const point = (date, value) => ({ time: Date.parse(date), value });
+  const june = point("2026-06-30", 2.56);
+  const september = point("2026-09-30", 7.56);
+  const previousSeptember = point("2025-09-30", 0.81);
+  assert.equal(reportedPeriodChange(september, june, false).basis, "QoQ");
+  assert.deepEqual(reportedPeriodChange(june, previousSeptember, false), {
+    fraction: (2.56 - 0.81) / 0.81, basis: "vs. prior report",
+  });
+  assert.equal(reportedPeriodChange(september, previousSeptember, true).basis, "YoY");
+  assert.equal(reportedPeriodChange(june, undefined, false), null);
+  assert.equal(reportedPeriodChange(june, { ...previousSeptember, value: 0 }, false), null);
+});
+
 test("quarterly RPO follows the dated table and ignores acquisition footnotes", () => {
   const { reportedObligationTable } = load("remainingPerformanceObligations", { "@/lib/edgar": {} });
   const filing = "Remaining performance obligation consisted of the following (in billions): " +

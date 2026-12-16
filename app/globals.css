@@ -4318,6 +4318,7 @@
       .advanced-kpi-history thead th { position: sticky; top: 0; background: var(--bg); font-size: .77rem; color: var(--ink-2); z-index: 1; }
       .advanced-kpi-history tbody th { font-weight: 500; color: var(--ink-2); }
       .advanced-kpi-history tbody td { font-weight: 600; }
+      .kpi-change-basis { display: block; font-size: .7rem; font-weight: 500; color: var(--ink-2); }
       .advanced-kpi-history button { background: none; font: inherit; border: 0; color: inherit; padding: 0; cursor: pointer; }
       .advanced-kpi-history button:hover { text-decoration: underline; }
       .advanced-kpi-history tr[data-current=true] { background: #4c8ff022; }
