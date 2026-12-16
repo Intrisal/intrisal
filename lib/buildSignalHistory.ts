@@ -204,13 +204,14 @@ export async function computeSignalHistory(ticker: string, limit = 5, businessRi
   }
 
   return recentSignalChanges({
+    isFund,
     dates: history.dates,
     closes: history.closes,
     revenueValues,
     revenueEnds,
     revenueAvailable,
     roicHistory,
-    businessRiskHistory: businessRiskHistory ?? await readBusinessRiskHistory(ticker),
+    businessRiskHistory: isFund ? undefined : businessRiskHistory ?? await readBusinessRiskHistory(ticker),
     peDays,
     dailyEv,
     evQuarters,

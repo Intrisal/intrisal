@@ -180,9 +180,12 @@ test("live Risk Outlook overrides cached Graph Analysis and watchlist signals to
     }) },
     "@/lib/stockStore": {
       hasStockStore: () => true,
-      readGraphOverview: async () => ({ revision: 1, overview_revision: 1, overview_projection: overview }),
+      readGraphOverview: async ticker => ({ revision: 1, overview_revision: 1, overview_projection: {
+        ...overview, ticker, isFund: ticker === "VOO",
+      } }),
+      readRecentPriceHistory: async () => ({ dates: Array(200).fill(""), closes: [...Array(199).fill(100), 80] }),
     },
-    "@/lib/market": { normalizeTicker: value => value },
+    "@/lib/market": { normalizeTicker: value => value, isKnownFund: ticker => ticker === "VOO" },
     "@/lib/companyData": {},
     "@/lib/watchlistMetrics": {},
     "@/lib/edgar": {},
@@ -205,6 +208,11 @@ test("live Risk Outlook overrides cached Graph Analysis and watchlist signals to
   assert.deepEqual(graph.businessRiskHistory, [{ publishedDate: "2026-12-15", high: true }]);
   assert.equal(snapshots.TE.signal, graph.signal);
   assert.equal(snapshots.PWR.signal, "Buy");
+  rules.set("VOO", "force-sell");
+  const fund = await (await stock.GET(new Request("http://localhost/api/stock/VOO?view=overview"),
+    { params: Promise.resolve({ ticker: "VOO" }) })).json();
+  assert.equal(fund.signal, "Strong Buy");
+  assert.equal(fund.businessRiskHistory, undefined);
 
   rules = new Map([["TE", "cap-at-buy"]]);
   assert.equal((await (await stock.GET(graphRequest, params)).json()).signal, "Buy");
@@ -584,4 +592,39 @@ test("an old earnings release after period end does not create a second quarter"
   const result = await readPreliminaryEarnings("NVDA", "USD", "2026-10-25");
   assert.equal(result.release, null);
   assert.equal(result.releaseUnavailable, false);
+});
+test("ETF signals and dated transitions only use closing prices and the SMA", () => {
+  const { fundSignalAt, applyRiskOutlookSignal } = load("stockSignal");
+  const { graphHoverSignal, recentSignalChanges, stockSignalAsOf, stockSignalSeries } = load("signalHistory");
+  const dates = Array.from({ length: 51 }, (_, i) => new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10));
+  const closes = [...Array(49).fill(100), 80, 105];
+  const risk = [{ publishedDate: dates[48], high: true }];
+  const inputs = {
+    isFund: true, dates, closes, revenueValues: [], revenueEnds: [], evQuarters: [],
+    dailyEv: [], peDays: [], businessRiskHistory: risk,
+  };
+  const expected = ["Hold", "Buy", "Hold"];
+  assert.deepEqual(stockSignalSeries(inputs).slice(-3), expected);
+  assert.deepEqual([48, 49, 50].map(day => stockSignalAsOf(inputs, day)), expected);
+  assert.equal(fundSignalAt(closes.slice(0, 50)), "Buy");
+  assert.equal(graphHoverSignal(inputs, 49, dates[49], risk).value, "Buy");
+  assert.equal(applyRiskOutlookSignal({ isFund: true, signal: "Buy" }, "force-sell").signal, "Buy");
+  assert.deepEqual(recentSignalChanges(inputs).map(({ date, from, to }) => [date, from, to]), [
+    [dates[50], "Buy", "Hold"], [dates[49], "Hold", "Buy"],
+  ]);
+
+  const longDates = Array.from({ length: 202 }, (_, i) => new Date(Date.UTC(2025, 0, i + 1)).toISOString().slice(0, 10));
+  const longCloses = [...Array(150).fill(90), ...Array(48).fill(110), 85, 85, 100, 115];
+  const longInputs = { ...inputs, dates: longDates, closes: longCloses,
+    businessRiskHistory: [{ publishedDate: longDates[199], high: true }] };
+  assert.deepEqual(stockSignalSeries(longInputs).slice(-4), ["Buy", "Strong Buy", "Buy", "Hold"]);
+  assert.equal(graphHoverSignal(longInputs, 199, longDates[199], longInputs.businessRiskHistory).value, "Strong Buy");
+  assert.deepEqual(recentSignalChanges(longInputs, 3).map(({ date, from, to }) => [date, from, to]), [
+    [longDates[201], "Buy", "Hold"], [longDates[200], "Strong Buy", "Buy"], [longDates[199], "Buy", "Strong Buy"],
+  ]);
+  const aboveShortBelowLong = [...Array(150).fill(110), ...Array(49).fill(90), 95];
+  assert.equal(fundSignalAt(aboveShortBelowLong), "Strong Buy");
+  const splitInputs = { ...inputs, dates: longDates.slice(0, 200), closes: aboveShortBelowLong };
+  assert.equal(stockSignalSeries(splitInputs).at(-1), "Strong Buy");
+  assert.equal(recentSignalChanges(splitInputs)[0].to, "Strong Buy");
 });

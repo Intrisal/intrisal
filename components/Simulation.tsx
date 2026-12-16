@@ -227,6 +227,7 @@ function fetchEntryGraphSignalBundle(
     const revenueEnds = isStock ? (snapshot!.filingDates?.revenue ?? []) : [];
     const revenueValues = isStock ? snapshot!.revenueHistory : [];
     const inputs: SignalHistoryInputs = {
+      isFund: snapshot?.isFund,
       dates: priceSeries.dates,
       closes: priceSeries.closes,
       revenueValues,

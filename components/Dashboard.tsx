@@ -127,12 +127,13 @@ function animateHeaderElement(element: HTMLElement | null, start: DOMRect | null
 }
 
 const GRAPH_ONLY_COMPANIES = new Set(["BRK.A", "BRK.B", "BN", "PS"]);
+const SIGNAL_SCREENER_PATH = "/signalscreener";
 
 const NAV_ITEMS: NavItem[] = [
   { id: "home", href: "/home", label: "Home", icon: <HomeIcon /> },
   { id: "learn", href: "/learn", label: "Learn", icon: <LearnIcon /> },
   { id: "simulation", href: "/simulation", label: "Simulation", icon: <SimulationIcon /> },
-  { id: "strong-buys", href: "/strong-buys", label: "Signal Screener", icon: <SignalHistoryIcon /> },
+  { id: "strong-buys", href: SIGNAL_SCREENER_PATH, label: "Signal Screener", icon: <SignalHistoryIcon /> },
   { id: "watchlist", href: "/mystocks/watchlist", label: "My Stocks", icon: <WatchlistIcon /> },
 ];
 
@@ -140,7 +141,7 @@ function sectionFromPath(pathname: string | null): PlatformSection {
   if (pathname === "/learn" || pathname?.startsWith("/learn/")) return "learn";
   if (pathname === "/simulation" || pathname?.startsWith("/simulation/")) return "simulation";
   if (pathname === "/mystocks/watchlist" || pathname === "/mystocks/holdings") return "watchlist";
-  if (pathname === "/strong-buys" || pathname?.startsWith("/strong-buys/")) return "strong-buys";
+  if (pathname === SIGNAL_SCREENER_PATH) return "strong-buys";
   return "home";
 }
 
@@ -783,7 +784,7 @@ export function Dashboard() {
     setActiveIdx(-1);
     setQuery("");
     captureSectionMotion("strong-buys");
-    if (pathname !== "/strong-buys") router.push("/strong-buys");
+    if (pathname !== SIGNAL_SCREENER_PATH) router.push(SIGNAL_SCREENER_PATH);
   }
 
   function currentPageScope(): Exclude<WalkthroughScope, "full"> {
@@ -1152,7 +1153,7 @@ export function Dashboard() {
                 aria-label={
                   stockReturnPath === "/simulation"
                     ? "Back to Simulation"
-                    : stockReturnPath === "/strong-buys"
+                    : stockReturnPath === SIGNAL_SCREENER_PATH
                       ? "Back to Signal Screener"
                       : stockReturnPath?.includes("watchlist") || stockReturnPath?.includes("mystocks")
                         ? "Back to My Stocks"

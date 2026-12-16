@@ -37,7 +37,7 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/simulation") ||
     pathname.startsWith("/watchlist") ||
     pathname.startsWith("/mystocks") ||
-    pathname.startsWith("/strong-buys") ||
+    pathname === "/signalscreener" ||
     pathname.startsWith("/api/stock") ||
     pathname.startsWith("/api/market") ||
     pathname.startsWith("/api/fundamentals") ||
@@ -112,8 +112,7 @@ export const config = {
     "/watchlist",
     "/watchlist/:path*",
     "/mystocks/:path*",
-    "/strong-buys",
-    "/strong-buys/:path*",
+    "/signalscreener",
     "/api/stock/:path*",
     "/api/market/:path*",
     "/api/fundamentals",

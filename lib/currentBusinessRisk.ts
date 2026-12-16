@@ -2,6 +2,8 @@ import { unstable_cache } from "next/cache";
 import { adminData } from "@/lib/adminData";
 import { businessModelRiskRubricVersion, type MuseTag } from "@/lib/museDisruption";
 import { riskSignalRule, type RiskSignalRule } from "@/lib/stockSignal";
+import { isKnownFund } from "@/lib/market";
+import { isStoredFund, readTickerIdentities } from "@/lib/stockStore";
 
 const readRiskRules = unstable_cache(async (runId: string) => {
   const [row] = await adminData<{ snapshot: Record<string, Pick<MuseTag, "business_model_risk" | "cyclicality" | "cycle_position">> }[]>(
@@ -9,9 +11,9 @@ const readRiskRules = unstable_cache(async (runId: string) => {
   );
   return Object.entries(row?.snapshot ?? {}).flatMap(([ticker, tag]): [string, RiskSignalRule][] => {
     const rule = riskSignalRule(tag);
-    return rule ? [[ticker, rule]] : [];
+    return rule && !isKnownFund(ticker) ? [[ticker, rule]] : [];
   });
-}, ["risk-outlook-signal-rules-v1"], { revalidate: 86_400 });
+}, ["risk-outlook-signal-rules-v2"], { revalidate: 86_400 });
 
 let lastRiskRules = new Map<string, RiskSignalRule>();
 
@@ -22,8 +24,10 @@ export async function currentRiskSignalRules(): Promise<ReadonlyMap<string, Risk
     const [active] = await adminData<{ run_id: string; rubric_version: string }[]>(
       "muse_disruption_snapshots", { query: { select: "run_id,rubric_version", active: "eq.true", limit: "1" } },
     );
-    lastRiskRules = new Map(active?.rubric_version === businessModelRiskRubricVersion
-      ? await readRiskRules(active.run_id) : []);
+    const rules = active?.rubric_version === businessModelRiskRubricVersion ? await readRiskRules(active.run_id) : [];
+    const identities = rules.length ? await readTickerIdentities(rules.map(([ticker]) => ticker)) : [];
+    const funds = new Set(identities.filter(isStoredFund).map(({ ticker }) => ticker));
+    lastRiskRules = new Map(rules.filter(([ticker]) => !funds.has(ticker)));
   } catch (error) {
     console.error("Could not refresh Risk Outlook signal rules", error);
   }

@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   agentRules: false,
   allowedDevOrigins: ["127.0.0.1", "localhost"],
+  async redirects() {
+    return [{ source: "/strong-buys", destination: "/signalscreener", permanent: true }];
+  },
   async headers() {
     // Observe a proposed script policy before enabling it for authenticated pages.
     const reportOnly = process.env.INTRISAL_CSP_REPORT_ONLY?.trim().replace(/[\r\n]/g, "");

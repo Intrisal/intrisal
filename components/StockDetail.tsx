@@ -765,6 +765,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     const revenueEnds = snapshot && !snapshot.isFund ? (snapshot.filingDates?.revenue ?? []) : [];
     const revenueValues = snapshot && !snapshot.isFund ? snapshot.revenueHistory : [];
     return {
+      isFund,
       dates: history.dates,
       closes: history.closes,
       revenueValues,
@@ -784,7 +785,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
         value: ev_nopat,
       })),
     };
-  }, [history, snapshot, ticker, valuationReady, daily, adjustedPe]);
+  }, [history, snapshot, ticker, isFund, valuationReady, daily, adjustedPe]);
 
   const quote = snapshot?.sources.prices === "marketstack" && snapshot.price != null ? snapshot : null;
   const newerQuote = quote && (!history || (quote.priceAsOf ?? "") > (history.asOf ?? "")) ? quote : null;
@@ -835,6 +836,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
       const revenueEnds = snapshot && !snapshot.isFund ? (snapshot.filingDates?.revenue ?? []) : [];
       const revenueValues = snapshot && !snapshot.isFund ? snapshot.revenueHistory : [];
       const changes = recentSignalChanges({
+        isFund,
         dates: history.dates,
         closes: history.closes,
         revenueValues,
@@ -865,7 +867,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     return () => {
       cancelled = true;
     };
-  }, [historyOpen, history, snapshot, ticker, valuationReady, daily, adjustedPe, signalHistoryByTicker, error]);
+  }, [historyOpen, history, snapshot, ticker, isFund, valuationReady, daily, adjustedPe, signalHistoryByTicker, error]);
 
   // Refresh the dated history when a new live rating or risk assessment arrives.
   useEffect(() => {
@@ -982,8 +984,8 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const scrubSignal = useMemo(() => {
     if (scrubIndex === null || !scrubActive) return null;
     const index = rangeStart + scrubIndex;
-    return graphHoverSignal(scrubSignalInputs, index, chart.dates[index], snapshot?.businessRiskHistory);
-  }, [scrubIndex, scrubActive, scrubSignalInputs, rangeStart, chart.dates, snapshot?.businessRiskHistory]);
+    return graphHoverSignal(scrubSignalInputs, index, chart.dates[index], isFund ? undefined : snapshot?.businessRiskHistory);
+  }, [scrubIndex, scrubActive, scrubSignalInputs, rangeStart, chart.dates, isFund, snapshot?.businessRiskHistory]);
 
   return (
     <section className="panel stock-detail" data-fund={isFund || undefined} aria-label={ticker + (isFund ? " ETF details" : " stock details")}>
@@ -1099,7 +1101,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
           <div ref={signalHistoryRef}>
             <dt className="stock-current-signal-heading">
               <span>Current signal</span>
-              {!signalLoading && <MuseDisruptionContext ticker={ticker} />}
+              {!signalLoading && !isFund && <MuseDisruptionContext ticker={ticker} />}
             </dt>
             <dd
               aria-busy={signalLoading}

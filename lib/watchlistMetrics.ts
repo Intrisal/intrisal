@@ -26,7 +26,7 @@ import {
 } from "@/lib/stockStore";
 import { canReviewValuation, prepareValuationReview, resolveValuationDisplay } from "@/lib/valuationReview";
 import { loadStockValuation } from "@/lib/stockValuationProjection";
-import { sanitizeHistory, stockSignal } from "@/lib/stockSignal";
+import { fundSignalAt, sanitizeHistory, stockSignal } from "@/lib/stockSignal";
 import { currentOverallValuation } from "@/lib/valuationSignal";
 
 const EPS_SPLIT_CHECK_EXEMPT_TICKERS = new Set(["ASML", "CCEP", "FER", "NBIS", "PDD"]);
@@ -196,6 +196,7 @@ function valuationFields(
 const WATCHLIST_SNAPSHOT_BATCH = 20;
 
 export type WatchlistRow = {
+  isFund: boolean;
   name: string;
   price: number | null;
   change: number | null;
@@ -223,6 +224,7 @@ export async function loadCompactWatchlist(tickers: string[]): Promise<Record<st
     const revenue = company?.revenue && !isFund
       ? rollingTtm(company.revenue, QUARTERLY_FILING_BACKFILLS.has(ticker)) : null;
     return [ticker, {
+      isFund,
       name: displayCompanyName(ticker, company?.name),
       price: last?.close ?? null,
       change: last ? closingPriceChange(last, previous) : null,
@@ -330,9 +332,10 @@ async function buildWatchlistSnapshots(
 
     if (!edgar) {
       const base = emptyWatchSnapshot(ticker, name, isFund, price, change, priceAsOf);
-      // Funds and filing-less names still get an SMA signal from stored prices.
-      const signal = ratings ? saved?.signal ?? null : stockSignal(null, signalHistory, null);
-      return [ticker, { ...base, signal, signalCaution: ratings ? saved?.caution ?? false : signal !== null }] as const;
+      const signal = isFund ? fundSignalAt(signalHistory?.closes ?? [])
+        : ratings ? saved?.signal ?? null : stockSignal(null, signalHistory, null);
+      const signalCaution = !isFund && (ratings ? saved?.caution ?? false : signal !== null);
+      return [ticker, { ...base, signal, signalCaution }] as const;
     }
 
     const requireConsecutive = QUARTERLY_FILING_BACKFILLS.has(ticker);

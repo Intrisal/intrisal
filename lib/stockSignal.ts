@@ -17,7 +17,8 @@ export function signalWithRiskOutlook<T extends StockSignal | null | undefined>(
   return signal;
 }
 
-export function applyRiskOutlookSignal<T extends { signal?: StockSignal | null }>(rating: T, rule?: RiskSignalRule) {
+export function applyRiskOutlookSignal<T extends { signal?: StockSignal | null; isFund?: boolean }>(rating: T, rule?: RiskSignalRule) {
+  if (rating.isFund) return rating;
   const signal = signalWithRiskOutlook(rating.signal, rule);
   if (rule === "force-sell") return { ...rating, signal, signalRiskOverride: true as const };
   if (signal !== rating.signal) return { ...rating, signal, signalCycleCap: true as const };
@@ -50,6 +51,14 @@ export function movingAverageSeries(prices: number[], days: number) {
     if (index >= days) sum -= prices[index - days];
     return sum / Math.min(index + 1, days);
   });
+}
+
+/** Funds use price relative to the 50- and 200-session averages. */
+export function fundSignalAt(closes: number[], end = closes.length - 1): StockSignal | null {
+  const close = closes[end];
+  if (end < 1 || !Number.isFinite(close) || close <= 0) return null;
+  if (end >= 199 && close < movingAverage(closes, end, 200)) return "Strong Buy";
+  return end >= 49 && close < movingAverage(closes, end, 50) ? "Buy" : "Hold";
 }
 
 /**

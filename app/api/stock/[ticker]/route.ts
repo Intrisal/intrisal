@@ -3,10 +3,10 @@ import { getCompanySnapshot, type GraphOverview } from "@/lib/companyData";
 import { getFundamentalSnapshot } from "@/lib/fundamentalSnapshot";
 import { lookupStockKind } from "@/lib/edgar";
 import { exchangeOf, isKnownFund, normalizeTicker } from "@/lib/market";
-import { hasCompanyKpis, hasStockStore, readGraphOverview, readStoredStockKind, saveGraphOverview } from "@/lib/stockStore";
+import { hasCompanyKpis, hasStockStore, readGraphOverview, readRecentPriceHistory, readStoredStockKind, saveGraphOverview } from "@/lib/stockStore";
 import { loadCurrentStockRatings } from "@/lib/watchlistMetrics";
 import { currentRiskSignalRules } from "@/lib/currentBusinessRisk";
-import { applyRiskOutlookSignal } from "@/lib/stockSignal";
+import { applyRiskOutlookSignal, fundSignalAt, sanitizeHistory } from "@/lib/stockSignal";
 import { readTickerRisk } from "@/lib/businessRiskHistory";
 
 export const dynamic = "force-dynamic";
@@ -19,13 +19,23 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   const headers = { "Cache-Control": "private, no-store" };
   const view = new URL(request.url).searchParams.get("view");
   const overview = view === "overview";
-  const risk = hasStockStore() ? readTickerRisk(ticker).catch(async () => ({
+  const risk = (isFund?: boolean) => !isFund && hasStockStore() ? readTickerRisk(ticker).catch(async () => ({
     history: undefined, rule: (await currentRiskSignalRules()).get(ticker),
   })) : Promise.resolve({ history: undefined, rule: undefined });
+  const fundSignal = async () => {
+    if (!hasStockStore()) return null;
+    const history = await readRecentPriceHistory(ticker);
+    return fundSignalAt(history ? sanitizeHistory(history).closes : []);
+  };
   const savedOverview = overview && hasStockStore() ? await readGraphOverview(ticker).catch(() => null) : null;
   if (savedOverview?.overview_projection?.format === 3 &&
       (savedOverview.dirty_at || savedOverview.revision === savedOverview.overview_revision)) {
-    const { history: businessRiskHistory, rule: riskRule } = await risk;
+    const projection = savedOverview.overview_projection;
+    if (projection.isFund || isKnownFund(ticker)) {
+      return NextResponse.json({ ...projection, isFund: true, signal: await fundSignal(), signalCaution: false,
+        businessRiskHistory: undefined, signalRiskOverride: undefined, signalCycleCap: undefined }, { headers });
+    }
+    const { history: businessRiskHistory, rule: riskRule } = await risk();
     return NextResponse.json(applyRiskOutlookSignal({
       ...savedOverview.overview_projection, businessRiskHistory,
     }, riskRule), { headers });
@@ -48,11 +58,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
       console.error("Could not read current rating for " + ticker, error);
       return null;
     }),
-    risk,
+    risk(isFund),
   ]);
   const rating = ratings?.[ticker];
-  const signal = rating?.signal ?? null;
-  const signalCaution = rating?.caution ?? false;
+  const signal = snapshot.isFund ? await fundSignal() : rating?.signal ?? null;
+  const signalCaution = !snapshot.isFund && (rating?.caution ?? false);
   if (overview) {
     const { name, isFund, sources, price, priceAsOf, marketCapBillions, dividendYieldPercent,
       revenueHistory, filingDates, signalRoicHistory, signalRevenueAvailable, valuationPoints, reportingCurrency,
@@ -70,9 +80,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
         });
       });
     }
-    return NextResponse.json(applyRiskOutlookSignal({ ...projection, businessRiskHistory }, riskRule), { headers });
+    return NextResponse.json(applyRiskOutlookSignal({ ...projection,
+      businessRiskHistory: snapshot.isFund ? undefined : businessRiskHistory }, riskRule), { headers });
   }
   return NextResponse.json(applyRiskOutlookSignal({
-    ...snapshot, signal, signalCaution, hasAdvancedKpis, businessRiskHistory,
+    ...snapshot, signal, signalCaution, hasAdvancedKpis, businessRiskHistory: snapshot.isFund ? undefined : businessRiskHistory,
   }, riskRule), { headers });
 }

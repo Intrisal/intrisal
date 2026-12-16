@@ -1457,6 +1457,29 @@
       .strong-buys-list-item {
         display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px;
       }
+      .strong-buys-show-more {
+        align-self: center;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        min-width: min(160px, 100%);
+        max-width: 100%;
+        margin: 8px auto 0;
+        padding: 8px 18px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel);
+        color: var(--ink);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      .strong-buys-show-more svg { color: var(--ink-2); flex-shrink: 0; }
+      .strong-buys-show-more:hover { background: var(--hover); border-color: var(--line-strong); }
+      .strong-buys-show-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
       .strong-buys-watch {
         display: grid; place-items: center; width: 40px; height: 40px;
         border: 1px solid var(--line); border-radius: 50%; background: var(--panel);

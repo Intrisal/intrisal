@@ -316,8 +316,12 @@ export async function readCurrentStockRatings(tickers: string[]) {
     ticker: tickerInFilter(tickers),
     select: "ticker,revision,rating,dirty_at,retry_after",
   });
+  const funds = await fundRatingsWithoutValuation(rows.map(({ ticker, rating }) => ({
+    ticker, signal: rating?.signal ?? null, hasValuation: Boolean(rating?.overallValuation),
+  })));
   return rows.map(row => {
     if (!row.rating) return row;
+    if (funds.has(row.ticker)) return row;
     const signal = capSignalWithoutValuation(row.rating.signal, Boolean(row.rating.overallValuation));
     return signal === row.rating.signal ? row : { ...row, rating: { ...row.rating, signal } };
   });
@@ -332,16 +336,32 @@ export async function readCurrentSignalCatalog() {
       select: "ticker,signal:rating->>signal,caution:rating->caution,overall_valuation:rating->overallValuation",
       order: "ticker.asc", offset: String(offset), limit: "500",
     });
+    const funds = await fundRatingsWithoutValuation(page.map(row => ({
+      ticker: row.ticker, signal: row.signal, hasValuation: Boolean(row.overall_valuation),
+    })));
     for (const row of page) {
       if (row.signal && !isDisplayQuarantinedTicker(row.ticker)) {
         signals[row.ticker] = {
-          signal: capSignalWithoutValuation(row.signal, Boolean(row.overall_valuation)),
+          signal: funds.has(row.ticker) ? row.signal : capSignalWithoutValuation(row.signal, Boolean(row.overall_valuation)),
           caution: row.caution ?? false,
         };
       }
     }
     if (page.length < 500) return signals;
   }
+}
+
+async function fundRatingsWithoutValuation(rows: {
+  ticker: string; signal: CurrentStockRating["signal"]; hasValuation: boolean;
+}[]) {
+  const candidates = rows.filter(row => row.signal === "Strong Buy" && !row.hasValuation);
+  const funds = new Set(candidates.filter(row => isKnownFund(row.ticker)).map(row => row.ticker));
+  const remaining = candidates.filter(row => !funds.has(row.ticker)).map(row => row.ticker);
+  if (remaining.length) {
+    const identities = await readTickerIdentities(remaining);
+    for (const row of identities) if (isStoredFund(row)) funds.add(row.ticker);
+  }
+  return funds;
 }
 
 export async function readPendingStockRatings(limit: number) {
@@ -823,6 +843,13 @@ export async function readTickerNames(tickers: string[]): Promise<Record<string,
     ticker: tickerInFilter(tickers),
   });
   return Object.fromEntries(rows.flatMap(({ ticker, name }) => (name ? [[ticker, displayCompanyName(ticker, name)]] : [])));
+}
+
+export function readTickerIdentities(tickers: string[]) {
+  return rest<TickerIdentity[]>("tickers", {
+    select: "ticker,name,cik",
+    ticker: tickerInFilter(tickers),
+  });
 }
 
 /** Batch identity + stored EDGAR snapshot for watchlist rows. */

@@ -4,7 +4,7 @@
  */
 
 import { trailingGrowth } from "@/lib/fiscalQuarter";
-import { roicAsOf, signalFromAverages, signalWithRiskOutlook, stockSignal, type RiskSignalRule, type StockSignal } from "@/lib/stockSignal";
+import { fundSignalAt, roicAsOf, signalFromAverages, signalWithRiskOutlook, stockSignal, type RiskSignalRule, type StockSignal } from "@/lib/stockSignal";
 import {
   DEFAULT_SIGNAL_MEDIAN_YEARS,
   monthsBefore,
@@ -62,6 +62,7 @@ function explainSignalChange(before: SignalInputs, after: SignalInputs) {
 }
 
 export type SignalHistoryInputs = {
+  isFund?: boolean;
   dates: string[];
   closes: number[];
   revenueValues: number[];
@@ -102,6 +103,7 @@ function revenueAsOf(inputs: SignalHistoryInputs, date: string) {
 export function stockSignalAsOf(inputs: SignalHistoryInputs, dayIndex: number): StockSignal | null {
   const { dates, closes, peDays, dailyEv, evQuarters } = inputs;
   if (dayIndex < 0 || dayIndex >= dates.length || dayIndex >= closes.length) return null;
+  if (inputs.isFund) return fundSignalAt(closes, dayIndex);
 
   const asOf = dates[dayIndex]!;
   const riskRule = riskRuleAsOf(inputs.businessRiskHistory, asOf);
@@ -141,7 +143,7 @@ export function graphHoverSignal(
   date: string | undefined,
   riskHistory: BusinessRiskChange[] | undefined,
 ): { value: StockSignal; label: string; title?: string } | null {
-  if (date && riskRuleAsOf(riskHistory, date) === "force-sell") {
+  if (!inputs?.isFund && date && riskRuleAsOf(riskHistory, date) === "force-sell") {
     const risk = riskHistory?.findLast(change => change.publishedDate <= date);
     return { value: "Sell", label: "Sell", title: risk?.historicalReason
       ? "Historical review: " + risk.historicalReason
@@ -180,6 +182,7 @@ function sortedRemove(arr: number[], val: number) {
  */
 export function stockSignalSeries(inputs: SignalHistoryInputs, onSession?: (day: number, factors: SignalInputs) => void): Array<StockSignal | null> {
   const { dates, closes, peDays, dailyEv, evQuarters } = inputs;
+  if (inputs.isFund) return dates.map((_, day) => fundSignalAt(closes, day));
   const n = Math.min(dates.length, closes.length);
   const series: Array<StockSignal | null> = dates.map(() => null);
   if (n && riskRuleAsOf(inputs.businessRiskHistory, dates[0]!) === "force-sell") series[0] = "Sell";
@@ -326,6 +329,20 @@ export function recentSignalChangesFromSeries(
  */
 export function recentSignalChanges(inputs: SignalHistoryInputs, limit = 5): SignalChange[] {
   if (limit <= 0) return [];
+  if (inputs.isFund) {
+    return recentSignalChangesFromSeries(inputs.dates, stockSignalSeries(inputs), limit).map(change => ({
+      ...change,
+      reasons: [change.to === "Strong Buy"
+        ? "The ETF closed below its longer moving average."
+        : change.to === "Hold"
+          ? change.from === "Strong Buy"
+            ? "The ETF closed at or above both moving averages."
+            : "The ETF closed at or above its shorter moving average."
+          : change.from === "Strong Buy"
+            ? "The ETF closed at or above its longer moving average."
+            : "The ETF closed below its shorter moving average."],
+    }));
+  }
   const factors: SignalInputs[] = [];
   stockSignalSeries(inputs, (day, values) => { factors[day] = values; });
   const tradingDates = inputs.dates.slice(0, inputs.closes.length);

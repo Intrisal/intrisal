@@ -6,7 +6,7 @@ import { readCurrentSignalCatalog } from "@/lib/stockStore";
 import { currentRiskSignalRules } from "@/lib/currentBusinessRisk";
 import { applyRiskOutlookSignal } from "@/lib/stockSignal";
 
-const signalCatalog = unstable_cache(readCurrentSignalCatalog, ["holdings-signal-catalog-v2"], { revalidate: 300 });
+const signalCatalog = unstable_cache(readCurrentSignalCatalog, ["holdings-signal-catalog-v5"], { revalidate: 300 });
 
 export async function GET(request: Request) {
   try {

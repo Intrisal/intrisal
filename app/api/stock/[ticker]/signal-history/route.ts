@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { normalizeTicker } from "@/lib/market";
-import { hasStockStore } from "@/lib/stockStore";
+import { isKnownFund, normalizeTicker } from "@/lib/market";
+import { hasStockStore, readStoredStockKind } from "@/lib/stockStore";
 
 import { unstable_cache } from "next/cache";
 import { computeSignalHistory } from "@/lib/buildSignalHistory";
@@ -9,7 +9,7 @@ import type { BusinessRiskChange } from "@/lib/signalHistory";
 
 const readGraphSignalHistory = unstable_cache(
   (ticker: string, risk: BusinessRiskChange[]) => computeSignalHistory(ticker, 5, risk),
-  ["graph-signal-history-v6"], {
+  ["graph-signal-history-v9"], {
   revalidate: 3600, tags: ["fundamental-ratios", "stock-prices"],
 });
 
@@ -22,7 +22,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
     return NextResponse.json({ changes: [] });
   }
   try {
-    const risk = await readBusinessRiskHistory(ticker);
+    const isFund = isKnownFund(ticker) || await readStoredStockKind(ticker) === "fund";
+    const risk = isFund ? [] : await readBusinessRiskHistory(ticker);
     const changes = await readGraphSignalHistory(ticker, risk);
     return NextResponse.json({ changes }, {
       headers: { "Cache-Control": "private, no-cache" },
