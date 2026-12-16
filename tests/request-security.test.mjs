@@ -118,3 +118,76 @@ test("missing closes and partial moving-average windows cannot produce a rating 
   assert.equal(stockSignal(10, { price: 80, closes: [...Array(198).fill(100), 80] }, "below"), "Buy");
   assert.equal(stockSignal(10, { price: 80, closes: [...Array(199).fill(100), 80] }, "below"), "Strong Buy");
 });
+
+test("live Risk Outlook overrides cached Graph Analysis and watchlist signals together", async () => {
+  const overview = { format: 3, ticker: "TE", signal: "Strong Buy", signalCaution: false };
+  let high = new Set(["TE"]);
+  const common = { "@/lib/currentBusinessRisk": { currentHighBusinessRiskTickers: async () => high } };
+  const stock = load("../app/api/stock/[ticker]/route", {
+    ...common,
+    "@/lib/businessRiskHistory": { readBusinessRiskHistory: async () => [{ publishedDate: "2026-12-15", high: true }] },
+    "@/lib/stockStore": {
+      hasStockStore: () => true,
+      readGraphOverview: async () => ({ revision: 1, overview_revision: 1, overview_projection: overview }),
+    },
+    "@/lib/market": { normalizeTicker: value => value },
+    "@/lib/companyData": {},
+    "@/lib/watchlistMetrics": {},
+    "@/lib/edgar": {},
+  });
+  const watchlist = load("../app/api/fundamentals/route", {
+    ...common,
+    "@/lib/companyData": {},
+    "@/lib/watchlistStore": { normalizeWatchlist: values => values },
+    "@/lib/watchlistMetrics": {
+      loadCompactWatchlist: async () => ({ TE: overview, PWR: { signal: "Buy" } }),
+    },
+  });
+  const graphRequest = new Request("http://localhost/api/stock/TE?view=overview");
+  const params = { params: Promise.resolve({ ticker: "TE" }) };
+  const watchlistRequest = new Request("http://localhost/api/fundamentals?symbols=TE,PWR&view=watchlist&compact");
+  const graph = await (await stock.GET(graphRequest, params)).json();
+  const { snapshots } = await (await watchlist.GET(watchlistRequest)).json();
+  assert.equal(graph.signal, "Sell");
+  assert.equal(graph.signalRiskOverride, true);
+  assert.deepEqual(graph.businessRiskHistory, [{ publishedDate: "2026-12-15", high: true }]);
+  assert.equal(snapshots.TE.signal, graph.signal);
+  assert.equal(snapshots.PWR.signal, "Buy");
+
+  high = new Set();
+  assert.equal((await (await stock.GET(graphRequest, params)).json()).signal, "Strong Buy");
+  assert.equal((await (await watchlist.GET(watchlistRequest)).json()).snapshots.TE.signal, "Strong Buy");
+});
+
+test("graph history applies risk changes from the next trading session and preserves older signals", () => {
+  const { graphHoverSignal, recentSignalChanges, stockSignalAsOf, stockSignalSeries } = load("signalHistory");
+  const inputs = {
+    dates: ["2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16"],
+    closes: [100, 99, 98, 97, 96],
+    revenueValues: [],
+    revenueEnds: [],
+    peDays: [],
+    dailyEv: [],
+    evQuarters: [],
+    businessRiskHistory: [
+      { publishedDate: "2026-12-11", high: true },
+      { publishedDate: "2026-12-15", high: false },
+    ],
+  };
+  const expected = [null, "Hold", "Sell", "Sell", "Hold"];
+  assert.deepEqual(stockSignalSeries(inputs), expected);
+  assert.deepEqual(inputs.dates.map((_, index) => stockSignalAsOf(inputs, index)), expected);
+  assert.deepEqual(recentSignalChanges(inputs), [
+    { date: "2026-12-16", from: "Sell", to: "Hold", reasons: ["Business Model Risk was no longer rated High."] },
+    { date: "2026-12-14", from: "Hold", to: "Sell", reasons: ["Business Model Risk was rated High."] },
+  ]);
+  // The hover label agrees with a live risk override even before the risk rating was published.
+  const earlier = 1;
+  const currentSell = { value: "Sell", label: "Sell (current)", title: "Current signal from High Business Model Risk" };
+  assert.deepEqual(graphHoverSignal(inputs, earlier, inputs.dates[earlier], inputs.businessRiskHistory, true),
+    currentSell);
+  assert.deepEqual(graphHoverSignal(inputs, earlier, inputs.dates[earlier], inputs.businessRiskHistory, false),
+    { value: "Hold", label: "Hold" });
+  assert.deepEqual(graphHoverSignal(null, earlier, inputs.dates[earlier], undefined, true),
+    currentSell);
+});

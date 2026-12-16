@@ -2,6 +2,12 @@ import type { ValuationOverallSide } from "@/lib/valuationSignal";
 
 export type StockSignal = "Sell" | "Hold" | "Buy" | "Strong Buy";
 
+export function applyHighBusinessRiskSignal<T extends { signal?: StockSignal | null }>(
+  rating: T, highRisk: boolean,
+): T | (Omit<T, "signal"> & { signal: "Sell"; signalRiskOverride: true }) {
+  return highRisk ? { ...rating, signal: "Sell", signalRiskOverride: true } : rating;
+}
+
 export function capSignalWithoutValuation<T extends StockSignal | null>(signal: T, hasValuation: boolean): T | "Buy" {
   return signal === "Strong Buy" && !hasValuation ? "Buy" : signal;
 }

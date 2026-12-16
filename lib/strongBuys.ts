@@ -3,7 +3,8 @@ import { trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isDisplayQuarantinedTicker, isKnownFund } from "@/lib/market";
 import { stockClassification } from "@/lib/sectorCatalog";
 import { readQuoteCatalog } from "@/lib/quoteCatalog";
-import { capSignalWithoutValuation } from "@/lib/stockSignal";
+import { applyHighBusinessRiskSignal, capSignalWithoutValuation } from "@/lib/stockSignal";
+import { currentHighBusinessRiskTickers } from "@/lib/currentBusinessRisk";
 import {
   claimStrongBuysRefresh, listSignalHistoryTickers, publishStrongBuysCache,
   patchStrongBuysRows, readPendingScreenerRatings,
@@ -133,7 +134,7 @@ export function loadStrongBuys() {
 }
 
 export async function getPublishedStrongBuys() {
-  const snapshot = await readStrongBuysCache();
+  const [snapshot, highRiskTickers] = await Promise.all([readStrongBuysCache(), currentHighBusinessRiskTickers()]);
   if (!snapshot?.rows || !snapshot.computed_at) return null;
   const hasCurrentSchema = snapshot.rows.every((row) =>
     row != null && row.signalRuleVersion === 2 && typeof row.signal === "string" && Object.prototype.hasOwnProperty.call(row, "revenueGrowth"));
@@ -141,11 +142,21 @@ export async function getPublishedStrongBuys() {
     await requestStrongBuysRefresh().catch(() => undefined);
     return null;
   }
-  const rows = snapshot.rows.map(row => ({
+  const rows = snapshot.rows.map(row => applyHighBusinessRiskSignal({
     ...row,
     ...stockClassification(row.ticker),
     signal: capSignalWithoutValuation(row.signal, Number.isFinite(row.gap)),
-  }));
+  }, highRiskTickers.has(row.ticker)));
+  const cachedTickers = new Set(rows.map(row => row.ticker));
+  const missingHighRisk = [...highRiskTickers].filter(ticker => !cachedTickers.has(ticker) &&
+    !isKnownFund(ticker) && !isDisplayQuarantinedTicker(ticker));
+  if (missingHighRisk.length) {
+    const additional = await loadWatchlistSnapshots(missingHighRisk).catch(() => ({} as Record<string, CompanySnapshot>));
+    for (const stock of Object.values(additional)) {
+      const row = strongBuyRow(applyHighBusinessRiskSignal(stock, true));
+      if (row) rows.push(row);
+    }
+  }
   return {
     rows, tickerCount: snapshot.ticker_count, computedAt: snapshot.computed_at,
     stale: Date.parse(snapshot.refresh_at) <= Date.now(),

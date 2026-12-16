@@ -12,7 +12,7 @@ import { priceChartAxis } from "@/lib/chartAxis";
 import type { GraphOverview } from "@/lib/companyData";
 import { DAY_MS } from "@/lib/fiscalQuarter";
 import { movingAverageSeries, stockSignalClass, type StockSignal } from "@/lib/stockSignal";
-import { recentSignalChanges, stockSignalAsOf, type SignalChange } from "@/lib/signalHistory";
+import { graphHoverSignal, recentSignalChanges, type SignalChange } from "@/lib/signalHistory";
 import { recentTrendChanges, trendClass, type TrendChange } from "@/lib/trendHistory";
 import type { HistoryState } from "@/lib/useMarketData";
 import { priceSplits } from "@/lib/valuationReview";
@@ -389,7 +389,7 @@ function PriceChart({
   quickReveal: boolean;
   dates: string[];
   hoverIndex: number | null;
-  hoverSignal: StockSignal | null;
+  hoverSignal: ReturnType<typeof graphHoverSignal>;
   showShortSma: boolean;
   showLongSma: boolean;
   showEarnings: boolean;
@@ -678,8 +678,8 @@ function PriceChart({
           <strong>${fmt(scrub.price, 2)}</strong>
           <span>{CLOSE_DATE_FORMAT.format(new Date(scrub.date + "T00:00:00Z"))}</span>
           {scrub.signal ? (
-            <span className={"stock-chart-tip-signal " + (stockSignalClass(scrub.signal) ?? "")}>
-              {scrub.signal}
+            <span className={"stock-chart-tip-signal " + (stockSignalClass(scrub.signal.value) ?? "")} title={scrub.signal.title}>
+              {scrub.signal.label}
             </span>
           ) : null}
         </div>
@@ -711,7 +711,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const [signalHistoryLoading, setSignalHistoryLoading] = useState(false);
   const signalHistoryRef = useRef<HTMLDivElement | null>(null);
   const trendHistoryRef = useRef<HTMLDivElement | null>(null);
-  const settledSignalRef = useRef<{ ticker: string; signal: StockSignal | null }>({ ticker: "", signal: null });
+  const settledSignalRef = useRef<{ ticker: string; signal: StockSignal | null; riskOverride?: true }>({ ticker: "", signal: null });
   const { history, loading, error, loadOlder, loadingOlder } = priceHistory;
 
   useEffect(() => {
@@ -771,6 +771,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
       revenueEnds,
       revenueAvailable: snapshot?.signalRevenueAvailable,
       roicHistory: snapshot?.signalRoicHistory,
+      businessRiskHistory: snapshot?.businessRiskHistory,
       peDays: adjustedPe?.daily ?? [],
       dailyEv: (daily?.daily ?? []).map(({ date, point }) => ({
         date,
@@ -815,7 +816,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
         if (cancelled) return;
         if (response.ok) {
           const { changes } = await response.json() as { changes?: SignalChange[] };
-          if (Array.isArray(changes) && changes.length) {
+          if (Array.isArray(changes)) {
             setSignalHistoryByTicker((map) => (
               map[ticker] ? map : { ...map, [ticker]: changes.slice(0, 5) }
             ));
@@ -840,6 +841,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
         revenueEnds,
         revenueAvailable: snapshot?.signalRevenueAvailable,
         roicHistory: snapshot?.signalRoicHistory,
+        businessRiskHistory: snapshot?.businessRiskHistory,
         peDays: adjustedPe?.daily ?? [],
         dailyEv: (daily?.daily ?? []).map(({ date, point }) => ({
           date,
@@ -869,6 +871,17 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   useEffect(() => {
     if (signalLoading) return;
     const previous = settledSignalRef.current;
+    const riskOverride = snapshot?.signalRiskOverride;
+    settledSignalRef.current = { ticker, signal, riskOverride };
+    if (previous.ticker === ticker && previous.riskOverride !== riskOverride) {
+      setSignalHistoryByTicker((map) => {
+        if (!map[ticker]) return map;
+        const next = { ...map };
+        delete next[ticker];
+        return next;
+      });
+      return;
+    }
     if (
       previous.ticker === ticker
       && previous.signal
@@ -887,8 +900,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
         });
       }
     }
-    settledSignalRef.current = { ticker, signal: signal ?? null };
-  }, [ticker, signal, signalLoading, priceDate, history]);
+  }, [ticker, signal, signalLoading, snapshot?.signalRiskOverride, priceDate, history]);
 
   const graphDataLoading = loading || snapshotLoading;
   const etfAssets = etfOverview?.facts?.assets;
@@ -986,9 +998,13 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     : rangeReturn;
   const scrubPrice = scrubActive ? rangeCloses[scrubIndex]! : null;
   const scrubDate = scrubActive ? rangeDates[scrubIndex]! : null;
-  const scrubSignal = useMemo(() => scrubIndex !== null && scrubActive && scrubSignalInputs
-    ? stockSignalAsOf(scrubSignalInputs, rangeStart + scrubIndex)
-    : null, [scrubIndex, scrubActive, scrubSignalInputs, rangeStart]);
+  const scrubSignal = useMemo(() => {
+    if (scrubIndex === null || !scrubActive) return null;
+    const index = rangeStart + scrubIndex;
+    return graphHoverSignal(scrubSignalInputs, index, chart.dates[index], snapshot?.businessRiskHistory,
+      snapshot?.ticker === ticker && snapshot.signalRiskOverride === true);
+  }, [scrubIndex, scrubActive, scrubSignalInputs, rangeStart, chart.dates, snapshot?.businessRiskHistory,
+    snapshot?.ticker, snapshot?.signalRiskOverride, ticker]);
 
   return (
     <section className="panel stock-detail" data-fund={isFund || undefined} aria-label={ticker + (isFund ? " ETF details" : " stock details")}>
@@ -1034,8 +1050,8 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
                       {" · "}{formatReturn(scrubReturn)}
                     </span>
                     {scrubSignal ? (
-                      <span className={"stock-chart-scrub-signal " + (stockSignalClass(scrubSignal) ?? "")}>
-                        {" · "}{scrubSignal}
+                      <span className={"stock-chart-scrub-signal " + (stockSignalClass(scrubSignal.value) ?? "")} title={scrubSignal.title}>
+                        {" · "}{scrubSignal.label}
                       </span>
                     ) : null}
                   </span>
@@ -1118,7 +1134,9 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
                 ? loadingPlaceholder
                 : signal === "Buy" || signal === "Strong Buy"
                   ? <SnapshotGlow label={signal} />
-                  : signal ?? "Data unavailable"}
+                  : snapshot?.signalRiskOverride
+                    ? <span title="High Business Model Risk" aria-label="Sell due to High Business Model Risk">{signal}</span>
+                    : signal ?? "Data unavailable"}
               {!signalLoading && showSignalWarning && <SignalDataWarning />}
               {!signalLoading && history && history.closes.length > 1 && (
                 <SignalHistoryMenu

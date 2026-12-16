@@ -4,6 +4,9 @@ import { lookupStockKind } from "@/lib/edgar";
 import { exchangeOf, isKnownFund, normalizeTicker } from "@/lib/market";
 import { hasCompanyKpis, hasStockStore, readGraphOverview, readStoredStockKind, saveGraphOverview } from "@/lib/stockStore";
 import { loadCurrentStockRatings } from "@/lib/watchlistMetrics";
+import { currentHighBusinessRiskTickers } from "@/lib/currentBusinessRisk";
+import { applyHighBusinessRiskSignal } from "@/lib/stockSignal";
+import { readBusinessRiskHistory } from "@/lib/businessRiskHistory";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +17,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   }
   const headers = { "Cache-Control": "private, no-store" };
   const overview = new URL(request.url).searchParams.get("view") === "overview";
-  const savedOverview = overview && hasStockStore() ? await readGraphOverview(ticker).catch(() => null) : null;
+  const [savedOverview, highRiskTickers, businessRiskHistory] = await Promise.all([
+    overview && hasStockStore() ? readGraphOverview(ticker).catch(() => null) : null,
+    currentHighBusinessRiskTickers(),
+    hasStockStore() ? readBusinessRiskHistory(ticker).catch(() => undefined) : undefined,
+  ]);
+  const highRisk = highRiskTickers.has(ticker);
   if (savedOverview?.overview_projection?.format === 3 &&
       (savedOverview.dirty_at || savedOverview.revision === savedOverview.overview_revision)) {
-    return NextResponse.json(savedOverview.overview_projection, { headers });
+    return NextResponse.json(applyHighBusinessRiskSignal({
+      ...savedOverview.overview_projection, businessRiskHistory,
+    }, highRisk), { headers });
   }
   let isFund = isKnownFund(ticker);
   if (!isFund && !exchangeOf(ticker)) {
@@ -58,7 +68,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
         });
       });
     }
-    return NextResponse.json(projection, { headers });
+    return NextResponse.json(applyHighBusinessRiskSignal({ ...projection, businessRiskHistory }, highRisk), { headers });
   }
-  return NextResponse.json({ ...snapshot, signal, signalCaution, hasAdvancedKpis }, { headers });
+  return NextResponse.json(applyHighBusinessRiskSignal({
+    ...snapshot, signal, signalCaution, hasAdvancedKpis, businessRiskHistory,
+  }, highRisk), { headers });
 }

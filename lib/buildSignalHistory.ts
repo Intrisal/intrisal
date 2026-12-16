@@ -6,7 +6,7 @@
 import { DAY_MS, filingAvailability, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 import { verifiedAdjustment } from "@/lib/adjustedPe";
 import { isKnownFund } from "@/lib/market";
-import { recentSignalChanges, type SignalChange } from "@/lib/signalHistory";
+import { recentSignalChanges, type BusinessRiskChange, type SignalChange } from "@/lib/signalHistory";
 import { sanitizeHistory } from "@/lib/stockSignal";
 import {
   isStoredFund,
@@ -154,7 +154,7 @@ function dailyEvSeries(ticker: string, edgar: EdgarFundamentals, history: NonNul
 }
 
 /** Compute the newest 5 signal changes for one ticker. */
-export async function computeSignalHistory(ticker: string, limit = 5): Promise<SignalChange[]> {
+export async function computeSignalHistory(ticker: string, limit = 5, businessRiskHistory?: BusinessRiskChange[]): Promise<SignalChange[]> {
   const stored = await readTicker(ticker);
   const historyRaw = await readPrices(ticker);
   if (!historyRaw || historyRaw.closes.length < 2) return [];
@@ -209,6 +209,7 @@ export async function computeSignalHistory(ticker: string, limit = 5): Promise<S
     revenueEnds,
     revenueAvailable,
     roicHistory,
+    businessRiskHistory,
     peDays,
     dailyEv,
     evQuarters,

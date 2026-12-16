@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getCompanySnapshot } from "@/lib/companyData";
 import { loadCompactWatchlist, loadWatchlistSnapshots } from "@/lib/watchlistMetrics";
 import { normalizeWatchlist } from "@/lib/watchlistStore";
+import { currentHighBusinessRiskTickers } from "@/lib/currentBusinessRisk";
+import { applyHighBusinessRiskSignal } from "@/lib/stockSignal";
 
 export const dynamic = "force-dynamic";
 /** Strong Buys watchlist batches need headroom beyond the default serverless limit. */
@@ -25,11 +27,14 @@ export async function GET(request: Request) {
   try {
     if (includeWatchlistMetrics) {
       const tickers = normalizeWatchlist(symbols);
-      const snapshots = url.searchParams.has("compact")
-        ? await loadCompactWatchlist(tickers)
-        : await loadWatchlistSnapshots(tickers);
+      const [snapshots, highRiskTickers] = await Promise.all([
+        url.searchParams.has("compact") ? loadCompactWatchlist(tickers) : loadWatchlistSnapshots(tickers),
+        currentHighBusinessRiskTickers(),
+      ]);
+      const withCurrentSignals = Object.fromEntries(Object.entries(snapshots).map(([ticker, snapshot]) =>
+        [ticker, applyHighBusinessRiskSignal(snapshot, highRiskTickers.has(ticker))]));
       return NextResponse.json(
-        { snapshots },
+        { snapshots: withCurrentSignals },
         { headers: { "Cache-Control": "private, no-store" } },
       );
     }

@@ -4,8 +4,12 @@ import { hasStockStore } from "@/lib/stockStore";
 
 import { unstable_cache } from "next/cache";
 import { computeSignalHistory } from "@/lib/buildSignalHistory";
+import { readBusinessRiskHistory } from "@/lib/businessRiskHistory";
+import type { BusinessRiskChange } from "@/lib/signalHistory";
 
-const readRoicSignalHistory = unstable_cache(computeSignalHistory, ["roic-signal-history-v2"], {
+const readGraphSignalHistory = unstable_cache(
+  (ticker: string, risk: BusinessRiskChange[]) => computeSignalHistory(ticker, 5, risk),
+  ["graph-signal-history-v3"], {
   revalidate: 3600, tags: ["fundamental-ratios", "stock-prices"],
 });
 
@@ -18,9 +22,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
     return NextResponse.json({ changes: [] });
   }
   try {
-    const changes = await readRoicSignalHistory(ticker);
+    const risk = await readBusinessRiskHistory(ticker);
+    const changes = await readGraphSignalHistory(ticker, risk);
     return NextResponse.json({ changes }, {
-      headers: { "Cache-Control": "private, max-age=300" },
+      headers: { "Cache-Control": "private, no-cache" },
     });
   } catch (error) {
     console.error("Could not load signal history for " + ticker, error);
