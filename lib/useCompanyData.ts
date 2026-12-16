@@ -40,7 +40,10 @@ function loadFundamentalSnapshot(ticker: string) {
           snapshot.preliminaryEarnings = release;
         }
       }
-      if (!snapshot.projectedFundamentals && cached?.snapshot.projectedFundamentals) {
+      if (!snapshot.projectedFundamentals && cached?.snapshot.projectedFundamentals
+        && snapshot.reportingCurrency === cached.snapshot.reportingCurrency
+        && snapshot.quarterlyFundamentals?.revenue.ends.at(-1) === cached.snapshot.quarterlyFundamentals?.revenue.ends.at(-1)
+        && snapshot.filingDates?.revenue.at(-1) === cached.snapshot.filingDates?.revenue.at(-1)) {
         snapshot.projectedFundamentals = cached.snapshot.projectedFundamentals;
       }
       fundamentalSnapshots.delete(ticker);

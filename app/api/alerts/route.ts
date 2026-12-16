@@ -19,6 +19,9 @@ const json = (body: object, status = 200) =>
     headers: { "Cache-Control": "private, no-store" },
   });
 
+// Only remember schema availability. Notification data always belongs to the current session.
+let retryEventTableAt = 0;
+
 function alertVersion(value: unknown) {
   return createHash("sha256").update(JSON.stringify(value)).digest("base64url");
 }
@@ -27,11 +30,12 @@ export async function GET() {
   const session = await getSession();
   if (!session) return json({ error: "Sign in required." }, 401);
 
-  const read = await readSignalAlerts(session.sub).then(raw => ({ raw })).catch(() => null);
+  const [read, watchlist] = await Promise.all([
+    readSignalAlerts(session.sub).then(raw => ({ raw })).catch(() => null),
+    readUserWatchlist(session.sub).catch(() => []),
+  ]);
   if (!read) return json({ error: "Could not load signal alerts." }, 503);
   const state = normalizeSignalAlerts(read.raw);
-
-  const watchlist = await readUserWatchlist(session.sub).catch(() => []);
   const rules = new Map(state.rules.map(rule => [rule.ticker, rule]));
   const watched = new Set(watchlist);
   const allTickers = [...new Set([...rules.keys(), ...watched])]
@@ -40,16 +44,21 @@ export async function GET() {
   const notifications: AlertNotification[] = [];
 
   if (allTickers.length && hasStockStore()) {
-    try {
-      const events = await adminData<{
-        id: number; ticker: string; previous_signal: StockSignal; signal: StockSignal; published_at: string;
-      }[]>("signal_notification_events", { query: {
-        select: "id,ticker,previous_signal,signal,published_at",
-        ticker: "in.(" + allTickers.join(",") + ")",
-        published_at: "gte." + new Date(Date.now() - 14 * 86_400_000).toISOString(),
-        order: "published_at.desc,id.desc",
-        limit: "1000",
-      } });
+    const events = Date.now() < retryEventTableAt ? null : await adminData<{
+      id: number; ticker: string; previous_signal: StockSignal; signal: StockSignal; published_at: string;
+    }[]>("signal_notification_events", { query: {
+      select: "id,ticker,previous_signal,signal,published_at",
+      ticker: "in.(" + allTickers.join(",") + ")",
+      published_at: "gte." + new Date(Date.now() - 14 * 86_400_000).toISOString(),
+      order: "published_at.desc,id.desc",
+      limit: "1000",
+    } }).catch(error => {
+      if (!(error instanceof AdminDataError) || error.status !== 404) return undefined;
+      retryEventTableAt = Date.now() + 60_000;
+      return null;
+    });
+    if (events === undefined) return json({ error: "Could not load signal notifications." }, 503);
+    if (events) {
       const relevant = events.flatMap(event => {
         const rule = rules.get(event.ticker);
         const matches = rule?.signals.includes(event.signal) && Date.parse(event.published_at) >= Date.parse(rule.updatedAt);
@@ -68,10 +77,7 @@ export async function GET() {
           unread: !state.lastReadAt || Date.parse(event.published_at) > Date.parse(state.lastReadAt),
         });
       }
-    } catch (error) {
-      if (!(error instanceof AdminDataError) || error.status !== 404) {
-        return json({ error: "Could not load signal notifications." }, 503);
-      }
+    } else {
       // During a rolling deployment, the event table may not have been created yet.
       const histories = await readSignalHistories(allTickers).catch(() => null);
       if (!histories) return json({ error: "Could not load signal notifications." }, 503);

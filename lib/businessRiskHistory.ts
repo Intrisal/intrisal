@@ -8,10 +8,14 @@ import { riskSignalRule } from "@/lib/stockSignal";
 const marketDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/New_York" });
 
 export async function readBusinessRiskHistory(ticker: string): Promise<BusinessRiskChange[]> {
-  const rows = await adminData<{ created_at: string; rubric_version: string; risk: string | null;
+  return (await readTickerRisk(ticker)).history;
+}
+
+export async function readTickerRisk(ticker: string) {
+  const rows = await adminData<{ active: boolean; created_at: string; rubric_version: string; risk: string | null;
     cyclicality: string | null; cycle_position: string | null }[]>(
     "muse_disruption_snapshots", { query: {
-      select: `created_at,rubric_version,risk:snapshot->"${ticker}"->>business_model_risk,cyclicality:snapshot->"${ticker}"->>cyclicality,cycle_position:snapshot->"${ticker}"->>cycle_position`,
+      select: `active,created_at,rubric_version,risk:snapshot->"${ticker}"->>business_model_risk,cyclicality:snapshot->"${ticker}"->>cyclicality,cycle_position:snapshot->"${ticker}"->>cycle_position`,
       order: "created_at.asc,run_id.asc",
     } },
   );
@@ -66,5 +70,9 @@ export async function readBusinessRiskHistory(ticker: string): Promise<BusinessR
     previous = change.high;
     previousCap = Boolean(change.cycleCap);
   }
-  return changes;
+  const active = rows.find(row => row.active && row.rubric_version === businessModelRiskRubricVersion);
+  const rule = active && riskSignalRule({
+    business_model_risk: active.risk, cyclicality: active.cyclicality, cycle_position: active.cycle_position,
+  });
+  return { history: changes, rule };
 }

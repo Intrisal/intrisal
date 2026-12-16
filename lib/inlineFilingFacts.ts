@@ -17,8 +17,10 @@ function unitMeasure(value: string) {
     : /^(?:xbrli:)?pure$/.test(value) ? "pure" : null);
 }
 
-export function mergeInlineFilingFacts(facts: CompanyFacts, html: string, filing: Filing) {
-  const contexts = new Map<string, { start?: string; end: string; apaRevenue: boolean }>();
+export type SegmentFact = { product?: boolean; concept: string; member: string; unit: string; start: string; end: string; val: number };
+
+export function mergeInlineFilingFacts(facts: CompanyFacts, html: string, filing: Filing, segments?: SegmentFact[]) {
+  const contexts = new Map<string, { start?: string; end: string; apaRevenue: boolean; member?: string; product?: boolean }>();
   for (const [, opening, body] of html.matchAll(/(<xbrli:context\b[^>]*>)([\s\S]*?)<\/xbrli:context>/gi)) {
     const id = attribute(opening, "id");
     const issuer = element(body, "identifier");
@@ -27,11 +29,15 @@ export function mergeInlineFilingFacts(facts: CompanyFacts, html: string, filing
     // APA uses its OilAndGasMember context for the total on the consolidated income statement.
     const apaRevenue = filing.cik === 1841666 && !!segment &&
       /^\s*<xbrldi:explicitMember\s+dimension="srt:ProductOrServiceAxis">us-gaap:OilAndGasMember<\/xbrldi:explicitMember>\s*$/i.test(segment);
-    if (/<(?:[\w.-]+:)?scenario\b/i.test(body) || (/<(?:[\w.-]+:)?segment\b/i.test(body) && !apaRevenue)) continue;
+    const dimension = segments && segment?.replace(/<xbrldi:explicitMember dimension="srt:ConsolidationItemsAxis">us-gaap:OperatingSegmentsMember<\/xbrldi:explicitMember>/i, "")
+      .match(/^\s*<xbrldi:explicitMember\s+dimension=["'](us-gaap:StatementBusinessSegmentsAxis|ifrs-full:SegmentsAxis|srt:ProductOrServiceAxis)["']>\s*([\w.:-]+Member)\s*<\/xbrldi:explicitMember>\s*$/i);
+    const member = dimension?.[2];
+    const product = dimension?.[1] === "srt:ProductOrServiceAxis";
+    if (/<(?:[\w.-]+:)?scenario\b/i.test(body) || (/<(?:[\w.-]+:)?segment\b/i.test(body) && !apaRevenue && !member)) continue;
     const start = element(body, "startDate");
     const end = element(body, "endDate") ?? element(body, "instant");
     if (!end || !datePattern.test(end) || end > filing.periodEnd || (start && (!datePattern.test(start) || start >= end))) continue;
-    contexts.set(id, { start, end, apaRevenue });
+    contexts.set(id, { start, end, apaRevenue, member, product });
   }
   const units = new Map<string, string>();
   for (const [, opening, body] of html.matchAll(/(<xbrli:unit\b[^>]*>)([\s\S]*?)<\/xbrli:unit>/gi)) {
@@ -70,6 +76,11 @@ export function mergeInlineFilingFacts(facts: CompanyFacts, html: string, filing
         ? Number(normalized) * 10 ** Number(attribute(opening, "scale") ?? 0) * (attribute(opening, "sign") === "-" ? -1 : 1)
         : NaN;
     if (!Number.isFinite(val)) continue;
+    if (segments && context.start && context.end === filing.periodEnd && !context.apaRevenue
+      && /^(?:RevenueFromContractWithCustomer(?:Including|Excluding)AssessedTax|Revenues?|SalesRevenueNet)$/.test(concept)) {
+      segments.push({ product: context.product, concept: taxonomy + ":" + concept, member: context.member ?? "", unit, start: context.start, end: context.end, val });
+    }
+    if (context.member) continue; // Dimensioned amounts never enter consolidated financials.
     const key = [taxonomy, concept, unit, context.start ?? "", context.end].join("|");
     const existing = candidates.get(key);
     if (existing) {

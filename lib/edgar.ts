@@ -1,4 +1,4 @@
-import { mergeInlineFilingFacts } from "@/lib/inlineFilingFacts";
+import { mergeInlineFilingFacts, type SegmentFact } from "@/lib/inlineFilingFacts";
 import { sharesOnPriceBasis } from "@/lib/valuationReview";
 import type { StockHistory } from "@/lib/marketstack";
 /**
@@ -393,15 +393,25 @@ export async function listAsmlEarningsFilings(since: string): Promise<FinancialF
   }).reverse();
 }
 
+type Submissions = { recent: SubmissionRows; files: { name: string; filingTo: string }[] };
+const pendingSubmissions = new Map<number, Promise<Submissions>>();
+function readSubmissions(cik: number) {
+  const pending = pendingSubmissions.get(cik);
+  if (pending) return pending;
+  const request = secFetch("https://data.sec.gov/submissions/CIK" + String(cik).padStart(10, "0") + ".json")
+    .then(response => response.json() as Promise<{ filings: Submissions }>)
+    .then(data => data.filings)
+    .finally(() => pendingSubmissions.delete(cik));
+  pendingSubmissions.set(cik, request);
+  return request;
+}
+
 export async function listFinancialFilings(cik: number, since: string, includeAmendments = false, options: {
   includeForeignAnnual?: boolean; recentOnly?: boolean; includeSixK?: boolean; includeEarningsReleases?: boolean; includeDividendNotices?: boolean;
   includeOtherEvents?: boolean;
 } = {}): Promise<FinancialFiling[]> {
   const root = "https://data.sec.gov/submissions/";
-  const response = await secFetch(root + "CIK" + String(cik).padStart(10, "0") + ".json");
-  const { filings } = await response.json() as {
-    filings: { recent: SubmissionRows; files: { name: string; filingTo: string }[] };
-  };
+  const filings = await readSubmissions(cik);
   const pages = [filings.recent];
   if (!options.recentOnly) {
     for (const file of filings.files.filter(({ filingTo }) => filingTo >= since)) {
@@ -510,11 +520,7 @@ export type FormalFiling = {
 };
 
 export async function latestFinancialFiling(cik: number): Promise<FormalFiling | undefined> {
-  const response = await secFetch(`https://data.sec.gov/submissions/CIK${String(cik).padStart(10, "0")}.json`);
-  const data = await response.json() as {
-    filings?: { recent?: { form: string[]; accessionNumber: string[]; reportDate?: string[]; primaryDocument?: string[]; filingDate?: string[]; isXBRL?: (number | boolean)[] } };
-  };
-  const recent = data.filings?.recent;
+  const recent = (await readSubmissions(cik))?.recent;
   if (!recent || !Array.isArray(recent.form) || !Array.isArray(recent.accessionNumber)) {
     throw new Error("SEC submissions response is missing filing details");
   }
@@ -531,7 +537,7 @@ export async function latestFinancialFiling(cik: number): Promise<FormalFiling |
   };
 }
 
-export async function loadFormalFilingFacts(cik: number, filing: FormalFiling, recent: FinancialFiling[] = []) {
+export async function loadFormalFilingFacts(cik: number, filing: FormalFiling, recent: FinancialFiling[] = [], segments?: SegmentFact[]) {
   const facts = await loadCompanyFacts(cik, true).catch(() => ({ cik }) as CompanyFacts);
   const byPeriod = new Map<string, FormalFiling>();
   if (filing.periodEnd) byPeriod.set(filing.periodEnd, filing);
@@ -546,15 +552,18 @@ export async function loadFormalFilingFacts(cik: number, filing: FormalFiling, r
       || !/^\d{10}-\d{2}-\d{6}$/.test(report.accession) || !/^[\w.-]+\.html?$/i.test(report.document)) continue;
     const companyFactsIndexed = Object.values(facts.facts ?? {}).some(taxonomy =>
       Object.values(taxonomy).some(concept => Object.values(concept.units ?? {}).some(points =>
-        points.some(point => point.accn === report.accession && point.end === report.periodEnd))));
-    if (companyFactsIndexed && cik !== 1841666) continue;
+        points.some(point => point.accn === report.accession && point.end === report.periodEnd && point.start && Number.isFinite(point.val)))));
+    const collect = report.accession === filing.accession ? segments : undefined;
+    const needsFacts = !companyFactsIndexed || cik === 1841666;
+    if (!needsFacts && !collect) continue;
     const url = "https://www.sec.gov/Archives/edgar/data/" + cik + "/" + report.accession.replaceAll("-", "") + "/" + report.document;
     try {
       const html = await (await secFetch(url)).text();
-      mergeInlineFilingFacts(facts, html, { cik, accession: report.accession, periodEnd: report.periodEnd, filed: report.filed, form: report.form });
+      mergeInlineFilingFacts(needsFacts ? facts : { cik }, html,
+        { cik, accession: report.accession, periodEnd: report.periodEnd, filed: report.filed, form: report.form }, collect);
     } catch (error) {
-      if (report.accession === filing.accession) throw error;
-      console.warn("Could not read preceding formal SEC filing " + report.accession, error);
+      if (report.accession === filing.accession && needsFacts) throw error;
+      console.warn("Could not read inline SEC filing " + report.accession, error);
     }
   }
   return facts;
@@ -1008,9 +1017,18 @@ export function reportedShareObservations(facts: CompanyFacts): ShareObservation
 
 export type RoicSignalPoint = { end: string; available: string; value: number | null };
 
+// These 20-F issuers changed the tag for their top line. The comparative
+// year agrees with the prior series. Other issuers may use these tags for
+// just part of their revenue, so they are not general IFRS fallbacks.
+function annualRevenueAlternates(cik: number) {
+  if (cik === 929869) return ["RevenueFromContractsWithCustomers"]; // RELX
+  if (cik === 1610520) return ["RevenueAndOperatingIncome"]; // UBS
+  return [];
+}
+
 export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean, annual = false, history: StockHistory | null = null, quarterly = false, roicOnly = false, priceCurrencyMatches = true, factsNotBefore = 0, filingFacts?: CompanyFacts) {
   const empty = { ends: [], values: [] } satisfies QuarterlySeries;
-  const cik = await resolveCik(ticker);
+  const cik = filingFacts?.cik ?? await resolveCik(ticker);
   if (cik == null) return { profitMargin: empty, capexIntensity: empty, grossMargin: empty, roic: empty, fcfYield: empty, sharesOutstanding: empty, roicHistory: [] as RoicSignalPoint[] };
   const [facts, savedShareData] = await Promise.all([
     filingFacts ?? loadCompanyFacts(cik, false, factsNotBefore),
@@ -1128,6 +1146,22 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     for (const [end, income] of continuingIncome) {
       const expense = tax.get(end);
       if (!pretax.has(end) && expense != null) pretax.set(end, income + expense);
+    }
+    // Some issuers only tag pretax income annually. Use the tax bridge for
+    // charts only when all four quarters reconcile exactly to the filed year.
+    // A later annual filing must never inform an earlier signal.
+    if (!annual && !roicOnly && ends.some(end => !pretax.has(end) && tax.has(end))) {
+      const net = amounts(["NetIncomeLoss"]);
+      const exclusions = amounts(["IncomeLossFromDiscontinuedOperationsNetOfTax", "NetIncomeLossAttributableToNoncontrollingInterest"]);
+      for (const [end, year] of annualAmounts(pretaxTags)) {
+        const dates = ends.filter(date => date >= year.start! && date <= end);
+        if (dates.length !== 4 || dates[3] !== end || !dates.some(date => !pretax.has(date))
+          || dates.some((date, i) => exclusions.get(date) || !isFiscalQuarterGap(daysBetween(i ? dates[i - 1] : year.start, date) ?? 0))) continue;
+        const derived = dates.map(date => (net.get(date) ?? NaN) + (tax.get(date) ?? NaN));
+        if (derived.reduce((a, b) => a + b, 0) !== year.val
+          || dates.some((date, i) => pretax.has(date) && pretax.get(date) !== derived[i])) continue;
+        dates.forEach((date, i) => pretax.set(date, derived[i]));
+      }
     }
     const interest = amounts(["InterestExpense", "InterestExpenseDebt", "InterestAndDebtExpense", "InterestExpenseOnBorrowings"]);
     const isFinancial = pickUnit(facts, ["InterestExpenseDeposits", "RevenuesNetOfInterestExpense"], [currency]).length > 0;
@@ -1278,7 +1312,8 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     };
   }
   if (annual) {
-    const revenue = annualAmounts(["Revenues", "Revenue", "SalesRevenueNet", "RevenueFromContractWithCustomerExcludingAssessedTax"]);
+    const revenue = annualAmounts(["Revenues", "Revenue", "SalesRevenueNet", "RevenueFromContractWithCustomerExcludingAssessedTax",
+      ...annualRevenueAlternates(cik)]);
     function annualRatio(numerator: Map<string, FactPoint>, absolute = false): QuarterlySeries {
       const ends: string[] = [];
       const values: number[] = [];
@@ -1815,7 +1850,7 @@ export function extendAnnualFundamentals(previous: EdgarFundamentals, facts: Com
     return new Map<string, number>();
   }
 
-  const revenue = fiscalValues(["Revenue", "Revenues", "SalesRevenueNet"], currency);
+  const revenue = fiscalValues(["Revenue", "Revenues", "SalesRevenueNet", ...annualRevenueAlternates(previous.cik)], currency);
   if (!(Number(revenue.get(end)) > 0)) return null;
   const oldEnd = previous.revenue.ends.at(-1);
   const oldRevenue = previous.revenue.values.at(-1);

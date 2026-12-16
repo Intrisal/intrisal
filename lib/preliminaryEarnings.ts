@@ -241,7 +241,7 @@ function fallbackRelease(ticker: string, currency: string, storedPeriod: string)
     && Date.now() - Date.parse(seed.filed) <= 140 * 86_400_000 ? seed : null;
 }
 
-const readLatestEarnings = unstable_cache(async (ticker: string, currency: string, storedPeriod: string) => {
+async function lookupEarnings(ticker: string, currency: string, storedPeriod: string) {
   const seed = fallbackRelease(ticker, currency, storedPeriod);
   const cik = await resolveCik(ticker);
   if (!cik) return { release: seed, formalAccession: null, releaseUnavailable: false };
@@ -251,22 +251,38 @@ const readLatestEarnings = unstable_cache(async (ticker: string, currency: strin
   });
   const formalAccession = storedPeriod ? filings
     .find((filing) => !filing.earningsRelease && !filing.sixK && filing.date > storedPeriod)?.accession ?? null : null;
+  // A completed quarter's own announcement usually arrives weeks after period end.
+  // Avoid fetching old exhibits when the next fiscal quarter cannot have closed yet.
+  const earliestNextQuarter = Date.parse(storedPeriod) + 70 * 86_400_000;
   const candidates = filings.filter((filing) => (filing.earningsRelease || filing.sixK)
-    && (filing.filed ?? filing.date) > storedPeriod).slice(0, 3);
+    && (filing.filed ?? filing.date) > storedPeriod
+    && (!storedPeriod || Date.parse(filing.filed ?? filing.date) >= earliestNextQuarter)).slice(0, 3);
   let releaseUnavailable = false;
   for (const filing of candidates) {
+    const directory = "/" + filing.accession.replaceAll("-", "") + "/";
+    if (seed?.source.includes(directory)) return { release: seed, formalAccession, releaseUnavailable };
     const result = await readCachedRelease(cik, filing.accession, filing.filed ?? filing.date, currency).catch(() => {
       releaseUnavailable = true;
       return null;
     });
-    if (result && result.currency === currency && result.periodEnd > storedPeriod) {
+    if (result && result.currency === currency && result.periodEnd > storedPeriod
+      && (!storedPeriod || Date.parse(result.periodEnd) >= earliestNextQuarter)) {
       const release = seed && (seed.periodEnd > result.periodEnd ||
         (seed.periodEnd === result.periodEnd && seed.filed > result.filed)) ? seed : result;
       return { release, formalAccession, releaseUnavailable };
     }
   }
   return { release: seed, formalAccession, releaseUnavailable };
-}, ["preliminary-earnings-latest-v12"], { revalidate: 30 });
+}
+
+const readLatestEarnings = unstable_cache(lookupEarnings, ["preliminary-earnings-latest-v13"], { revalidate: 30 });
+
+// The live feed has already observed a new accession. Never use a stale list of submissions here.
+export async function readNewEarnings(ticker: string, currency: string, storedPeriod: string) {
+  const result = await lookupEarnings(ticker, currency, storedPeriod);
+  if (result.releaseUnavailable) throw new Error("Could not verify the latest earnings exhibit");
+  return result.release;
+}
 
 export function readPreliminaryEarnings(ticker: string, currency: string, storedPeriod: string) {
   return readLatestEarnings(ticker, currency, storedPeriod).catch(() => ({

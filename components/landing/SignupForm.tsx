@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { GoogleAuthButton } from "@/components/landing/GoogleAuthButton";
-import { HEAR_ABOUT_OPTIONS, type HearAbout } from "@/lib/authOptions";
-import { REFERRAL_COOKIE } from "@/lib/billing";
+import { HEAR_ABOUT_OPTIONS, REFERRAL_COOKIE, type HearAbout } from "@/lib/authOptions";
 import { TERMS_VERSION } from "@/lib/legal";
 
 const TERMS_COOKIE = "intrisal_terms_ok";

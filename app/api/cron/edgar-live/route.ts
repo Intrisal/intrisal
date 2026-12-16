@@ -4,18 +4,17 @@ import { canRefreshCompanyFilings } from "@/lib/companyData";
 import { readCurrentSecFilings } from "@/lib/currentSecFilings";
 import { refreshFormalEarnings } from "@/lib/fundamentalSnapshot";
 import { monitoredCron } from "@/lib/monitoredCron";
-import { readPreliminaryEarnings } from "@/lib/preliminaryEarnings";
+import { readNewEarnings } from "@/lib/preliminaryEarnings";
 import { saveReleaseMetrics, hasStockStore, requestStrongBuysRefresh, trackedFilingIssuers } from "@/lib/stockStore";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const warmRelease = unstable_cache(async (ticker: string, currency: string, period: string, _accession: string) => {
-  const result = await readPreliminaryEarnings(ticker, currency, period);
-  if (result.releaseUnavailable) throw new Error("Could not verify the latest earnings exhibit");
-  if (result.release) await saveReleaseMetrics(ticker, result.release);
-  return Boolean(result.release);
-}, ["warm-edgar-earnings-release-v3"], { revalidate: 240 });
+  const release = await readNewEarnings(ticker, currency, period);
+  if (release) await saveReleaseMetrics(ticker, release);
+  return Boolean(release);
+}, ["warm-edgar-earnings-release-v4"], { revalidate: 240 });
 
 async function run() {
   if (!hasStockStore()) return NextResponse.json({ error: "Stock storage unavailable" }, { status: 503 });
@@ -43,6 +42,7 @@ async function run() {
   const exhibits = issuers.flatMap(issuer => {
     const filing = releases.get(issuer.cik);
     return filing && issuer.period && issuer.source && issuer.frequency !== "annual"
+      && filing.published >= Date.parse(issuer.period) + 70 * 86_400_000
       ? [{ ticker: issuer.ticker, kind: "release" as const, accession: filing.accession, published: filing.published, period: issuer.period, currency: issuer.currency ?? "USD" }] : [];
   });
   const jobs = [...formal, ...exhibits].sort((a, b) => b.published - a.published);

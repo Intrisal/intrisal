@@ -11,25 +11,28 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   try {
     const query = new URL(request.url).searchParams;
 
-    const metrics = await readCompanyKpiSeries(ticker);
+    const series = readCompanyKpiSeries(ticker);
+    const datesRequested = query.has("includeDates") || query.has("earningsDates");
+    const dates = datesRequested ? loadAdvancedKpiDates(ticker, series).catch(() => ({})) : {};
+    const metrics = [...await series];
     const period = query.get("earningsPeriod");
     const eligible = metrics.filter(m => m.unit === "billions" && m.currency && !/annual\)$/i.test(m.label));
     const latest = eligible.map(m => m.dates.at(-1) ?? "").sort().at(-1);
-    const datesRequested = query.has("includeDates") || query.has("earningsDates");
-    const [dates, result] = await Promise.all([
-      datesRequested ? loadAdvancedKpiDates(ticker, metrics).catch(() => ({})) : {},
-      latest ? readPreliminaryEarnings(ticker, eligible[0].currency!, latest) : null,
-    ]);
-    const earningsDates = { ...dates } as Record<string, string>;
+    const result = latest ? await readPreliminaryEarnings(ticker, eligible[0].currency!, latest) : null;
+    const earningsDates: Record<string, string> = { ...await dates };
     const release = result?.release;
     if (release?.metrics) {
       for (const metric of eligible) {
         const entry = Object.entries(release.metrics).find(([name]) => name.toLowerCase() === metric.label.toLowerCase());
         const last = metric.dates.at(-1);
         if (!entry || !last || metric.currency !== release.currency || release.periodEnd <= last) continue;
-        metric.dates.push(release.periodEnd);
-        metric.values.push(entry[1] / 1e9);
-        metric.sources?.push({ url: release.source, release: true });
+        // A concurrent request may be reading the same stored series.
+        metrics[metrics.indexOf(metric)] = {
+          ...metric,
+          dates: [...metric.dates, release.periodEnd],
+          values: [...metric.values, entry[1] / 1e9],
+          sources: metric.sources && [...metric.sources, { url: release.source, release: true }],
+        };
         earningsDates[release.periodEnd] = release.filed;
       }
     }

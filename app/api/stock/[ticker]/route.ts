@@ -7,7 +7,7 @@ import { hasCompanyKpis, hasStockStore, readGraphOverview, readStoredStockKind, 
 import { loadCurrentStockRatings } from "@/lib/watchlistMetrics";
 import { currentRiskSignalRules } from "@/lib/currentBusinessRisk";
 import { applyRiskOutlookSignal } from "@/lib/stockSignal";
-import { readBusinessRiskHistory } from "@/lib/businessRiskHistory";
+import { readTickerRisk } from "@/lib/businessRiskHistory";
 
 export const dynamic = "force-dynamic";
 
@@ -19,14 +19,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   const headers = { "Cache-Control": "private, no-store" };
   const view = new URL(request.url).searchParams.get("view");
   const overview = view === "overview";
-  const [savedOverview, riskRules, businessRiskHistory] = await Promise.all([
-    overview && hasStockStore() ? readGraphOverview(ticker).catch(() => null) : null,
-    currentRiskSignalRules(),
-    hasStockStore() ? readBusinessRiskHistory(ticker).catch(() => undefined) : undefined,
-  ]);
-  const riskRule = riskRules.get(ticker);
+  const risk = hasStockStore() ? readTickerRisk(ticker).catch(async () => ({
+    history: undefined, rule: (await currentRiskSignalRules()).get(ticker),
+  })) : Promise.resolve({ history: undefined, rule: undefined });
+  const savedOverview = overview && hasStockStore() ? await readGraphOverview(ticker).catch(() => null) : null;
   if (savedOverview?.overview_projection?.format === 3 &&
       (savedOverview.dirty_at || savedOverview.revision === savedOverview.overview_revision)) {
+    const { history: businessRiskHistory, rule: riskRule } = await risk;
     return NextResponse.json(applyRiskOutlookSignal({
       ...savedOverview.overview_projection, businessRiskHistory,
     }, riskRule), { headers });
@@ -42,14 +41,15 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
       return NextResponse.json({ error: "Stock lookup unavailable" }, { status: 503 });
     }
   }
-  const [snapshot, hasAdvancedKpis] = await Promise.all([
+  const [snapshot, hasAdvancedKpis, ratings, { history: businessRiskHistory, rule: riskRule }] = await Promise.all([
     view === "fundamental" ? getFundamentalSnapshot(ticker, isFund) : getCompanySnapshot(ticker, isFund),
     !isFund && hasStockStore() ? hasCompanyKpis(ticker).catch(() => undefined) : false,
+    loadCurrentStockRatings([ticker]).catch((error) => {
+      console.error("Could not read current rating for " + ticker, error);
+      return null;
+    }),
+    risk,
   ]);
-  const ratings = await loadCurrentStockRatings([ticker]).catch((error) => {
-    console.error("Could not read current rating for " + ticker, error);
-    return null;
-  });
   const rating = ratings?.[ticker];
   const signal = rating?.signal ?? null;
   const signalCaution = rating?.caution ?? false;

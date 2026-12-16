@@ -1,13 +1,15 @@
 import type { PreliminaryEarnings } from "@/lib/preliminaryEarningsTypes";
 import type { FundamentalProjection } from "@/lib/fundamentalProjectionTypes";
 import { refreshFundamentalProjection } from "@/lib/fundamentalProjection";
-import { refreshReportedObligations } from "@/lib/stockStore";
+import type { SegmentFact } from "@/lib/inlineFilingFacts";
+import { refreshReportedObligations, saveReportedSegments } from "@/lib/stockStore";
 /**
  * Merge Marketstack EOD prices with EDGAR fundamentals into one snapshot
  * for Graph Analysis / Fundamental / Valuation.
  */
 
 import { readFile } from "node:fs/promises";
+import { unstable_cache } from "next/cache";
 import { EPS_SPLIT_BASIS_VERSION, extendAnnualFundamentals, fetchEdgarFundamentals, hasTrailingFilingSeries, listFinancialFilings, loadSignalRoic, latestFinancialFiling, loadFormalFilingFacts, resolveCik, type EdgarFundamentals, type FinancialFiling, type QuarterlySeries, type ReportingCurrency, type RoicSignalPoint } from "@/lib/edgar";
 import { marketstackSymbol } from "@/lib/marketstack";
 import { currentMarketCap } from "@/lib/marketCap";
@@ -276,6 +278,13 @@ function withoutFilings(
   };
 }
 
+// Use the immutable filing identity to avoid reparsing Company Facts on every tab switch.
+const snapshotRoic = unstable_cache(
+  (ticker: string, currency: ReportingCurrency, annual: boolean, _accession: string) =>
+    loadSignalRoic(ticker, currency, annual),
+  ["snapshot-roic-v1"], { revalidate: 3600, tags: ["fundamental-ratios"] },
+);
+
 async function buildFromEdgar(
   ticker: string,
   edgar: EdgarFundamentals,
@@ -393,7 +402,8 @@ async function buildFromEdgar(
     : compatiblePriceCurrency && price != null && price > 0 && dividendPerShare != null ? (dividendPerShare / price) * 100 : null;
   const [converted, signalRoicHistory, indexedFilings] = await Promise.all([
     reportedPeriods || asmlEpsIsTtm ? null : translateFundamentalsToUsd(edgar, fundamentalEpsRaw, false),
-    loadSignalRoic(ticker, reportingCurrency, annual).catch(() => []),
+    (edgar.filingAccession ? snapshotRoic(ticker, reportingCurrency, annual, edgar.filingAccession)
+      : loadSignalRoic(ticker, reportingCurrency, annual)).catch(() => []),
     readIndexedFinancialFilings(ticker).catch(() => []),
   ]);
   const signalRoic = signalRoicHistory.findLast(({ end }) => end === edgar.revenue.ends.at(-1))?.value ?? null;
@@ -498,7 +508,7 @@ async function loadSnapshot(id: string, knownFund: boolean): Promise<CompanySnap
       console.error("Could not read stock cache", error);
       return undefined;
     }),
-    readStoredQuotes([id]).then(({ quotes }) => quotes[id] ?? null).catch(() => null),
+    readStoredQuotes([id], false, false).then(({ quotes }) => quotes[id] ?? null).catch(() => null),
   ]) : [undefined, null];
   const isFund = knownFund || isStoredFund(stored);
 
@@ -621,8 +631,11 @@ export async function refreshCompanyFilings(ticker: string, repairRecent = false
   // The current listed registrant can differ from the one in an older snapshot.
   const resolved = await resolveCik(ticker);
   const cik = resolved ?? previous?.cik ?? stored?.cik;
+  const refreshable = canRefreshCompanyFilings(ticker, previous?.source, previous?.periodFrequency);
+  const latest = cik && refreshable ? latestFinancialFiling(cik) : null;
   let indexed: FinancialFiling[] = [];
-  if (cik && stored) {
+  const indexReports = async () => {
+    if (!cik || !stored) return;
     const since = new Date(Date.now() - 240 * DAY_MS).toISOString().slice(0, 10);
     try {
       indexed = await listFinancialFilings(cik, since, false, { recentOnly: true, includeForeignAnnual: true, includeSixK: true });
@@ -633,23 +646,31 @@ export async function refreshCompanyFilings(ticker: string, repairRecent = false
     } catch (error) {
       console.warn("Could not index recent filings for " + ticker, error);
     }
-  }
-  if (!canRefreshCompanyFilings(ticker, previous?.source, previous?.periodFrequency)) {
+  };
+  const [latestFiling] = await Promise.all([latest, indexReports()]);
+  if (!refreshable) {
     if (stored) await markFilingsChecked(ticker);
     return "excluded";
   }
-  const latestFiling = cik ? await latestFinancialFiling(cik) : undefined;
+  const segments: SegmentFact[] = [];
+  const publishCharts = async (merged: EdgarFundamentals, facts: import("./edgar").CompanyFacts | undefined) => {
+    await Promise.all([
+      refreshFundamentalProjection(ticker, merged, true, facts),
+      latestFiling && saveReportedSegments(ticker, latestFiling, segments, merged)
+        .catch(error => console.warn("Could not update segments for " + ticker, error)),
+    ]);
+  };
   if (cik && latestFiling && previous?.periodFrequency === "annual") {
     if (latestFiling.accession === previous.filingAccession) {
       const projected = await refreshFundamentalProjection(ticker, previous);
       await markFilingsChecked(ticker);
       return projected ? "projected" : "unchanged";
     }
-    const facts = await loadFormalFilingFacts(cik, latestFiling);
+    const facts = await loadFormalFilingFacts(cik, latestFiling, [], segments);
     const next = extendAnnualFundamentals(previous, facts, latestFiling);
     if (!next) return "unavailable";
     const merged = await saveFundamentals(ticker, next);
-    await refreshFundamentalProjection(ticker, merged, true, facts);
+    await publishCharts(merged, facts);
     return "updated";
   }
   const accession = latestFiling?.accession;
@@ -668,7 +689,7 @@ export async function refreshCompanyFilings(ticker: string, repairRecent = false
     await markFilingsChecked(ticker);
     return projected ? "projected" : previous ? "unchanged" : "unavailable";
   }
-  const facts = latestFiling ? await loadFormalFilingFacts(cik, latestFiling, indexed) : undefined;
+  const facts = latestFiling ? await loadFormalFilingFacts(cik, latestFiling, indexed, segments) : undefined;
   const filing = await fetchEdgarFundamentals(ticker, true, { cik, accession, facts });
   if (!filing || filing.revenue.values.length < 4) {
     await markFilingsChecked(ticker);
@@ -679,7 +700,7 @@ export async function refreshCompanyFilings(ticker: string, repairRecent = false
     throw new Error("The new reporting period is not yet available in SEC Company Facts");
   }
   const merged = await saveFundamentals(ticker, filing);
-  await refreshFundamentalProjection(ticker, merged, true, facts);
+  await publishCharts(merged, facts);
   await refreshStoredValuations(ticker, merged).catch(error => {
     console.error("Could not update valuation after publishing fundamentals for " + ticker, error);
   });

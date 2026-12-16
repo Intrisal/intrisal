@@ -44,9 +44,23 @@ export function reportedUsdObligations(html: string, period: string) {
   return timedValues.has(total) ? total : null;
 }
 
+// Salesforce reports current and total RPO together. Acquisition footnotes
+// immediately after this table often use millions instead of billions.
+export function reportedObligationTable(html: string, period: string) {
+  const plain = html.replace(/<[^>]+>|&nbsp;|&#\d+;/g, " ").replace(/\s+/g, " ");
+  const table = plain.match(/remaining (?:performance obligations?|transaction price) consisted of the following \(in billions\)\s*:\s*Current Noncurrent Total As of ([A-Za-z]+ \d+, \d{4})(?:\s*(?:\*|\(\d+\)))? \$\s*([\d.]+) \$\s*([\d.]+) \$\s*([\d.]+)/i);
+  if (!table || Date.parse(table[1] + " UTC") !== Date.parse(period)) return null;
+  const [current, noncurrent, total] = table.slice(2).map(Number);
+  if (!(current > 0 && noncurrent >= 0 && total > 0 && Math.abs(current + noncurrent - total) < 1e-8)) return null;
+  return { current, total };
+}
+
 export async function readFiledObligations(cik: number, filing: FinancialFiling) {
   if (!/^\d{10}-\d{2}-\d{6}$/.test(filing.accession) || !/^[\w.-]+\.html?$/i.test(filing.document)) return null;
   const url = `https://www.sec.gov/Archives/edgar/data/${filing.cik ?? cik}/${filing.accession.replaceAll("-", "")}/${filing.document}`;
-  const amount = reportedUsdObligations(await (await secFetch(url)).text(), filing.date);
+  const html = await (await secFetch(url)).text();
+  const table = reportedObligationTable(html, filing.date);
+  if (table) return { url, value: table.total, current: table.current };
+  const amount = reportedUsdObligations(html, filing.date);
   return amount === null ? null : { url, value: amount / 1e9 };
 }

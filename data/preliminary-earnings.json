@@ -1,4 +1,17 @@
 {
+  "JBL": {
+    "averageBasicShares": 103300000,
+    "metrics": {},
+    "grossProfit": 1080000000,
+    "periodEnd": "2026-11-30",
+    "filed": "2026-12-16",
+    "source": "https://www.sec.gov/Archives/edgar/data/898293/000162828026079456/jbl-20261216ex991.htm",
+    "currency": "USD",
+    "revenue": 12546000000,
+    "dilutedEps": 3.88,
+    "operatingIncome": 598000000,
+    "netIncome": 404000000
+  },
   "A": {
     "averageBasicShares": 282000000,
     "metrics": {
@@ -71,6 +84,8 @@
   },
   "COST": {
     "averageBasicShares": 443847000,
+    "annualRoic": 67.4334493304918,
+    "grossProfit": 9765000000,
     "capex": 2180000000,
     "fcf": 3246000000,
     "metrics": {

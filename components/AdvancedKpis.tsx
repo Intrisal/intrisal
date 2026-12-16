@@ -114,9 +114,9 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
   const [pinned, setPinned] = useState("");
   const [hover, setHover] = useState("");
   const title = (m: Metric) => advancedMetricName(ticker, m.label);
-  const resolve = (labels: string[]) => labels.flatMap(label => options.find(m => m.label === label) ?? []);
-  const selected = resolve(preference.labels);
-  const active = selected.filter(m => !hidden.includes(m.label));
+  const selected = useMemo(() => preference.labels.flatMap(label => options.find(m => m.label === label) ?? []),
+    [options, preference.labels]);
+  const active = useMemo(() => selected.filter(m => !hidden.includes(m.label)), [selected, hidden]);
   const metric = active.find(m => m.label === report) ?? active[0];
   const color = (m: Metric) => palette[selected.findIndex(item => item.label === m.label)];
   const separateSegments = active.length > 1 && breakdowns[companyKpiTicker(ticker)]?.some(group =>
@@ -181,20 +181,23 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
   }, [pickerOpen]);
 
   const filtered = options.filter(m => title(m).toLowerCase().includes(query.trim().toLowerCase()));
-  const draftFirst = resolve(draft)[0];
+  const draftFirst = options.find(m => m.label === draft[0]);
   const isSegment = Boolean(metric && segmentRevenueName(metric.label));
-  const points = (metric?.dates ?? []).map((date, index) => ({ date, time: Date.parse(date), value: metric.values[index]! }));
-  const chartSeries = active.map(contiguousHistory);
-  const reportedPeriods = chartSeries.map(series => new Set(series.dates));
-  const dates = (chartSeries[0]?.dates ?? []).filter(date => reportedPeriods.every(periods => periods.has(date)));
-  const end = Date.parse(dates.at(-1)!);
-  const available = ranges.filter(range => range === "MAX" || Date.parse(dates[0]) <= cutoffFor(end, range));
-  const range = available.includes(preferredRange) ? preferredRange : "MAX";
-  const cutoff = range === "MAX" ? -Infinity : cutoffFor(end, range);
-  const visible = points.filter(point => point.time >= cutoff);
-  const timeline = dates.filter(date => Date.parse(date) >= cutoff);
-  const stackable = separateSegments && timeline.some(date => chartSeries.every(m => m.dates.includes(date)))
-    && chartSeries.every(m => m.values.every(value => value >= 0));
+  const { chartSeries, dates, available, range, points, visible, timeline, stackable } = useMemo(() => {
+    const points = (metric?.dates ?? []).map((date, index) => ({ date, time: Date.parse(date), value: metric.values[index]! }));
+    const chartSeries = active.map(contiguousHistory);
+    const reportedPeriods = chartSeries.map(series => new Set(series.dates));
+    const dates = (chartSeries[0]?.dates ?? []).filter(date => reportedPeriods.every(periods => periods.has(date)));
+    const end = Date.parse(dates.at(-1)!);
+    const available = ranges.filter(range => range === "MAX" || Date.parse(dates[0]) <= cutoffFor(end, range));
+    const range = available.includes(preferredRange) ? preferredRange : "MAX";
+    const cutoff = range === "MAX" ? -Infinity : cutoffFor(end, range);
+    const visible = points.filter(point => point.time >= cutoff);
+    const timeline = dates.filter(date => Date.parse(date) >= cutoff);
+    const stackable = separateSegments && timeline.length > 0
+      && chartSeries.every(m => m.values.every(value => value >= 0));
+    return { chartSeries, dates, available, range, points, visible, timeline, stackable };
+  }, [metric, active, preferredRange, separateSegments]);
   const mode = preference.mode === "Stacked" && !stackable ? "Bars" : preference.mode;
   const requestedPeriod = hover || pinned;
   const period = timeline.includes(requestedPeriod) ? requestedPeriod : timeline.at(-1) ?? metric?.dates.at(-1);
@@ -431,22 +434,26 @@ function ComparisonChart({ series, dates, mode, color, title, focus, onHover, on
     return () => document.removeEventListener("pointerdown", dismiss);
   }, [selection]);
   const start = useRef<number | null>(null);
-  const annual = isAnnualAdvancedMetric(series[0]);
-  const rows = dates.map(date => series.map(m => m.values[m.dates.indexOf(date)] as number | undefined));
   const stacked = mode === "Stacked";
-  const values = rows.flatMap(row => {
-    const numbers = row.filter((v): v is number => v != null);
-    if (!stacked) return numbers;
-    return numbers.length === series.length ? [numbers.reduce((sum, v) => sum + v, 0)] : [];
-  });
-  const axis = metricAxis(values.length ? values : [0]);
+  const { rows, axis, slots, annual } = useMemo(() => {
+    const annual = isAnnualAdvancedMetric(series[0]);
+    const byDate = series.map(m => new Map(m.dates.map((date, i) => [date, m.values[i]])));
+    const rows = dates.map(date => byDate.map(values => values.get(date)));
+    const values = rows.flatMap(row => {
+      const numbers = row.filter((v): v is number => v != null);
+      if (!stacked) return numbers;
+      return numbers.length === series.length ? [numbers.reduce((sum, v) => sum + v, 0)] : [];
+    });
+    const axis = metricAxis(values.length ? values : [0]);
+    // Keep space for unreported quarters without inserting invented observations.
+    const slots = [0];
+    for (let i = 1; i < dates.length; i++) {
+      const days = (Date.parse(dates[i]) - Date.parse(dates[i - 1])) / DAY_MS;
+      slots.push(slots[i - 1] + Math.max(1, Math.round(days / (annual ? 365.25 : 91.31))));
+    }
+    return { rows, axis, slots, annual };
+  }, [series, dates, stacked]);
   const y = (value: number) => 100 * (axis.max - value) / (axis.max - axis.min);
-  // Keep space for unreported quarters without inserting invented observations.
-  const slots = [0];
-  for (let i = 1; i < dates.length; i++) {
-    const days = (Date.parse(dates[i]) - Date.parse(dates[i - 1])) / DAY_MS;
-    slots.push(slots[i - 1] + Math.max(1, Math.round(days / (annual ? 365.25 : 91.31))));
-  }
   const step = 100 / (slots.at(-1)! + 1);
   const x = (i: number) => (slots[i] + .5) * step;
   const position = (event: React.PointerEvent<HTMLDivElement>) => {

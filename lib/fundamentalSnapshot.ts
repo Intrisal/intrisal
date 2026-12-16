@@ -1,7 +1,7 @@
 import { revalidateTag, unstable_cache } from "next/cache";
 import { getCompanySnapshot, refreshCompanyFilings, type CompanySnapshot } from "@/lib/companyData";
 import { readPreliminaryEarnings } from "@/lib/preliminaryEarnings";
-import { readRecentPriceHistory, readFundamentalProjection } from "@/lib/stockStore";
+import { readPeriodClose, readFundamentalProjection } from "@/lib/stockStore";
 import { valuationCacheTag, valuationFilingsTag } from "@/lib/valuationCache";
 
 function reportedPeriod(snapshot: CompanySnapshot) {
@@ -23,17 +23,15 @@ export async function refreshFormalEarnings(ticker: string, accession: string) {
 }
 
 export async function getFundamentalSnapshot(ticker: string, isFund: boolean) {
+  const readProjection = () => readFundamentalProjection(ticker, "charts,quarterly_charts,quarterly_currency,latest_period")
+    .catch(() => null);
+  const initialProjection = isFund ? null : readProjection();
   let snapshot = await getCompanySnapshot(ticker, isFund);
   if (snapshot.isFund || snapshot.sources.fundamentals !== "edgar") return snapshot;
   const formalPeriod = reportedPeriod(snapshot);
-  const readProjection = () => readFundamentalProjection(ticker, "charts,quarterly_charts,quarterly_currency,latest_period")
-    .catch(() => null);
-  const [earnings, initialProjection] = await Promise.all([
-    snapshot.fundamentalFrequency === "annual" ? null
-      : readPreliminaryEarnings(ticker, snapshot.reportingCurrency ?? "USD", formalPeriod),
-    readProjection(),
-  ]);
-  let projected = initialProjection;
+  const earnings = snapshot.fundamentalFrequency === "annual" ? null
+    : await readPreliminaryEarnings(ticker, snapshot.reportingCurrency ?? "USD", formalPeriod);
+  let projected = await initialProjection;
   if (earnings?.formalAccession) {
     try {
       const status = await refreshFormalEarnings(ticker, earnings.formalAccession);
@@ -50,13 +48,8 @@ export async function getFundamentalSnapshot(ticker: string, isFund: boolean) {
   let release = earnings?.release;
   if (release && release.periodEnd > period && release.averageBasicShares && release.fcf != null
     && release.currency === "USD" && !ticker.endsWith(".TO") && !snapshot.fundamentalEpsShareBasis) {
-    const history = await readRecentPriceHistory(ticker, 120).catch(() => null);
-    const end = release.periodEnd;
-    const index = history?.dates.findLastIndex(date => date <= end) ?? -1;
-    const close = history?.rawCloses?.[index];
-    if (history && close && close > 0 && Date.parse(end) - Date.parse(history.dates[index]) <= 7 * 86400000) {
-      release = { ...release, periodClose: close };
-    }
+    const close = await readPeriodClose(ticker, release.periodEnd).catch(() => undefined);
+    if (close) release = { ...release, periodClose: close };
   }
   return {
     ...snapshot,

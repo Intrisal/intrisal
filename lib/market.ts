@@ -269,12 +269,14 @@ export function searchMatchScore(query: string, ticker: string, name: string) {
   if (id === "RY" && "ROYAL BANK OF CANADA".startsWith(normalizedQuery)) return 209;
   if (label.startsWith(normalizedQuery)) return 200 + Math.min(label.length, 80);
   // Prefer "MA" matching "Mastercard" over "Amazon" (substring mid-word).
-  const wordStart = new RegExp(`(?:^|[\\s,.(/-])${normalizedQuery.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
-  if (wordStart.test(label)) return 300 + Math.min(label.length, 80);
+  const first = label.indexOf(normalizedQuery);
+  for (let i = first; i > 0; i = label.indexOf(normalizedQuery, i + 1)) {
+    if (/[\s,.(/-]/.test(label[i - 1])) return 300 + Math.min(label.length, 80);
+  }
   // Only allow mid-word substring matches for 4+ character queries so short tickers
   // like "NEE" don't match unrelated names like "ioneer".
   if (normalizedQuery.length >= 4) {
-    if (label.includes(normalizedQuery)) return 400 + Math.min(label.indexOf(normalizedQuery), 40) + Math.min(label.length, 80);
+    if (first >= 0) return 400 + Math.min(first, 40) + Math.min(label.length, 80);
     if (id.includes(normalizedQuery)) return 500 + id.length;
   }
   return Number.POSITIVE_INFINITY;

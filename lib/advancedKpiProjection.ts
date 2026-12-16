@@ -27,10 +27,10 @@ export const readEarningsDate = unstable_cache(async (ticker: string, period: st
   return null;
 }, ["advanced-kpi-earnings-date-v2"], { revalidate: 3600 });
 
-export async function loadAdvancedKpiDates(ticker: string, metrics?: CompanyKpiHistory[]) {
+export async function loadAdvancedKpiDates(ticker: string, metrics?: CompanyKpiHistory[] | Promise<CompanyKpiHistory[]>) {
   const stored = await readStockKpiProjection(ticker);
   if (stored?.kpi_projection) return stored.kpi_projection.earningsDates;
-  const series = (metrics ?? await readCompanyKpiSeries(ticker)).filter(metric => !segmentRevenueName(metric.label));
+  const series = (await (metrics ?? readCompanyKpiSeries(ticker))).filter(metric => !segmentRevenueName(metric.label));
   const periods = [...new Set(series.flatMap(metric => metric.dates))].sort();
   const first = periods.find(period => !issuerEarningsDate(ticker, period));
   const data = first ? await readEarningsFilings(ticker, first).catch(() => null) : null;

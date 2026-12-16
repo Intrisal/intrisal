@@ -1004,39 +1004,62 @@ export function Dashboard() {
   const kpiTicker = isStock && selected && !isFund && !analysisUnavailableReason ? selected : null;
   const kpiData = kpiTicker ? kpisByTicker[kpiTicker] : undefined;
   const kpis = kpiData?.metrics;
-  const shouldLoadKpis = analysis === "advanced" || selectedSnapshot?.hasAdvancedKpis === true;
+  const advancedOpen = analysis === "advanced";
+  const shouldLoadKpis = advancedOpen || selectedSnapshot?.hasAdvancedKpis === true;
+  const refreshKpis = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!kpiTicker || !shouldLoadKpis) return;
     const controller = new AbortController();
     const ticker = kpiTicker;
-    void import("@/components/AdvancedKpis").catch(() => {});
     let busy = false;
+    let fetchedAt = 0;
+    function remember(data: (typeof kpisByTicker)[string]) {
+      setKpisByTicker(existing => {
+        if (!data.metrics.length && existing[ticker]?.metrics.length) return existing;
+        if (JSON.stringify(existing[ticker]) === JSON.stringify(data)) return existing;
+        const next = { ...existing };
+        delete next[ticker];
+        next[ticker] = data;
+        if (Object.keys(next).length > 8) delete next[Object.keys(next)[0]];
+        return next;
+      });
+    }
     async function loadKpis() {
-      if (busy || document.hidden) return;
+      if (busy || document.hidden || Date.now() - fetchedAt < 30000) return;
       busy = true;
       try {
         const response = await fetch(`/api/stock/${encodeURIComponent(ticker)}/kpis?includeDates=1`, { signal: controller.signal });
         if (!response.ok) throw new Error("Advanced data unavailable");
         const data = await response.json() as { metrics: CompanyKpiHistory[]; earningsDates: Record<string, string> };
-        if (!controller.signal.aborted) setKpisByTicker(existing => {
-          if (!data.metrics.length && existing[ticker]?.metrics.length) return existing;
-          return JSON.stringify(existing[ticker]) === JSON.stringify(data) ? existing : { ...existing, [ticker]: data };
-        });
+        if (controller.signal.aborted) return;
+        fetchedAt = Date.now();
+        remember(data);
       } catch {
-        if (!controller.signal.aborted) setKpisByTicker(existing => existing[ticker] ? existing : { ...existing, [ticker]: { metrics: [] } });
+        if (!controller.signal.aborted) remember({ metrics: [] });
       } finally {
         busy = false;
       }
     }
+    // Preserve the in-flight prefetch when a user opens Advanced.
+    refreshKpis.current = loadKpis;
     void loadKpis();
-    const timer = analysis === "advanced" ? window.setInterval(loadKpis, 60000) : undefined;
-    document.addEventListener("visibilitychange", loadKpis);
     return () => {
       controller.abort();
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", loadKpis);
+      refreshKpis.current = null;
     };
-  }, [kpiTicker, shouldLoadKpis, analysis]);
+  }, [kpiTicker, shouldLoadKpis]);
+  useEffect(() => {
+    if (!advancedOpen || !kpiTicker) return;
+    void import("@/components/AdvancedKpis").catch(() => {});
+    const refresh = () => refreshKpis.current?.();
+    refresh();
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [kpiTicker, advancedOpen]);
   const advancedMetrics = walkthrough.open && selected === "NVDA"
     ? DEMO_NVDA_FALLBACK_KPIS : kpis;
   const showAdvanced = isFund || Boolean(selectedSnapshot?.hasAdvancedKpis || advancedMetrics?.length);
@@ -1448,6 +1471,7 @@ export function Dashboard() {
                       onClick={canUseCompanyAnalysis ? () => selectAnalysis("fundamental") : undefined}>Fundamental</button>
                   </>}
                   {showAdvanced && <button type="button" aria-pressed={stockAnalysis === "advanced"}
+                    onPointerEnter={!isFund ? () => void import("@/components/AdvancedKpis").catch(() => {}) : undefined}
                     onClick={() => selectAnalysis("advanced")}>Advanced</button>}
                   {analysisUnavailableReason && <span className="stock-analysis-tooltip" id="stock-analysis-unavailable" role="tooltip">
                     {analysisUnavailableReason}

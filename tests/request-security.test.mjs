@@ -32,6 +32,28 @@ test("signal alerts use publication time and respect watchlist membership and ru
   assert.equal(notifications[0].publishedAt, "2026-12-15T18:00:00Z");
 });
 
+test("a missing event table skips repeated probes without caching anyone's notifications", async () => {
+  class AdminDataError extends Error { status = 404; }
+  let probes = 0;
+  let user = "ONE";
+  const route = load("../app/api/alerts/route", {
+    "@/lib/market": { displayCompanyName: ticker => ticker },
+    "@/lib/auth": { getSession: async () => ({ sub: user }), readSignalAlerts: async () => ({ rules: [] }) },
+    "@/lib/watchlistStore": { readUserWatchlist: async account => [account] },
+    "@/lib/stockStore": {
+      hasStockStore: () => true, readTickerNames: async () => ({}),
+      readSignalHistories: async ([ticker]) => ({
+        [ticker]: [{ date: new Date().toISOString().slice(0, 10), from: "Hold", to: "Buy" }],
+      }),
+    },
+    "@/lib/adminData": { AdminDataError, adminData: async () => { probes++; throw new AdminDataError(); } },
+  });
+  assert.equal((await (await route.GET()).json()).notifications[0].ticker, "ONE");
+  user = "TWO";
+  assert.equal((await (await route.GET()).json()).notifications[0].ticker, "TWO");
+  assert.equal(probes, 1);
+});
+
 function load(name, overrides = {}) {
   const cache = new Map();
   function loadPath(fileUrl) {
@@ -153,7 +175,9 @@ test("live Risk Outlook overrides cached Graph Analysis and watchlist signals to
   const common = { "@/lib/currentBusinessRisk": { currentRiskSignalRules: async () => rules } };
   const stock = load("../app/api/stock/[ticker]/route", {
     ...common,
-    "@/lib/businessRiskHistory": { readBusinessRiskHistory: async () => [{ publishedDate: "2026-12-15", high: true }] },
+    "@/lib/businessRiskHistory": { readTickerRisk: async ticker => ({
+      history: [{ publishedDate: "2026-12-15", high: true }], rule: rules.get(ticker),
+    }) },
     "@/lib/stockStore": {
       hasStockStore: () => true,
       readGraphOverview: async () => ({ revision: 1, overview_revision: 1, overview_projection: overview }),
@@ -379,6 +403,9 @@ test("Annual EDGAR backfills keep annual history and require comparable same-cur
   const annual = extendAnnualFundamentals(prev, facts("USD", [prior, next]), ref);
   assert.deepEqual(annual.revenue.values, [51.262, 58.76]);
   assert.equal(annual.periodFrequency, "annual");
+  const alt = cik => ({ cik, facts: { "ifrs-full": { RevenueFromContractsWithCustomers: { units: { USD: [prior, next] } } } } });
+  assert.equal(extendAnnualFundamentals(prev, alt(prev.cik), ref), null);
+  assert.deepEqual(extendAnnualFundamentals({ ...prev, cik: 929869 }, alt(929869), ref).revenue.values, [51.262, 58.76]);
   assert.equal(extendAnnualFundamentals(prev, facts("EUR", [prior, next]), ref), null);
   assert.equal(extendAnnualFundamentals(prev, facts("USD", [{ ...prior, val: 40_000_000_000 }, next]), ref), null);
   assert.equal(extendAnnualFundamentals(prev, facts("USD", [prior, { ...next, start: "2026-04-01" }]), ref), null);
@@ -468,4 +495,74 @@ test("Fundamental charts require a current uninterrupted suffix", () => {
   assert.deepEqual(history(dates, [1], dates[4]).values, []);
   assert.deepEqual(history(["2024-09-01", "2025-08-31"], [1, 2], "2025-08-31", true).values, [1, 2]);
   assert.deepEqual(history(["2024-09-01", "2026-08-30"], [1, 2], "2026-08-30", true).values, []);
+});
+
+test("quarterly RPO follows the dated table and ignores acquisition footnotes", () => {
+  const { reportedObligationTable } = load("remainingPerformanceObligations", { "@/lib/edgar": {} });
+  const filing = "Remaining performance obligation consisted of the following (in billions): " +
+    "Current Noncurrent Total As of July 31, 2018* $ 9.8 $ 11.2 $ 21.0 *Includes $200 million";
+  assert.deepEqual(reportedObligationTable(filing, "2018-07-31"), { current: 9.8, total: 21 });
+  assert.equal(reportedObligationTable(filing, "2018-04-30"), null);
+  assert.equal(reportedObligationTable(filing.replace("21.0", "21.8"), "2018-07-31"), null);
+});
+
+test("quarter four reconciles the same segment members and all four consolidated totals", () => {
+  const { fourthQuarterSegments, reportedSegments } = load("segmentRevenue");
+  const ends = ["2026-03-31", "2026-06-30", "2026-09-30", "2026-12-31"];
+  function segments(start, end, values) {
+    const facts = ["", "test:EastMember", "test:WestMember"].map((member, i) =>
+      ({ member, val: values[i] * 1e9, unit: "USD", start, end, concept: "us-gaap:Revenues" }));
+    return reportedSegments(facts, "filing", end, "USD");
+  }
+  const revenue = { ends, values: [5, 5, 5, 8] };
+  const year = segments("2026-01-01", ends[3], [23, 14, 9]);
+  const history = ["2026-01-01", "2026-04-01", "2026-07-01"].flatMap((start, i) =>
+    segments(start, ends[i], [5, 3, 2]));
+  assert.deepEqual(fourthQuarterSegments(year, history, revenue).map(x => x.value), [5, 3]);
+  assert.deepEqual(fourthQuarterSegments(year, history.slice(1), revenue), []);
+  assert.deepEqual(fourthQuarterSegments(year, history, { ends, values: [5, 4, 6, 8] }), []);
+  assert.deepEqual(segments("2026-01-01", ends[3], [23, 14, 8]), []);
+  history[0].source_locator = history[0].source_locator.replace("EastMember", "OtherMember");
+  assert.deepEqual(fourthQuarterSegments(year, history, revenue), []);
+});
+
+test("Advanced concurrent responses append a release once without changing stored values", async () => {
+  const series = [{ label: "Services Revenue", unit: "billions", currency: "USD",
+    dates: ["2026-06-30"], values: [1], sources: [] }];
+  const { GET } = load("../app/api/stock/[ticker]/kpis/route", {
+    "@/lib/advancedEarningsDates": {},
+    "@/lib/advancedKpiProjection": { loadAdvancedKpiDates: async () => ({}) },
+    "@/lib/companyKpiMetrics": { segmentRevenueName: () => null },
+    "@/lib/market": { normalizeTicker: ticker => ticker },
+    "@/lib/stockStore": { readCompanyKpiSeries: async () => series },
+    "@/lib/preliminaryEarnings": { readPreliminaryEarnings: async () => ({ release: {
+      periodEnd: "2026-09-30", filed: "2026-10-30", currency: "USD", metrics: { "Services Revenue": 2e9 },
+    } }) },
+  });
+  const request = new Request("http://localhost/api/stock/ABC/kpis?includeDates=1");
+  const responses = await Promise.all([1, 2].map(() => GET(request, { params: { ticker: "ABC" } })));
+  for (const response of responses) {
+    const data = await response.json();
+    assert.deepEqual(data.metrics[0].values, [1, 2]);
+    assert.deepEqual(data.earningsDates, { "2026-09-30": "2026-10-30" });
+  }
+  assert.deepEqual(series[0].values, [1]);
+});
+
+test("an old earnings release after period end does not create a second quarter", async () => {
+  const { readPreliminaryEarnings } = load("preliminaryEarnings", {
+    "next/cache": { unstable_cache: fn => fn },
+    "../data/preliminary-earnings.json": { default: {} },
+    "@/lib/edgar": {
+      resolveCik: async () => 123,
+      listFinancialFilings: async () => [
+        { accession: "0000000123-26-000101", date: "2026-10-25" },
+        { accession: "0000000123-26-000088", date: "2026-11-17", earningsRelease: true },
+      ],
+      secFetch: () => { throw new Error("Old exhibit should not be fetched"); },
+    },
+  });
+  const result = await readPreliminaryEarnings("NVDA", "USD", "2026-10-25");
+  assert.equal(result.release, null);
+  assert.equal(result.releaseUnavailable, false);
 });

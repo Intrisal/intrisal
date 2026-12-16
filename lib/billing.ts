@@ -14,7 +14,7 @@ import {
 export const STANDARD_TRIAL_DAYS = 7;
 export const REFERRED_TRIAL_DAYS = 30;
 export const MAX_REFERRAL_MONTHS = 12;
-export const REFERRAL_COOKIE = "intrisal_ref";
+export { REFERRAL_COOKIE } from "./authOptions";
 
 const DAY_MS = 86_400_000;
 

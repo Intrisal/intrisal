@@ -1,3 +1,5 @@
+import type { SegmentFact } from "@/lib/inlineFilingFacts";
+import { fourthQuarterSegments, reportedProducts, reportedSegments, type SegmentRow } from "@/lib/segmentRevenue";
 import type { FundamentalProjection } from "@/lib/fundamentalProjectionTypes";
 import { unstable_cache } from "next/cache";
 import reviewedDescriptions from "@/data/company-description-summaries.json";
@@ -252,25 +254,52 @@ export async function saveReleaseMetrics(ticker: string, release: import("./prel
     additions, "POST", "resolution=ignore-duplicates,return=minimal");
 }
 
+export async function saveReportedSegments(ticker: string, filing: import("./edgar").FormalFiling, facts: SegmentFact[], snapshot: EdgarFundamentals) {
+  if (companyKpiTicker(ticker) !== ticker || !filing.filed || !facts.length || !snapshot.cik) return;
+  const url = "https://www.sec.gov/Archives/edgar/data/" + snapshot.cik + "/" + filing.accession.replaceAll("-", "") + "/" + filing.document;
+  const rows = reportedSegments(facts, url, filing.filed, snapshot.reportingCurrency ?? "USD");
+  if (new Set(rows.map(row => row.metric_name)).size !== rows.length) return;
+  const year = rows.filter(row => row.metric_name.endsWith(" (Annual)"));
+  const derive = year.length > 0 && rows.length === year.length;
+  if (snapshot.periodFrequency !== "annual" && (derive || facts.some(fact => fact.product))) {
+    const previous = await rest<SegmentRow[]>("company_kpi_history", {
+      ticker: "eq." + ticker, metric_name: "like.* Revenue", unit: "eq.billions",
+      select: "metric_name,period_end,currency,value,filed_on,source_locator,source_url",
+      period_end: "gte." + new Date(Date.parse(facts[0].end) - 365 * 86400000).toISOString().slice(0, 10),
+    });
+    if (derive) rows.push(...fourthQuarterSegments(year, previous, snapshot.revenue));
+    rows.push(...reportedProducts(facts, previous, url, filing.filed, snapshot.reportingCurrency ?? "USD"));
+  }
+  if (!rows.length) return;
+  await rest("company_kpi_history", { on_conflict: "ticker,metric_name,period_end" },
+    rows.map(row => ({ ...row, ticker, unit: "billions", source_name: "SEC filings · revenue" })),
+    "POST", "resolution=ignore-duplicates,return=minimal");
+}
+
 export async function refreshReportedObligations(ticker: string, cik: number, filings: readonly FinancialFiling[]) {
   if (companyKpiTicker(ticker) !== ticker) return;
-  const metricName = "Remaining Performance Obligations";
-  const stored = await rest<{ period_end: string; currency: string | null }[]>("company_kpi_history", {
-    ticker: "eq." + ticker, metric_name: "eq." + metricName,
-    select: "period_end,currency", order: "period_end.desc",
+  const stored = await rest<{ period_end: string; metric_name: string }[]>("company_kpi_history", {
+    ticker: "eq." + ticker, currency: "eq.USD", unit: "eq.billions",
+    metric_name: "in.(Remaining Performance Obligations,Remaining Performance Obligation,Total Remaining Performance Obligation,Current Remaining Performance Obligation)",
+    select: "period_end,metric_name", order: "period_end.desc",
   });
-  if (stored[0]?.currency !== "USD") return;
-  const covered = new Set(stored.map(row => row.period_end));
-  const pending = filings.filter(filing =>
-    !covered.has(filing.date) && /^10-[QK]$/.test(filing.form ?? "") && filing.filed);
+  if (!stored.length) return;
+  const names = [...new Set(stored.map(row => row.metric_name))];
+  const pending = filings.filter(filing => /^10-[QK]$/.test(filing.form ?? "") && filing.filed &&
+    names.some(name => !stored.some(row => row.metric_name === name && row.period_end === filing.date)));
   for (const filing of pending) {
     const reported = await readFiledObligations(cik, filing);
     if (!reported) continue;
-    await rest("company_kpi_history", { on_conflict: "ticker,metric_name,period_end" }, [{
-      ticker, metric_name: metricName, period_end: filing.date, filed_on: filing.filed,
-      value: reported.value, unit: "billions", currency: "USD",
-      source_name: "SEC filing", source_url: reported.url, source_locator: RPO_CONCEPT,
-    }], "POST", "resolution=ignore-duplicates,return=minimal");
+    const rows = names.flatMap(name => {
+      const value = name.startsWith("Current ") ? reported.current : reported.value;
+      return value == null ? [] : [{
+        ticker, metric_name: name, period_end: filing.date, filed_on: filing.filed,
+        value, unit: "billions", currency: "USD", source_name: "SEC filing", source_url: reported.url,
+        source_locator: reported.current != null ? "Remaining performance obligation table (billions)" : RPO_CONCEPT,
+      }];
+    });
+    if (rows.length) await rest("company_kpi_history", { on_conflict: "ticker,metric_name,period_end" },
+      rows, "POST", "resolution=ignore-duplicates,return=minimal");
   }
 }
 
@@ -502,7 +531,17 @@ export async function readStoredStockKind(ticker: string): Promise<"company" | "
   return isStoredFund(row) ? "fund" : null;
 }
 
-export async function readCompanyKpiSeries(ticker: string): Promise<CompanyKpiHistory[]> {
+const pendingKpis = new Map<string, Promise<CompanyKpiHistory[]>>();
+
+export function readCompanyKpiSeries(ticker: string): Promise<CompanyKpiHistory[]> {
+  const pending = pendingKpis.get(ticker);
+  if (pending) return pending;
+  const request = loadCompanyKpiSeries(ticker).finally(() => pendingKpis.delete(ticker));
+  pendingKpis.set(ticker, request);
+  return request;
+}
+
+async function loadCompanyKpiSeries(ticker: string): Promise<CompanyKpiHistory[]> {
   type KpiRow = {
     period_end: string;
     metric_name: string;
@@ -696,16 +735,16 @@ export async function trackedFilingIssuers() {
     source: EdgarFundamentals["source"] | null;
     frequency: EdgarFundamentals["periodFrequency"] | null;
   }[] = [];
-  for (let offset = 0; ; offset += 500) {
+  for (let offset = 0; ; offset += 1000) {
     const page = await rest<typeof issuers>("tickers", {
       select: "ticker,cik,accession:edgar_snapshot->>filingAccession,period:edgar_snapshot->revenue->ends->>-1,currency:edgar_snapshot->>reportingCurrency,source:edgar_snapshot->>source,frequency:edgar_snapshot->>periodFrequency",
       cik: "not.is.null",
-      order: "edgar_fetched_at.asc.nullsfirst,ticker.asc",
-      limit: "500",
+      order: "ticker.asc",
+      limit: "1000",
       offset: String(offset),
     });
     issuers.push(...page);
-    if (page.length < 500) return issuers;
+    if (page.length < 1000) return issuers;
   }
 }
 
@@ -757,6 +796,13 @@ function priceRows(ticker: string, limit: number, before?: string) {
     ticker: "eq." + ticker, select: "date,close,adjusted_close", order: "date.desc", limit: String(limit),
     ...(before ? { date: "lt." + before } : {}),
   });
+}
+
+export async function readPeriodClose(ticker: string, end: string) {
+  const [row] = await rest<Pick<PriceRow, "date" | "close">[]>("price_history", {
+    ticker: "eq." + ticker, date: "lte." + end, select: "date,close", order: "date.desc", limit: "1",
+  });
+  return row && row.close > 0 && Date.parse(end) - Date.parse(row.date) <= 7 * 86400000 ? row.close : undefined;
 }
 
 export async function readLatestPriceDate(ticker: string) {
@@ -838,9 +884,9 @@ export async function readRecentPriceHistories(tickers: string[], requireComplet
   return new Map(tickers.map((ticker) => [ticker, historyFromRows(ticker, rows.get(ticker) ?? [])]));
 }
 
-export async function readStoredQuotes(tickers: string[], requireComplete = false) {
+export async function readStoredQuotes(tickers: string[], requireComplete = false, includeNames = true) {
   const [names, rows] = await Promise.all([
-    readTickerNames(tickers).catch(() => ({} as Record<string, string>)),
+    includeNames ? readTickerNames(tickers).catch(() => ({} as Record<string, string>)) : {} as Record<string, string>,
     readRecentPriceRows(tickers, 2, requireComplete),
   ]);
   const entries = tickers.map((ticker) => {
