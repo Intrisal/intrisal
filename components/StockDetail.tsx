@@ -984,8 +984,10 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const scrubSignal = useMemo(() => {
     if (scrubIndex === null || !scrubActive) return null;
     const index = rangeStart + scrubIndex;
-    return graphHoverSignal(scrubSignalInputs, index, chart.dates[index], isFund ? undefined : snapshot?.businessRiskHistory);
-  }, [scrubIndex, scrubActive, scrubSignalInputs, rangeStart, chart.dates, isFund, snapshot?.businessRiskHistory]);
+    return graphHoverSignal(scrubSignalInputs, index, chart.dates[index],
+      isFund ? undefined : snapshot?.businessRiskHistory,
+      { date: priceDate, signal: signalLoading ? null : signal });
+  }, [scrubIndex, scrubActive, scrubSignalInputs, rangeStart, chart.dates, priceDate, signal, signalLoading, isFund, snapshot?.businessRiskHistory]);
 
   return (
     <section className="panel stock-detail" data-fund={isFund || undefined} aria-label={ticker + (isFund ? " ETF details" : " stock details")}>

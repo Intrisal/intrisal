@@ -142,7 +142,11 @@ export function graphHoverSignal(
   dayIndex: number,
   date: string | undefined,
   riskHistory: BusinessRiskChange[] | undefined,
+  current?: { date: string | undefined; signal: StockSignal | null },
 ): { value: StockSignal; label: string; title?: string } | null {
+  if (current && date && date === current.date) {
+    return current.signal ? { value: current.signal, label: current.signal, title: "Current signal" } : null;
+  }
   if (!inputs?.isFund && date && riskRuleAsOf(riskHistory, date) === "force-sell") {
     const risk = riskHistory?.findLast(change => change.publishedDate <= date);
     return { value: "Sell", label: "Sell", title: risk?.historicalReason

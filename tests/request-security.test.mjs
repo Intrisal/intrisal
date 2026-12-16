@@ -272,6 +272,31 @@ test("graph history records risk changes on publication dates and preserves olde
     { value: "Sell", label: "Sell", title: "Business Model Risk was rated High for this session" });
 });
 
+test("Graph hover uses the current rating for the displayed close across stocks and ETFs", () => {
+  const { graphHoverSignal } = load("signalHistory");
+  const dates = Array.from({ length: 201 }, (_, index) =>
+    new Date(Date.UTC(2026, 0, index + 1)).toISOString().slice(0, 10));
+  const inputs = {
+    dates, closes: [...Array(199).fill(100), 90, 80],
+    revenueValues: [], revenueEnds: [], peDays: [], dailyEv: [], evQuarters: [],
+  };
+  const date = dates[200];
+  for (const isFund of [false, true]) {
+    const series = { ...inputs, isFund };
+    const historical = isFund ? "Strong Buy" : "Buy";
+    for (const signal of ["Hold", "Buy", "Strong Buy", "Sell"]) {
+      const current = { date, signal };
+      assert.equal(graphHoverSignal(series, 200, date, undefined, current)?.value, signal);
+      assert.equal(graphHoverSignal(series, 199, dates[199], undefined, current)?.value, historical);
+    }
+    assert.equal(graphHoverSignal(series, 200, date, undefined, { date, signal: null }), null);
+    assert.equal(graphHoverSignal(series, 200, date, undefined, {
+      date: "2026-12-31", signal: "Hold",
+    })?.value, historical);
+  }
+  assert.equal(graphHoverSignal(null, 200, date, undefined, { date, signal: "Hold" })?.value, "Hold");
+});
+
 test("High cyclicality caps and restores Strong Buy on the dated assessments", () => {
   const { recentSignalChanges, stockSignalAsOf } = load("signalHistory");
   const { riskSignalRule } = load("stockSignal");
