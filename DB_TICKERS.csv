@@ -246,7 +246,7 @@ DVN,DEVON ENERGY CORP/DE,Stock,"2015-11-30 → 2026-12-17 · 2,779",111 qtrs · 
 DVY,iShares Select Dividend ETF,ETF,"2016-11-28 → 2026-11-27 · 2,514",—,N/A,N/A,N/A,N/A,—,—,—,prices stale (last 2026-11-27),Gaps,0
 DXCM,"DEXCOM, INC.",Stock,"2016-11-28 → 2026-11-25 · 2,513",83 qtrs · 2006-03-31 → 2026-09-30,21/40,33.0×,28/51,2.58,—,40 filings · 2017-02-28 → 2026-10-29,SEC company classification,prices stale (last 2026-11-25); fundamentals gaps ×1; sti missing ×7,Gaps,0
 DYNF,iShares U.S. Equity Factor Rotation Active ETF,ETF,"2019-03-21 → 2026-11-27 · 1,934",—,N/A,N/A,N/A,N/A,—,—,—,prices stale (last 2026-11-27),Gaps,0
-E,Eni S.p.A.,Stock,"2016-11-28 → 2026-12-17 · 2,528",11 qtrs · 2015-12-31 → 2025-12-31,0/10,6.0×,N/A,N/A,—,17 filings · 2026-08-26 → 2026-12-09,20-F · 2026-03-23,revenue ends 2018; window span ×8; no adj. EPS,Gaps,0
+E,Eni S.p.A.,Stock,"2016-11-28 → 2026-12-17 · 2,528",11 qtrs · 2015-12-31 → 2025-12-31,0/10,6.0×,N/A,N/A,—,17 filings · 2026-08-26 → 2026-12-09,20-F · 2026-03-23,window span ×8; no adj. EPS,Gaps,0
 EAT,"BRINKER INTERNATIONAL, INC.",Stock,2025-12-15 → 2026-12-14 · 248,69 qtrs · 2009-09-23 → 2026-09-23,4/40,18.1×,45/47,11.34,4 metrics · 26 rows · 2023-06-28 → 2026-09-23,—,—,price gaps ×36,Gaps,0
 EBAY,eBay Inc.,Stock,"2015-11-30 → 2026-12-17 · 2,779",113 qtrs · 1997-09-30 → 2026-09-30,23/40,24.6×,48/51,4.48,—,40 filings · 2017-02-06 → 2026-10-29,SEC company classification,fundamentals gaps ×7; sti missing ×17,Gaps,5
 ECHO,EchoStar Corporation,Stock,"2011-11-28 → 2026-11-25 · 3,771",79 qtrs · 2007-03-31 → 2026-09-30,28/40,118.2×,41/51,94.32,1 metrics · 32 rows · 2018-03-31 → 2026-06-30,40 filings · 2017-02-24 → 2026-11-03,10-K · 2026-03-02,prices stale (last 2026-11-25); fundamentals gaps ×3,Gaps,0
@@ -688,7 +688,7 @@ TSCO,TRACTOR SUPPLY CO /DE/,Stock,"2011-11-28 → 2026-11-25 · 3,771",124 qtrs 
 TSLA,"Tesla, Inc.",Stock,"2016-11-28 → 2026-12-17 · 2,528",70 qtrs · 2009-06-30 → 2026-09-30,21/40,506.2×,33/51,0.91,10 metrics · 259 rows · 2014-03-31 → 2026-09-30,40 filings · 2017-03-01 → 2026-10-22,10-K · 2026-01-29,fundamentals gaps ×1; sti missing ×7,Gaps,0
 TSN,"TYSON FOODS, INC.",Stock,"2011-11-28 → 2026-11-25 · 3,771",142 qtrs · 1992-10-01 → 2026-10-03,37/40,23.9×,49/51,1.28,—,40 filings · 2017-02-06 → 2026-11-16,10-K · 2026-11-16,prices stale (last 2026-11-25); fundamentals gaps ×1,Gaps,4
 TT,TRANE TECHNOLOGIES PLC,Stock,"2015-11-30 → 2026-12-17 · 2,779",74 qtrs · 2008-06-30 → 2026-09-30,25/40,27.8×,48/51,14.16,—,40 filings · 2017-02-13 → 2026-10-29,10-K · 2026-02-05,fundamentals gaps ×1; cash missing ×15,Gaps,4
-TTE,TotalEnergies SE,Stock,"2016-11-28 → 2026-12-17 · 2,528",11 qtrs · 2015-12-31 → 2025-12-31,0/8,—,9/9,5.78,—,—,20-F · 2026-03-27,revenue ends 2017; debt missing ×5; window span ×5,Gaps,4
+TTE,TotalEnergies SE,Stock,"2016-11-28 → 2026-12-17 · 2,528",11 qtrs · 2015-12-31 → 2025-12-31,0/8,—,9/9,5.78,—,—,20-F · 2026-03-27,debt missing ×5; window span ×5,Gaps,4
 TTP,TD Canadian Equity Index ETF,ETF,"2016-11-28 → 2026-11-27 · 2,509",—,N/A,N/A,N/A,N/A,—,—,—,prices stale (last 2026-11-27),Gaps,0
 TTWO,"TAKE-TWO INTERACTIVE SOFTWARE, INC.",Stock,"2016-11-28 → 2026-12-17 · 2,528",111 qtrs · 2000-04-30 → 2026-09-30,12/40,—,44/51,-1.29,1 metrics · 30 rows · 2018-06-30 → 2026-09-30,40 filings · 2017-02-08 → 2026-11-09,SEC company classification,debt missing ×11,Gaps,0
 TU,TELUS CORP,Stock,2025-12-15 → 2026-12-14 · 248,9 qtrs · 2017-06-30 → 2025-06-30,0/9,—,4/4,-0.94,—,—,—,debt missing ×6; shares missing ×6; window span ×6,Gaps,0
