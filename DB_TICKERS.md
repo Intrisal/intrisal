@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/` (repo copy: `python3 scripts/db_state.py` from the repo root). DB_STATE.md is the summary; this file is the per-ticker detail.
 
-> Generated: **2026-12-17 15:54 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. `unverified` means the cell could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-17 16:12 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. `unverified` means the cell could not be read at generation time — it was left blank rather than filled from memory.
 
 **68 Complete · 781 Gaps · 52 Thin** — 901 tickers total.
 
@@ -338,7 +338,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | GEN | Gen Digital Inc. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 130 qtrs · 1993-12-30 → 2026-10-02 | 17/40 | 13.2× | 37/51 | 1.98 | 1 metrics · 32 rows · 2018-06-29 → 2026-10-02 | 40 filings · 2017-02-03 → 2026-10-29 | 10-K · 2026-05-21 | prices stale (last 2026-11-25); fundamentals gaps ×5; sti missing ×15 | Gaps | 5 |
 | GEV | GE Vernova Inc. | Stock | 2024-03-27 → 2026-12-16 · 684 | 15 qtrs · 2023-03-31 → 2026-09-30 | 5/15 | 84.1× | 5/11 | 38.00 | 1 metrics · 11 rows · 2024-03-31 → 2026-09-30 | 11 filings · 2024-04-30 → 2026-10-28 | 10-K · 2026-01-29 | debt missing ×5 | Gaps | 5 |
 | GILD | GILEAD SCIENCES, INC. | Stock | 2016-11-28 → 2026-12-16 · 2,527 | 127 qtrs · 1995-03-31 → 2026-09-30 | 36/40 | 21.1× | 48/51 | -3.52 | — | 40 filings · 2017-02-27 → 2026-10-30 | 10-K · 2026-02-24 | fundamentals gaps ×3; sti missing ×1 | Gaps | 5 |
-| GIS | GENERAL MILLS, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 135 qtrs · 1993-02-27 → 2026-08-30 | 10/40 | 54.1× | 49/51 | -1.64 | — | 40 filings · 2016-12-20 → 2026-09-23 | SEC company classification | prices stale (last 2026-11-25); fundamentals gaps ×46; sti missing ×29 | Gaps | 5 |
+| GIS | GENERAL MILLS, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 136 qtrs · 1993-02-27 → 2026-11-29 | 10/40 | 52.2× | 49/51 | -1.64 | — | 41 filings · 2016-12-20 → 2026-12-17 | SEC company classification | prices stale (last 2026-11-25); fundamentals gaps ×46; sti missing ×28 | Gaps | 5 |
 | GL | GLOBE LIFE INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 134 qtrs · 1993-03-31 → 2026-09-30 | 37/40 | 14.0× | 48/51 | 14.94 | 1 metrics · 70 rows · 2009-06-30 → 2026-09-30 | 40 filings · 2017-02-27 → 2026-11-04 | SEC company classification | prices stale (last 2026-11-25); fundamentals gaps ×44; cash missing ×3 | Gaps | 5 |
 | GLDM | SPDR Gold MiniShares | ETF | 2018-06-26 → 2026-11-27 · 2,118 | — | N/A | N/A | N/A | N/A | — | — | 10-K · 2026-11-24 | prices stale (last 2026-11-27) | Gaps | 0 |
 | GLW | CORNING INC /NY | Stock | 2015-11-30 → 2026-12-16 · 2,778 | 134 qtrs · 1993-01-02 → 2026-09-30 | 2/40 | 56.8× | 48/51 | 2.46 | — | 40 filings · 2017-02-06 → 2026-10-29 | 10-K · 2026-02-12 | fundamentals gaps ×30; sti missing ×38 | Gaps | 5 |

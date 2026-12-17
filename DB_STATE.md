@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-17 15:54 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-17 16:12 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 > **Unverified at generation time:** row count for signal_notification_events.
 
@@ -12,24 +12,24 @@
 |---|---|
 | `tickers` | 901 |
 | `price_history` | 2193039 |
-| `fundamentals_quarterly` | 53845 |
+| `fundamentals_quarterly` | 53846 |
 | `adjusted_eps_history` | 25302 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 593 |
 | `user_watchlists` | 5 |
 | `company_kpi_history` | 18234 |
-| `edgar_filings` | 32052 |
+| `edgar_filings` | 32053 |
 | `dividend_payment_history` | 2255 |
 | `strong_buys_cache` | 1 |
 | `user_holdings_vaults` | 3 |
 | `referrals` | 0 |
 | `app_users` | 10 |
-| `auth_rate_buckets` | 17 |
+| `auth_rate_buckets` | 20 |
 | `edgar_refresh_jobs` | 54 |
 | `fundamental_projections` | 600 |
 | `current_stock_ratings` | 901 |
 | `stock_valuation_read_models` | 567 |
-| `workflow_runs` | 369 |
+| `workflow_runs` | 373 |
 | `workflow_deliveries` | 0 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
@@ -103,7 +103,7 @@ Supabase held 2,255 stored cash payments across 509 of 901 tracked tickers at th
 
 ## Fundamentals coverage
 
-- `53,845` rows across **601 tickers**, quarters 1992-06-30 → 2026-11-30.
+- `53,846` rows across **601 tickers**, quarters 1992-06-30 → 2026-11-30.
 - **Foreign issuer EDGAR backfill:** Added 506 period rows and filled blank values in 149 existing rows. The [coverage report](FOREIGN_FUNDAMENTALS_BACKFILL.md) has the reporting currency and actual filing frequency for each target.
 - **GOOG and GOOGL:** Backfilled 27 revenue and 30 diluted EPS quarters per ticker from Google and Alphabet SEC filings. Both snapshots match the quarterly table for all 75 quarters from March 2008 through September 2026. Historical EPS reflects the 2014 and 2022 splits, including distinct Q2 2015 values of $0.3215 for GOOG and $0.2465 for GOOGL.
 - **NOW diluted EPS:** Backfilled 19 missing GAAP quarterly values from SEC Company Facts and earnings exhibits on the existing 5-for-1 split basis. Verified 62 consecutive quarters from June 2011 to September 2026 and exact agreement with the snapshot. Q4 2019 is $0.606 per share after adjustment.
@@ -133,8 +133,8 @@ Supabase held 2,255 stored cash payments across 509 of 901 tracked tickers at th
 
 ## EDGAR filings (`edgar_filings`)
 
-- `32,052` rows across **583 tickers**, filing dates 2016-12-01 → 2026-12-17 (10-year window, filing_date >= 2016-12-01).
-- Per form: 10-Q 14,765 · 10-K 4,896 · 20-F 136 · 6-K 12,255.
+- `32,053` rows across **583 tickers**, filing dates 2016-12-01 → 2026-12-17 (10-year window, filing_date >= 2016-12-01).
+- Per form: 10-Q 14,766 · 10-K 4,896 · 20-F 136 · 6-K 12,255.
 - **Built Dec 1, 2026** (option A, approved by Neil the same day): 10-Q, 10-K, 20-F, 6-K only; one row per filing, PK `accession_number`, plus a derived sec.gov link. No filing documents stored. Full build doc: `edgar_filings_build_2026-12-01.md`; load SQL: `edgar_filings_load.sql`; loader: `edgar_filings_loader.py`.
 - **6-K volume dominates:** 11,333 of the rows are 6-Ks from 27 foreign issuers (PBR alone 2,590); the quarterly/annual forms (19,765 rows) match the ~22,000-row estimate. The 7 Canadian tickers (BMO, BN, CM, CNI, RY, TD, TRI) file only 6-Ks.
 - **Issuer history:** XOM retains filings under predecessor CIK 34088 and current CIK 2115436. The filing lookup shares issuer dates across GOOG/GOOGL, BRK.A/BRK.B, FOX/FOXA, NWS/NWSA, and PBR/PBR.A.
