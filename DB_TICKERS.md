@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/` (repo copy: `python3 scripts/db_state.py` from the repo root). DB_STATE.md is the summary; this file is the per-ticker detail.
 
-> Generated: **2026-12-17 14:29 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. `unverified` means the cell could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-17 15:37 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. `unverified` means the cell could not be read at generation time — it was left blank rather than filled from memory.
 
 **68 Complete · 781 Gaps · 52 Thin** — 901 tickers total.
 
