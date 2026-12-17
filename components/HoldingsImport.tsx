@@ -83,9 +83,9 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
   const [showPaste, setShowPaste] = useState(false);
 
   useEffect(() => {
-    const node = dialogRef.current;
-    if (!node) return;
-    if (!node.open) node.showModal();
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
 
     const html = document.documentElement;
     const body = document.body;
@@ -105,7 +105,7 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
 
     function stopBackgroundScroll(event: WheelEvent | TouchEvent) {
       const target = event.target;
-      if (!(target instanceof Node) || node.contains(target)) return;
+      if (!(target instanceof Node) || dialogRef.current?.contains(target)) return;
       event.preventDefault();
     }
     window.addEventListener("wheel", stopBackgroundScroll, { passive: false, capture: true });
@@ -119,7 +119,7 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
       body.style.overflow = previous.bodyOverflow;
       html.style.paddingRight = previous.htmlPaddingRight;
       body.style.paddingRight = previous.bodyPaddingRight;
-      node.close();
+      dialog.close();
     };
   }, []);
 
