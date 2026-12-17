@@ -4,7 +4,7 @@
  */
 
 import { trailingGrowth } from "@/lib/fiscalQuarter";
-import { fundSignalAt, roicAsOf, signalFromAverages, signalWithRiskOutlook, stockSignal, type RiskSignalRule, type StockSignal } from "@/lib/stockSignal";
+import { fundSignalAt, roicAsOf, signalFromAverages, signalWithRiskOutlook, stockSignal, type RiskSignalRule, type SignalInputs, type StockSignal } from "@/lib/stockSignal";
 import {
   DEFAULT_SIGNAL_MEDIAN_YEARS,
   monthsBefore,
@@ -26,16 +26,16 @@ export type SignalChange = {
 export type BusinessRiskChange = { publishedDate: string; high: boolean; historicalReason?: string; cycleCap?: true; cycleReplay?: true };
 
 /** A published risk rating takes effect on its market calendar date. */
-function riskRuleAsOf(changes: readonly BusinessRiskChange[] | undefined, date: string): RiskSignalRule | undefined {
+export function riskRuleAsOf(changes: readonly BusinessRiskChange[] | undefined, date: string): RiskSignalRule | undefined {
   const change = changes?.findLast(change => change.publishedDate <= date);
   if (change?.high) return "force-sell";
   if (change?.cycleCap) return "cap-at-buy";
 }
 
-type SignalInputs = Parameters<typeof signalFromAverages>;
-
-function explainSignalChange(before: SignalInputs, after: SignalInputs) {
-  const score = (values: SignalInputs) => signalFromAverages(...values);
+export function explainSignalChange(before: SignalInputs, after: SignalInputs, isFund = false) {
+  const score = (values: SignalInputs) => isFund
+    ? (values[2] ? "Strong Buy" : values[1] ? "Buy" : "Hold")
+    : signalFromAverages(...values);
   const previous = score(before);
   const current = score(after);
   const reasons = [

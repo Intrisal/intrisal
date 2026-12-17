@@ -13,8 +13,8 @@ export async function GET() {
   }
   try {
     const tickers = await readUserWatchlist(session.sub);
-    // Preview is cached rows only — rebuilds stay on the Sunday cron.
-    const digest = await buildWatchlistDigest(tickers, undefined, { refreshStale: false });
+    // Preview reads published changes and reconstructs missing explanations without writing history.
+    const digest = await buildWatchlistDigest(tickers);
     return NextResponse.json(digest);
   } catch (error) {
     console.error("Watchlist digest preview failed:", error);

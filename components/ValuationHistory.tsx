@@ -285,6 +285,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
         <div className="valuation-meta">
           {adjustedPe && currentComparison == null ? <p className="valuation-caption">
             Current adjusted P/E unavailable. {peHistory?.latestUnavailable}
+            {" "}Last available close: {VALUATION_CLOSE_FORMAT.format(Date.parse(latest.quarter))}.
           </p> : dailyAvailable ? (
             <p className={adjustedPe ? "valuation-caption" : "valuation-caption valuation-latest-close"}>
               Latest {metric} <strong>{multiple(latest.value)}</strong>
@@ -399,11 +400,11 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
       </div>
       <dl className="valuation-summary valuation-details" data-adjusted-pe={adjustedPe || undefined}>
         <div>
-          <dt>{dailyAvailable ? "Date" : "Quarter"}</dt>
+          <dt>{adjustedPe && currentComparison == null && !hovered ? "Last available date" : dailyAvailable ? "Date" : "Quarter"}</dt>
           <dd>{dailyAvailable ? VALUATION_CLOSE_FORMAT.format(Date.parse(activeDate)) : quarterLabelFromEnd(activeDate)}</dd>
         </div>
         <div>
-          <dt>{metric}</dt>
+          <dt>{adjustedPe && currentComparison == null && !hovered ? "Last available P/E" : metric}</dt>
           <dd>{activeGap ? activeGap.kind === "nonpositive-nopat" ? "Can’t calculate" : "Data unavailable" : multiple(current.value)}</dd>
         </div>
         {!adjustedPe && <div>
@@ -435,7 +436,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
           </dd>
         </div>
         <div>
-          <dt>Latest quarter</dt>
+          <dt>{adjustedPe && currentComparison == null ? "Last usable quarter" : "Latest quarter"}</dt>
           <dd>{quarterLabelFromEnd(latestQuarter?.quarter ?? latest.financialQuarter)}</dd>
         </div>
       </dl>

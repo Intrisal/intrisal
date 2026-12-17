@@ -123,6 +123,8 @@ export type CurrentStockRating = {
   overallValuation: ReturnType<typeof import("@/lib/valuationSignal").currentOverallValuation>;
   adjustedTtmPe: number | null;
   priceAsOf?: string;
+  signalInputs?: import("@/lib/stockSignal").SignalInputs | null;
+  recentSignalChanges?: import("@/lib/signalHistory").SignalChange[];
 };
 
 export type StockValuationProjection = {
@@ -465,10 +467,43 @@ export function readAdjustedEps(ticker: string) {
 
 export async function insertAdjustedEps(rows: AdjustedEpsRecord[]) {
   if (!rows.length) return 0;
-  const inserted = await rest<{ source_accession: string }[]>("adjusted_eps_history",
-    { on_conflict: "ticker,source_accession", select: "source_accession" }, rows, "POST",
+  const inserted = await rest<{ ticker: string; source_accession: string }[]>("adjusted_eps_history",
+    { on_conflict: "ticker,source_accession", select: "ticker,source_accession" }, rows, "POST",
     "resolution=ignore-duplicates,return=representation");
-  return inserted.length;
+  let repaired = 0;
+  const insertedKeys = new Set(inserted.map(row => row.ticker + ":" + row.source_accession));
+  const epsFields = ["reported_quarter_eps", "adjusted_quarter_eps", "reported_ttm_eps", "adjusted_ttm_eps"] as const;
+  // An earlier import may have indexed the quarterly EPS before enough filings
+  // were available to calculate TTM EPS. Preserve already verified values.
+  for (const row of rows) {
+    if (insertedKeys.has(row.ticker + ":" + row.source_accession)) continue;
+    if (row.reported_quarter_eps == null && row.reported_ttm_eps == null) continue;
+    const matching = { ticker: "eq." + row.ticker, source_accession: "eq." + row.source_accession };
+    const [existing] = await rest<Pick<AdjustedEpsRecord, typeof epsFields[number] | "source_quarter" | "ttm_quarter">[]>("adjusted_eps_history", {
+      ...matching, select: [...epsFields, "source_quarter", "ttm_quarter"].join(","),
+    });
+    if (!existing || existing.source_quarter !== row.source_quarter || existing.ttm_quarter !== row.ttm_quarter ||
+        epsFields.some(field => existing[field] != null && row[field] != null &&
+          Math.abs(existing[field] - row[field]) > Math.max(0.015, Math.abs(existing[field]) * 0.005))) continue;
+    const changes = Object.fromEntries(epsFields.filter(field => existing[field] == null && row[field] != null)
+      .map(field => [field, row[field]]));
+    if (!Object.keys(changes).length) continue;
+    const updated = await rest<{ source_accession: string }[]>("adjusted_eps_history", {
+      ...matching, ...Object.fromEntries(epsFields.map(field => [field, existing[field] == null ? "is.null" : "eq." + existing[field]])),
+      source_quarter: "eq." + row.source_quarter, ttm_quarter: "eq." + row.ttm_quarter, select: "source_accession",
+    }, epsFields.every(field => existing[field] == null) ? { ...changes, inputs: row.inputs } : changes,
+    "PATCH", "return=representation");
+    repaired += updated.length;
+  }
+  return inserted.length + repaired;
+}
+
+export async function readIncompleteAdjustedEps(since: string) {
+  return rest<{ ticker: string; source_accession: string }[]>("adjusted_eps_history", {
+    select: "ticker,source_accession", filed_on: "gte." + since,
+    adjusted_ttm_eps: "is.null",
+    order: "filed_on.desc,ticker.asc", limit: "1000",
+  });
 }
 
 export async function readAdjustedEpsIssuers() {

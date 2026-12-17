@@ -3,20 +3,20 @@
  */
 
 import { createHmac, timingSafeEqual } from "crypto";
-import { rebuildSignalHistory } from "@/lib/buildSignalHistory";
-import { displayCompanyName } from "@/lib/market";
-import type { SignalChange } from "@/lib/signalHistory";
-import type { StockSignal } from "@/lib/stockSignal";
+import { unstable_cache } from "next/cache";
+import { computeSignalHistory } from "@/lib/buildSignalHistory";
+import { readBusinessRiskHistory } from "@/lib/businessRiskHistory";
+import { displayCompanyName, isKnownFund } from "@/lib/market";
+import { riskRuleAsOf, type BusinessRiskChange, type SignalChange } from "@/lib/signalHistory";
+import { signalWithRiskOutlook, type StockSignal } from "@/lib/stockSignal";
 import { authSecretOrEmpty } from "@/lib/authSecret";
 import {
-  hasStockStore, readSignalHistories, readSignalHistoryRows, readTickerNames,
+  hasStockStore, isStoredFund, readCurrentStockRatings, readSignalHistoryRows, readTickerIdentities, readTickerNames,
 } from "@/lib/stockStore";
 
 export const DIGEST_WINDOW_DAYS = 7;
 export const DIGEST_MAX_CHANGES = 20;
 export const DIGEST_SEND_COOLDOWN_DAYS = 5;
-/** Rebuild watchlist histories older than this before assembling the digest. */
-const HISTORY_STALE_MS = 18 * 60 * 60 * 1000;
 
 export type DigestChangeRow = {
   ticker: string;
@@ -55,11 +55,16 @@ function daysAgoDateOnly(days: number) {
   return toDateOnly(new Date(Date.now() - days * 86_400_000));
 }
 
-function digestReasons(reasons: string[] | undefined): string[] {
-  if (!reasons?.length) return ["A reason is unavailable for this change."];
-  const simplified = new Set(reasons.map(reason => reason.replace(
-    /its (?:50|200)-day moving average\./g, "a moving average.",
-  )));
+function digestReasons(change: SignalChange): string[] {
+  if (!change.reasons?.length) return ["The signal changed, but its original factors were not recorded."];
+  const simplified = new Set(change.reasons.map(reason => {
+    if (reason.startsWith("Historical review:")) {
+      return change.to === "Sell" ? "Business Model Risk was rated High." : "Business Model Risk was no longer rated High.";
+    }
+    return reason.replace(/^Historical filing replay: /, "").replace(
+      /its (?:50|200)-day moving average\./g, "a moving average.",
+    );
+  }));
   const above = "The stock moved above a moving average.";
   const below = "The stock fell below a moving average.";
   if (simplified.has(above) && simplified.has(below)) {
@@ -70,39 +75,55 @@ function digestReasons(reasons: string[] | undefined): string[] {
   return [...simplified];
 }
 
-/** Rebuild signal_history for watchlist names that are missing or older than 18h. */
-async function refreshStaleWatchlistHistories(tickers: string[], sinceDate: string) {
-  if (!tickers.length) return;
-  const rows = await readSignalHistoryRows(tickers).catch(() => []);
-  const byTicker = new Map(rows.map(row => [row.ticker, row]));
-  const stale = tickers.filter((ticker) => {
-    const row = byTicker.get(ticker);
-    const stamp = row?.computed_at;
-    if (!stamp) return true;
-    if (row.changes?.some(change => change.date >= sinceDate && !change.reasons?.length)) return true;
-    const age = Date.now() - Date.parse(stamp);
-    return !Number.isFinite(age) || age > HISTORY_STALE_MS;
-  });
-  if (!stale.length) return;
-
-  let cursor = 0;
-  await Promise.all(Array.from({ length: Math.min(3, stale.length) }, async () => {
-    while (cursor < stale.length) {
-      const ticker = stale[cursor++]!;
-      try {
-        await rebuildSignalHistory(ticker, 5);
-      } catch (error) {
-        console.error("Watchlist digest history refresh failed for " + ticker, error);
-      }
-    }
-  }));
+function changeKey(change: SignalChange) {
+  return [change.date, change.from, change.to].join(":");
 }
+
+/** Add evidence only when the dated transition agrees, preserving published changes. */
+export function digestSignalChanges(
+  stored: SignalChange[], recorded: SignalChange[], replayed: SignalChange[],
+  risk: BusinessRiskChange[], sinceDate: string,
+) {
+  const recordedByKey = new Map(recorded.map(change => [changeKey(change), change]));
+  const replayedByKey = new Map(replayed.map(change => [changeKey(change), change]));
+  const changes = new Map<string, SignalChange>();
+  const storedDates = new Set(stored.map(change => change.date));
+  for (const raw of stored) {
+    const recordedChange = recordedByKey.get(changeKey(raw));
+    let change = raw;
+    // The rating publication trigger records the base signal before the Risk Outlook overlay.
+    if (!raw.reasons?.length) {
+      const rule = riskRuleAsOf(risk, raw.date);
+      const from = signalWithRiskOutlook(raw.from, rule);
+      const to = signalWithRiskOutlook(raw.to, rule);
+      if (from === to) continue;
+      change = { ...raw, from, to };
+    }
+    const replay = replayedByKey.get(changeKey(change));
+    const reasons = raw.reasons?.length ? raw.reasons : recordedChange?.reasons?.length
+      ? recordedChange.reasons : replay?.reasons;
+    changes.set(changeKey(change), { ...change, reasons });
+  }
+  // Risk assessments can publish independently of a closing price or base rating change.
+  const riskDates = new Set(risk.map(change => change.publishedDate));
+  for (const replay of replayed) {
+    if (replay.date < sinceDate) continue;
+    if (!storedDates.has(replay.date) || riskDates.has(replay.date)) {
+      if (!changes.has(changeKey(replay))) changes.set(changeKey(replay), replay);
+    }
+  }
+  return [...changes.values()].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+const replayDigestHistory = unstable_cache(
+  (ticker: string, _computedAt: string, _date: string, risk: BusinessRiskChange[]) => computeSignalHistory(ticker, 30, risk),
+  ["digest-signal-reasons-v1"], { revalidate: 900, tags: ["fundamental-ratios", "stock-prices"] },
+);
 
 /** Build digest payload for a set of watchlist tickers. */
 export async function buildWatchlistDigest(
   tickers: string[],
   windowDays = DIGEST_WINDOW_DAYS,
-  options?: { refreshStale?: boolean },
 ): Promise<WatchlistDigest> {
   const unique = [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))];
   const untilDate = toDateOnly(new Date());
@@ -119,21 +140,51 @@ export async function buildWatchlistDigest(
     };
   }
 
-  // Cron/email path refreshes stale histories. Preview API stays read-only.
-  if (options?.refreshStale !== false) {
-    await refreshStaleWatchlistHistories(unique, sinceDate);
-  }
-
-  const [histories, names] = await Promise.all([
-    readSignalHistories(unique),
+  const [storedRows, names, identities, ratings] = await Promise.all([
+    readSignalHistoryRows(unique),
     readTickerNames(unique),
+    readTickerIdentities(unique),
+    readCurrentStockRatings(unique).catch(() => []),
   ]);
+  const byTicker = new Map(storedRows.map(row => [row.ticker, row]));
+  const ratingsByTicker = new Map(ratings.map(row => [row.ticker, row]));
+  const funds = new Set(identities.filter(isStoredFund).map(row => row.ticker));
+  const histories = new Map<string, SignalChange[]>();
+  const risks = new Map<string, BusinessRiskChange[]>();
+  let cursor = 0;
+  await Promise.all(Array.from({ length: Math.min(3, unique.length) }, async () => {
+    while (cursor < unique.length) {
+      const ticker = unique[cursor++]!;
+      const stored = byTicker.get(ticker);
+      const rows = stored?.changes ?? [];
+      const recorded = ratingsByTicker.get(ticker)?.rating?.recentSignalChanges ?? [];
+      const isFund = isKnownFund(ticker) || funds.has(ticker);
+      let risk: BusinessRiskChange[] = [];
+      let replayed: SignalChange[] = [];
+      try {
+        if (!isFund) risk = await readBusinessRiskHistory(ticker);
+        const missing = rows.some(change => {
+          if (change.date < sinceDate || change.reasons?.length) return false;
+          const rule = riskRuleAsOf(risk, change.date);
+          return signalWithRiskOutlook(change.from, rule) !== signalWithRiskOutlook(change.to, rule) &&
+            !recorded.some(entry => changeKey(entry) === changeKey(change) && entry.reasons?.length);
+        });
+        if (missing || !stored || risk.some(change => change.publishedDate >= sinceDate)) {
+          replayed = await replayDigestHistory(ticker, stored?.computed_at ?? "", untilDate, risk);
+        }
+      } catch (error) {
+        console.error("Could not reconstruct digest signals for " + ticker, error);
+      }
+      risks.set(ticker, risk);
+      histories.set(ticker, digestSignalChanges(rows, recorded, replayed, risk, sinceDate));
+    }
+  }));
 
   const changes: DigestChangeRow[] = [];
   const currentSignals: DigestCurrentRow[] = [];
 
   for (const ticker of unique) {
-    const rows = (histories[ticker] ?? []) as SignalChange[];
+    const rows = histories.get(ticker) ?? [];
     const label = displayCompanyName(ticker, names[ticker]);
 
     for (const change of rows) {
@@ -144,13 +195,15 @@ export async function buildWatchlistDigest(
         date: change.date,
         from: change.from,
         to: change.to,
-        reasons: digestReasons(change.reasons),
+        reasons: digestReasons(change),
       });
     }
 
-    const latest = rows[0];
-    if (latest?.to) {
-      currentSignals.push({ ticker, name: label, signal: latest.to });
+    const currentRating = ratingsByTicker.get(ticker)?.rating?.signal;
+    const latest = rows[0]?.to;
+    const current = signalWithRiskOutlook(currentRating ?? latest, riskRuleAsOf(risks.get(ticker), untilDate));
+    if (current) {
+      currentSignals.push({ ticker, name: label, signal: current });
     }
   }
 

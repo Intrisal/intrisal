@@ -272,6 +272,46 @@ test("graph history records risk changes on publication dates and preserves olde
     { value: "Sell", label: "Sell", title: "Business Model Risk was rated High for this session" });
 });
 
+test("weekly digest recovers dated reasons and includes effective Risk Outlook changes", async () => {
+  const date = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  const older = new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10);
+  const before = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+  const smaChange = { date, from: "Buy", to: "Hold" };
+  const capChange = { date: older, from: "Strong Buy", to: "Buy" };
+  const riskChange = { date, from: "Buy", to: "Sell", reasons: ["Business Model Risk was rated High."] };
+  const recordedChange = { ...smaChange, reasons: ["The stock moved above its 50-day moving average."] };
+  const { buildWatchlistDigest, digestSignalChanges } = load("watchlistDigest", {
+    "next/cache": { unstable_cache: fn => fn },
+    "@/lib/market": { displayCompanyName: ticker => ticker, isKnownFund: () => false },
+    "@/lib/buildSignalHistory": { computeSignalHistory: async ticker =>
+      ticker === "MU" ? [recordedChange] : ticker === "RISK" ? [riskChange] : [] },
+    "@/lib/businessRiskHistory": { readBusinessRiskHistory: async ticker =>
+      ticker === "MU" ? [{ publishedDate: before, high: false, cycleCap: true }]
+        : ticker === "RISK" ? [{ publishedDate: date, high: true }] : [] },
+    "@/lib/stockStore": {
+      hasStockStore: () => true,
+      readTickerNames: async () => ({}),
+      isStoredFund: () => false,
+      readTickerIdentities: async () => [],
+      readCurrentStockRatings: async () => [
+        { ticker: "REC", rating: { signal: "Hold", recentSignalChanges: [recordedChange] } },
+      ],
+      readSignalHistoryRows: async () => [
+        { ticker: "MU", changes: [smaChange, capChange], computed_at: new Date().toISOString() },
+        { ticker: "REC", changes: [smaChange], computed_at: new Date().toISOString() },
+        { ticker: "RISK", changes: [], computed_at: new Date().toISOString() },
+      ],
+    },
+  });
+  const digest = await buildWatchlistDigest(["MU", "REC", "RISK"]);
+  assert.deepEqual(digest.changes.map(({ ticker, from, to, reasons }) => ({ ticker, from, to, reasons })), [
+    { ticker: "MU", from: "Buy", to: "Hold", reasons: ["The stock moved above a moving average."] },
+    { ticker: "REC", from: "Buy", to: "Hold", reasons: ["The stock moved above a moving average."] },
+    { ticker: "RISK", from: "Buy", to: "Sell", reasons: ["Business Model Risk was rated High."] },
+  ]);
+  assert.equal(digestSignalChanges([smaChange], [], [{ ...recordedChange, from: "Strong Buy" }], [], older)[0].reasons, undefined);
+});
+
 test("Graph hover uses the current rating for the displayed close across stocks and ETFs", () => {
   const { graphHoverSignal } = load("signalHistory");
   const dates = Array.from({ length: 201 }, (_, index) =>
@@ -420,6 +460,74 @@ test("Inline XBRL fallback uses consolidated facts from the filing issuer and re
   assert.equal(concepts.NetIncomeLoss.units.USD[0].val, -30_000_000);
   assert.equal(concepts.Assets.units.USD[0].val, 200_000_000);
   assert.equal(concepts.OperatingIncomeLoss, undefined);
+});
+
+test("adjusted EPS refresh recovers missing Company Facts EPS from the filed report", async () => {
+  const filings = [
+    { accession: "0000000123-26-000100", date: "2026-09-30", filed: "2026-11-05", document: "report.htm", form: "10-Q" },
+    { accession: "0000000123-26-000090", date: "2026-06-30", filed: "2026-08-05", document: "prior.htm", form: "10-Q" },
+  ];
+  const facts = { cik: 123, facts: { "us-gaap": { EarningsPerShareDiluted: {
+    units: { "USD/shares": [{ accn: filings[1].accession, start: "2026-04-01", end: filings[1].date, val: 1.5 }] },
+  } } } };
+  const opened = [];
+  const { loadAdjustedEpsFilingFacts } = load("adjustedPe", {
+    "@/lib/valuationCache": { cacheStockValuation: (_, fn) => fn },
+    "@/lib/asmlAdjustedEps": {},
+    "@/lib/fundamentalsFx": {},
+    "@/lib/stockStore": {},
+    "@/lib/valuationReview": {},
+    "@/lib/edgar": {
+      loadCompanyFacts: async () => facts,
+      secFetch: async url => {
+        opened.push(url);
+        return new Response(`<xbrli:context id="parent"><xbrli:entity><xbrli:identifier>123</xbrli:identifier></xbrli:entity>
+          <xbrli:period><xbrli:startDate>2026-07-01</xbrli:startDate><xbrli:endDate>2026-09-30</xbrli:endDate></xbrli:period></xbrli:context>
+          <xbrli:unit id="eps"><xbrli:divide><xbrli:unitNumerator><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unitNumerator>
+          <xbrli:unitDenominator><xbrli:measure>xbrli:shares</xbrli:measure></xbrli:unitDenominator></xbrli:divide></xbrli:unit>
+          <ix:nonFraction name="us-gaap:EarningsPerShareDiluted" contextRef="parent" unitRef="eps" format="ixt:num-dot-decimal" scale="0">2.28</ix:nonFraction>`);
+      },
+    },
+  });
+  const result = await loadAdjustedEpsFilingFacts(123, filings, new Set([filings[0].accession]));
+  assert.equal(opened.length, 1);
+  assert.ok(opened[0].endsWith("/report.htm"));
+  assert.deepEqual(result.facts["us-gaap"].EarningsPerShareDiluted.units["USD/shares"].map(point => point.val), [1.5, 2.28]);
+});
+
+test("class-specific filed EPS preserves the quoted share class and leading decimals", () => {
+  const { mergeInlineFilingFacts } = load("inlineFilingFacts");
+  const filing = { cik: 123, accession: "0000000123-26-000100", periodEnd: "2026-09-30", filed: "2026-11-05", form: "10-Q" };
+  const context = (id, member) => `<xbrli:context id="${id}"><xbrli:entity><xbrli:identifier>123</xbrli:identifier>
+    ${member ? `<xbrli:segment><xbrldi:explicitMember dimension="us-gaap:StatementClassOfStockAxis">${member}</xbrldi:explicitMember></xbrli:segment>` : ""}
+    </xbrli:entity><xbrli:period><xbrli:startDate>2026-07-01</xbrli:startDate><xbrli:endDate>2026-09-30</xbrli:endDate></xbrli:period></xbrli:context>`;
+  const html = `${context("all", "")}${context("a", "us-gaap:CommonClassAMember")}${context("b", "us-gaap:CommonClassBMember")}
+    <xbrli:unit id="eps"><xbrli:divide><xbrli:unitNumerator><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unitNumerator><xbrli:unitDenominator><xbrli:measure>xbrli:shares</xbrli:measure></xbrli:unitDenominator></xbrli:divide></xbrli:unit>
+    ${[["all", "1.25"], ["a", ".75"], ["b", "2.50"]].map(([ref, value]) => `<ix:nonFraction name="us-gaap:EarningsPerShareDiluted" contextRef="${ref}" unitRef="eps" format="ixt:num-dot-decimal">${value}</ix:nonFraction>`).join("")}`;
+  const facts = mergeInlineFilingFacts({ cik: 123 }, html, filing, undefined, "us-gaap:CommonClassAMember");
+  assert.equal(facts.facts["us-gaap"].EarningsPerShareDiluted.units["USD/shares"][0].val, 0.75);
+});
+
+test("foreign filed EPS uses the depositary share ratio and reporting-period exchange rate", async () => {
+  const { listedShareAdjustedEps } = load("adjustedPe", {
+    "@/lib/valuationCache": { cacheStockValuation: (_, fn) => fn },
+    "@/lib/asmlAdjustedEps": {}, "@/lib/stockStore": {}, "@/lib/valuationReview": {}, "@/lib/edgar": {},
+    "@/lib/fundamentalsFx": { loadUsdFlowRates: async currency => {
+      assert.equal(currency, "GBP");
+      return (_, months = 3) => months === 12 ? 1.25 : 1.2;
+    } },
+  });
+  const quarter = "2025-12-31";
+  const record = { ticker: "BCS", source_quarter: quarter, ttm_quarter: quarter,
+    reported_quarter_eps: null, adjusted_quarter_eps: null, reported_ttm_eps: 0.4, adjusted_ttm_eps: 0.4,
+    inputs: { annual: true } };
+  const [sterling] = await listedShareAdjustedEps("BCS", [record]);
+  assert.equal(sterling.adjusted_ttm_eps, 2);
+  assert.equal(sterling.adjusted_quarter_eps, null);
+  assert.equal(sterling.inputs.currency, "GBP");
+  assert.match(sterling.inputs.adjustmentSource, /sec\.gov/);
+  const [dollars] = await listedShareAdjustedEps("BHP", [{ ...record, ticker: "BHP" }]);
+  assert.equal(dollars.adjusted_ttm_eps, 0.8);
 });
 
 test("The live SEC feed accepts filings by acceptance time and rejects invalid feed responses", () => {

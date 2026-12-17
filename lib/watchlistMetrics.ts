@@ -13,6 +13,7 @@ import {
   closingPriceChange,
   isStoredFund,
   publishCurrentStockRating,
+  readAdjustedEps,
   readCurrentStockRatings,
   readRecentPriceRows,
   readWatchlistCompanyFields,
@@ -26,7 +27,8 @@ import {
 } from "@/lib/stockStore";
 import { canReviewValuation, prepareValuationReview, resolveValuationDisplay } from "@/lib/valuationReview";
 import { loadStockValuation } from "@/lib/stockValuationProjection";
-import { fundSignalAt, sanitizeHistory, stockSignal } from "@/lib/stockSignal";
+import { fundSignalAt, sanitizeHistory, stockSignal, stockSignalInputs, signalFromAverages, type SignalInputs } from "@/lib/stockSignal";
+import { explainSignalChange } from "@/lib/signalHistory";
 import { currentOverallValuation } from "@/lib/valuationSignal";
 
 const EPS_SPLIT_CHECK_EXEMPT_TICKERS = new Set(["ASML", "CCEP", "FER", "NBIS", "PDD"]);
@@ -267,7 +269,19 @@ export async function loadCurrentStockRatings(symbols: string[], refresh = false
             overallValuation: snapshot.overallValuation ?? null,
             adjustedTtmPe: snapshot.adjustedTtmPe ?? null,
             priceAsOf: snapshot.priceAsOf,
+            signalInputs: snapshot.signalInputs,
+            recentSignalChanges: row.rating?.recentSignalChanges,
           };
+          const previous = row.rating;
+          if (previous?.signal && rating.signal && previous.signal !== rating.signal &&
+              rating.priceAsOf && previous.signalInputs && rating.signalInputs) {
+            const reasons = explainSignalChange(previous.signalInputs, rating.signalInputs, snapshot.isFund);
+            if (reasons.length) {
+              const change = { date: rating.priceAsOf, from: previous.signal, to: rating.signal, reasons };
+              rating.recentSignalChanges = [change, ...(rating.recentSignalChanges ?? [])
+                .filter(item => item.date !== change.date || item.from !== change.from || item.to !== change.to)].slice(0, 20);
+            }
+          }
           if (await publishCurrentStockRating(row, rating)) return rating;
           return (await readCurrentStockRatings([ticker]))[0]?.rating ?? null;
         } catch (error) {
@@ -304,7 +318,7 @@ export async function loadWatchlistSnapshots(symbols: string[]): Promise<Record<
 
 async function buildWatchlistSnapshots(
   requested: string[], ratings?: Record<string, CurrentStockRating | null>,
-): Promise<Record<string, CompanySnapshot>> {
+): Promise<Record<string, CompanySnapshot & { signalInputs?: SignalInputs | null }>> {
   const [storedRows, reviews, histories] = await Promise.all([
     readTickers(requested),
     ratings ? readValuationReviews(requested).catch(() => ({} as Awaited<ReturnType<typeof readValuationReviews>>))
@@ -335,7 +349,11 @@ async function buildWatchlistSnapshots(
       const signal = isFund ? fundSignalAt(signalHistory?.closes ?? [])
         : ratings ? saved?.signal ?? null : stockSignal(null, signalHistory, null);
       const signalCaution = !isFund && (ratings ? saved?.caution ?? false : signal !== null);
-      return [ticker, { ...base, signal, signalCaution }] as const;
+      const adjustedTtmPe = isFund ? null : ratings ? saved?.adjustedTtmPe ?? null
+        : (await readAdjustedEps(ticker)).length ? (await loadStockValuation(ticker, true)).adjustedPe.daily.at(-1)?.pe ?? null : null;
+      return [ticker, { ...base, signal, signalCaution, adjustedTtmPe,
+        signalInputs: ratings ? undefined : stockSignalInputs(null, isFund && signalHistory
+          ? { ...signalHistory, price: signalHistory.closes.at(-1) ?? signalHistory.price } : signalHistory) }] as const;
     }
 
     const requireConsecutive = QUARTERLY_FILING_BACKFILLS.has(ticker);
@@ -364,20 +382,22 @@ async function buildWatchlistSnapshots(
       const peDays = projection.adjustedPe.daily;
       const dailyEv = valuation.valuationReview ? projection.daily.daily : [];
       const overallValuation = currentOverallValuation(dailyEv, valuation.valuationPoints, peDays);
-      const signal = stockSignal(
+      const signalInputs = stockSignalInputs(
         revenueGrowth,
         signalHistory,
         overallValuation?.side ?? null,
         roicHistory.findLast(({ end }) => end === edgar.revenue.ends.at(-1))?.value ?? null,
       );
+      const signal = signalInputs ? signalFromAverages(...signalInputs) : null;
       rating = {
         signal, overallValuation, adjustedTtmPe: peDays.at(-1)?.pe ?? null,
         caution: signal !== null && (revenueGrowth === null || overallValuation === null),
+        signalInputs,
       };
     }
     const marketCapBillions = currentMarketCap(ticker, edgar, price);
 
-    const snapshot: CompanySnapshot = {
+    const snapshot: CompanySnapshot & { signalInputs?: SignalInputs | null } = {
       ...emptyWatchSnapshot(ticker, name, false, price, change, priceAsOf),
       sources: { prices: price == null ? "unavailable" : "marketstack", fundamentals: "edgar" },
       revenueHistory: revenue.values,
@@ -392,6 +412,7 @@ async function buildWatchlistSnapshots(
       signalCaution: rating?.caution ?? false,
       overallValuation: rating?.overallValuation ?? null,
       adjustedTtmPe: rating?.adjustedTtmPe ?? null,
+      signalInputs: ratings ? undefined : rating?.signalInputs,
       marketCapBillions,
       ...valuation,
     };

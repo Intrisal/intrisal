@@ -13,11 +13,11 @@ const readPublishedProjection = unstable_cache(async (ticker: string, revision: 
     throw new Error("Valuation projection changed during refresh");
   }
   return row.valuation_projection;
-}, ["published-stock-valuation-v1"], { revalidate: 3600 });
+}, ["published-stock-valuation-v2"], { revalidate: 3600 });
 
 export async function loadStockValuation(ticker: string, refreshInputs = false): Promise<StockValuationProjection> {
   // Check the small revision before reading a potentially multi-year chart payload.
-  const version = await (refreshInputs ? readStockValuationVersion : unstable_cache(readStockValuationVersion, ["stock-valuation-version-v1"], {
+  const version = await (refreshInputs ? readStockValuationVersion : unstable_cache(readStockValuationVersion, ["stock-valuation-version-v2"], {
     revalidate: 15, tags: ["stock-valuations", valuationCacheTag(ticker)],
   }))(ticker);
   if (version && version.valuation_revision === version.revision) {

@@ -1,16 +1,72 @@
 import { cacheStockValuation } from "@/lib/valuationCache";
 import { refreshAsmlAdjustedEps } from "@/lib/asmlAdjustedEps";
-import { listFinancialFilings, loadCompanyFacts, loadRecentEarningsIndexes, splitAdjustedEps, type FactPoint, type FinancialFiling } from "@/lib/edgar";
+import { listFinancialFilings, loadCompanyFacts, loadRecentEarningsIndexes, secFetch, splitAdjustedEps, type CompanyFacts, type FactPoint, type FinancialFiling, type ReportingCurrency } from "@/lib/edgar";
+import { mergeInlineFilingFacts } from "@/lib/inlineFilingFacts";
 import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
-import { insertAdjustedEps, readAdjustedEps, readAdjustedEpsAccessionsSince, readAdjustedEpsIssuers, readCachedPrices, type AdjustedEpsRecord } from "@/lib/stockStore";
+import { insertAdjustedEps, readAdjustedEps, readAdjustedEpsAccessionsSince, readAdjustedEpsIssuers, readIncompleteAdjustedEps, readCachedPrices, type AdjustedEpsRecord } from "@/lib/stockStore";
 import { priceSplits } from "@/lib/valuationReview";
 import { valuationInputHash } from "@/lib/valuationAppend";
+import { loadUsdFlowRates } from "@/lib/fundamentalsFx";
 
 const GOOGLE_SPLIT = "2022-07-18";
 const AMAZON_SPLIT = "2022-06-06";
 
 const FALLBACK_TAX_RATE = 0.21;
 const GOOGLE_Q1_2018_RELEASE = "https://www.sec.gov/Archives/edgar/data/1652044/000165204418000011/googexhibit991q12018.htm";
+// These issuers use a different concept for their actual diluted earnings per common share.
+const CONTINUING_EPS_TICKERS = new Set(["ABNB", "GD", "KIM", "MNST", "REG", "STE", "VRSN", "WEC"]);
+const EPS_SHARE_CLASSES: Record<string, string> = {
+  ARES: "ares:ClassACommonStockAndNonVotingCommonStockMember",
+  ASTS: "us-gaap:CommonClassAMember", BAM: "us-gaap:CommonClassAMember",
+  BKR: "us-gaap:CommonClassAMember", CVNA: "us-gaap:CommonClassAMember",
+  ERIE: "us-gaap:CommonClassAMember", HSY: "us-gaap:CommonStockMember",
+  STZ: "us-gaap:CommonClassAMember",
+};
+const EPS_CURRENCY: Partial<Record<string, ReportingCurrency>> = {
+  BCS: "GBP", BMO: "CAD", BNS: "CAD", BTI: "GBP", CM: "CAD", CNI: "CAD", CNQ: "CAD", CP: "CAD",
+  ENB: "CAD", GSK: "GBP", MFC: "CAD", NGG: "GBP", NOK: "EUR", NVO: "DKK", RACE: "EUR",
+  RELX: "GBP", RY: "CAD", SAN: "EUR", SAP: "EUR", SPOT: "EUR", SU: "CAD", TD: "CAD", TU: "CAD", "T.TO": "CAD",
+};
+const ADS_SHARE_BASIS: Record<string, { shares: number; source: string }> = {
+  BHP: { shares: 2, source: "https://www.sec.gov/Archives/edgar/data/811809/000119312526354647/bhp-ex2_1.htm" },
+  BCS: { shares: 4, source: "https://www.sec.gov/Archives/edgar/data/312069/000031206926000004/bcs-20251231.htm" },
+  GSK: { shares: 2, source: "https://www.sec.gov/Archives/edgar/data/1131399/000119312526420025/R2.htm" },
+  NGG: { shares: 5, source: "https://www.sec.gov/Archives/edgar/data/1004315/000119312526083208/d852920dex42.htm" },
+};
+
+/** Match filed earnings to the listed security and quote currency. */
+export async function listedShareAdjustedEps(ticker: string, records: AdjustedEpsRecord[]) {
+  const basis = ADS_SHARE_BASIS[ticker];
+  if (basis) {
+    const toAds = (value: number | null) => value == null ? null : basis.shares * value;
+    records = records.map(record => ({ ...record, reported_quarter_eps: toAds(record.reported_quarter_eps),
+      adjusted_quarter_eps: toAds(record.adjusted_quarter_eps), reported_ttm_eps: toAds(record.reported_ttm_eps),
+      adjusted_ttm_eps: toAds(record.adjusted_ttm_eps),
+      inputs: record.inputs ? { ...record.inputs, adjustmentSource: basis.source } : null }));
+  }
+  const currency = EPS_CURRENCY[ticker];
+  if (!currency || ticker === "T.TO") return records;
+  const rates = await loadUsdFlowRates(currency, records.map(record => record.source_quarter));
+  if (!rates) return [];
+  const prior = new Map<string, { reported: number | null; adjusted: number | null; rate: number }>();
+  const convert = (value: number | null, rate: number | null) => value == null || rate == null ? null : value * rate;
+  return records.map(record => {
+    const rate = rates(day(record.source_quarter));
+    const reported = convert(record.reported_quarter_eps, rate);
+    const adjusted = convert(record.adjusted_quarter_eps, rate);
+    if (rate != null) prior.set(record.source_quarter, { reported, adjusted, rate });
+    const window = [...prior.entries()].filter(([date]) => date <= record.ttm_quarter).sort(([a], [b]) => a.localeCompare(b)).slice(-4);
+    const sum = (key: "reported" | "adjusted") => window.length === 4 && window.at(-1)?.[0] === record.ttm_quarter &&
+      window.every(([date, entry], index) => entry[key] != null && (index === 0 || isFiscalQuarterGap(day(date) - day(window[index - 1][0]))))
+      ? window.reduce((total, [, entry]) => total + entry[key]!, 0) : null;
+    const annualRate = record.inputs?.annual ? rates(day(record.ttm_quarter), 12) : null;
+    return { ...record, reported_quarter_eps: reported, adjusted_quarter_eps: adjusted,
+      reported_ttm_eps: sum("reported") ?? convert(record.reported_ttm_eps, annualRate),
+      adjusted_ttm_eps: sum("adjusted") ?? convert(record.adjusted_ttm_eps, annualRate),
+      inputs: record.inputs ? { ...record.inputs, currency,
+        quarterFx: Object.fromEntries(window.map(([date, entry]) => [date, entry.rate])) } : null };
+  });
+}
 
 export type AdjustedPeDay = {
   date: string;
@@ -34,22 +90,24 @@ type EpsPeriod = {
 const day = (date: string) => Date.parse(date) / DAY_MS;
 const duration = ({ start, end }: FactPoint) => start ? day(end) - day(start) + 1 : 0;
 const annual = (point: FactPoint) => duration(point) >= 350 && duration(point) <= 380;
-export function buildAdjustedEps(ticker: string, filings: FinancialFiling[], facts: Awaited<ReturnType<typeof loadCompanyFacts>>) {
+export function buildAdjustedEps(ticker: string, filings: FinancialFiling[], facts: Awaited<ReturnType<typeof loadCompanyFacts>>, currency: ReportingCurrency = "USD") {
   // Share classes of the same issuer use the same consolidated earnings.
   const alphabet = ticker === "GOOG" || ticker === "GOOGL";
   const amazon = ticker === "AMZN";
   const pilot = amazon || alphabet;
   const gaap = facts.facts?.["us-gaap"];
   const ifrs = facts.facts?.["ifrs-full"];
-  const eps = [...(gaap?.EarningsPerShareDiluted?.units?.["USD/shares"] ?? [])];
+  const perShare = currency + "/shares";
+  const eps = [...(gaap?.EarningsPerShareDiluted?.units?.[perShare] ?? [])];
   if (!pilot) {
     const keys = new Set(eps.map(({ accn, start, end }) => `${accn}:${start}:${end}`));
     const alternate = [
       ifrs?.DilutedEarningsLossPerShare, gaap?.EarningsPerShareBasicAndDiluted,
       gaap?.NetIncomeLossNetOfTaxPerOutstandingLimitedPartnershipUnitDiluted,
-      ticker === "ABNB" ? gaap?.IncomeLossFromContinuingOperationsPerDilutedShare : undefined,
+      CONTINUING_EPS_TICKERS.has(ticker) ? gaap?.IncomeLossFromContinuingOperationsPerDilutedShare : undefined,
+      ticker === "NTRS" ? gaap?.EarningsPerShareDilutedUndistributed : undefined,
     ];
-    for (const tag of alternate) for (const point of tag?.units?.["USD/shares"] ?? []) {
+    for (const tag of alternate) for (const point of tag?.units?.[perShare] ?? []) {
       const key = `${point.accn}:${point.start}:${point.end}`;
       if (!keys.has(key)) {
         eps.push(point);
@@ -60,13 +118,13 @@ export function buildAdjustedEps(ticker: string, filings: FinancialFiling[], fac
   const factorAtFiling = splitAdjustedEps(facts, eps).factorAtFiling;
   const shares = gaap?.WeightedAverageNumberOfDilutedSharesOutstanding?.units?.shares ??
     ifrs?.DilutedWeightedAverageNumberOfOrdinarySharesOutstanding?.units?.shares ?? [];
-  const gains = gaap?.EquitySecuritiesFvNiGainLoss?.units?.USD ?? [];
-  const marketable = gaap?.MarketableSecuritiesUnrealizedGainLoss?.units?.USD ?? [];
-  const privateEquity = gaap?.EquitySecuritiesWithoutReadilyDeterminableFairValueUpwardPriceAdjustmentAnnualAmount?.units?.USD ?? [];
-  const netIncome = gaap?.NetIncomeLoss?.units?.USD ?? ifrs?.ProfitLossAttributableToOwnersOfParent?.units?.USD ?? [];
-  const taxes = gaap?.IncomeTaxExpenseBenefit?.units?.USD ?? ifrs?.IncomeTaxExpenseContinuingOperations?.units?.USD ?? [];
-  const pretax = gaap?.IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest?.units?.USD ??
-    ifrs?.ProfitLossBeforeTax?.units?.USD ?? [];
+  const gains = gaap?.EquitySecuritiesFvNiGainLoss?.units?.[currency] ?? [];
+  const marketable = gaap?.MarketableSecuritiesUnrealizedGainLoss?.units?.[currency] ?? [];
+  const privateEquity = gaap?.EquitySecuritiesWithoutReadilyDeterminableFairValueUpwardPriceAdjustmentAnnualAmount?.units?.[currency] ?? [];
+  const netIncome = gaap?.NetIncomeLoss?.units?.[currency] ?? ifrs?.ProfitLossAttributableToOwnersOfParent?.units?.[currency] ?? [];
+  const taxes = gaap?.IncomeTaxExpenseBenefit?.units?.[currency] ?? ifrs?.IncomeTaxExpenseContinuingOperations?.units?.[currency] ?? [];
+  const pretax = gaap?.IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest?.units?.[currency] ??
+    ifrs?.ProfitLossBeforeTax?.units?.[currency] ?? [];
   const disclosures = filings.filter((filing): filing is FinancialFiling & { filed: string } => Boolean(filing.filed))
     .sort((a, b) => a.filed.localeCompare(b.filed) || a.date.localeCompare(b.date) || a.accession.localeCompare(b.accession));
   const availableQuarters = new Map<string, EpsPeriod>();
@@ -180,6 +238,39 @@ export function buildAdjustedEps(ticker: string, filings: FinancialFiling[], fac
   return records;
 }
 
+/** Recover consolidated EPS from the original report when Company Facts has not indexed it. */
+export async function loadAdjustedEpsFilingFacts(cik: number, filings: FinancialFiling[], targets: ReadonlySet<string>, ticker?: string, currency: ReportingCurrency = "USD") {
+  const facts = await loadCompanyFacts(cik, true).catch(() => ({ cik }) as CompanyFacts);
+  const periods = filings.filter(filing => targets.has(filing.accession));
+  for (const filing of filings) {
+    if (!filing.filed || !filing.form || !/^\d{10}-\d{2}-\d{6}$/.test(filing.accession) ||
+        !/^[\w.-]+\.html?$/i.test(filing.document)) continue;
+    if (!periods.some(target => filing.date <= target.date && day(target.date) - day(filing.date) <= 400 &&
+        filing.filed! <= (target.filed ?? target.date))) continue;
+    const taxonomies = [facts.facts?.["us-gaap"], facts.facts?.["ifrs-full"]];
+    const concepts = ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted",
+      "DilutedEarningsLossPerShare", "NetIncomeLossNetOfTaxPerOutstandingLimitedPartnershipUnitDiluted"];
+    if (CONTINUING_EPS_TICKERS.has(ticker ?? "")) concepts.push("IncomeLossFromContinuingOperationsPerDilutedShare");
+    if (ticker === "NTRS") concepts.push("EarningsPerShareDilutedUndistributed");
+    const indexed = taxonomies.some(taxonomy => concepts.some(concept =>
+      taxonomy?.[concept]?.units?.[currency + "/shares"]?.some(point => point.accn === filing.accession &&
+        point.end === filing.date && point.start && Number.isFinite(point.val) &&
+        (isFiscalQuarterGap(duration(point)) || annual(point)))));
+    if (indexed && !EPS_SHARE_CLASSES[ticker ?? ""]) continue;
+    const filingCik = filing.cik ?? cik;
+    const url = "https://www.sec.gov/Archives/edgar/data/" + filingCik + "/" +
+      filing.accession.replaceAll("-", "") + "/" + filing.document;
+    try {
+      mergeInlineFilingFacts(facts, await (await secFetch(url)).text(), {
+        cik: filingCik, accession: filing.accession, periodEnd: filing.date, filed: filing.filed, form: filing.form,
+      }, undefined, EPS_SHARE_CLASSES[ticker ?? ""]);
+    } catch (error) {
+      console.warn("Could not recover adjusted EPS filing " + filing.accession, error);
+    }
+  }
+  return facts;
+}
+
 async function refreshAdjustedEps(cik: number, targets: { ticker: string; accessions: Set<string> }[], since: string) {
   const asml = targets.find(({ ticker }) => ticker === "ASML");
   if (asml) return [await refreshAsmlAdjustedEps(asml.accessions, since)];
@@ -188,9 +279,10 @@ async function refreshAdjustedEps(cik: number, targets: { ticker: string; access
     filed && targets.some(({ accessions }) => accessions.has(accession))).map(({ accession }) => accession));
   if (!pending.size) return targets.map(({ ticker }) => ({ ticker, status: "awaiting-submissions", rows: 0 }));
 
-  const facts = await loadCompanyFacts(cik, true);
+  const currency = EPS_CURRENCY[targets[0]?.ticker] ?? "USD";
+  const facts = await loadAdjustedEpsFilingFacts(cik, filings, pending, targets[0]?.ticker, currency);
   return Promise.all(targets.map(async ({ ticker, accessions }) => {
-    const records = buildAdjustedEps(ticker, filings, facts).filter((record) => accessions.has(record.source_accession) &&
+    const records = (await listedShareAdjustedEps(ticker, buildAdjustedEps(ticker, filings, facts, currency))).filter((record) => accessions.has(record.source_accession) &&
       (record.reported_quarter_eps != null || record.reported_ttm_eps != null));
     const rows = await insertAdjustedEps(records);
     return { ticker, status: records.length < accessions.size ? "awaiting-facts" : rows ? "updated" : "unchanged", rows };
@@ -201,10 +293,11 @@ export async function refreshBackfilledAdjustedEps(
   startedAt: number,
   recentIndexes: ReturnType<typeof loadRecentEarningsIndexes>,
 ) {
-  const [issuers, { filings, indexErrors }, seen] = await Promise.all([
+  const [issuers, { filings, indexErrors }, seen, incomplete] = await Promise.all([
     readAdjustedEpsIssuers(),
     recentIndexes,
     recentIndexes.then(({ since }) => readAdjustedEpsAccessionsSince(since)),
+    readIncompleteAdjustedEps(new Date(startedAt - 225 * DAY_MS).toISOString().slice(0, 10)),
   ]);
   const tickersByCik = new Map<number, string[]>();
   for (const { cik, ticker } of issuers) {
@@ -213,15 +306,23 @@ export async function refreshBackfilledAdjustedEps(
     tickersByCik.set(cik, tickers);
   }
   const pending = new Map<number, Map<string, Set<string>>>();
+  function queue(cik: number, ticker: string, accession: string) {
+    const byTicker = pending.get(cik) ?? new Map<string, Set<string>>();
+    const accessions = byTicker.get(ticker) ?? new Set<string>();
+    accessions.add(accession);
+    byTicker.set(ticker, accessions);
+    pending.set(cik, byTicker);
+  }
   for (const { cik, accession } of filings) {
     for (const ticker of tickersByCik.get(cik) ?? []) {
       if (seen.has(ticker + ":" + accession)) continue;
-      const byTicker = pending.get(cik) ?? new Map<string, Set<string>>();
-      const accessions = byTicker.get(ticker) ?? new Set<string>();
-      accessions.add(accession);
-      byTicker.set(ticker, accessions);
-      pending.set(cik, byTicker);
+      queue(cik, ticker, accession);
     }
+  }
+  const issuerByTicker = new Map(issuers.map(({ ticker, cik }) => [ticker, cik]));
+  for (const { ticker, source_accession } of incomplete) {
+    const cik = issuerByTicker.get(ticker);
+    if (cik != null) queue(cik, ticker, source_accession);
   }
 
   const since = new Date(startedAt - 730 * DAY_MS).toISOString().slice(0, 10);

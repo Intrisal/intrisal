@@ -1,6 +1,7 @@
 import type { ValuationOverallSide } from "@/lib/valuationSignal";
 
 export type StockSignal = "Sell" | "Hold" | "Buy" | "Strong Buy";
+export type SignalInputs = Parameters<typeof signalFromAverages>;
 
 export type RiskSignalRule = "force-sell" | "cap-at-buy";
 
@@ -72,11 +73,17 @@ export function stockSignal(
   valuation: ValuationOverallSide | null = null,
   roic: number | null = null,
 ): StockSignal | null {
-  if (!history || history.closes.length < 2) return null;
+  const inputs = stockSignalInputs(revenueGrowth, history, valuation, roic);
+  return inputs ? signalFromAverages(...inputs) : null;
+}
 
-  if (revenueGrowth !== null && Number(revenueGrowth.toFixed(10)) < 5) {
-    return roic !== null && Number.isFinite(roic) && roic >= 15 ? "Hold" : "Sell";
-  }
+export function stockSignalInputs(
+  revenueGrowth: number | null,
+  history: { price: number; closes: number[] } | null,
+  valuation: ValuationOverallSide | null = null,
+  roic: number | null = null,
+): SignalInputs | null {
+  if (!history || history.closes.length < 2) return null;
   const { price, closes } = history;
   const end = closes.length - 1;
   // Require a full window before treating the average as crossed — partial
@@ -84,7 +91,7 @@ export function stockSignal(
   const below50 = closes.length >= 50 && price < movingAverage(closes, end, 50);
   const below200 = closes.length >= 200 && price < movingAverage(closes, end, 200);
 
-  return signalFromAverages(revenueGrowth, below50, below200, valuation, roic);
+  return [revenueGrowth, below50, below200, valuation, roic];
 }
 
 export function signalFromAverages(
