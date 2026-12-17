@@ -2897,11 +2897,13 @@
       }
 
       .sim-add-row {
+        position: relative;
+        min-width: 0;
         display: grid;
-        grid-template-columns: 1fr auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         gap: 8px;
       }
-      .sim-add-row button {
+      .sim-add-row > button {
         border: 0;
         border-radius: 10px;
         background: var(--btn-bg);
@@ -2912,7 +2914,52 @@
         height: 40px;
         cursor: pointer;
       }
-      .sim-add-row button:disabled { opacity: 0.45; cursor: not-allowed; }
+      .sim-add-row > button:disabled { opacity: 0.45; cursor: not-allowed; }
+      .sim-add-row > input { min-width: 0; }
+      .sim-ticker-results {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 7px);
+        z-index: 30;
+        width: max(100%, min(320px, calc(100vw - 48px)));
+        max-height: min(300px, 45vh);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 5px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+      }
+      .sim-ticker-results button {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 50px;
+        padding: 6px 9px;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .sim-ticker-results button:is(:hover, [aria-selected="true"]) { background: var(--hover); }
+      .sim-ticker-results button[aria-disabled="true"] { opacity: .65; cursor: not-allowed; }
+      .sim-ticker-results .sim-holding-logo { width: 32px; height: 32px; flex-shrink: 0; }
+      .sim-ticker-result-name { display: grid; flex: 1; min-width: 0; gap: 2px; }
+      .sim-ticker-result-name strong { font-size: 14px; }
+      .sim-ticker-result-name small {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--ink-2);
+        font-size: 12px;
+      }
+      .sim-ticker-in-portfolio { color: var(--ink-3); font-size: 11px; }
+      .sim-ticker-results p { margin: 0; padding: 12px 10px; font-size: 13px; color: var(--ink-2); }
 
       .sim-error {
         color: var(--stock-red, #b42318);
@@ -3468,6 +3515,7 @@
         .sim-builder-controls {
           grid-template-columns: 1fr 1fr;
         }
+        .sim-add-row { grid-column: 1 / -1; }
         .sim-alloc-chip {
           grid-column: 1 / -1;
           padding-bottom: 0;

@@ -42,7 +42,8 @@ import {
 } from "@/lib/portfolioSim";
 import type { AdjustedPeDay } from "@/lib/adjustedPe";
 import type { CompanySnapshot } from "@/lib/companyData";
-import { fmt, normalizeTicker } from "@/lib/market";
+import { displayCompanyName, fmt, normalizeTicker } from "@/lib/market";
+import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDirectory";
 import {
   recentSignalChangesFromSeries,
   stockSignalAsOf,
@@ -852,6 +853,135 @@ function ContributionFrequency({ value, onChange }: {
   </div>;
 }
 
+function SimulationTickerSearch({ value, onChange, onAdd, adding, disabled, holdingTickers }: {
+  value: string;
+  onChange: (value: string) => void;
+  onAdd: (ticker: string) => void;
+  adding: boolean;
+  disabled: boolean;
+  holdingTickers: ReadonlySet<string>;
+}) {
+  const directory = useStockSearchDirectory();
+  const listId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [remote, setRemote] = useState<{ term: string; rows: [string, string][]; failed?: boolean }>();
+  const term = value.trim();
+  const expanded = open && Boolean(term) && !adding;
+  const resolved = remote?.term === term ? remote : undefined;
+  const matches = useMemo(() => rankStockSearch(term, directory, resolved?.rows ?? []), [term, directory, resolved]);
+  const active = activeIndex >= 0 && activeIndex < matches.length ? activeIndex : -1;
+
+  useEffect(() => {
+    if (!expanded || term.length < 2 || term.length > 80) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch("/api/stock/search?q=" + encodeURIComponent(term), { signal: controller.signal });
+        if (!response.ok) throw new Error("Stock search unavailable");
+        const rows = await response.json() as [string, string][];
+        if (!controller.signal.aborted) setRemote({ term, rows });
+      } catch {
+        if (!controller.signal.aborted) setRemote({ term, rows: [], failed: true });
+      }
+    }, 200);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [expanded, term]);
+
+  useEffect(() => {
+    if (!expanded) return;
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node && !formRef.current?.contains(event.target)) {
+        setOpen(false);
+        setActiveIndex(-1);
+      }
+    }
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [expanded]);
+
+  function close() {
+    setOpen(false);
+    setActiveIndex(-1);
+  }
+
+  function select(ticker: string) {
+    if (disabled || adding) return;
+    close();
+    onAdd(ticker);
+  }
+
+  function submit() {
+    const exact = matches.find(([ticker]) => ticker === normalizeTicker(term));
+    select(expanded && active !== -1 ? matches[active][0] : exact?.[0] ?? (expanded ? matches[0]?.[0] : undefined) ?? term);
+  }
+
+  return (
+    <form ref={formRef} className="sim-add-row" onSubmit={event => { event.preventDefault(); submit(); }}
+      onBlur={event => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close();
+      }}>
+      <label className="sr-only" htmlFor="simTicker">Search stocks and ETFs by name or ticker</label>
+      <input
+        id="simTicker"
+        type="text"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={expanded}
+        aria-controls={expanded ? listId : undefined}
+        aria-activedescendant={expanded && active !== -1 ? listId + "-" + active : undefined}
+        autoComplete="off"
+        spellCheck={false}
+        disabled={adding}
+        placeholder="Name or ticker"
+        value={value}
+        onFocus={() => setOpen(true)}
+        onChange={event => {
+          onChange(event.target.value);
+          setOpen(true);
+          setActiveIndex(-1);
+        }}
+        onKeyDown={event => {
+          if (event.key === "Escape") {
+            if (expanded) event.preventDefault();
+            close();
+          } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && matches.length) {
+            event.preventDefault();
+            setOpen(true);
+            const index = active === -1 ? (event.key === "ArrowDown" ? 0 : matches.length - 1)
+              : (active + (event.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length;
+            setActiveIndex(index);
+            document.getElementById(listId + "-" + index)?.scrollIntoView({ block: "nearest" });
+          }
+        }}
+      />
+      <button type="submit" disabled={disabled || adding || !term}>{adding ? "…" : "Add"}</button>
+      {expanded && (
+        <div className="sim-ticker-results">
+          <div id={listId} role="listbox" aria-label="Matching investments">
+            {matches.map(([ticker, name], index) => (
+              <button type="button" role="option" tabIndex={-1} key={ticker} id={listId + "-" + index}
+                aria-selected={index === active} aria-disabled={disabled}
+                onMouseDown={event => event.preventDefault()} onClick={() => select(ticker)}>
+                <span className="sim-holding-logo" aria-hidden="true"><BrandLogo tk={ticker} /></span>
+                <span className="sim-ticker-result-name">
+                  <strong>{ticker}</strong>
+                  <small>{displayCompanyName(ticker, name)}</small>
+                </span>
+                {holdingTickers.has(ticker) && <small className="sim-ticker-in-portfolio">Added</small>}
+              </button>
+            ))}
+          </div>
+          {!matches.length && <p role="status">{term.length < 2 ? "Type another character to search."
+            : !resolved && term.length <= 80 ? "Searching…"
+            : resolved?.failed ? "Search unavailable. Try again." : "No matching investments."}</p>}
+        </div>
+      )}
+    </form>
+  );
+}
+
 export function SimulationPanels({
   sim,
   onSim,
@@ -1059,8 +1189,9 @@ export function SimulationPanels({
   );
   const watchlistAdded = watchlistTickers.length > 0 && missingWatchlistTickers.length === 0;
 
-  async function addTicker() {
-    const ticker = normalizeTicker(draftTicker);
+  async function addTicker(symbol: string) {
+    const ticker = normalizeTicker(symbol);
+    setDraftTicker(ticker);
     setAddError(null);
     setAddNote(null);
     if (!/^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/.test(ticker)) {
@@ -1821,32 +1952,14 @@ export function SimulationPanels({
               </div>
             </div>
 
-            <form
-              className="sim-add-row"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void addTicker();
-              }}
-            >
-              <label className="sr-only" htmlFor="simTicker">Ticker</label>
-              <input
-                id="simTicker"
-                type="text"
-                inputMode="text"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="Add ticker"
-                value={draftTicker}
-                onChange={(e) => {
-                  setDraftTicker(e.target.value.toUpperCase());
-                  setAddError(null);
-                  setAddNote(null);
-                }}
-              />
-              <button type="submit" disabled={adding || !nextSlot || nextSlot.available <= 0}>
-                {adding ? "…" : "Add"}
-              </button>
-            </form>
+            <SimulationTickerSearch value={draftTicker} holdingTickers={holdingTickers} adding={adding}
+              disabled={!nextSlot || nextSlot.available <= 0}
+              onAdd={(ticker) => { void addTicker(ticker); }}
+              onChange={(value) => {
+                setDraftTicker(value);
+                setAddError(null);
+                setAddNote(null);
+              }} />
 
             <div className="sim-alloc-chip" title={hasExits ? "Peak concurrent allocation vs minimum cash" : "Invested vs cash"}>
               <span>{hasExits ? "Peak $" + fmt(invested, 0) + " in" : "$" + fmt(invested, 0) + " in"}</span>

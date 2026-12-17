@@ -888,7 +888,7 @@ function buildSteps(): WalkthroughStep[] {
       chapter: "Simulation",
       scopes: ["full", "simulation"],
       title: "Add tickers & set portfolio percentages",
-      body: "Add any stock ticker and drag its slider to decide what percentage of your money goes into each holding.",
+      body: "Search by company name or ticker, select an investment, and drag its slider to set its share of your portfolio.",
       targets: () => [
         document.querySelector(".sim-add-row"),
         document.querySelector(".sim-holdings"),
