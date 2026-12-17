@@ -1131,6 +1131,464 @@
 @media (prefers-reduced-motion: reduce) {
   .hold-form-currency label span, .holdings-panel .hold-form-footer button { transition: none; }
 }
+
+dialog.hold-import-dialog {
+  box-sizing: border-box;
+  width: min(720px, calc(100% - 28px));
+  max-height: min(88dvh, 760px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel-2);
+  color: var(--ink);
+  font-family: var(--font-display), system-ui, sans-serif;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+dialog.hold-import-dialog::backdrop {
+  background: rgb(0 0 0 / 65%);
+  overscroll-behavior: none;
+  touch-action: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.hold-import-dialog[open] {
+    animation: hold-import-dialog-enter 260ms cubic-bezier(.2, .75, .25, 1) both;
+  }
+  dialog.hold-import-dialog[open]::backdrop {
+    animation: hold-import-fade-in 220ms ease both;
+  }
+  dialog.hold-import-dialog[open].is-closing {
+    animation: hold-import-dialog-exit 240ms ease both;
+  }
+  dialog.hold-import-dialog[open].is-closing::backdrop {
+    animation: hold-import-fade-out 220ms ease both;
+  }
+  .hold-import-panel-enter {
+    animation: hold-import-panel-enter 280ms cubic-bezier(.2, .75, .25, 1) both;
+  }
+  .hold-import-row {
+    animation: hold-import-row-enter 220ms cubic-bezier(.2, .75, .25, 1) both;
+  }
+  .hold-import-paste {
+    animation: hold-import-panel-enter 240ms cubic-bezier(.2, .75, .25, 1) both;
+  }
+}
+@keyframes hold-import-dialog-enter {
+  from { opacity: 0; transform: translateY(12px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes hold-import-dialog-exit {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(8px) scale(.985); }
+}
+@keyframes hold-import-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hold-import-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes hold-import-panel-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes hold-import-row-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.hold-import-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: min(88dvh, 760px);
+  padding: 22px 22px 20px;
+  overflow: hidden;
+}
+.hold-import-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+.hold-import-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+.hold-import-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hold-import-header h3 {
+  margin: 0;
+  font: 600 24px/1.15 var(--font-display), system-ui, sans-serif;
+  letter-spacing: -.04em;
+}
+.hold-import-header p {
+  margin: 5px 0 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+  max-width: 42ch;
+}
+.hold-import-paths { display: grid; gap: 10px; min-height: 0; overflow: auto; }
+.hold-import-drop {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px 18px;
+  border: 1.5px dashed color-mix(in srgb, var(--line) 80%, var(--setup-blue));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--setup-tint) 45%, transparent);
+  text-align: center;
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+.hold-import-drop.is-over {
+  border-color: var(--setup-blue);
+  background: var(--setup-tint);
+  transform: translateY(-1px);
+}
+.hold-import-drop p { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.4; max-width: 36ch; }
+.hold-import-drop small { color: var(--ink-2); font-size: 12px; }
+.hold-import-path-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.hold-import-paste {
+  display: grid;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 550;
+}
+.hold-import-paste textarea {
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: inherit;
+  background: color-mix(in srgb, var(--panel, #111) 88%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.hold-import-paste .hold-import-confirm { justify-self: end; }
+.hold-import-ocr-status { margin: 0; font-size: 13px; color: var(--setup-blue); }
+.hold-import-review-banner {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-2);
+  background: color-mix(in srgb, #e9bc71 14%, transparent);
+}
+.hold-import-review-check {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.hold-import-mapping { display: grid; gap: 10px; }
+.hold-import-map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+  gap: 8px;
+}
+.hold-import-map-grid label,
+.hold-import-field {
+  display: grid;
+  gap: 5px;
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 550;
+}
+.hold-import-map-grid select,
+.hold-import-field select,
+.hold-import-row-main input,
+.hold-import-row-main select {
+  font: 500 13px var(--font-display), system-ui, sans-serif;
+  color: inherit;
+  background: var(--setup-card, color-mix(in srgb, var(--panel, #111) 92%, white 4%));
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 10px;
+  min-width: 0;
+  min-height: 38px;
+}
+.hold-import-map-grid select:focus-visible,
+.hold-import-field select:focus-visible,
+.hold-import-row-main input:focus-visible,
+.hold-import-row-main select:focus-visible {
+  outline: 2px solid var(--setup-blue);
+  outline-offset: -1px;
+}
+.hold-import-toolbar {
+  display: grid;
+  gap: 10px;
+}
+.hold-import-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.hold-import-summary span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line) 55%, transparent);
+  color: var(--ink-2);
+  font-weight: 550;
+}
+.hold-import-toolbar-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hold-import-field { min-width: min(100%, 160px); }
+.hold-import-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(100%, 220px);
+  padding: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line) 55%, transparent);
+}
+.hold-import-mode button {
+  cursor: pointer;
+  min-height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font: 550 13px var(--font-display), system-ui, sans-serif;
+}
+.hold-import-mode button[aria-pressed="true"] {
+  background: #2459cf;
+  color: white;
+}
+.hold-import-list {
+  display: grid;
+  align-content: start;
+  gap: 0;
+  flex: 1 1 auto;
+  min-height: 120px;
+  max-height: min(52vh, 420px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel, #0c0c0c) 78%, transparent);
+}
+.hold-import-list-head,
+.hold-import-row-main {
+  display: grid;
+  grid-template-columns: 34px minmax(168px, 1.45fr) minmax(72px, 0.85fr) minmax(72px, 0.85fr) 72px minmax(84px, 0.95fr);
+  gap: 8px;
+  align-items: center;
+}
+.hold-import-list-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink-2);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.hold-import-row {
+  padding: 10px 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+.hold-import-row:last-child { border-bottom: 0; }
+.hold-import-row[data-confidence="low"] {
+  background: color-mix(in srgb, var(--stock-red) 7%, transparent);
+}
+.hold-import-row[data-confidence="medium"] {
+  background: color-mix(in srgb, #e9bc71 8%, transparent);
+}
+.hold-import-row[data-skip] { opacity: .7; }
+.hold-import-keep {
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+.hold-import-holding {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.hold-import-logo {
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--line) 45%, transparent);
+}
+.hold-import-logo .brand-logo,
+.hold-import-logo .brand-cdn,
+.hold-import-logo .brand-monogram {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hold-import-logo .brand-monogram {
+  display: grid;
+  place-items: center;
+  font: 650 13px var(--font-display), system-ui, sans-serif;
+}
+.hold-import-holding-copy {
+  display: grid;
+  gap: 1px;
+  justify-items: start;
+  min-width: 0;
+  text-align: left;
+}
+.hold-import-ticker-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.hold-import-ticker {
+  width: 4.75rem;
+  min-height: 28px !important;
+  padding: 2px 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-weight: 650 !important;
+  letter-spacing: -.02em;
+  text-align: left;
+}
+.hold-import-ticker:focus-visible {
+  outline: none !important;
+  box-shadow: 0 1px 0 var(--setup-blue);
+}
+.hold-import-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--setup-blue) 18%, transparent);
+  color: var(--setup-blue);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .02em;
+}
+.hold-import-holding-copy > small {
+  display: block;
+  max-width: 100%;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.hold-import-issue {
+  color: color-mix(in srgb, var(--ink-2) 80%, #e9bc71) !important;
+}
+.hold-import-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+}
+.hold-import-footer-start,
+.hold-import-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.hold-import-footer-actions { margin-inline-start: auto; }
+dialog.hold-import-dialog .hold-control {
+  cursor: pointer;
+  font: 500 13px var(--font-display), system-ui, sans-serif;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 14px;
+  min-height: 38px;
+}
+dialog.hold-import-dialog .hold-import-confirm {
+  background: #2459cf;
+  color: white;
+  border-color: transparent;
+}
+dialog.hold-import-dialog .hold-import-confirm:hover:enabled { background: #1949b6; }
+dialog.hold-import-dialog .hold-import-confirm:disabled { opacity: .55; }
+.hold-account-tag {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--ink-2);
+  background: color-mix(in srgb, var(--line) 65%, transparent);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 720px) {
+  .hold-import-shell { padding: 16px 14px 18px; gap: 12px; }
+  .hold-import-list-head { display: none; }
+  .hold-import-toolbar-controls { flex-direction: column; align-items: stretch; }
+  .hold-import-field,
+  .hold-import-mode { width: 100%; min-width: 0; }
+  .hold-import-row-main {
+    grid-template-columns: 28px 1fr 1fr;
+    grid-template-areas:
+      "keep holding holding"
+      "keep shares avg"
+      "keep ccy account";
+    align-items: start;
+  }
+  .hold-import-keep { grid-area: keep; margin-top: 4px; }
+  .hold-import-holding { grid-area: holding; }
+  .hold-import-shares { grid-area: shares; }
+  .hold-import-avg { grid-area: avg; }
+  .hold-import-ccy { grid-area: ccy; }
+  .hold-import-account { grid-area: account; }
+  .hold-import-footer { flex-direction: column; align-items: stretch; }
+  .hold-import-footer-actions { margin-inline-start: 0; }
+  .hold-import-footer .hold-control { min-height: 44px; }
+}
 dialog.hold-storage-design { width: min(510px, 100% - 28px); text-align: left; }
 .portfolio-start { display: grid; justify-items: center; gap: 14px; }
 .portfolio-mark {

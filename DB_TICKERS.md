@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/` (repo copy: `python3 scripts/db_state.py` from the repo root). DB_STATE.md is the summary; this file is the per-ticker detail.
 
-> Generated: **2026-12-17 16:12 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. `unverified` means the cell could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-17 17:07 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. `unverified` means the cell could not be read at generation time — it was left blank rather than filled from memory.
 
 **68 Complete · 781 Gaps · 52 Thin** — 901 tickers total.
 
@@ -443,7 +443,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | JPST | JPMorgan Ultra-Short Income ETF | ETF | 2017-05-19 → 2026-11-27 · 2,395 | — | N/A | N/A | N/A | N/A | — | — | — | prices stale (last 2026-11-27) | Gaps | 1 |
 | KDP | Keurig Dr Pepper Inc. | Stock | 2016-11-28 → 2026-12-16 · 2,527 | 80 qtrs · 2007-03-31 → 2026-09-30 | 37/40 | 23.4× | 48/51 | 1.09 | 8 metrics · 37 rows · 2023-12-31 → 2026-09-30 | 40 filings · 2017-02-14 → 2026-11-09 | 10-K · 2026-02-24 | window span ×3 | Gaps | 5 |
 | KEY | KeyCorp | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 135 qtrs · 1993-03-31 → 2026-09-30 | 38/40 | 8.6× | 48/51 | 1.82 | 1 metrics · 70 rows · 2009-06-30 → 2026-09-30 | 40 filings · 2017-02-28 → 2026-11-03 | 10-K · 2026-02-23 | prices stale (last 2026-11-25); fundamentals gaps ×3 | Gaps | 3 |
-| KEYS | KEYSIGHT TECHNOLOGIES, INC. | Stock | 2015-11-30 → 2026-12-16 · 2,778 | 51 qtrs · 2014-01-31 → 2026-07-31 | 4/40 | 45.0× | 44/48 | 7.30 | 7 metrics · 63 rows · 2019-01-31 → 2026-10-31 | 40 filings · 2016-12-19 → 2026-09-02 | 10-K · 2025-12-17 | sti missing ×31 | Gaps | 0 |
+| KEYS | KEYSIGHT TECHNOLOGIES, INC. | Stock | 2015-11-30 → 2026-12-16 · 2,778 | 52 qtrs · 2014-01-31 → 2026-10-31 | 3/40 | 33.8× | 44/48 | 7.30 | 7 metrics · 66 rows · 2019-01-31 → 2026-10-31 | 41 filings · 2016-12-19 → 2026-12-17 | 10-K · 2025-12-17 | sti missing ×32 | Gaps | 0 |
 | KHC | Kraft Heinz Co | Stock | 2015-07-06 → 2026-11-25 · 2,867 | 59 qtrs · 2013-03-30 → 2026-09-26 | 2/40 | 35.2× | 42/46 | -2.91 | 4 metrics · 25 rows · 2024-06-29 → 2026-09-26 | 40 filings · 2017-02-23 → 2026-11-04 | SEC company classification | prices stale (last 2026-11-25); fundamentals gaps ×1; sti missing ×28 | Gaps | 5 |
 | KIM | Kimco Realty Corporation | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 104 qtrs · 2000-03-31 → 2026-09-30 | 29/40 | 31.2× | 30/51 | 1.08 | — | 40 filings · 2017-02-27 → 2026-10-29 | SEC company classification | prices stale (last 2026-11-25); debt missing ×1; sti missing ×11 | Gaps | 5 |
 | KKR | KKR & CO. INC. | Stock | 2015-11-30 → 2026-12-16 · 2,778 | 70 qtrs · 2009-06-30 → 2026-09-30 | 13/40 | — | 7/7 | 3.43 | 4 metrics · 26 rows · 2023-12-31 → 2026-09-30 | 40 filings · 2017-02-24 → 2026-11-09 | 10-K · 2026-02-27 | debt missing ×22; shares missing ×4 | Gaps | 5 |

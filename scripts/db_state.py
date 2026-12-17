@@ -644,7 +644,7 @@ def main():
               "adjusted_eps_history", "valuation_history",
               "valuation_history_review", "user_watchlists",
               "company_kpi_history", "edgar_filings", "dividend_payment_history",
-              "strong_buys_cache", "user_holdings_vaults", "referrals",
+              "strong_buys_cache", "user_holdings_vaults", "user_holdings_import_runs", "referrals",
               "app_users", "auth_rate_buckets", "edgar_refresh_jobs", "fundamental_projections",
               "current_stock_ratings", "stock_valuation_read_models",
               "workflow_runs", "workflow_deliveries",
@@ -904,6 +904,13 @@ def main():
                  "enabled and direct access is restricted to the server "
                  "role. The row count and access grants were verified when "
                  "the table was created.\n")
+    lines.append("`user_holdings_import_runs` stores metadata-only audit rows "
+                 "for browser-side Holdings CSV or screenshot imports "
+                 "(source, broker, counts, merge/replace mode, timestamp). "
+                 "It never stores tickers, shares, costs, account names, "
+                 "images, or file bytes. RLS is enabled and direct access is "
+                 "restricted to the server role. Position `account` lives "
+                 "only inside the encrypted portfolio JSON, not in SQL.\n")
     lines.append("The account's Holdings display currency is stored in "
                  "`app_users.holdings_display_currency`. The column accepts "
                  "USD, CAD, or null for an account that has yet to set a "

@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-17 16:12 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-17 17:07 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 > **Unverified at generation time:** row count for signal_notification_events.
 
@@ -12,24 +12,25 @@
 |---|---|
 | `tickers` | 901 |
 | `price_history` | 2193039 |
-| `fundamentals_quarterly` | 53846 |
+| `fundamentals_quarterly` | 53847 |
 | `adjusted_eps_history` | 25302 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 593 |
 | `user_watchlists` | 5 |
-| `company_kpi_history` | 18234 |
-| `edgar_filings` | 32053 |
+| `company_kpi_history` | 18237 |
+| `edgar_filings` | 32054 |
 | `dividend_payment_history` | 2255 |
 | `strong_buys_cache` | 1 |
 | `user_holdings_vaults` | 3 |
+| `user_holdings_import_runs` | 0 |
 | `referrals` | 0 |
 | `app_users` | 10 |
-| `auth_rate_buckets` | 20 |
+| `auth_rate_buckets` | 21 |
 | `edgar_refresh_jobs` | 54 |
 | `fundamental_projections` | 600 |
 | `current_stock_ratings` | 901 |
 | `stock_valuation_read_models` | 567 |
-| `workflow_runs` | 373 |
+| `workflow_runs` | 384 |
 | `workflow_deliveries` | 0 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
@@ -43,6 +44,8 @@
 `strong_buys_cache` stores one replaceable result for the existing Strong Buys calculation. It does not add ticker coverage. The app reads the latest complete result while one worker refreshes it. Price and filing jobs request a refresh after new data arrives.
 
 `user_holdings_vaults` stores browser-encrypted Holdings envelopes by Intrisal account. It stores no readable portfolio tickers and adds no ticker coverage. RLS is enabled and direct access is restricted to the server role. The row count and access grants were verified when the table was created.
+
+`user_holdings_import_runs` stores metadata-only audit rows for browser-side Holdings CSV or screenshot imports (source, broker, counts, merge/replace mode, timestamp). It never stores tickers, shares, costs, account names, images, or file bytes. RLS is enabled and direct access is restricted to the server role. Position `account` lives only inside the encrypted portfolio JSON, not in SQL.
 
 The account's Holdings display currency is stored in `app_users.holdings_display_currency`. The column accepts USD, CAD, or null for an account that has yet to set a preference. Live schema checks confirmed that the server role can update the column and authenticated clients cannot read it directly. This adds no ticker coverage.
 
@@ -74,7 +77,7 @@ Supabase held 2,255 stored cash payments across 509 of 901 tracked tickers at th
 
 ## Reported segment revenue
 
-- Live KPI storage contains **5,843 observations** across **169 tickers** with reported segment revenue. Annual and standalone quarterly series are separate.
+- Live KPI storage contains **5,845 observations** across **169 tickers** with reported segment revenue. Annual and standalone quarterly series are separate.
 - Latest backfill reviewed **583 issuers** and staged reconciled observations for **76 issuers**. **0 filing requests or parses failed**. The scan uses indexed SEC filings and requires the tagged segments to reconcile with consolidated revenue. Missing results do not establish that a company has no disclosures.
 
 ## Per-ticker coverage
@@ -103,7 +106,7 @@ Supabase held 2,255 stored cash payments across 509 of 901 tracked tickers at th
 
 ## Fundamentals coverage
 
-- `53,846` rows across **601 tickers**, quarters 1992-06-30 → 2026-11-30.
+- `53,847` rows across **601 tickers**, quarters 1992-06-30 → 2026-11-30.
 - **Foreign issuer EDGAR backfill:** Added 506 period rows and filled blank values in 149 existing rows. The [coverage report](FOREIGN_FUNDAMENTALS_BACKFILL.md) has the reporting currency and actual filing frequency for each target.
 - **GOOG and GOOGL:** Backfilled 27 revenue and 30 diluted EPS quarters per ticker from Google and Alphabet SEC filings. Both snapshots match the quarterly table for all 75 quarters from March 2008 through September 2026. Historical EPS reflects the 2014 and 2022 splits, including distinct Q2 2015 values of $0.3215 for GOOG and $0.2465 for GOOGL.
 - **NOW diluted EPS:** Backfilled 19 missing GAAP quarterly values from SEC Company Facts and earnings exhibits on the existing 5-for-1 split basis. Verified 62 consecutive quarters from June 2011 to September 2026 and exact agreement with the snapshot. Q4 2019 is $0.606 per share after adjustment.
@@ -123,7 +126,7 @@ Supabase held 2,255 stored cash payments across 509 of 901 tracked tickers at th
 
 ## Company KPIs (`company_kpi_history`)
 
-- `18,234` rows across **342 tickers** and **1367 ticker-metric series**, period ends 2008-06-30 → 2026-11-30.
+- `18,237` rows across **342 tickers** and **1367 ticker-metric series**, period ends 2008-06-30 → 2026-11-30.
 - **Dec 3, 2026 SEC backfill:** Added 6,950 observations, giving 214 stocks their first KPI history. 350 SEC-identified stocks still have no stored KPI series. See [the backfill report](KPI_BACKFILL.md) and [per-series coverage](KPI_BACKFILL_COVERAGE.csv).
 - **Built Nov 30, 2026** from SEC EDGAR filings only (segment/revenue notes + earnings-release text), so quarterly updates cost nothing extra. Full per-ticker/per-metric coverage, exclusions and fix-up passes: `kpi_build_2026-11-30.md`; load SQL: `kpi_load.sql`.
 - **Schema:** PK `(ticker, metric_name, period_end)`; unit in ('billions', 'peopleBillions', 'units', 'countBillions', 'percent'). The multi-metric migration (`supabase/migrations/20261130221500_company_kpi_history_multi_metric.sql`) was applied by Neil in the SQL editor Nov 30, 2026 — confirmed by the successful load (the upsert's ON CONFLICT target resolves). GOOG only, never GOOGL.
@@ -133,8 +136,8 @@ Supabase held 2,255 stored cash payments across 509 of 901 tracked tickers at th
 
 ## EDGAR filings (`edgar_filings`)
 
-- `32,053` rows across **583 tickers**, filing dates 2016-12-01 → 2026-12-17 (10-year window, filing_date >= 2016-12-01).
-- Per form: 10-Q 14,766 · 10-K 4,896 · 20-F 136 · 6-K 12,255.
+- `32,054` rows across **583 tickers**, filing dates 2016-12-01 → 2026-12-17 (10-year window, filing_date >= 2016-12-01).
+- Per form: 10-Q 14,766 · 10-K 4,897 · 20-F 136 · 6-K 12,255.
 - **Built Dec 1, 2026** (option A, approved by Neil the same day): 10-Q, 10-K, 20-F, 6-K only; one row per filing, PK `accession_number`, plus a derived sec.gov link. No filing documents stored. Full build doc: `edgar_filings_build_2026-12-01.md`; load SQL: `edgar_filings_load.sql`; loader: `edgar_filings_loader.py`.
 - **6-K volume dominates:** 11,333 of the rows are 6-Ks from 27 foreign issuers (PBR alone 2,590); the quarterly/annual forms (19,765 rows) match the ~22,000-row estimate. The 7 Canadian tickers (BMO, BN, CM, CNI, RY, TD, TRI) file only 6-Ks.
 - **Issuer history:** XOM retains filings under predecessor CIK 34088 and current CIK 2115436. The filing lookup shares issuer dates across GOOG/GOOGL, BRK.A/BRK.B, FOX/FOXA, NWS/NWSA, and PBR/PBR.A.
