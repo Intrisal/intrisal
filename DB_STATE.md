@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-17 01:13 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-17 01:41 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 > **Unverified at generation time:** row count for signal_notification_events.
 
@@ -116,7 +116,7 @@ Supabase held 2,249 stored cash payments across 508 of 901 tracked tickers at th
 ## Adjusted EPS (`adjusted_eps_history`)
 
 - `24,397` rows across **519 tickers**.
-- `3,237` rows have null adjusted TTM EPS, of which `0` have a reported TTM but null adjusted (genuine EDGAR gaps, never guessed); `3,237` are early-window rows with both null.
+- `3,235` rows have null adjusted TTM EPS, of which `0` have a reported TTM but null adjusted (genuine EDGAR gaps, never guessed); `3,235` are early-window rows with both null.
 - **Rule:** adjusted EPS = reported EPS where there is no equity investment gain/loss tag (Neil's rule, Nov 27, 2026). Scope: all operating companies with EDGAR fundamentals; ETFs excluded; 6-K tickers (ASML, CCEP, PDD, FER, NBIS) covered via the 6-K path since Nov 28, 2026; BRK.B handled manually on a Class B per-share basis.
 - **272 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; AMAT 1, ASML 42, BBY 1, BF.B 1, BRK.A 51, CASY 1, CIEN 1, COO 1, CPRT 1, CRM 1, DELL 1, DG 1, HPE 1, HPQ 1, HRL 1, IONQ 21, IREN 10, KR 1, LULU 1, MDT 1, MRVL 1, NTAP 1, NVDA 1, OKTA 1, ORCL 1, P 1, RGTI 20, SNOW 1, SOFI 23, SPCX 1, TJX 1, ULTA 1, VEEV 1, WMT 1 — from other work (Ronit/Codex-side), not from Muse's jobs.
 - **HON Q2 2026 Quantinuum gain stripped Nov 28, 2026:** adjusted quarter 17.83 → 4.52 (Honeywell's own adjusted EPS), adjusted TTMs 21.81 → 8.50 (Q2 2026) and 21.03 → 7.72 (Q3 2026); reported untouched. See `ADJUSTED_QUARTER_EPS_OVERRIDES` below.
