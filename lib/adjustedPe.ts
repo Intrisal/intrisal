@@ -1,6 +1,6 @@
 import { cacheStockValuation } from "@/lib/valuationCache";
 import { refreshAsmlAdjustedEps } from "@/lib/asmlAdjustedEps";
-import { listFinancialFilings, loadCompanyFacts, loadRecentEarningsIndexes, secFetch, splitAdjustedEps, type CompanyFacts, type FactPoint, type FinancialFiling, type ReportingCurrency } from "@/lib/edgar";
+import { CONTINUING_EPS_TICKERS, EPS_SHARE_CLASSES, listFinancialFilings, loadCompanyFacts, loadRecentEarningsIndexes, secFetch, splitAdjustedEps, type CompanyFacts, type FactPoint, type FinancialFiling, type ReportingCurrency } from "@/lib/edgar";
 import { mergeInlineFilingFacts } from "@/lib/inlineFilingFacts";
 import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 import { insertAdjustedEps, readAdjustedEps, readAdjustedEpsAccessionsSince, readAdjustedEpsIssuers, readIncompleteAdjustedEps, readCachedPrices, type AdjustedEpsRecord } from "@/lib/stockStore";
@@ -13,15 +13,6 @@ const AMAZON_SPLIT = "2022-06-06";
 
 const FALLBACK_TAX_RATE = 0.21;
 const GOOGLE_Q1_2018_RELEASE = "https://www.sec.gov/Archives/edgar/data/1652044/000165204418000011/googexhibit991q12018.htm";
-// These issuers use a different concept for their actual diluted earnings per common share.
-const CONTINUING_EPS_TICKERS = new Set(["ABNB", "GD", "KIM", "MNST", "REG", "STE", "VRSN", "WEC"]);
-const EPS_SHARE_CLASSES: Record<string, string> = {
-  ARES: "ares:ClassACommonStockAndNonVotingCommonStockMember",
-  ASTS: "us-gaap:CommonClassAMember", BAM: "us-gaap:CommonClassAMember",
-  BKR: "us-gaap:CommonClassAMember", CVNA: "us-gaap:CommonClassAMember",
-  ERIE: "us-gaap:CommonClassAMember", HSY: "us-gaap:CommonStockMember",
-  STZ: "us-gaap:CommonClassAMember",
-};
 const EPS_CURRENCY: Partial<Record<string, ReportingCurrency>> = {
   BCS: "GBP", BMO: "CAD", BNS: "CAD", BTI: "GBP", CM: "CAD", CNI: "CAD", CNQ: "CAD", CP: "CAD",
   ENB: "CAD", GSK: "GBP", MFC: "CAD", NGG: "GBP", NOK: "EUR", NVO: "DKK", RACE: "EUR",

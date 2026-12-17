@@ -1,4 +1,4 @@
-import { mergeInlineFilingFacts, type SegmentFact } from "@/lib/inlineFilingFacts";
+import { ANNUAL_REVENUE_TAGS, mergeInlineFilingFacts, type SegmentFact } from "@/lib/inlineFilingFacts";
 import { priceSplits, rawPriceSplitFactor, sharesOnPriceBasis } from "@/lib/valuationReview";
 import type { StockHistory } from "@/lib/marketstack";
 /**
@@ -537,8 +537,22 @@ export async function latestFinancialFiling(cik: number): Promise<FormalFiling |
   };
 }
 
-export async function loadFormalFilingFacts(cik: number, filing: FormalFiling, recent: FinancialFiling[] = [], segments?: SegmentFact[]) {
+export const CONTINUING_EPS_TICKERS = new Set(["ABNB", "GD", "KIM", "MNST", "REG", "STE", "VRSN", "WEC"]);
+export const EPS_SHARE_CLASSES: Record<string, string> = {
+  ARES: "ares:ClassACommonStockAndNonVotingCommonStockMember",
+  ASTS: "us-gaap:CommonClassAMember", BAM: "us-gaap:CommonClassAMember",
+  BKR: "us-gaap:CommonClassAMember", CVNA: "us-gaap:CommonClassAMember",
+  ERIE: "us-gaap:CommonClassAMember", HSY: "us-gaap:CommonStockMember",
+  STZ: "us-gaap:CommonClassAMember",
+};
+
+export async function loadFormalFilingFacts(cik: number, filing: FormalFiling, recent: FinancialFiling[] = [], segments?: SegmentFact[], ticker?: string) {
   const facts = await loadCompanyFacts(cik, true).catch(() => ({ cik }) as CompanyFacts);
+  const epsTags = ["EarningsPerShareDiluted", "DilutedEarningsLossPerShare", "EarningsPerShareBasicAndDiluted",
+    "NetIncomeLossNetOfTaxPerOutstandingLimitedPartnershipUnitDiluted"];
+  if (ticker && CONTINUING_EPS_TICKERS.has(ticker)) epsTags.push("IncomeLossFromContinuingOperationsPerDilutedShare");
+  if (ticker === "NTRS") epsTags.push("EarningsPerShareDilutedUndistributed");
+  const shareClass = ticker ? EPS_SHARE_CLASSES[ticker] : undefined;
   const byPeriod = new Map<string, FormalFiling>();
   if (filing.periodEnd) byPeriod.set(filing.periodEnd, filing);
   for (const item of recent) {
@@ -554,13 +568,28 @@ export async function loadFormalFilingFacts(cik: number, filing: FormalFiling, r
       Object.values(taxonomy).some(concept => Object.values(concept.units ?? {}).some(points =>
         points.some(point => point.accn === report.accession && point.end === report.periodEnd && point.start && Number.isFinite(point.val)))));
     const collect = report.accession === filing.accession ? segments : undefined;
-    const needsFacts = !companyFactsIndexed || cik === 1841666;
-    if (!needsFacts && !collect) continue;
-    const url = "https://www.sec.gov/Archives/edgar/data/" + cik + "/" + report.accession.replaceAll("-", "") + "/" + report.document;
+    const needsAnnualRevenue = Boolean(ANNUAL_REVENUE_TAGS[cik]) && /^(?:10-K|20-F|40-F)(?:\/A)?$/.test(report.form);
+    const needsFacts = !companyFactsIndexed || cik === 1841666 || needsAnnualRevenue;
+    const hasEps = epsTags.some(tag => Object.values(facts.facts ?? {}).some(taxonomy =>
+      Object.entries(taxonomy[tag]?.units ?? {}).some(([unit, points]) => unit.endsWith("/shares")
+        && points.some(point => point.accn === report.accession && point.end === report.periodEnd
+          && Number.isFinite(point.val) && (isQuarterDuration(point) || isAnnualDuration(point))))));
+    const needsEps = Boolean(shareClass) || !hasEps;
+    if (!needsFacts && !collect && !needsEps) continue;
+    const directory = "https://www.sec.gov/Archives/edgar/data/" + cik + "/" + report.accession.replaceAll("-", "") + "/";
+    const metadata = { cik, accession: report.accession, periodEnd: report.periodEnd, filed: report.filed, form: report.form };
     try {
-      const html = await (await secFetch(url)).text();
-      mergeInlineFilingFacts(needsFacts ? facts : { cik }, html,
-        { cik, accession: report.accession, periodEnd: report.periodEnd, filed: report.filed, form: report.form }, collect);
+      const html = await (await secFetch(directory + report.document)).text();
+      mergeInlineFilingFacts(needsFacts || needsEps ? facts : { cik }, html, metadata, collect, shareClass);
+      // Suncor files its audited financial statements as Exhibit 99-2 to the 40-F.
+      if (cik === 311337 && needsAnnualRevenue) {
+        const exhibit = html.match(/\bhref\s*=\s*["'](su-[\w-]*ex99d2\.html?)["']/i)?.[1];
+        const resources = html.match(/<ix:resources\b[^>]*>[\s\S]*?<\/ix:resources>/i)?.[0];
+        if (exhibit) {
+          const statements = await (await secFetch(directory + exhibit)).text();
+          mergeInlineFilingFacts(facts, (resources ?? "") + statements, metadata);
+        }
+      }
     } catch (error) {
       if (report.accession === filing.accession && needsFacts) throw error;
       console.warn("Could not read inline SEC filing " + report.accession, error);
@@ -586,6 +615,15 @@ function pickUnit(
   for (const ns of ["us-gaap", "ifrs-full"] as const) {
     const bag = facts.facts?.[ns] ?? {};
     for (const tag of tags) {
+      if (tag.includes(":")) {
+        const [namespace, name] = tag.split(":");
+        const units = facts.facts?.[namespace]?.[name]?.units;
+        for (const unit of unitKeys) {
+          const points = units?.[unit];
+          if (points?.length) return points;
+        }
+        continue;
+      }
       const node = bag[tag];
       if (!node?.units) continue;
       for (const unit of unitKeys) {
@@ -706,6 +744,16 @@ function deriveMissingQuarters(quarters: FactPoint[], allPoints: FactPoint[], mo
     // Per-share data is not strictly additive because the weighted share count can change.
     const avg = sum3 / 3;
     if (mode === "revenue") {
+      const boundaries = [annual.start!, ...inYear.map(({ end }) => end), annual.end];
+      if (!boundaries.slice(1).every((end, i) =>
+        isFiscalQuarterGap((daysBetween(boundaries[i], end) ?? NaN) + (i === 0 ? 1 : 0)))) continue;
+      // A restatement can leave the annual amount and the individual quarters
+      // on different bases. Reconcile the quarters to the nine-month filing
+      // when that comparative is available before deriving Q4.
+      const nineMonths = allPoints.filter(point => point.start === annual.start && point.end === lastQ.end
+        && Number.isFinite(point.val) && point.filed && annual.filed && point.filed <= annual.filed)
+        .sort((a, b) => (b.filed ?? "").localeCompare(a.filed ?? ""))[0];
+      if (nineMonths && Math.abs(nineMonths.val - sum3) > Math.max(1, Math.abs(nineMonths.val) * 0.001)) continue;
       // A partial-year total can share a tag with consolidated revenue across
       // restatements. Do not publish a negative residual from positive sales.
       if (annual.val >= 0 && inYear.every(point => point.val >= 0) && q4 < 0) continue;
@@ -865,9 +913,9 @@ function revenueSeries(facts: CompanyFacts, currency: ReportingCurrency, ticker:
   ];
   // These issuers report contract revenue as a subset of consolidated revenue.
   if ([
-    "AMT", "BAM", "BG", "BRK.A", "BRK.B", "CCI", "CFG", "CMS", "CNC", "CP", "DOC",
+    "AMT", "APTV", "BAM", "BG", "BRK.A", "BRK.B", "CCI", "CFG", "CMS", "CNC", "CP", "DOC",
     "ENB", "ESS", "EVRG", "EXR", "FE", "GM", "HIG", "IRM", "KEY", "KKR", "L",
-    "LYB", "MELI", "MET", "MKL", "SBAC", "UDR", "UNP", "URI",
+    "LYB", "MELI", "MET", "MKL", "NWS", "NWSA", "SBAC", "UDR", "UNP", "URI",
   ].includes(ticker)) {
     concepts.unshift("Revenues");
   }
@@ -876,6 +924,14 @@ function revenueSeries(facts: CompanyFacts, currency: ReportingCurrency, ticker:
   // The 2025 annual tag also contains a partial revenue observation. Use the
   // standalone fourth-quarter income statement filed with the SEC.
   if (ticker === "JAKK" && currency === "USD") quarters.set("2025-12-31", 127_114_000);
+  // Aptiv's Q3 2026 exhibit recasts these comparatives after the Versigent spin-off.
+  if (ticker === "APTV" && currency === "USD" && quarters.has("2026-09-30")) {
+    quarters.set("2025-03-31", 2_987_000_000);
+    quarters.set("2025-06-30", 3_199_000_000);
+    quarters.set("2025-09-30", 3_127_000_000);
+    quarters.set("2025-12-31", 3_084_000_000);
+    quarters.set("2026-03-31", 3_032_000_000);
+  }
 
   const serviceByFiling = new Map<string, number>();
   for (const point of pickUnit(facts, ["SalesRevenueServicesNet"], [currency])) {
@@ -1497,7 +1553,9 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     };
   }
   if (annual) {
-    const revenue = annualAmounts(["Revenues", "Revenue", "SalesRevenueNet", "RevenueFromContractWithCustomerExcludingAssessedTax",
+    const customTag = ANNUAL_REVENUE_TAGS[cik];
+    const revenue = annualAmounts([...(customTag ? [customTag] : []),
+      "Revenues", "Revenue", "SalesRevenueNet", "RevenueFromContractWithCustomerExcludingAssessedTax",
       ...annualRevenueAlternates(cik)]);
     function annualRatio(numerator: Map<string, FactPoint>, absolute = false): QuarterlySeries {
       const ends: string[] = [];
@@ -1584,6 +1642,19 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
   };
 }
 
+// Effective dates from filings and issuer announcements. These anchor repeated
+// comparative restatements to a single split instead of treating each as a new one.
+const VERIFIED_EPS_SPLITS: Record<number, { date: string; ratio: number }[]> = {
+  319201: [{ date: "2026-06-11", ratio: 10 }], // KLA 2026 10-K
+  1035267: [{ date: "2017-10-06", ratio: 3 }, { date: "2021-10-05", ratio: 3 }], // Intuitive Surgical
+  1093557: [{ date: "2022-06-10", ratio: 4 }], // Dexcom Q2 2022 10-Q
+  1324404: [{ date: "2015-06-17", ratio: 5 }], // CF Industries 2015 10-K
+  1327567: [{ date: "2022-09-14", ratio: 3 }, { date: "2024-12-12", ratio: 2 }], // Palo Alto Networks
+  1690820: [{ date: "2026-05-08", ratio: 5 }], // Carvana Q2 2026 10-Q
+  2023554: [{ date: "2026-11-20", ratio: 8 }], // Sandisk November 2026 8-K
+  11544: [{ date: "2019-04-03", ratio: 1.5 }, { date: "2022-03-24", ratio: 1.5 }, { date: "2024-07-11", ratio: 1.5 }],
+};
+
 export function splitAdjustedEps(facts: CompanyFacts, eps: FactPoint[]) {
   const tags = pickUnit(facts, ["StockholdersEquityNoteStockSplitConversionRatio1"], ["pure"]);
   const today = new Date().toISOString().slice(0, 10);
@@ -1654,21 +1725,65 @@ export function splitAdjustedEps(facts: CompanyFacts, eps: FactPoint[]) {
   for (const ratio of ratios) {
     if (confirmed.some((event) => event.tag === ratio)) continue;
     // A single date can establish the basis when the restated comparative is unavailable.
-    const dates = new Set(activeTags.filter((point) => point.val === ratio).map((point) => point.end));
+    const dates = new Set(activeTags.filter((point) => !point.start && point.val === ratio).map((point) => point.end));
     if (dates.size === 1) events.push({ date: [...dates][0], ratio });
   }
 
-  const factorAtFiling = (basisDate: string) => events.reduce((total, event) =>
+  const verified = (VERIFIED_EPS_SPLITS[Number(facts.cik)] ?? []).filter(event => event.date <= today);
+  const resolvedEvents = [...verified, ...events.filter(event => !verified.some(split => {
+    const days = daysBetween(split.date, event.date) ?? Infinity;
+    return Math.abs(days) <= 7 || (days >= 0 && days <= 370 && Math.abs(event.ratio / split.ratio - 1) <= 0.005);
+  }))];
+  const factorAtFiling = (basisDate: string) => resolvedEvents.reduce((total, event) =>
     basisDate < event.date ? total * event.ratio : total, 1);
+  const firstObservation = new Map<string, FactPoint>();
+  if (verified.length) {
+    for (const point of eps) {
+      const key = periodKey(point);
+      const first = firstObservation.get(key);
+      if (point.filed && (!first?.filed || point.filed < first.filed)) firstObservation.set(key, point);
+    }
+  }
   const points = eps.map((point) => {
     // A comparative value filed after the split is already on the new basis.
     // Normalize each submission before choosing a quarter or subtracting annual totals.
     const basisDate = point.filed ?? point.end;
-    const factor = factorAtFiling(basisDate);
+    const first = firstObservation.get(periodKey(point));
+    // Some historical observations reappear unchanged in later filings.
+    // An exact duplicate of the original remains on that original basis.
+    const factor = factorAtFiling(first?.val === point.val ? first.filed ?? basisDate : basisDate);
     return factor === 1 ? point : { ...point, val: point.val / factor };
   });
-  const basis = events.sort((a, b) => a.date.localeCompare(b.date)).map(({ ratio }) => ratio).join(",") || "1";
+  const basis = resolvedEvents.sort((a, b) => a.date.localeCompare(b.date)).map(({ ratio }) => ratio).join(",") || "1";
   return { points, basis, factorAtFiling };
+}
+
+// Restore scale only where the filing confirms the malformed Company Facts values.
+function filedEpsScale(cik: number, points: FactPoint[], diluted: boolean) {
+  return points.flatMap(point => {
+    const { end, val } = point;
+    if (cik === 1792044 && ((end === "2020-06-28" && val === -9071) || (end === "2020-09-27" && val === -1689743))) {
+      // Upjohn's carve-out had no outstanding shares. These are not EPS observations.
+      // https://www.sec.gov/Archives/edgar/data/1792044/000119312521270106/d224377ds4.htm
+      return [];
+    }
+    if (cik === 1571949 && end >= "2010-01-01" && end <= "2016-09-30" && Math.abs(val) >= 10_000) {
+      // Historical ICE disclosures include both scaled EPS and shares
+      // outstanding in this tag. The larger observations are share counts.
+      return Math.abs(val) <= 10_000_000 ? [{ ...point, val: val / 1e6 }] : [];
+    }
+    if (Math.abs(val) < 10_000) return [point];
+    if (cik === 45012 && end >= "2020-06-30" && end <= "2023-09-30") return [{ ...point, val: val / 1e6 }];
+    if (cik === 874766 && end.startsWith("2013")) {
+      if (diluted && isQuarterDuration(point)) {
+        if (end === "2013-03-31") return [{ ...point, val: -0.58 }];
+        if (end === "2013-06-30") return [{ ...point, val: -0.42 }];
+      }
+      return [{ ...point, val: val / 1e6 }];
+    }
+    if (cik === 97745 && end === "2008-09-27") return [{ ...point, val: val / 1e6 }];
+    return [point];
+  });
 }
 
 /**
@@ -1704,8 +1819,8 @@ export async function fetchEdgarFundamentals(
   const epsPts = pickBestUnit(facts, ["EarningsPerShareDiluted", "DilutedEarningsLossPerShare"], perShare);
   const epsKeys = new Set(epsPts.map((point) => `${point.accn}:${point.start}:${point.end}`));
   const comparableEpsTags = ["EarningsPerShareBasicAndDiluted", "NetIncomeLossNetOfTaxPerOutstandingLimitedPartnershipUnitDiluted"];
-  // Airbnb tags its consolidated diluted EPS under the continuing-operations concept.
-  if (id === "ABNB") comparableEpsTags.push("IncomeLossFromContinuingOperationsPerDilutedShare");
+  if (CONTINUING_EPS_TICKERS.has(id)) comparableEpsTags.push("IncomeLossFromContinuingOperationsPerDilutedShare");
+  if (id === "NTRS") comparableEpsTags.push("EarningsPerShareDilutedUndistributed");
   for (const tag of comparableEpsTags) {
     for (const point of pickUnit(facts, [tag], perShare)) {
       const key = `${point.accn}:${point.start}:${point.end}`;
@@ -1811,9 +1926,9 @@ export async function fetchEdgarFundamentals(
     }
   }
   const operatingIncome = seriesFromQuarterMap(operatingMap);
-  const { points: adjustedEps, basis: epsSplitBasis } = splitAdjustedEps(facts, epsPts);
+  const { points: adjustedEps, basis: epsSplitBasis } = splitAdjustedEps(facts, filedEpsScale(cik, epsPts, true));
   const dilutedEps = seriesFromPoints(adjustedEps, (n) => n);
-  const { points: adjustedBasicEps } = splitAdjustedEps(facts, basicEpsPts);
+  const { points: adjustedBasicEps } = splitAdjustedEps(facts, filedEpsScale(cik, basicEpsPts, false));
   const basicEps = seriesFromPoints(adjustedBasicEps, (n) => n);
 
   // FCF ≈ CFO − |CapEx|. Match exact quarter ends first, then nearest capex within ~45 days.
@@ -2019,7 +2134,7 @@ export async function fetchEdgarFundamentals(
 export function extendAnnualFundamentals(previous: EdgarFundamentals, facts: CompanyFacts, filing: FormalFiling): EdgarFundamentals | null {
   const end = filing.periodEnd;
   const currency = previous.reportingCurrency ?? "USD";
-  if (previous.periodFrequency !== "annual" || previous.cik !== facts.cik || !end
+  if (previous.periodFrequency !== "annual" || previous.cik !== Number(facts.cik) || !end
     || !/^(?:10-K|20-F|40-F)(?:\/A)?$/.test(filing.form)) return null;
 
   function fiscalValues(tags: string[], unit: string) {
@@ -2039,7 +2154,9 @@ export function extendAnnualFundamentals(previous: EdgarFundamentals, facts: Com
     return new Map<string, number>();
   }
 
-  const revenue = fiscalValues(["Revenue", "Revenues", "SalesRevenueNet", ...annualRevenueAlternates(previous.cik)], currency);
+  const customTag = ANNUAL_REVENUE_TAGS[previous.cik];
+  const revenue = fiscalValues([...(customTag ? [customTag] : []),
+    "Revenue", "Revenues", "SalesRevenueNet", ...annualRevenueAlternates(previous.cik)], currency);
   if (!(Number(revenue.get(end)) > 0)) return null;
   const oldEnd = previous.revenue.ends.at(-1);
   const oldRevenue = previous.revenue.values.at(-1);

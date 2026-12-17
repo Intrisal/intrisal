@@ -579,6 +579,8 @@ test("adjusted EPS refresh recovers missing Company Facts EPS from the filed rep
     "@/lib/stockStore": {},
     "@/lib/valuationReview": {},
     "@/lib/edgar": {
+      CONTINUING_EPS_TICKERS: new Set(),
+      EPS_SHARE_CLASSES: {},
       loadCompanyFacts: async () => facts,
       secFetch: async url => {
         opened.push(url);
@@ -594,6 +596,41 @@ test("adjusted EPS refresh recovers missing Company Facts EPS from the filed rep
   assert.equal(opened.length, 1);
   assert.ok(opened[0].endsWith("/report.htm"));
   assert.deepEqual(result.facts["us-gaap"].EarningsPerShareDiluted.units["USD/shares"].map(point => point.val), [1.5, 2.28]);
+});
+
+test("diluted EPS applies a verified split once across repeated filing comparisons", () => {
+  const { splitAdjustedEps } = load("edgar", {
+    "@/lib/market": {}, fs: {}, path: { default: { join: (...parts) => parts.join("/") } },
+  });
+  const period = { start: "2014-10-01", end: "2014-12-31" };
+  const facts = { cik: "0001324404", facts: { "us-gaap": {
+    StockholdersEquityNoteStockSplitConversionRatio1: { units: { pure: [{ end: "2015-06-17", val: 5 }] } },
+  } } };
+  const result = splitAdjustedEps(facts, [
+    { ...period, filed: "2015-02-20", val: 7.5 },
+    { ...period, filed: "2015-08-06", val: 1.5 },
+    { ...period, filed: "2016-02-25", val: 7.5 },
+  ]);
+  assert.equal(result.basis, "5");
+  assert.deepEqual(result.points.map(point => point.val), [1.5, 1.5, 1.5]);
+});
+
+test("revenue derives Q4 only from quarters that reconcile to the filed nine-month total", async () => {
+  const { fetchEdgarFundamentals } = load("edgar", {
+    "@/lib/market": {}, fs: {}, path: { default: { join: (...parts) => parts.join("/") } },
+  });
+  const usd = [10, 11, 12].map((val, i) => ({
+    start: ["2024-01-01", "2024-04-01", "2024-07-01"][i],
+    end: ["2024-03-31", "2024-06-30", "2024-09-30"][i],
+    filed: "2024-11-01", val: val * 1e9,
+  }));
+  const nineMonths = { start: "2024-01-01", end: "2024-09-30", filed: "2024-11-01", val: 33e9 };
+  usd.push(nineMonths, { start: "2024-01-01", end: "2024-12-31", filed: "2025-02-01", val: 48e9 });
+  const facts = { cik: 123, facts: { "us-gaap": { Revenues: { units: { USD: usd } } } } };
+  const read = () => fetchEdgarFundamentals("EXAMPLE", false, { cik: facts.cik, facts });
+  assert.deepEqual((await read()).revenue.values, [10, 11, 12, 15]);
+  nineMonths.val = 40e9;
+  assert.deepEqual((await read()).revenue.values, [10, 11, 12]);
 });
 
 test("class-specific filed EPS preserves the quoted share class and leading decimals", () => {

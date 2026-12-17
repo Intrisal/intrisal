@@ -1,4 +1,5 @@
 import type { PreliminaryEarnings } from "@/lib/preliminaryEarningsTypes";
+import { readNewEarnings } from "@/lib/preliminaryEarnings";
 import type { FundamentalProjection } from "@/lib/fundamentalProjectionTypes";
 import { refreshFundamentalProjection } from "@/lib/fundamentalProjection";
 import type { SegmentFact } from "@/lib/inlineFilingFacts";
@@ -10,7 +11,7 @@ import { refreshReportedObligations, saveReportedSegments } from "@/lib/stockSto
 
 import { readFile } from "node:fs/promises";
 import { unstable_cache } from "next/cache";
-import { EPS_SPLIT_BASIS_VERSION, extendAnnualFundamentals, fetchEdgarFundamentals, hasTrailingFilingSeries, listFinancialFilings, loadSignalRoic, latestFinancialFiling, loadFormalFilingFacts, resolveCik, type EdgarFundamentals, type FinancialFiling, type QuarterlySeries, type ReportingCurrency, type RoicSignalPoint } from "@/lib/edgar";
+import { EPS_SPLIT_BASIS_VERSION, extendAnnualFundamentals, fetchEdgarFundamentals, hasTrailingFilingSeries, listFinancialFilings, loadSignalRoic, latestFinancialFiling, loadFormalFilingFacts, resolveCik, splitAdjustedEps, type EdgarFundamentals, type FinancialFiling, type QuarterlySeries, type ReportingCurrency, type RoicSignalPoint } from "@/lib/edgar";
 import { marketstackSymbol } from "@/lib/marketstack";
 import { currentMarketCap } from "@/lib/marketCap";
 import { displayCompanyName, isDisplayQuarantinedTicker, isKnownFund, normalizeTicker } from "@/lib/market";
@@ -305,7 +306,7 @@ async function buildFromEdgar(
   const eps = canUseDilutedEps(ticker, edgar) ? edgar.dilutedEps : null;
   const asmlEpsIsTtm = hasTrailingFilingSeries(ticker, edgar);
   const alreadyTrailing = annual || asmlEpsIsTtm;
-  const revenueHistory = alreadyTrailing ? edgar.revenue : rollingTtm(edgar.revenue, requireConsecutive);
+  const revenueHistory = alreadyTrailing ? edgar.revenue : rollingTtm(edgar.revenue, true);
   const operatingHistory = alreadyTrailing ? edgar.operatingIncome : rollingTtm(edgar.operatingIncome, requireConsecutive);
   let epsHistory: QuarterlySeries = { ends: [], values: [] };
   if (eps) {
@@ -316,7 +317,8 @@ async function buildFromEdgar(
   }
   let fundamentalEpsRaw = eps;
   let fundamentalEpsHistory = reportedPeriods && eps ? eps : epsHistory;
-  let fundamentalEpsBasis: CompanySnapshot["fundamentalEpsBasis"] = epsHistory.values.length ? "diluted" : undefined;
+  if (eps && !alreadyTrailing && !requireConsecutive) fundamentalEpsHistory = rollingTtm(eps, true);
+  let fundamentalEpsBasis: CompanySnapshot["fundamentalEpsBasis"] = eps?.values.length ? "diluted" : undefined;
   if (!reportedPeriods && !fundamentalEpsHistory.values.length && reportedQuarterEps?.values.length) {
     const reportedTtm = rollingTtm(reportedQuarterEps, true);
     if (reportedTtm.values.length) {
@@ -325,8 +327,8 @@ async function buildFromEdgar(
       fundamentalEpsBasis = "diluted";
     }
   }
-  if (!reportedPeriods && !fundamentalEpsHistory.values.length && edgar.basicEps?.values.length) {
-    const basicTtm = rollingTtm(edgar.basicEps, requireConsecutive);
+  if (!reportedPeriods && !fundamentalEpsRaw?.values.length && edgar.basicEps?.values.length) {
+    const basicTtm = rollingTtm(edgar.basicEps, true);
     if (basicTtm.values.length) {
       fundamentalEpsRaw = edgar.basicEps;
       fundamentalEpsHistory = basicTtm;
@@ -667,7 +669,7 @@ export async function refreshCompanyFilings(ticker: string, repairRecent = false
       await markFilingsChecked(ticker);
       return projected ? "projected" : "unchanged";
     }
-    const facts = await loadFormalFilingFacts(cik, latestFiling, [], segments);
+    const facts = await loadFormalFilingFacts(cik, latestFiling, [], segments, ticker);
     const next = extendAnnualFundamentals(previous, facts, latestFiling);
     if (!next) return "unavailable";
     const merged = await saveFundamentals(ticker, next);
@@ -690,7 +692,7 @@ export async function refreshCompanyFilings(ticker: string, repairRecent = false
     await markFilingsChecked(ticker);
     return projected ? "projected" : previous ? "unchanged" : "unavailable";
   }
-  const facts = latestFiling ? await loadFormalFilingFacts(cik, latestFiling, indexed, segments) : undefined;
+  const facts = latestFiling ? await loadFormalFilingFacts(cik, latestFiling, indexed, segments, ticker) : undefined;
   const filing = await fetchEdgarFundamentals(ticker, true, { cik, accession, facts });
   if (!filing || filing.revenue.values.length < 4) {
     await markFilingsChecked(ticker);
@@ -699,6 +701,15 @@ export async function refreshCompanyFilings(ticker: string, repairRecent = false
   const filingEnd = filing.revenue.ends.at(-1) ?? "";
   if (expectedEnd && expectedEnd > storedEnd && filingEnd < expectedEnd) {
     throw new Error("The new reporting period is not yet available in SEC Company Facts");
+  }
+  const priorEnd = filing.revenue.ends.at(-2);
+  if (facts && priorEnd && latestFiling?.form === "10-K" && filingEnd === expectedEnd
+    && !filing.dilutedEps.ends.includes(filingEnd)) {
+    const release = await readNewEarnings(ticker, filing.reportingCurrency ?? "USD", priorEnd).catch(() => null);
+    if (release?.periodEnd === filingEnd && release.dilutedEps != null && Number.isFinite(release.dilutedEps)) {
+      filing.dilutedEps.ends.push(filingEnd);
+      filing.dilutedEps.values.push(release.dilutedEps / splitAdjustedEps(facts, []).factorAtFiling(release.filed));
+    }
   }
   const merged = await saveFundamentals(ticker, filing);
   await publishCharts(merged, facts);

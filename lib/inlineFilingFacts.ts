@@ -2,6 +2,13 @@ import type { CompanyFacts, FactPoint } from "@/lib/edgar";
 
 type Filing = { cik: number; accession: string; periodEnd: string; filed: string; form: string };
 
+// Consolidated top-line concepts verified against each issuer's annual statement.
+export const ANNUAL_REVENUE_TAGS: Readonly<Partial<Record<number, string>>> = {
+  311337: "su:TotalRevenuesAndOtherIncome",
+  879764: "tot:RevenueFromContractsWithCustomersExcludingExciseTax",
+  1002242: "e:RevenueAndOtherIncome",
+};
+
 function attribute(tag: string, name: string) {
   return tag.match(new RegExp("\\s" + name + "\\s*=\\s*([\"'])(.*?)\\1", "i"))?.[2];
 }
@@ -52,12 +59,15 @@ export function mergeInlineFilingFacts(facts: CompanyFacts, html: string, filing
     }
   }
   const candidates = new Map<string, { taxonomy: string; concept: string; unit: string; point: FactPoint; conflict: boolean; epsClass?: boolean }>();
+  const customRevenueTag = /^(?:10-K|20-F|40-F)(?:\/A)?$/.test(filing.form)
+    ? ANNUAL_REVENUE_TAGS[filing.cik] : undefined;
   for (const match of html.matchAll(/<ix:nonFraction\b[^>]*>/gi)) {
     const opening = match[0];
     const context = contexts.get(attribute(opening, "contextRef") ?? "");
     const unit = units.get(attribute(opening, "unitRef") ?? "");
-    const [taxonomy, concept] = (attribute(opening, "name") ?? "").split(":");
-    if (!context || !unit || !concept || !["us-gaap", "ifrs-full", "dei"].includes(taxonomy)
+    const name = attribute(opening, "name") ?? "";
+    const [taxonomy, concept] = name.split(":");
+    if (!context || !unit || !concept || (name !== customRevenueTag && !["us-gaap", "ifrs-full", "dei"].includes(taxonomy))
       || attribute(opening, "xsi:nil") === "true") continue;
     if (context.epsClass && !/^(?:EarningsPerShareDiluted|EarningsPerShareBasicAndDiluted|NetIncomeLossNetOfTaxPerOutstandingLimitedPartnershipUnitDiluted|WeightedAverageNumberOfDilutedSharesOutstanding)$/.test(concept)) continue;
     if (context.apaRevenue) {

@@ -922,7 +922,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     // A partial history has no prices before its first session. Don't report
     // crossover events until the long SMA has had a full window to warm up.
     const start = history?.hasOlder ? 199 : 0;
-    return recentTrendChanges(chart.dates.slice(start), chart.shortSma.slice(start), chart.longSma.slice(start), 5);
+    return recentTrendChanges(chart.dates.slice(start), chart.shortSma.slice(start), chart.longSma.slice(start), 3);
   }, [chart, history?.hasOlder]);
   const short = chart.shortSma.at(-1);
   const long = chart.longSma.at(-1);
