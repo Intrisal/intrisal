@@ -478,7 +478,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       body: "Below the rating, check whether the price trend is Bullish or Bearish (with its flip history), plus market cap, dividend yield with payout history, latest earnings, and 52-week range.",
       targets: () => [
         document.querySelector("aside.stock-snapshot"),
-        document.querySelector("aside.stock-snapshot dl > div:nth-child(2) .signal-history-menu"),
+        document.querySelector("aside.stock-snapshot .stock-market-trend .signal-history-menu"),
       ],
       padding: 12,
       run: async (driver, cursor) => {
@@ -487,13 +487,13 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
         await cursor.waitFor("aside.stock-snapshot", 1600);
         await cursor.frameNow();
 
-        const trendToggle = await cursor.waitFor("aside.stock-snapshot dl > div:nth-child(2) .signal-history-toggle", 1800);
+        const trendToggle = await cursor.waitFor("aside.stock-snapshot .stock-market-trend .signal-history-toggle", 1800);
         if (trendToggle && !cursor.isCancelled()) {
           await cursor.wait(320);
           if (trendToggle.getAttribute("aria-expanded") !== "true") {
-            await cursor.click("aside.stock-snapshot dl > div:nth-child(2) .signal-history-toggle");
+            await cursor.click("aside.stock-snapshot .stock-market-trend .signal-history-toggle");
           }
-          await cursor.waitFor("aside.stock-snapshot dl > div:nth-child(2) .signal-history-menu", 800);
+          await cursor.waitFor("aside.stock-snapshot .stock-market-trend .signal-history-menu", 800);
           await cursor.frameNow();
         }
       },

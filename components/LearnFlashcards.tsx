@@ -7,12 +7,18 @@ import { lessons, localDay, practiceStreak, readProgress, recordCheck, type Lear
 import { LearnCoverArt } from "./LearnCoverArt";
 import { LearnLessonDemo } from "./LearnLessonDemo";
 import styles from "./LearnFlashcards.module.css";
+import { investorStyles, LearnInvestorSetup, readInvestorStyle, type InvestorStyle } from "./LearnInvestorSetup";
 
 const ranks = ["Explorer", "Researcher", "Analyst", "Strategist", "Course graduate"];
 
 export function LearnFlashcards({ ownerId }: { ownerId?: string }) {
   const key = ownerId ? "intrisal.learn.v1." + ownerId : null;
   const [progress, setProgress] = useState(() => readProgress(key));
+  const styleKey = key ? key + ".investor-style" : null;
+  const [investorStyle, setInvestorStyle] = useState<InvestorStyle | null>(null);
+  const [setupOpen, setSetupOpen] = useState<boolean | null>(styleKey ? null : false);
+  const setupTrigger = useRef<HTMLButtonElement>(null);
+  const restoreSetupFocus = useRef(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [lessonId, setLessonId] = useState<LearnLessonId | null>(null);
   const [activeDeckId, setActiveDeckId] = useState<"all" | LearnDeck["id"]>("all");
@@ -32,8 +38,39 @@ export function LearnFlashcards({ ownerId }: { ownerId?: string }) {
   const practiceNext = finished && lessons.find(card => !daily || !progress.daily?.ids.includes(card.id));
   const deckCount = learnDecks.filter(deck => deck.cards.every(card => done(card.id))).length;
   const next = lessons.find(card => card.id === progress.resume && !done(card.id))
+    ?? (investorStyle
+      ? lessons.find(card => card.id === investorStyles[investorStyle].lesson && !done(card.id))
+      : undefined)
     ?? lessons.find(card => !done(card.id));
   const streak = practiceStreak(progress, today);
+
+  useEffect(() => {
+    if (!key || !styleKey) return;
+    const saved = readInvestorStyle(styleKey);
+    const existing = readProgress(key);
+    setInvestorStyle(saved);
+    setSetupOpen(!saved && !existing.resume && Object.keys(existing.completed).length === 0);
+  }, [key, styleKey]);
+
+  useEffect(() => {
+    if (!setupOpen && restoreSetupFocus.current) {
+      restoreSetupFocus.current = false;
+      setupTrigger.current?.focus({ preventScroll: true });
+    }
+  }, [setupOpen]);
+
+  function closeInvestorSetup(value: InvestorStyle) {
+    setInvestorStyle(value);
+    if (styleKey) {
+      try {
+        localStorage.setItem(styleKey, value);
+      } catch {
+        setSaveFailed(true);
+      }
+    }
+    restoreSetupFocus.current = true;
+    setSetupOpen(false);
+  }
 
   useEffect(() => {
     if (!key) return;
@@ -214,12 +251,30 @@ export function LearnFlashcards({ ownerId }: { ownerId?: string }) {
     );
   }
 
+  if (styleKey && setupOpen !== false) {
+    return (
+      <div className={styles.learn}>
+        <h1>Learn</h1>
+        {setupOpen === null ? <p role="status">Loading Learn…</p> : (
+          <LearnInvestorSetup initialStyle={investorStyle} onFinish={closeInvestorSetup} />
+        )}
+      </div>
+    );
+  }
+
   const visibleDecks = learnDecks.filter(deck => activeDeckId === "all" || activeDeckId === deck.id);
   return (
     <div className={styles.learn + " learn-gallery"}>
       <header className={styles.header}>
         <h1>Learn</h1>
         {warning}
+        {styleKey && (
+          <button type="button" ref={setupTrigger} className={styles.deckTab} onClick={() => setSetupOpen(true)}>
+            {investorStyle
+              ? `Investing approach · ${investorStyles[investorStyle].title}`
+              : "Explore investing approaches"}
+          </button>
+        )}
         <div className={styles.journey}>
           <div className={styles.ring} style={{ "--completion": percent + "%" } as CSSProperties}>
             <strong>{percent}%</strong>

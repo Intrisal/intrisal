@@ -57,7 +57,7 @@ export type ValuationSnapshot = Pick<CompanySnapshot, "ticker" | "reportingCurre
   "valuationEarningsRelease" | "valuationDebtEstimate" | "unavailableValuationQuarters">;
 
 export type GraphOverview = ValuationSnapshot & Pick<CompanySnapshot, "name" | "isFund" | "sources" | "price" |
-  "priceAsOf" | "signal" | "signalCaution" | "signalRiskOverride" | "signalCycleCap" | "businessRiskHistory" | "marketCapBillions" | "dividendYieldPercent" |
+  "priceAsOf" | "signal" | "signalCaution" | "signalRiskOverride" | "signalCycleCap" | "signalFactors" | "businessRiskHistory" | "marketCapBillions" | "dividendYieldPercent" |
   "revenueHistory" | "filingDates" | "signalRoicHistory" | "signalRevenueAvailable" | "hasAdvancedKpis"> & { view: "overview"; format: 3 };
 
 export type CompanySnapshot = {
@@ -90,6 +90,7 @@ export type CompanySnapshot = {
   signalCaution?: boolean;
   signalRiskOverride?: true;
   signalCycleCap?: true;
+  signalFactors?: import("@/lib/stockSignal").SignalFactorAvailability;
   businessRiskHistory?: import("@/lib/signalHistory").BusinessRiskChange[];
   signalRoic?: number | null;
   signalRoicHistory?: RoicSignalPoint[];

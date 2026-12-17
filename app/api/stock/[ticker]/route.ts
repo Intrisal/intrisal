@@ -3,11 +3,22 @@ import { getCompanySnapshot, type GraphOverview } from "@/lib/companyData";
 import { getFundamentalSnapshot } from "@/lib/fundamentalSnapshot";
 import { lookupStockKind } from "@/lib/edgar";
 import { exchangeOf, isKnownFund, normalizeTicker } from "@/lib/market";
-import { hasCompanyKpis, hasStockStore, readGraphOverview, readRecentPriceHistory, readStoredStockKind, saveGraphOverview } from "@/lib/stockStore";
+import { hasCompanyKpis, hasStockStore, readGraphOverview, readRecentPriceHistory, readStoredStockKind, saveGraphOverview, type CurrentStockRating } from "@/lib/stockStore";
 import { loadCurrentStockRatings } from "@/lib/watchlistMetrics";
 import { currentRiskSignalRules } from "@/lib/currentBusinessRisk";
-import { applyRiskOutlookSignal, fundSignalAt, sanitizeHistory } from "@/lib/stockSignal";
+import { applyRiskOutlookSignal, capSignalWithoutValuation, fundSignalAt, sanitizeHistory, type SignalFactorAvailability } from "@/lib/stockSignal";
 import { readTickerRisk } from "@/lib/businessRiskHistory";
+
+function signalFactors(rating: CurrentStockRating | null | undefined, risk: SignalFactorAvailability | undefined): SignalFactorAvailability {
+  const inputs = rating?.signalInputs;
+  return {
+    ...risk,
+    valuation: inputs ? inputs[3] != null : rating?.signal ? Boolean(rating.overallValuation) : undefined,
+    averages: rating?.signalAveragesAvailable ?? (inputs?.[1] || inputs?.[2] ? true : undefined),
+    revenue: inputs ? Number.isFinite(inputs[0]) : undefined,
+    roic: inputs ? Number.isFinite(inputs[4]) : undefined,
+  };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -20,24 +31,27 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   const view = new URL(request.url).searchParams.get("view");
   const overview = view === "overview";
   const risk = (isFund?: boolean) => !isFund && hasStockStore() ? readTickerRisk(ticker).catch(async () => ({
-    history: undefined, rule: (await currentRiskSignalRules()).get(ticker),
-  })) : Promise.resolve({ history: undefined, rule: undefined });
+    history: undefined, availability: undefined, rule: (await currentRiskSignalRules()).get(ticker),
+  })) : Promise.resolve({ history: undefined, availability: undefined, rule: undefined });
   const fundSignal = async () => {
-    if (!hasStockStore()) return null;
-    const history = await readRecentPriceHistory(ticker);
-    return fundSignalAt(history ? sanitizeHistory(history).closes : []);
+    const history = hasStockStore() ? await readRecentPriceHistory(ticker) : null;
+    const closes = history ? sanitizeHistory(history).closes : [];
+    return { signal: fundSignalAt(closes), signalFactors: { averages: closes.length >= 50 } };
   };
   const savedOverview = overview && hasStockStore() ? await readGraphOverview(ticker).catch(() => null) : null;
   if (savedOverview?.overview_projection?.format === 3 &&
       (savedOverview.dirty_at || savedOverview.revision === savedOverview.overview_revision)) {
     const projection = savedOverview.overview_projection;
     if (projection.isFund || isKnownFund(ticker)) {
-      return NextResponse.json({ ...projection, isFund: true, signal: await fundSignal(), signalCaution: false,
+      return NextResponse.json({ ...projection, isFund: true, ...await fundSignal(), signalCaution: false,
         businessRiskHistory: undefined, signalRiskOverride: undefined, signalCycleCap: undefined }, { headers });
     }
-    const { history: businessRiskHistory, rule: riskRule } = await risk();
+    const { history: businessRiskHistory, rule: riskRule, availability } = await risk();
+    const rating = savedOverview.rating;
     return NextResponse.json(applyRiskOutlookSignal({
-      ...savedOverview.overview_projection, businessRiskHistory,
+      ...projection,
+      ...(rating && { signal: capSignalWithoutValuation(rating.signal, Boolean(rating.overallValuation)), signalCaution: rating.caution }),
+      signalFactors: signalFactors(rating, availability), businessRiskHistory,
     }, riskRule), { headers });
   }
   let isFund = isKnownFund(ticker);
@@ -51,7 +65,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
       return NextResponse.json({ error: "Stock lookup unavailable" }, { status: 503 });
     }
   }
-  const [snapshot, hasAdvancedKpis, ratings, { history: businessRiskHistory, rule: riskRule }] = await Promise.all([
+  const [snapshot, hasAdvancedKpis, ratings, { history: businessRiskHistory, rule: riskRule, availability }] = await Promise.all([
     view === "fundamental" ? getFundamentalSnapshot(ticker, isFund) : getCompanySnapshot(ticker, isFund),
     !isFund && hasStockStore() ? hasCompanyKpis(ticker).catch(() => undefined) : false,
     loadCurrentStockRatings([ticker]).catch((error) => {
@@ -61,7 +75,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     risk(isFund),
   ]);
   const rating = ratings?.[ticker];
-  const signal = snapshot.isFund ? await fundSignal() : rating?.signal ?? null;
+  const current = snapshot.isFund ? await fundSignal()
+    : { signal: rating?.signal ?? null, signalFactors: signalFactors(rating, availability) };
+  const { signal } = current;
   const signalCaution = !snapshot.isFund && (rating?.caution ?? false);
   if (overview) {
     const { name, isFund, sources, price, priceAsOf, marketCapBillions, dividendYieldPercent,
@@ -80,10 +96,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
         });
       });
     }
-    return NextResponse.json(applyRiskOutlookSignal({ ...projection,
+    return NextResponse.json(applyRiskOutlookSignal({ ...projection, ...current,
       businessRiskHistory: snapshot.isFund ? undefined : businessRiskHistory }, riskRule), { headers });
   }
   return NextResponse.json(applyRiskOutlookSignal({
-    ...snapshot, signal, signalCaution, hasAdvancedKpis, businessRiskHistory: snapshot.isFund ? undefined : businessRiskHistory,
+    ...snapshot, ...current, signalCaution, hasAdvancedKpis, businessRiskHistory: snapshot.isFund ? undefined : businessRiskHistory,
   }, riskRule), { headers });
 }

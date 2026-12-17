@@ -3,6 +3,15 @@ import type { ValuationOverallSide } from "@/lib/valuationSignal";
 export type StockSignal = "Sell" | "Hold" | "Buy" | "Strong Buy";
 export type SignalInputs = Parameters<typeof signalFromAverages>;
 
+export type SignalFactorAvailability = {
+  averages?: boolean;
+  valuation?: boolean;
+  roic?: boolean;
+  revenue?: boolean;
+  businessRisk?: boolean;
+  cyclicality?: boolean;
+};
+
 export type RiskSignalRule = "force-sell" | "cap-at-buy";
 
 export function riskSignalRule(tag: { business_model_risk?: string | null; cyclicality?: string | null; cycle_position?: string | null }): RiskSignalRule | undefined {

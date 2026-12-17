@@ -875,7 +875,7 @@ export function Dashboard() {
       setInvestorExperience({ ownerId: user.id, value });
       try { localStorage.setItem("intrisal-investor-experience:" + user.id, value); } catch { /* Session only. */ }
     }
-    setOnboardingPhase("choose");
+    setOnboardingPhase("help");
   }
 
   function dismissOnboardingWelcome() {
@@ -1688,7 +1688,7 @@ export function Dashboard() {
             if (setupDemo) setSetupDemo({ ...setupDemo, theme });
             else chooseTheme(theme);
           }}
-          onContinue={() => setOnboardingPhase("experience")}
+          onContinue={() => setOnboardingPhase(onboardingPhase === "help" ? "choose" : "experience")}
           onSelectExperience={handleSelectExperience}
           userName={user?.name}
           onSelectWalkthrough={handleSelectWalkthrough}

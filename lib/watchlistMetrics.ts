@@ -270,6 +270,7 @@ export async function loadCurrentStockRatings(symbols: string[], refresh = false
             adjustedTtmPe: snapshot.adjustedTtmPe ?? null,
             priceAsOf: snapshot.priceAsOf,
             signalInputs: snapshot.signalInputs,
+            signalAveragesAvailable: snapshot.signalAveragesAvailable,
             recentSignalChanges: row.rating?.recentSignalChanges,
           };
           const previous = row.rating;
@@ -318,7 +319,7 @@ export async function loadWatchlistSnapshots(symbols: string[]): Promise<Record<
 
 async function buildWatchlistSnapshots(
   requested: string[], ratings?: Record<string, CurrentStockRating | null>,
-): Promise<Record<string, CompanySnapshot & { signalInputs?: SignalInputs | null }>> {
+): Promise<Record<string, CompanySnapshot & { signalInputs?: SignalInputs | null; signalAveragesAvailable?: boolean }>> {
   const [storedRows, reviews, histories] = await Promise.all([
     readTickers(requested),
     ratings ? readValuationReviews(requested).catch(() => ({} as Awaited<ReturnType<typeof readValuationReviews>>))
@@ -352,6 +353,7 @@ async function buildWatchlistSnapshots(
       const adjustedTtmPe = isFund ? null : ratings ? saved?.adjustedTtmPe ?? null
         : (await readAdjustedEps(ticker)).length ? (await loadStockValuation(ticker, true)).adjustedPe.daily.at(-1)?.pe ?? null : null;
       return [ticker, { ...base, signal, signalCaution, adjustedTtmPe,
+        signalAveragesAvailable: ratings ? undefined : (signalHistory?.closes.length ?? 0) >= 50,
         signalInputs: ratings ? undefined : stockSignalInputs(null, isFund && signalHistory
           ? { ...signalHistory, price: signalHistory.closes.at(-1) ?? signalHistory.price } : signalHistory) }] as const;
     }
@@ -397,7 +399,7 @@ async function buildWatchlistSnapshots(
     }
     const marketCapBillions = currentMarketCap(ticker, edgar, price);
 
-    const snapshot: CompanySnapshot & { signalInputs?: SignalInputs | null } = {
+    const snapshot: CompanySnapshot & { signalInputs?: SignalInputs | null; signalAveragesAvailable?: boolean } = {
       ...emptyWatchSnapshot(ticker, name, false, price, change, priceAsOf),
       sources: { prices: price == null ? "unavailable" : "marketstack", fundamentals: "edgar" },
       revenueHistory: revenue.values,
@@ -413,6 +415,7 @@ async function buildWatchlistSnapshots(
       overallValuation: rating?.overallValuation ?? null,
       adjustedTtmPe: rating?.adjustedTtmPe ?? null,
       signalInputs: ratings ? undefined : rating?.signalInputs,
+      signalAveragesAvailable: ratings ? undefined : (signalHistory?.closes.length ?? 0) >= 50,
       marketCapBillions,
       ...valuation,
     };

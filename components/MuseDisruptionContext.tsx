@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   businessModelRiskRubricVersion, contextOverviewLimits, deteriorationLabels, disruptionRiskRubricVersion,
@@ -63,10 +63,11 @@ function overviewText(field: ContextOverviewField, full: string, authored?: stri
   return candidate;
 }
 
-export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel = false, onRiskLevel }: {
+export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel = false, onRiskLevel, fallback = null }: {
   ticker: string;
   watchlist?: boolean;
   showRiskLabel?: boolean;
+  fallback?: ReactNode;
   onRiskLevel?: (ticker: string, level: MuseTag["exposure"] | null) => void;
 }) {
   const [result, setResult] = useState<ContextResponse & { ticker: string }>();
@@ -86,14 +87,15 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
     return () => controller.abort();
   }, [ticker, onRiskLevel]);
 
-  if (result?.ticker !== ticker || !result.tag) return watchlist ? <span aria-label="Business Model Risk unavailable">—</span> : null;
+  if (result?.ticker !== ticker && fallback) return <span className="stock-stat-unavailable" aria-label="Loading Risk Outlook">—</span>;
+  if (result?.ticker !== ticker || !result.tag) return watchlist ? <span aria-label="Business Model Risk unavailable">—</span> : fallback;
   const tag = result.tag;
   const isV3 = result.rubricVersion === businessModelRiskRubricVersion;
   const riskTitle = isV3 ? "Business Model Risk" : result.rubricVersion === disruptionRiskRubricVersion ? "Disruption risk" : "Disruption exposure";
   const riskLevel = tag.business_model_risk ?? tag.exposure;
   const exposureAvailable = riskLevel !== "insufficient-data";
   const cycleAvailable = tag.cyclicality !== "insufficient-data";
-  if (!exposureAvailable && !cycleAvailable) return watchlist ? <span aria-label="Business Model Risk unavailable">—</span> : null;
+  if (!exposureAvailable && !cycleAvailable) return watchlist ? <span aria-label="Business Model Risk unavailable">—</span> : fallback;
   const earlyEvidence = tag.early_pressure_evidence;
   const pressure = exposureAvailable && (isV3 ? !!earlyEvidence : tag.source?.event === "early_pressure");
   const watch = riskLevel === "high" && tag.flag === "watch" && (isV3 ? !!tag.primary_sources?.length : !!tag.source);

@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./OnboardingModal.module.css";
 import { HelpIcon } from "@/components/Icons";
 
 export type WalkthroughPreference = "quick" | "detailed";
 export type InvestorExperience = "beginner" | "experienced";
-export type OnboardingPhase = "appearance" | "experience" | "choose" | "welcome";
+export type OnboardingPhase = "appearance" | "experience" | "help" | "choose" | "welcome";
 
 const EXPERIENCE_OPTIONS = [
   {
@@ -68,7 +68,17 @@ export function OnboardingModal({
   const firstName = userName?.trim().split(/\s+/)[0] || "";
 
   const dialog = useRef<HTMLDialogElement>(null);
-  const choosing = phase === "choose";
+  const [helpSeconds, setHelpSeconds] = useState(3);
+
+  useEffect(() => {
+    if (phase !== "help") {
+      setHelpSeconds(3);
+      return;
+    }
+    const timers = [1, 2, 3].map(elapsed =>
+      window.setTimeout(() => setHelpSeconds(3 - elapsed), elapsed * 1000));
+    return () => timers.forEach(timer => window.clearTimeout(timer));
+  }, [phase]);
 
   useEffect(() => {
     const modal = dialog.current!;
@@ -78,7 +88,10 @@ export function OnboardingModal({
   }, []);
 
   useEffect(() => {
-    dialog.current?.querySelector("h2")?.focus({ preventScroll: true });
+    const modal = dialog.current;
+    if (!modal) return;
+    modal.scrollTop = 0;
+    modal.querySelector<HTMLHeadingElement>("[data-current=true] h2")?.focus({ preventScroll: true });
   }, [phase]);
 
   function finishSetup() {
@@ -107,17 +120,17 @@ export function OnboardingModal({
       ref={dialog}
       data-quick-setup={theme}
       className={styles.setup}
-      aria-labelledby="onboarding-title"
+      aria-labelledby={`onboarding-title-${phase}`}
       onCancel={(event) => {
         event.preventDefault();
         if (phase === "welcome") finishSetup();
       }}
     >
-      <div key={phase} className={styles.panel}>
+      <div className={styles.panel}>
         <div className={styles.brand}>Intrisal</div>
-        {phase === "appearance" ? (
-          <>
-            <h2 id="onboarding-title" tabIndex={-1}>Choose your <em>look.</em></h2>
+        <div className={styles.steps}>
+          <div className={styles.step} data-current={phase === "appearance"} inert={phase !== "appearance"}>
+            <h2 id="onboarding-title-appearance" tabIndex={-1}>Choose your <em>look.</em></h2>
             <p>Which theme feels right for you?</p>
             <div className={styles.themes} role="group" aria-label="Appearance">
               {(["light", "dark"] as const).map((mode) => (
@@ -138,10 +151,9 @@ export function OnboardingModal({
             </div>
             <button type="button" className={styles.start} onClick={onContinue}>Continue <Arrow /></button>
             <small>You can change this anytime in your profile.</small>
-          </>
-        ) : phase === "experience" ? (
-          <>
-            <h2 id="onboarding-title" tabIndex={-1}>How do you <em>invest?</em></h2>
+          </div>
+          <div className={styles.step} data-current={phase === "experience"} inert={phase !== "experience"}>
+            <h2 id="onboarding-title-experience" tabIndex={-1}>How do you <em>invest?</em></h2>
             <p>Choose the experience that best fits you.</p>
             <div className={styles.options} role="group" aria-label="Investor experience">
               {EXPERIENCE_OPTIONS.map((option) => (
@@ -156,10 +168,27 @@ export function OnboardingModal({
                 </button>
               ))}
             </div>
-          </>
-        ) : choosing ? (
-          <>
-            <h2 id="onboarding-title" tabIndex={-1}>Welcome{firstName && ","} <em>{firstName || "to Intrisal"}.</em></h2>
+          </div>
+          <div className={styles.step} data-current={phase === "help"} inert={phase !== "help"}>
+            <h2 id="onboarding-title-help" tabIndex={-1}>Help is <em>one click away.</em></h2>
+            <p>New to investing? Get a guided tour of the page you’re on whenever you need one.</p>
+            <div className={styles.helpPreview}>
+              <div>
+                <strong>Look for the Help button</strong>
+                <span>Top-right corner of Intrisal</span>
+              </div>
+              <span className={styles.helpSpotlight} aria-hidden="true"><HelpIcon /></span>
+            </div>
+            <small>Use it to get your bearings on a stock page, learn how to read a chart, or revisit a feature at your own pace.</small>
+            <button type="button" className={styles.start} onClick={onContinue} disabled={helpSeconds > 0}>
+              Continue <span className={styles.helpCountdown} aria-hidden="true">{helpSeconds > 0 ? `${helpSeconds}s` : <Arrow />}</span>
+            </button>
+            <span className={styles.helpTimerStatus} role="status">
+              {helpSeconds > 0 ? "Continue will be available after three seconds." : "Continue is available."}
+            </span>
+          </div>
+          <div className={styles.step} data-current={phase === "choose"} inert={phase !== "choose"}>
+            <h2 id="onboarding-title-choose" tabIndex={-1}>Welcome{firstName && ","} <em>{firstName || "to Intrisal"}.</em></h2>
             <p>How would you like to explore Intrisal?</p>
             <div className={styles.options} role="group" aria-label="Walkthrough preference">
               {WALKTHROUGH_OPTIONS.map((option) => (
@@ -175,21 +204,20 @@ export function OnboardingModal({
               ))}
             </div>
             <small>You can skip either walkthrough at any time.</small>
-          </>
-        ) : (
-          <>
+          </div>
+          <div className={styles.step} data-current={phase === "welcome"} inert={phase !== "welcome"}>
             <svg className={styles.success} viewBox="0 0 64 64" fill="none" aria-hidden="true">
               <circle cx="32" cy="32" r="32" fill="currentColor" />
               <path d="m18 32 10 10 18-20" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            <h2 id="onboarding-title" tabIndex={-1}>You’re <em>all set.</em></h2>
+            <h2 id="onboarding-title-welcome" tabIndex={-1}>You’re <em>all set.</em></h2>
             <p>Search for a stock or ETF to start exploring, or build your watchlist in My Stocks.</p>
             <button type="button" className={styles.start} onClick={finishSetup}>
               Get started <Arrow />
             </button>
             <small>Use <span className={styles.help} aria-label="Help"><HelpIcon /></span> in the top right to replay a page tour.</small>
-          </>
-        )}
+          </div>
+        </div>
       </div>
     </dialog>
   );

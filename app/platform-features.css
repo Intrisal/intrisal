@@ -140,34 +140,12 @@
 .stock-detail .stock-snapshot dl > div:last-child { height: auto; min-height: 76px; padding-block: .75rem 0; }
 .stock-detail .stock-snapshot dl > div:not(:first-child) dt { margin: 0 0 .4rem; }
 .stock-detail .stock-snapshot dl > div:not(:first-child) dd { margin: 0; }
-.stock-detail .stock-snapshot dl > div:not(:first-child):not(:last-child) { display: grid; align-content: center; justify-content: start; gap: .4rem; }
-.stock-detail .stock-snapshot dl > div:not(:first-child):not(:last-child) dt,
-.stock-detail .stock-snapshot dl > div:not(:first-child):not(:last-child) dd { margin: 0; }
-.stock-detail .stock-snapshot dl > div:nth-child(2),
-.stock-detail .stock-snapshot dl > div:nth-child(3),
-.stock-detail .stock-snapshot dl > div:nth-child(4),
-.stock-detail .stock-snapshot dl > div:nth-child(5):not(:last-child) { display: flex; flex-direction: column; height: 76px; min-height: 76px; box-sizing: border-box; justify-content: center; padding: 0 .25rem; gap: .4rem; }
-.stock-detail .stock-snapshot dl > div:nth-child(2) dt,
-.stock-detail .stock-snapshot dl > div:nth-child(2) dd,
-.stock-detail .stock-snapshot dl > div:nth-child(3) dt,
-.stock-detail .stock-snapshot dl > div:nth-child(3) dd,
-.stock-detail .stock-snapshot dl > div:nth-child(4) dt,
-.stock-detail .stock-snapshot dl > div:nth-child(4) dd,
-.stock-detail .stock-snapshot dl > div:nth-child(5):not(:last-child) dt,
-.stock-detail .stock-snapshot dl > div:nth-child(5):not(:last-child) dd { margin: 0; }
 .stock-detail .stock-snapshot dl { row-gap: 0; }
-.stock-detail .stock-snapshot dl > div:nth-child(2),
-.stock-detail .stock-snapshot dl > div:nth-child(3),
-.stock-detail .stock-snapshot dl > div:nth-child(4),
-.stock-detail .stock-snapshot dl > div:nth-child(5):not(:last-child) { display: grid; grid-template-rows: min-content min-content; align-content: center; justify-content: start; row-gap: .4rem; height: 88px; min-height: 88px; box-sizing: border-box; padding: 0 .25rem; }
-.stock-detail .stock-snapshot dl > div:nth-child(2) dt,
-.stock-detail .stock-snapshot dl > div:nth-child(2) dd,
-.stock-detail .stock-snapshot dl > div:nth-child(3) dt,
-.stock-detail .stock-snapshot dl > div:nth-child(3) dd,
-.stock-detail .stock-snapshot dl > div:nth-child(4) dt,
-.stock-detail .stock-snapshot dl > div:nth-child(4) dd,
-.stock-detail .stock-snapshot dl > div:nth-child(5):not(:last-child) dt,
-.stock-detail .stock-snapshot dl > div:nth-child(5):not(:last-child) dd { margin: 0; }
+.stock-detail .stock-snapshot dl > div:not(:first-child):not(:last-child) {
+  display: grid; grid-template-rows: min-content min-content; align-content: center; justify-content: start;
+  row-gap: .4rem; height: 88px; min-height: 88px; box-sizing: border-box; padding: 0 .25rem;
+}
+.stock-detail .stock-snapshot dl > div:not(:first-child):not(:last-child) :is(dt, dd) { margin: 0; }
 .stock-detail .stock-snapshot dl > div:nth-child(2) { margin-top: .75rem; }
 
 @media (min-width: 901px) {
@@ -1590,8 +1568,13 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
 }
 .strong-buys-signal .stock-signal-row,
 .hold-position-signal .stock-signal-row { flex-wrap: wrap; }
-.stock-current-signal-heading {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
+.stock-risk-outlook button.context-trigger {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .stock-risk-outlook { grid-column: 1 / -1; }
 }
 .disruption-filter { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .disruption-filter select {
@@ -2387,4 +2370,79 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   .etf-advanced > section + section {border-left:none;border-top:1px solid var(--line)}
   .fund-switch,.fund-table table {font-size:13px}
   .fund-table {max-height:none}
+}
+
+.stock-signal-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; }
+.stock-signal-heading .signal-explanation-trigger {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink);
+  font: 650 9px/1.2 var(--font-display), system-ui, sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+.stock-signal-heading .signal-explanation-trigger:hover { background: var(--hover); border-color: var(--ink-2); }
+.cmp.signal-explanation { width: min(660px, 94vw); }
+.signal-explanation .cmp-top { margin-bottom: 0; }
+.signal-explanation-factors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+}
+.signal-explanation-factors li {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel-2);
+}
+.signal-explanation-factors h3 { margin-bottom: 4px; font-size: 15px; }
+@media (max-width: 540px) {
+  .signal-explanation-factors { grid-template-columns: minmax(0, 1fr); }
+}
+
+.signal-guide-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 15px 18px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: linear-gradient(125deg, color-mix(in srgb, var(--cmp-a) 16%, var(--panel)), var(--panel-2));
+}
+.signal-guide-summary small { font-weight: 650; }
+.signal-guide-summary p { margin-top: 4px; }
+.signal-guide-summary strong { font-size: clamp(17px, 3vw, 23px); }
+.signal-guide-summary .stock-positive { color: var(--stock-green); }
+.signal-guide-summary .stock-negative { color: var(--stock-red); }
+.signal-explanation-factors li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: 7px; }
+.signal-explanation-factors h3 { margin: 0; }
+.signal-explanation-factors p { grid-column: 1 / -1; }
+.signal-guide-status {
+  align-self: start;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink-2);
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.signal-guide-status:is([data-status="Included"], [data-status="Rule applied"]) {
+  color: var(--cmp-a);
+  background: color-mix(in srgb, var(--cmp-a) 12%, transparent);
+  border-color: color-mix(in srgb, var(--cmp-a) 30%, var(--line));
 }

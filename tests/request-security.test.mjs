@@ -269,10 +269,13 @@ test("live Risk Outlook overrides cached Graph Analysis and watchlist signals to
     ...common,
     "@/lib/businessRiskHistory": { readTickerRisk: async ticker => ({
       history: [{ publishedDate: "2026-12-15", high: true }], rule: rules.get(ticker),
+      availability: { businessRisk: true, cyclicality: false },
     }) },
     "@/lib/stockStore": {
       hasStockStore: () => true,
-      readGraphOverview: async ticker => ({ revision: 1, overview_revision: 1, overview_projection: {
+      readGraphOverview: async ticker => ({ revision: 1, overview_revision: 1,
+        rating: ticker === "MU" ? { signal: "Buy", caution: true, overallValuation: null, signalInputs: [10, true, false, null, null] } : undefined,
+        overview_projection: {
         ...overview, ticker, isFund: ticker === "VOO",
       } }),
       readRecentPriceHistory: async () => ({ dates: Array(200).fill(""), closes: [...Array(199).fill(100), 80] }),
@@ -297,6 +300,12 @@ test("live Risk Outlook overrides cached Graph Analysis and watchlist signals to
   const { snapshots } = await (await watchlist.GET(watchlistRequest)).json();
   assert.equal(graph.signal, "Sell");
   assert.equal(graph.signalRiskOverride, true);
+  const mu = await (await stock.GET(new Request("http://localhost/api/stock/MU?view=overview"),
+    { params: Promise.resolve({ ticker: "MU" }) })).json();
+  assert.equal(mu.signal, "Buy");
+  assert.deepEqual(mu.signalFactors, {
+    averages: true, valuation: false, roic: false, revenue: true, businessRisk: true, cyclicality: false,
+  });
   assert.deepEqual(graph.businessRiskHistory, [{ publishedDate: "2026-12-15", high: true }]);
   assert.equal(snapshots.TE.signal, graph.signal);
   assert.equal(snapshots.PWR.signal, "Buy");

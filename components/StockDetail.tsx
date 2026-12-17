@@ -5,6 +5,7 @@ import { AnimatedPrice, AnimatedReturn, formatReturn } from "@/components/Animat
 import { ChartReveal } from "@/components/ChartReveal";
 import { EtfHoldingsPanel } from "@/components/EtfHoldingsPanel";
 import { MuseDisruptionContext } from "@/components/MuseDisruptionContext";
+import { SignalExplanation } from "@/components/SignalExplanation";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { availableChartRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, STOCK_RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
 import { fmt } from "@/lib/market";
@@ -1101,9 +1102,11 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
       <aside className="stock-snapshot" aria-label="Signal and market statistics">
         <dl>
           <div ref={signalHistoryRef}>
-            <dt className="stock-current-signal-heading">
+            <dt className="stock-signal-heading">
               <span>Current signal</span>
-              {!signalLoading && !isFund && <MuseDisruptionContext ticker={ticker} />}
+              <SignalExplanation key={ticker} ticker={ticker} isFund={isFund} signal={signal}
+                availability={snapshot?.signalFactors} riskOverride={snapshot?.signalRiskOverride}
+                cycleCap={snapshot?.signalCycleCap} loading={signalLoading} />
             </dt>
             <dd
               aria-busy={signalLoading}
@@ -1140,6 +1143,13 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
               )}
             </dd>
           </div>
+          {!isFund && <div className="stock-risk-outlook">
+            <dt>Risk Outlook</dt>
+            <dd>
+              <MuseDisruptionContext ticker={ticker} showRiskLabel
+                fallback={<span className="stock-stat-unavailable">Data unavailable</span>} />
+            </dd>
+          </div>}
           <div ref={trendHistoryRef} className="stock-market-trend">
             <dt>Market trend</dt>
             <dd className={["stock-trend-row", cross ? (cross.up ? "stock-positive" : "stock-negative") : undefined].filter(Boolean).join(" ")}>

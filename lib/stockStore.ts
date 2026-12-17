@@ -123,6 +123,7 @@ export type CurrentStockRating = {
   overallValuation: ReturnType<typeof import("@/lib/valuationSignal").currentOverallValuation>;
   adjustedTtmPe: number | null;
   priceAsOf?: string;
+  signalAveragesAvailable?: boolean;
   signalInputs?: import("@/lib/stockSignal").SignalInputs | null;
   recentSignalChanges?: import("@/lib/signalHistory").SignalChange[];
 };
@@ -139,8 +140,9 @@ export async function readGraphOverview(ticker: string) {
   const [row] = await rest<{
     revision: number; kpi_revision: number; overview_revision: number | null; dirty_at: string | null;
     overview_projection: import("@/lib/companyData").GraphOverview | null;
+    rating?: CurrentStockRating | null;
   }[]>("current_stock_ratings", {
-    ticker: "eq." + ticker, select: "revision,kpi_revision,overview_revision,overview_projection,dirty_at", limit: "1",
+    ticker: "eq." + ticker, select: "revision,kpi_revision,overview_revision,overview_projection,dirty_at,rating", limit: "1",
   });
   return row;
 }

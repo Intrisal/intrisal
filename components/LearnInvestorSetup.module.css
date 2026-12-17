@@ -1,0 +1,104 @@
+.setup {
+  --fund: #5481e3;
+  --stock: #bd8bdf;
+  max-width: 900px;
+  margin: 18px auto 0;
+  padding: clamp(16px, 3.2vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--fund) 10%, var(--panel)), var(--panel) 70%);
+  box-shadow: 0 16px 45px #0a153015;
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+.intro h2 {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.8vw, 1.95rem);
+  letter-spacing: -.03em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.intro h2:focus { outline: none; }
+.content p { margin: 8px 0 0; color: var(--ink-2); line-height: 1.5; }
+.choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.choices button, .footer button { font: inherit; cursor: pointer; }
+.choices button {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  padding: 15px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  text-align: left;
+  transition: border-color .18s, background .18s;
+}
+.choices button strong { font-size: .98rem; line-height: 1.2; }
+.choices button > span { color: var(--ink-2); font-size: .86rem; line-height: 1.35; }
+.choices button:is(:hover, [aria-pressed="true"]) { border-color: var(--fund); }
+.choices button[aria-pressed="true"] { background: color-mix(in srgb, var(--fund) 13%, var(--panel)); }
+.choices button:focus-visible, .footer button:focus-visible { outline: 2px solid var(--fund); outline-offset: 3px; }
+.mix { display: flex; height: 5px; margin-block: 4px; border-radius: 999px; background: var(--stock); overflow: hidden; }
+.mix span { background: var(--fund); }
+.explanation { margin-top: 20px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.explanation p { margin-top: 5px; }
+.note { font-size: .88rem; }
+.note a { color: inherit; text-underline-offset: 3px; }
+.footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 22px; }
+.footer button { border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--ink); padding: 8px 15px; }
+.footer button:last-child { margin-inline-start: auto; background: #2257bc; border-color: #2257bc; color: white; }
+.footer button:disabled { opacity: .55; cursor: default; }
+@media (max-width: 630px) { .choices { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: no-preference) {
+  .content { animation: reveal .2s ease-out; }
+}
+@keyframes reveal { from { opacity: 0; } to { opacity: 1; } }
+
+.setup {
+  --setup-paper: #f4f7fc;
+  --setup-tile: #ffffffd9;
+  --setup-accent: #2354c3;
+  --setup-border: #cad8eb;
+  background: radial-gradient(ellipse at 92% 0%, #dce9fc 0%, transparent 63%), var(--setup-paper);
+  border-color: var(--setup-border);
+  border-radius: clamp(20px, 3vw, 32px);
+}
+:global([data-theme="dark"]) .setup {
+  --setup-paper: #101724;
+  --setup-tile: #101828;
+  --setup-accent: #a3bdff;
+  --setup-border: #324467;
+  background: radial-gradient(ellipse at 96% 0%, #1d3156 0%, transparent 65%), var(--setup-paper);
+}
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--setup-accent);
+  font-size: .69rem;
+  font-weight: 650;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.step progress { width: 75px; height: 6px; accent-color: var(--setup-accent); }
+.intro p { max-width: 58ch; margin-top: 5px; font-size: .9rem; }
+.content > p { max-width: 60ch; }
+.choices button, .explanation { background: var(--setup-tile); border-color: var(--setup-border); }
+.choices button { padding: clamp(12px, 2vw, 18px); }
+.choices button strong { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  border: 1px solid var(--setup-border);
+  border-radius: 50%;
+  color: var(--setup-accent);
+  font-size: 12px;
+}
+.choices button[aria-pressed="true"] .check { border-color: currentColor; }
+.selection { display: block; margin-bottom: 8px; color: var(--setup-accent); font-size: .82rem; font-weight: 650; }

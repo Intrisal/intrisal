@@ -74,5 +74,9 @@ export async function readTickerRisk(ticker: string) {
   const rule = active && riskSignalRule({
     business_model_risk: active.risk, cyclicality: active.cyclicality, cycle_position: active.cycle_position,
   });
-  return { history: changes, rule };
+  const availability = {
+    businessRisk: !!active?.risk && active.risk !== "insufficient-data",
+    cyclicality: !!active?.cyclicality && active.cyclicality !== "insufficient-data",
+  };
+  return { history: changes, rule, availability };
 }
