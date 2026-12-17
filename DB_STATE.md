@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-17 15:48 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-17 15:54 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 > **Unverified at generation time:** row count for signal_notification_events.
 
@@ -24,12 +24,12 @@
 | `user_holdings_vaults` | 3 |
 | `referrals` | 0 |
 | `app_users` | 10 |
-| `auth_rate_buckets` | 14 |
+| `auth_rate_buckets` | 17 |
 | `edgar_refresh_jobs` | 54 |
 | `fundamental_projections` | 600 |
 | `current_stock_ratings` | 901 |
 | `stock_valuation_read_models` | 567 |
-| `workflow_runs` | 368 |
+| `workflow_runs` | 369 |
 | `workflow_deliveries` | 0 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
