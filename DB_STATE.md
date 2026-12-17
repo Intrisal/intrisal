@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-17 10:06 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-17 11:15 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 > **Unverified at generation time:** row count for signal_notification_events.
 
@@ -19,17 +19,17 @@
 | `user_watchlists` | 4 |
 | `company_kpi_history` | 18233 |
 | `edgar_filings` | 32051 |
-| `dividend_payment_history` | 2249 |
+| `dividend_payment_history` | 2255 |
 | `strong_buys_cache` | 1 |
 | `user_holdings_vaults` | 3 |
 | `referrals` | 0 |
 | `app_users` | 9 |
-| `auth_rate_buckets` | 0 |
+| `auth_rate_buckets` | 7 |
 | `edgar_refresh_jobs` | 54 |
 | `fundamental_projections` | 600 |
 | `current_stock_ratings` | 901 |
 | `stock_valuation_read_models` | 543 |
-| `workflow_runs` | 297 |
+| `workflow_runs` | 313 |
 | `workflow_deliveries` | 0 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
@@ -58,14 +58,14 @@ Price history spans **2015-11-30 → 2026-12-16** (2193039 rows).
 
 Billing migration `20261205010000_billing_and_referrals.sql` was applied in the Supabase SQL Editor on **Dec 5, 2026**. `app_users` carries the billing columns: `referral_code`, `referred_by`, `trial_ends_at`, `trial_used`, `stripe_customer_id`, `stripe_subscription_id`, `subscription_status`, `subscription_plan`, `current_period_end`, `cancel_at_period_end`, `referral_months_earned`, `bonus_access_until`, and `billing_exempt`. `referrals` has RLS enabled and is service-role only. It tracks referrer → referee pairs and rewards the referrer only after the referee pays for one month after their 30-day referred trial. Cap: 12 referral months earned per account.
 
-- Accounts with `billing_exempt = true`: **5**. Exempt accounts skip the paywall (`lib/billing.ts` `evaluateAccess`, reason `exempt`). Setting `bonus_access_until` to a future time grants temporary access (reason `bonus`).
+- Accounts with `billing_exempt = true`: **6**. Exempt accounts skip the paywall (`lib/billing.ts` `evaluateAccess`, reason `exempt`). Setting `bonus_access_until` to a future time grants temporary access (reason `bonus`).
 - Accounts that have used their one free trial (`trial_used = true`): **9**.
 - Accounts with `subscription_status` of `active` or `trialing`: **0**.
 - Billing account names and emails are not listed in this file. Query `app_users` in Supabase for them.
 
 ## Dividend payment history
 
-Supabase held 2,249 stored cash payments across 508 of 901 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
+Supabase held 2,255 stored cash payments across 509 of 901 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
 
 ## Company descriptions
 

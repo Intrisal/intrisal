@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 db_state.py` in `~/workspace/intrisal-data-backfill/` (repo copy: `python3 scripts/db_state.py` from the repo root). DB_STATE.md is the summary; this file is the per-ticker detail.
 
-> Generated: **2026-12-17 10:06 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. `unverified` means the cell could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-17 11:15 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. `unverified` means the cell could not be read at generation time — it was left blank rather than filled from memory.
 
 **68 Complete · 781 Gaps · 52 Thin** — 901 tickers total.
 
@@ -291,7 +291,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | EWY | iShares MSCI South Korea ETF | ETF | 2016-11-28 → 2026-11-27 · 2,514 | — | N/A | N/A | N/A | N/A | — | — | — | prices stale (last 2026-11-27) | Gaps | 0 |
 | EXC | EXELON CORPORATION | Stock | 2016-06-23 → 2026-12-16 · 2,636 | 109 qtrs · 1999-09-30 → 2026-09-30 | 40/40 | 22.1× | 33/51 | 2.57 | — | 40 filings · 2017-02-13 → 2026-10-30 | SEC company classification | fundamentals gaps ×3 | Gaps | 5 |
 | EXE | EXPAND ENERGY CORPORATION | Stock | 2021-02-10 → 2026-11-25 · 1,456 | 123 qtrs · 1995-03-31 → 2026-09-30 | 16/40 | 8.4× | 41/51 | 11.57 | — | 40 filings · 2017-03-03 → 2026-10-27 | 10-K · 2026-02-18 | prices stale (last 2026-11-25); fundamentals gaps ×2; shares missing ×1; price gaps ×6 | Gaps | 5 |
-| EXPD | EXPEDITORS INTERNATIONAL OF WASHINGTON, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 131 qtrs · 1994-03-31 → 2026-09-30 | 3/40 | 23.9× | 48/51 | 7.89 | — | 40 filings · 2017-02-23 → 2026-11-04 | 10-K · 2026-02-25 | prices stale (last 2026-11-25); fundamentals gaps ×1; debt missing ×37 | Gaps | 4 |
+| EXPD | EXPEDITORS INTERNATIONAL OF WASHINGTON, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 131 qtrs · 1994-03-31 → 2026-09-30 | 3/40 | 23.9× | 48/51 | 7.89 | — | 40 filings · 2017-02-23 → 2026-11-04 | 10-K · 2026-02-25 | prices stale (last 2026-11-25); fundamentals gaps ×1; debt missing ×37 | Gaps | 5 |
 | EXPE | EXPEDIA GROUP, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 90 qtrs · 2004-06-30 → 2026-09-30 | 33/40 | 13.1× | 48/51 | 17.09 | 7 metrics · 41 rows · 2023-12-31 → 2026-09-30 | 40 filings · 2017-02-10 → 2026-11-05 | 10-K · 2026-02-13 | prices stale (last 2026-11-25); fundamentals gaps ×2 | Gaps | 5 |
 | EXR | EXTRA SPACE STORAGE INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 94 qtrs · 2003-06-30 → 2026-09-30 | 37/40 | 26.0× | 48/51 | 4.91 | — | 40 filings · 2017-02-27 → 2026-10-30 | 10-K · 2026-02-20 | prices stale (last 2026-11-25); fundamentals gaps ×1; debt missing ×3 | Gaps | 4 |
 | F | Ford Motor Co | Stock | 2015-11-30 → 2026-12-16 · 2,778 | 133 qtrs · 1993-03-31 → 2026-09-30 | 7/40 | — | 48/51 | -1.97 | 4 metrics · 26 rows · 2023-12-31 → 2026-09-30 | 40 filings · 2017-02-09 → 2026-10-29 | 10-K · 2026-02-11 | fundamentals gaps ×7; debt missing ×24 | Gaps | 5 |
@@ -430,7 +430,7 @@ Status rules: **Thin** = major hole (no operating-income tag, no fundamentals, n
 | IYW | iShares U.S. Technology ETF | ETF | 2016-11-28 → 2026-11-27 · 2,514 | — | N/A | N/A | N/A | N/A | — | — | — | prices stale (last 2026-11-27) | Gaps | 0 |
 | J | Jacobs Solutions Inc. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 130 qtrs · 1995-03-31 → 2026-10-02 | 40/40 | 36.8× | 49/51 | 3.36 | 1 metrics · 26 rows · 2020-06-26 → 2026-10-02 | 40 filings · 2017-02-08 → 2026-11-23 | 10-K · 2026-11-23 | prices stale (last 2026-11-25) | Gaps | 5 |
 | JAAA | Janus Henderson AAA CLO ETF | ETF | 2020-10-19 → 2026-11-27 · 1,535 | — | N/A | N/A | N/A | N/A | — | — | — | prices stale (last 2026-11-27) | Gaps | 1 |
-| JAKK | JAKKS PACIFIC INC | Stock | 2025-12-15 → 2026-12-14 · 248 | 67 qtrs · 2010-06-30 → 2026-09-30 | 0/40 | — | 27/41 | 2.14 | — | — | — | debt missing ×10; window span ×2; price gaps ×16 | Gaps | 0 |
+| JAKK | JAKKS PACIFIC INC | Stock | 2025-12-15 → 2026-12-14 · 248 | 67 qtrs · 2010-06-30 → 2026-09-30 | 0/40 | — | 27/41 | 2.14 | — | — | — | debt missing ×10; window span ×2; price gaps ×16 | Gaps | 5 |
 | JBHT | J.B. HUNT TRANSPORT SERVICES, INC. | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 135 qtrs · 1993-03-31 → 2026-09-30 | 40/40 | 30.4× | 48/51 | 7.10 | — | 40 filings · 2017-02-23 → 2026-10-23 | 10-K · 2026-02-24 | prices stale (last 2026-11-25); fundamentals gaps ×1 | Gaps | 5 |
 | JBL | JABIL INC | Stock | 2011-11-28 → 2026-11-25 · 3,771 | 126 qtrs · 1995-05-31 → 2026-08-31 | 40/40 | 26.6× | 46/51 | 9.75 | 3 metrics · 18 rows · 2024-05-31 → 2026-08-31 | 40 filings · 2017-01-09 → 2026-10-23 | 10-K · 2026-10-23 | prices stale (last 2026-11-25); fundamentals gaps ×1 | Gaps | 5 |
 | JCI | JOHNSON CONTROLS INTERNATIONAL PLC | Stock | 2015-11-30 → 2026-12-16 · 2,778 | 130 qtrs · 1995-03-31 → 2026-09-30 | 39/40 | 31.8× | 46/51 | 4.68 | 7 metrics · 74 rows · 2018-12-31 → 2026-09-30 | 40 filings · 2017-02-08 → 2026-11-12 | SEC company classification | fundamentals gaps ×4; window span ×1 | Gaps | 5 |
