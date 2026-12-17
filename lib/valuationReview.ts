@@ -31,9 +31,26 @@ export function priceSplits(history: Pick<StockHistory, "dates" | "closes" | "ra
   return splits;
 }
 
+/** Determine whether a known split is embedded in the stored raw closes. */
+export function rawPriceSplitFactor(history: StockHistory, split: { date: string; factor: number }) {
+  const index = history.dates.findIndex(date => date >= split.date);
+  if (index < 1 || Date.parse(history.dates[index]) - Date.parse(history.dates[index - 1]) > 7 * DAY_MS) return null;
+  const before = history.rawCloses?.[index - 1];
+  const after = history.rawCloses?.[index];
+  if (!before || !after || before <= 0 || after <= 0) return null;
+  const move = before / after;
+  const tolerance = Math.min(0.15, Math.abs(Math.log(split.factor)) / 3);
+  if (Math.abs(Math.log(move / split.factor)) <= tolerance) return split.factor;
+  if (Math.abs(Math.log(move)) <= tolerance) return 1;
+  return null;
+}
+
 /** Match potentially restated share counts to the raw closing price's split basis. */
-export function sharesOnPriceBasis(edgar: Pick<EdgarFundamentals, "operatingIncome" | "balances">, history: StockHistory) {
-  const splits = priceSplits(history);
+export function sharesOnPriceBasis(
+  edgar: Pick<EdgarFundamentals, "operatingIncome" | "balances">,
+  history: StockHistory,
+  splits = priceSplits(history),
+) {
   const shares = new Map<string, number>();
   let reference: { date: string; shares: number } | undefined;
   for (const date of [...edgar.operatingIncome.ends].reverse()) {

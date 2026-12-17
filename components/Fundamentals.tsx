@@ -2,7 +2,7 @@
 
 import { FundamentalCardSkeleton, FundamentalLoading } from "@/components/FundamentalLoading";
 import { useFundamentalRatios, type FundamentalRatioState } from "@/lib/useFundamentalRatios";
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { availableChartRanges } from "@/components/ChartRangeControl";
 import type { CompanySnapshot } from "@/lib/companyData";
@@ -124,8 +124,33 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
     currency, nativeCurrency));
   // Leave room for the longest right-aligned label, including its currency prefix.
   const longestAxisLabel = Math.max(...axisLabels.map((label) => label.length));
-  const left = Math.max(wide ? 26 : 32, 7 + (wide ? 5.3 : 7.1) * longestAxisLabel);
-  const right = wide ? 582 : 373;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [axisLabelWidth, setAxisLabelWidth] = useState<number | null>(null);
+  const axisLabelKey = axisLabels.join("|");
+  // Expanded charts have different label sizes on desktop and mobile.
+  // Measure in SVG units so their gutter follows the visible labels.
+  useLayoutEffect(() => {
+    const svg = svgRef.current;
+    if (!expanded || !svg) return;
+    let active = true;
+    function measure() {
+      if (!active || !svg) return;
+      const widths = Array.from(svg.querySelectorAll<SVGTextElement>("[data-axis-label]"),
+        node => node.getComputedTextLength());
+      const width = Math.ceil(Math.max(0, ...widths));
+      if (width > 0) setAxisLabelWidth(width);
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(svg);
+    void document.fonts.ready.then(measure);
+    return () => { active = false; observer.disconnect(); };
+  }, [expanded, axisLabelKey]);
+
+  const left = expanded
+    ? Math.max(15, (axisLabelWidth ?? 7.1 * longestAxisLabel) + 8)
+    : Math.max(wide ? 26 : 32, 7 + (wide ? 5.3 : 7.1) * longestAxisLabel);
+  const right = wide ? 582 : expanded ? 379 : 373;
   const top = 14;
   const bottom = plotHeight - 29;
   const step = (right - left) / Math.max(1, values.length);
@@ -212,7 +237,7 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
   }
 
   const chart = (
-    <svg className={wide ? "fundamental-plot advanced-kpi-chart" : "fundamental-plot"}
+    <svg ref={svgRef} className={wide ? "fundamental-plot advanced-kpi-chart" : "fundamental-plot"}
       data-pointer-focus={wide && pointerFocused ? true : undefined}
       viewBox={`0 0 ${wide ? 600 : 384} ${plotHeight}`} role="group" tabIndex={0}
       aria-label={label + (annual ? " by year." : " by quarter.") + " Use the arrow keys to select a period."
@@ -235,7 +260,7 @@ export function MetricChart({ label, values, dates, unit, currency, activeIndex,
         const y = yAt(value);
         return <g key={index}>
           <line x1={left} x2={right} y1={y} y2={y} />
-          <text x={left - 5} y={y} textAnchor="end" dominantBaseline="middle">
+          <text data-axis-label="" x={left - 5} y={y} textAnchor="end" dominantBaseline="middle">
             {axisLabels[index]}
           </text>
         </g>;
@@ -440,7 +465,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
             <header className="fundamental-card-header">
               <div>
                 <h2 id={dialogId + "-title"}>{periodName} {label}</h2>
-                <p>{isTtm ? "Trailing 12 months" : annual ? "Reported annually" : "Reported by quarter"} · {sourceNote}{shareBasis && ` · ${shareBasis}`}</p>
+                <p>{isTtm ? "Trailing 12 months" : annual ? "Reported annually" : "Reported by quarter"}{shareBasis && ` · ${shareBasis}`}</p>
               </div>
               <button type="button" className="fundamental-chart-action" aria-label={"Close " + title + " chart"}
                 onClick={() => dialogRef.current?.close()}>
@@ -454,8 +479,10 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
                 <strong className="fundamental-value" title={estimated ? "Estimated using historical exchange rates" : undefined}>{headline}</strong>
               </div>
               {chart(true)}
-              <p className="fundamental-range-label">{rangeLabel}</p>
-              {periodControls}
+              <div className="fundamental-dialog-footer">
+                <p className="fundamental-range-label">{rangeLabel}</p>
+                {periodControls}
+              </div>
             </>}
           </div>
         </dialog>,

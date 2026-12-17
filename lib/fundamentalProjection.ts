@@ -14,6 +14,7 @@ export async function buildFundamentalProjection(
   const { roicHistory: _roicHistory, ...charts } = await loadFundamentalRatios(
     ticker, currency, true, filing.periodFrequency === "annual", history,
     ticker === "SKHY" && filing.periodFrequency === "quarterly", false, currency === quoteCurrency, 0, facts, storedRevenue,
+    filing.balances,
   );
   let quarterlyCharts: FundamentalProjection["quarterly_charts"] = null;
   if (filing.periodFrequency !== "annual") {
@@ -22,6 +23,7 @@ export async function buildFundamentalProjection(
     } else {
       const { roicHistory: _quarterlyRoic, ...ratios } = await loadFundamentalRatios(
         ticker, currency, true, false, history, true, false, currency === quoteCurrency, 0, facts, storedRevenue,
+        filing.balances,
       );
       quarterlyCharts = ratios;
     }

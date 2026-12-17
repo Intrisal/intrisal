@@ -17,7 +17,7 @@ export function SignalDataWarning() {
       </svg>
     </span>
     <span className="stock-signal-tooltip" role="tooltip" id={id}>
-      Fundamental and/or Valuation Data is not factored into this signal
+      Some inputs were unavailable for this signal. See the Signal Guide for details.
     </span>
   </>;
 }

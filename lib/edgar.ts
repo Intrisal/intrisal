@@ -1,5 +1,5 @@
 import { mergeInlineFilingFacts, type SegmentFact } from "@/lib/inlineFilingFacts";
-import { sharesOnPriceBasis } from "@/lib/valuationReview";
+import { priceSplits, rawPriceSplitFactor, sharesOnPriceBasis } from "@/lib/valuationReview";
 import type { StockHistory } from "@/lib/marketstack";
 /**
  * SEC EDGAR / data.sec.gov client.
@@ -964,6 +964,8 @@ export function validateShareCount(value: number, reference?: number): number | 
 
 function shareCountReference(facts: CompanyFacts) {
   const cover = facts.facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares ?? [];
+  const periodEndShares = new Map(pickUnit(facts, ["CommonStockSharesOutstanding"], ["shares"])
+    .filter(point => !point.start).map(point => [point.end, point.val]));
   const averages = AVERAGE_SHARE_TAGS.map(tag => {
     const byEnd = new Map<string, Set<number>>();
     for (const { end, val } of pickUnit(facts, [tag], ["shares"])) {
@@ -981,22 +983,136 @@ function shareCountReference(facts: CompanyFacts) {
     // Preserve the larger corroborated scale when both contain scaled duplicates.
     const basic = [...(averages[0].get(end) ?? [])].sort((a, b) => b - a);
     const diluted = [...(averages[1].get(end) ?? [])];
-    const paired = basic.find(value => diluted.some(other => Math.abs(other / value - 1) <= 0.2));
+    const pairs = basic.filter(value => diluted.some(other => Math.abs(other / value - 1) <= 0.2));
     const nearby = cover.reduce<{ value: number; days: number } | undefined>((best, point) => {
       const days = Math.abs(daysBetween(end, point.end) ?? Infinity);
       // Annual reports often disclose the cover count 6–10 weeks after year-end.
       if (!Number.isFinite(point.val) || point.val < 1 || days > 75 || (best && best.days <= days)) return best;
       return { value: point.val, days };
     }, undefined);
-    // A nearby cover can refer to a different capital structure around a merger.
-    // When the two period-matched averages agree, prefer them over a cover count
-    // that differs by orders of magnitude.
+    // Prefer the scale independently reported on both the cover and the income
+    // statement. A cover or comparative table can contain a mis-scaled fact.
     const coverCount = nearby?.value;
-    const reference = paired && coverCount && paired >= coverCount * 100
+    const paired = pairs.find(value => coverCount != null && Math.abs(value / coverCount - 1) <= 0.2)
+      ?? pairs[0];
+    const periodEndCount = periodEndShares.get(end);
+    const coverConfirmed = coverCount != null && periodEndCount != null
+      && Math.abs(periodEndCount / coverCount - 1) <= 0.2;
+    const reference = !coverConfirmed && paired && coverCount
+      && Math.max(paired, coverCount) / Math.min(paired, coverCount) >= 100
       ? paired : coverCount ?? paired;
     memo.set(end, reference);
     return reference;
   };
+}
+
+// Apple IR confirms the split ratios. Use the first split-adjusted trading dates
+// because the stored "raw" Apple prices can already be on the adjusted basis.
+// https://investor.apple.com/faq/
+const APPLE_SHARE_SPLITS = [
+  { date: "1987-06-16", factor: 2 },
+  { date: "2000-06-21", factor: 2 },
+  { date: "2005-02-28", factor: 2 },
+  { date: "2014-06-09", factor: 7 },
+  { date: "2020-08-31", factor: 4 },
+];
+
+// Exchange trading dates from issuer announcements and SEC filings.
+const VERIFIED_SHARE_SPLITS: Record<string, { date: string; factor: number }[]> = {
+  AAPL: APPLE_SHARE_SPLITS,
+  // https://investors.arista.com/Communications/Press-Releases-and-Events/Press-Release-Detail/2021/Arista-Networks-Completes-Four-for-One-Stock-Split/
+  // https://s21.q4cdn.com/861911615/files/doc_news/2024/Dec/04/Arista-Networks-Completes-Four-for-One-Stock-Split-2024-v2.pdf
+  ANET: [{ date: "2021-11-18", factor: 4 }, { date: "2024-12-04", factor: 4 }],
+  // https://investors.amphenol.com/stock-information/dividend-and-stock-split-history/default.aspx
+  APH: [{ date: "2014-10-10", factor: 2 }, { date: "2021-03-05", factor: 2 },
+    { date: "2024-06-12", factor: 2 }, { date: "2026-09-03", factor: 2 }],
+  // https://www.sec.gov/Archives/edgar/data/1058090/000105809024000024/cmg-20240606.htm
+  CMG: [{ date: "2024-06-26", factor: 50 }],
+  // https://www.sec.gov/Archives/edgar/data/1535527/000153552726000025/crwd-20260430.htm
+  CRWD: [{ date: "2026-07-02", factor: 4 }],
+  // https://www.sec.gov/Archives/edgar/data/71508/000006598425000012/etr-20241231.htm
+  ETR: [{ date: "2024-12-13", factor: 2 }],
+  // https://ir.edwards.com/resources/investor-faqs/stock-split-faqs/default.aspx
+  EW: [{ date: "2020-06-01", factor: 3 }],
+  // https://www.sec.gov/Archives/edgar/data/1120193/000119312522197571/d346485dex992.htm
+  NDAQ: [{ date: "2022-08-29", factor: 3 }],
+  // https://www.sec.gov/Archives/edgar/data/947484/000094748418000057/acgl10q63018.htm
+  ACGL: [{ date: "2018-06-21", factor: 3 }],
+  // https://www.sec.gov/Archives/edgar/data/4977/000000497718000114/afl6301810q.htm
+  AFL: [{ date: "2018-03-19", factor: 2 }],
+  // https://www.sec.gov/Archives/edgar/data/79282/000007928219000006/bro-20181231x10k.htm
+  BRO: [{ date: "2018-03-29", factor: 2 }],
+  // https://investors.centene.com/2019-02-07-Centene-Corporation-Announces-Two-For-One-Stock-Split-Is-Effective
+  CNC: [{ date: "2019-02-07", factor: 2 }],
+  // https://www.m-x.ca/f_circulaires_en/049-22_en.pdf
+  CM: [{ date: "2022-05-16", factor: 2 }],
+  // https://www.cnrl.com/investors/stock-information/
+  CNQ: [{ date: "2024-06-11", factor: 2 }],
+  // https://www.costargroup.com/press-room/2021/costar-group-announces-ten-one-stock-split
+  CSGP: [{ date: "2021-06-28", factor: 10 }],
+  // https://www.sec.gov/Archives/edgar/data/1690820/000169082026000039/cvna-20260505.htm
+  CVNA: [{ date: "2026-05-08", factor: 5 }],
+  // https://www.sec.gov/Archives/edgar/data/753308/000075330820000186/nee10q3q2020.htm
+  NEE: [{ date: "2020-10-27", factor: 4 }],
+  // https://investor.servicenow.com/news/news-details/2025/ServiceNow-Shareholders-Approve-5-for-1-Stock-Split/default.aspx
+  NOW: [{ date: "2025-12-18", factor: 5 }],
+  // https://www.sec.gov/Archives/edgar/data/92108/000009210824000006/a2023sempraannualreport.pdf
+  SRE: [{ date: "2023-08-22", factor: 2 }],
+  // https://www.sec.gov/Archives/edgar/data/1811074/000181107426000018/tpl-20251231.htm
+  TPL: [{ date: "2024-03-27", factor: 3 }, { date: "2025-12-23", factor: 3 }],
+  // https://www.sec.gov/Archives/edgar/data/916365/000091636525000076/tsco-20241228.htm
+  TSCO: [{ date: "2024-12-20", factor: 5 }],
+  // https://investor.henryschein.com/news-releases/news-release-details/2017/Henry-Schein-Announces-2-for-1-Stock-Split-08-16-2017/default.aspx
+  HSIC: [{ date: "2017-09-15", factor: 2 }],
+  // https://chartexchange.com/symbol/nyse-rol/historical/splits/
+  ROL: [{ date: "2018-12-11", factor: 1.5 }, { date: "2020-12-11", factor: 1.5 }],
+  // https://www.sec.gov/Archives/edgar/data/11544/000001154425000005/wrb-20241231.htm
+  // https://www.investing.com/equities/wr-berkley-corp-historical-data-splits
+  WRB: [{ date: "2019-04-03", factor: 1.5 }, { date: "2022-03-24", factor: 1.5 }, { date: "2024-07-11", factor: 1.5 }],
+  // https://www.sec.gov/Archives/edgar/data/1375365/000137536525000009/smci-20250424.htm
+  SMCI: [{ date: "2024-10-01", factor: 10 }],
+};
+
+/** Resolve filing-backed splits even when the vendor's raw prices were already adjusted. */
+export function filingShareSplits(facts: CompanyFacts, history: StockHistory, ticker: string, priced = priceSplits(history)) {
+  const verified = (VERIFIED_SHARE_SPLITS[ticker] ?? [])
+    .filter(({ date }) => date > history.dates[0] && date <= history.asOf);
+  const splits = [...verified, ...priced.filter(event => !verified.some(known =>
+    known.factor === event.factor && Math.abs(daysBetween(known.date, event.date) ?? Infinity) <= 7))];
+
+  const covers = new Map<string, Set<number>>();
+  for (const point of facts.facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares ?? []) {
+    if (!point.filed || point.filed < point.end || point.end < history.dates[0]
+      || point.end > history.asOf || !Number.isFinite(point.val) || point.val <= 0) continue;
+    const values = covers.get(point.end) ?? new Set<number>();
+    values.add(point.val);
+    covers.set(point.end, values);
+  }
+  const observations = [...covers].sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([date, values]) => values.size === 1 ? [{ date, count: [...values][0]! }] : []);
+  const tags = pickUnit(facts, ["StockholdersEquityNoteStockSplitConversionRatio1"], ["pure"]);
+  for (let i = 1; i < observations.length; i++) {
+    const before = observations[i - 1];
+    const after = observations[i];
+    if ((daysBetween(before.date, after.date) ?? Infinity) > 150 ||
+        splits.some(split => split.date > before.date && split.date <= after.date)) continue;
+    const observed = after.count / before.count;
+    const matches = new Map<number, Set<string>>();
+    for (const { end, val } of tags) {
+      if (!Number.isFinite(val) || val <= 0 || val === 1 || end <= before.date || end > after.date) continue;
+      const factor = [val, 1 / val].find(ratio => Math.abs(observed / ratio - 1) <= 0.035);
+      if (factor === undefined || Math.abs(factor - 1) < 0.15) continue;
+      const dates = matches.get(factor) ?? new Set<string>();
+      dates.add(end);
+      matches.set(factor, dates);
+    }
+    // Ambiguous tag dates (often declaration plus distribution) need issuer review.
+    if (matches.size !== 1) continue;
+    const [[factor, dates]] = matches;
+    if (dates.size !== 1) continue;
+    splits.push({ date: [...dates][0]!, factor });
+  }
+  return splits.sort((a, b) => a.date.localeCompare(b.date));
 }
 
 export function reportedShareObservations(facts: CompanyFacts): ShareObservation[] {
@@ -1011,7 +1127,11 @@ export function reportedShareObservations(facts: CompanyFacts): ShareObservation
   for (const points of sources) {
     for (const point of [...points].sort((a, b) => (b.filed ?? "").localeCompare(a.filed ?? ""))) {
       if (!point.start && /^\d{4}-\d{2}-\d{2}$/.test(point.end) && point.end <= today && !observations.has(point.end)) {
-        const shares = validateShareCount(point.val, referenceFor(point.end));
+        // Chipotle's 10-Q cover reports 27,962,448 shares. The extracted fact dropped the scale.
+        // https://www.sec.gov/Archives/edgar/data/1058090/000105809022000027/cmg-20220331x10q.htm
+        const value = facts.cik === 1058090 && point.end === "2022-04-25" && point.val === 27_962
+          ? 27_962_448 : point.val;
+        const shares = value === point.val ? validateShareCount(value, referenceFor(point.end)) : value;
         if (shares !== null) observations.set(point.end, shares);
       }
     }
@@ -1030,7 +1150,7 @@ function annualRevenueAlternates(cik: number) {
   return [];
 }
 
-export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean, annual = false, history: StockHistory | null = null, quarterly = false, roicOnly = false, priceCurrencyMatches = true, factsNotBefore = 0, filingFacts?: CompanyFacts, storedRevenue?: QuarterlySeries) {
+export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean, annual = false, history: StockHistory | null = null, quarterly = false, roicOnly = false, priceCurrencyMatches = true, factsNotBefore = 0, filingFacts?: CompanyFacts, storedRevenue?: QuarterlySeries, filingBalances?: EdgarFundamentals["balances"]) {
   const empty = { ends: [], values: [] } satisfies QuarterlySeries;
   const cik = filingFacts?.cik ?? await resolveCik(ticker);
   if (cik == null) return { profitMargin: empty, capexIntensity: empty, grossMargin: empty, roic: empty, fcfYield: empty, sharesOutstanding: empty, roicHistory: [] as RoicSignalPoint[] };
@@ -1080,8 +1200,13 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     const current = totalCurrentDebt.get(end) ?? (reportedCurrent != null || short != null
       ? (reportedCurrent ?? 0) + (short ?? 0) : null);
     const combined = combinedLongDebt.get(end);
-    const debt = totalDebt.get(end) ?? (combined != null ? combined + (short ?? 0) : null) ?? (long != null || current != null
-      ? (long ?? 0) + (current ?? 0) : null);
+    const components = long != null || current != null ? (long ?? 0) + (current ?? 0) : null;
+    // Some issuers use the combined tag for a lease subtotal. A combined
+    // figure below either reported debt component cannot represent both.
+    const useCombined = combined != null && (roicOnly || combined >= Math.max(long ?? 0, reportedCurrent ?? 0));
+    const verifiedZero = filingBalances?.[end]?.debtStatus === "confirmed_zero" && filingBalances[end].debt === 0;
+    const debt = totalDebt.get(end) ?? (useCombined ? combined + (short ?? 0) : null)
+      ?? components ?? (!roicOnly && verifiedZero ? 0 : null);
     return e != null && c != null && debt != null ? e + debt - c : null;
   }
   function trailingCashFlow(tags: string[]) {
@@ -1154,6 +1279,17 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       const expense = tax.get(end);
       if (!pretax.has(end) && expense != null) pretax.set(end, income + expense);
     }
+    if (!roicOnly && ticker === "COST") {
+      // Costco's 2026-11-22 10-Q tags pretax income as IncomeLossAttributableToParent.
+      // Use the filed figure only when it reconciles to net income and tax.
+      // https://www.sec.gov/Archives/edgar/data/909832/000090983226000185/cost-20261122.htm
+      const net = amounts(["NetIncomeLoss"]);
+      for (const [end, income] of amounts(["IncomeLossAttributableToParent"])) {
+        if (!pretax.has(end) && income === (net.get(end) ?? NaN) + (tax.get(end) ?? NaN)) {
+          pretax.set(end, income);
+        }
+      }
+    }
     // Some issuers only tag pretax income annually. Use the tax bridge for
     // charts only when all four quarters reconcile exactly to the filed year.
     // A later annual filing must never inform an earlier signal.
@@ -1183,7 +1319,15 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     const ttmCfo = !roicOnly && !annual ? trailingCashFlow(cfoTags) : null;
     const reportedShares = history ? new Map(reportedShareObservations(facts)) : new Map<string, number>();
     const savedShares = (savedShareData?.default as Record<string, ShareObservation[]> | undefined)?.[ticker] ?? [];
-    const backedShareCounts = new Map([...savedShares, ...reportedShares]);
+    const backedShareCounts = new Map(reportedShares);
+    if (history && savedShares.length) {
+      const referenceFor = shareCountReference(facts);
+      for (const [date, count] of savedShares) {
+        if (backedShareCounts.has(date)) continue;
+        const validated = validateShareCount(count, referenceFor(date));
+        if (validated !== null) backedShareCounts.set(date, validated);
+      }
+    }
     const averageShares = new Map<string, number>();
     if (history) {
       const referenceFor = shareCountReference(facts);
@@ -1201,10 +1345,18 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
         }
       }
     }
+    const pricedSplits = history ? priceSplits(history) : [];
+    const shareSplits = history ? filingShareSplits(facts, history, ticker, pricedSplits) : [];
+    const rawPriceSplits = history ? shareSplits.map(split => ({
+      date: split.date,
+      factor: pricedSplits.some(priced => Math.abs(priced.factor / split.factor - 1) < .01
+        && Math.abs(daysBetween(priced.date, split.date) ?? Infinity) <= 7)
+        ? split.factor : rawPriceSplitFactor(history, split),
+    })) : [];
     const basis = history ? sharesOnPriceBasis({
       operatingIncome: { ends, values: [] },
       balances: Object.fromEntries(ends.map((end) => [end, { shares: reportedShares.get(end) ?? averageShares.get(end) ?? null, cash: null, debt: null }])),
-    }, history) : null;
+    }, history, shareSplits) : null;
     const build = (calculate: (period: string[], end: string, i: number) => number | null): QuarterlySeries => {
       const series: QuarterlySeries = { ends: [], values: [] };
       ends.forEach((end, i) => {
@@ -1291,7 +1443,7 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       const adjusted = sharesOnPriceBasis({
         operatingIncome: { ends: dates, values: [] },
         balances: Object.fromEntries(dates.map((date) => [date, { shares: backedShareCounts.get(date)!, cash: null, debt: null }])),
-      }, history);
+      }, history, shareSplits);
       const series: QuarterlySeries = { ends: [], values: [] };
       for (const [i, end] of ends.entries()) {
         if (end < firstPrice || end > lastPrice) continue;
@@ -1313,6 +1465,10 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       roicHistory,
       sharesOutstanding: sharesOutstanding(),
       fcfYield: build((period, end) => {
+        // KDP's reverse merger puts pre-close cash flows and traded DPS prices
+        // on different company bases. December 2018 is the first full quarter.
+        // https://www.sec.gov/Archives/edgar/data/1418135/000141813519000007/kdp-10kx12312018.htm
+        if (ticker === "KDP" && period[0] < "2018-12-31") return null;
         const shares = basis?.shares.get(end);
         if (!priceCurrencyMatches || !history || !basis || !shares) return null;
         let i = history.dates.findIndex((date) => date > end);
@@ -1320,7 +1476,17 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
         const age = daysBetween(history.dates[i] ?? "", end);
         const close = history.rawCloses?.[i];
         if (age == null || age > 7 || !close || close <= 0) return null;
-        const marketCap = close * shares * basis.factorAfter(end) / basis.factorAfter(history.dates[i]);
+        // Put both inputs on the latest share basis. Some stored raw closes
+        // already reflect a split, while quarterly share facts may still be as filed.
+        const priceDate = history.dates[i];
+        let priceAdjustment = 1;
+        for (const split of rawPriceSplits) {
+          if (split.date <= priceDate) continue;
+          if (split.factor == null) return null;
+          priceAdjustment *= split.factor;
+        }
+        const marketCap = close * shares * basis.factorAfter(end) / priceAdjustment;
+        if (!Number.isFinite(marketCap) || marketCap <= 0) return null;
         const spending = period.reduce((result, date) => result + Math.abs(capex.get(date) ?? NaN), 0);
         const operatingCash = sum(period, cfo);
         const trailingSpending = quarterly ? undefined : ttmCapex?.get(end);

@@ -651,7 +651,7 @@ test("Fiscal-year ratios use filed totals and only accept late cover shares from
   const { loadFundamentalRatios } = load("edgar", {
     "@/lib/market": {}, fs: {}, path: { default: { join: (...parts) => parts.join("/") } },
     "../data/shares-outstanding.json": { default: {} },
-    "@/lib/valuationReview": { sharesOnPriceBasis: ({ balances }) => ({
+    "@/lib/valuationReview": { priceSplits: () => [], sharesOnPriceBasis: ({ balances }) => ({
       shares: new Map(Object.entries(balances).map(([date, value]) => [date, value.shares])), factorAfter: () => 1,
     }) },
   });
@@ -674,9 +674,9 @@ test("Fiscal-year ratios use filed totals and only accept late cover shares from
       PaymentsToAcquirePropertyPlantAndEquipment: usd([{ start: "2023-01-01", end: ends[4], val: 40 }]),
     },
   } };
-  const run = quarterly => loadFundamentalRatios("TEST", "USD", true, false,
+  const run = (quarterly, balances) => loadFundamentalRatios("TEST", "USD", true, false,
     { dates: [ends[0], report.filed], rawCloses: [20, 22] }, quarterly, false, true, 0, facts,
-    { ends, values: ends.map(() => 1e-7) });
+    { ends, values: ends.map(() => 1e-7) }, balances);
   const annual = await run(false);
   assert.deepEqual(annual.capexIntensity.values, [10]);
   assert.deepEqual(annual.roic.values, [16]);
@@ -685,6 +685,17 @@ test("Fiscal-year ratios use filed totals and only accept late cover shares from
   const quarter = await run(true);
   assert.deepEqual(quarter.capexIntensity.ends, []);
   assert.deepEqual(quarter.sharesOutstanding.ends, []);
+
+  const tags = facts.facts["us-gaap"];
+  tags.LongTermDebt = usd(ends.map(end => ({ end, val: 1 })));
+  assert.deepEqual((await run(false)).roic.values, [16]);
+
+  delete tags.LongTermDebt;
+  delete tags.LongTermDebtAndCapitalLeaseObligations;
+  delete tags.LongTermDebtCurrent;
+  const debtFree = Object.fromEntries(ends.map(end => [end, { debt: 0, debtStatus: "confirmed_zero" }]));
+  assert.deepEqual((await run(false)).roic.values, []);
+  assert.deepEqual((await run(false, debtFree)).roic.values, [32 / 90 * 100]);
 });
 
 test("Annual EDGAR backfills keep annual history and require comparable same-currency totals", () => {
@@ -916,4 +927,78 @@ test("ETF signals and dated transitions only use closing prices and the SMA", ()
   const splitInputs = { ...inputs, dates: longDates.slice(0, 200), closes: aboveShortBelowLong };
   assert.equal(stockSignalSeries(splitInputs).at(-1), "Strong Buy");
   assert.equal(recentSignalChanges(splitInputs)[0].to, "Strong Buy");
+});
+
+test("verified splits normalize mixed share-count bases when stored prices are already adjusted", () => {
+  const { priceSplits, sharesOnPriceBasis } = load("valuationReview");
+  const ends = ["2019-06-29", "2019-09-28", "2019-12-28", "2020-03-28", "2020-06-27", "2020-09-26"];
+  const counts = [4.531395, 17.772945, 4.384959, 4.323987, 4.283939, 16.976763];
+  const history = {
+    dates: ["2019-06-28", "2020-08-28", "2020-08-31", "2020-09-28"],
+    rawCloses: [49, 124, 129, 115],
+    closes: [49, 124, 129, 115],
+  };
+  assert.deepEqual(priceSplits(history), []);
+  const adjusted = sharesOnPriceBasis({
+    operatingIncome: { ends, values: [] },
+    balances: Object.fromEntries(ends.map((date, i) => [date, { shares: counts[i] }])),
+  }, history, [{ date: "2020-08-31", factor: 4 }]);
+  assert.deepEqual(ends.map(date => adjusted.shares.get(date) * adjusted.factorAfter(date)),
+    [18.12558, 17.772945, 17.539836, 17.295948, 17.135756, 16.976763]);
+});
+
+test("share charts require a filing split tag and a matching change in cover-page share counts", () => {
+  const { filingShareSplits } = load("edgar", {
+    "@/lib/market": {}, fs: {}, path: { default: { join: (...parts) => parts.join("/") } },
+  });
+  const date = "2024-02-01";
+  const history = {
+    dates: ["2023-12-29", "2024-02-01", "2024-04-01"], asOf: "2024-04-01",
+    closes: [25, 24, 26], rawCloses: [25, 24, 26],
+  };
+  const covers = [
+    { end: "2024-01-10", filed: "2024-01-12", val: 100_000_000 },
+    { end: "2024-03-10", filed: "2024-03-12", val: 398_000_000 },
+  ];
+  const tags = [{ end: date, val: 4 }];
+  const facts = { facts: {
+    dei: { EntityCommonStockSharesOutstanding: { units: { shares: covers } } },
+    "us-gaap": { StockholdersEquityNoteStockSplitConversionRatio1: { units: { pure: tags } } },
+  } };
+  assert.deepEqual(filingShareSplits(facts, history, "EXAMPLE"), [{ date, factor: 4 }]);
+  tags.push({ end: "2024-02-08", val: 4 });
+  assert.deepEqual(filingShareSplits(facts, history, "EXAMPLE"), []);
+  tags.pop();
+  covers[1].val = 150_000_000;
+  assert.deepEqual(filingShareSplits(facts, history, "EXAMPLE"), []);
+});
+
+test("FCF yield can identify when the raw close already reflects a verified split", () => {
+  const { rawPriceSplitFactor } = load("valuationReview");
+  const event = { date: "2020-08-31", factor: 4 };
+  const history = { dates: ["2020-08-28", "2020-08-31"], rawCloses: [125, 129] };
+  assert.equal(rawPriceSplitFactor(history, event), 1);
+  assert.equal(rawPriceSplitFactor({ ...history, rawCloses: [500, 129] }, event), 4);
+  assert.equal(rawPriceSplitFactor({ ...history, rawCloses: [250, 129] }, event), null);
+  assert.equal(rawPriceSplitFactor({ ...history, dates: ["2020-08-01", "2020-08-31"] }, event), null);
+});
+
+test("a corroborated period-end share count survives mis-scaled statement or cover facts", () => {
+  const { reportedShareObservations } = load("edgar", {
+    "@/lib/market": {}, fs: {}, path: { default: { join: (...parts) => parts.join("/") } },
+  });
+  const end = "2024-12-31";
+  const count = 98_000_000;
+  for (const [cover, average] of [[count, count * 1_000], [count * 1_000_000, count]]) {
+    const fact = (date, val) => ({ units: { shares: [{ end: date, val, filed: "2025-02-28" }] } });
+    const facts = { facts: {
+      dei: { EntityCommonStockSharesOutstanding: fact("2025-02-20", cover) },
+      "us-gaap": {
+        CommonStockSharesOutstanding: fact(end, count),
+        WeightedAverageNumberOfSharesOutstandingBasic: fact(end, average),
+        WeightedAverageNumberOfDilutedSharesOutstanding: fact(end, average),
+      },
+    } };
+    assert.equal(new Map(reportedShareObservations(facts)).get(end), count);
+  }
 });
