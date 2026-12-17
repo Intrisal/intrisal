@@ -12,11 +12,13 @@ import { readTickerRisk } from "@/lib/businessRiskHistory";
 function signalFactors(rating: CurrentStockRating | null | undefined, risk: SignalFactorAvailability | undefined): SignalFactorAvailability {
   const inputs = rating?.signalInputs;
   return {
-    ...risk,
     valuation: inputs ? inputs[3] != null : rating?.signal ? Boolean(rating.overallValuation) : undefined,
     averages: rating?.signalAveragesAvailable ?? (inputs?.[1] || inputs?.[2] ? true : undefined),
     revenue: inputs ? Number.isFinite(inputs[0]) : undefined,
     roic: inputs ? Number.isFinite(inputs[4]) : undefined,
+    // Explicit booleans so Signal Guide shows Included/Unavailable, not Unconfirmed.
+    ...(typeof risk?.businessRisk === "boolean" ? { businessRisk: risk.businessRisk } : {}),
+    ...(typeof risk?.cyclicality === "boolean" ? { cyclicality: risk.cyclicality } : {}),
   };
 }
 
@@ -30,9 +32,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   const headers = { "Cache-Control": "private, no-store" };
   const view = new URL(request.url).searchParams.get("view");
   const overview = view === "overview";
-  const risk = (isFund?: boolean) => !isFund && hasStockStore() ? readTickerRisk(ticker).catch(async () => ({
-    history: undefined, availability: undefined, rule: (await currentRiskSignalRules()).get(ticker),
-  })) : Promise.resolve({ history: undefined, availability: undefined, rule: undefined });
+  const risk = (isFund?: boolean) => !isFund && hasStockStore() ? readTickerRisk(ticker).catch(async () => {
+    // Keep Signal Guide honest even when the history query fails: still report
+    // whether an active Risk Outlook rule exists for this ticker.
+    const rule = (await currentRiskSignalRules()).get(ticker);
+    return {
+      history: undefined,
+      availability: { businessRisk: false, cyclicality: false },
+      rule,
+    };
+  }) : Promise.resolve({ history: undefined, availability: undefined, rule: undefined });
   const fundSignal = async () => {
     const history = hasStockStore() ? await readRecentPriceHistory(ticker) : null;
     const closes = history ? sanitizeHistory(history).closes : [];

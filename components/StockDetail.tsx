@@ -4,7 +4,7 @@ import { useCallback, useId, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { AnimatedPrice, AnimatedReturn, formatReturn } from "@/components/AnimatedPrice";
 import { ChartReveal } from "@/components/ChartReveal";
 import { EtfHoldingsPanel } from "@/components/EtfHoldingsPanel";
-import { MuseDisruptionContext } from "@/components/MuseDisruptionContext";
+import { MuseDisruptionContext, type RiskFactorAvailability } from "@/components/MuseDisruptionContext";
 import { SignalExplanation } from "@/components/SignalExplanation";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { availableChartRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, STOCK_RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
@@ -12,7 +12,7 @@ import { fmt } from "@/lib/market";
 import { priceChartAxis } from "@/lib/chartAxis";
 import type { GraphOverview } from "@/lib/companyData";
 import { DAY_MS } from "@/lib/fiscalQuarter";
-import { movingAverageSeries, stockSignalClass, type StockSignal } from "@/lib/stockSignal";
+import { movingAverageSeries, stockSignalClass, type SignalFactorAvailability, type StockSignal } from "@/lib/stockSignal";
 import { graphHoverSignal, recentSignalChanges, type SignalChange } from "@/lib/signalHistory";
 import { recentTrendChanges, trendClass, type TrendChange } from "@/lib/trendHistory";
 import type { HistoryState } from "@/lib/useMarketData";
@@ -710,6 +710,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const [trendHistoryOpen, setTrendHistoryOpen] = useState(false);
   const [signalHistoryByTicker, setSignalHistoryByTicker] = useState<Record<string, SignalChange[]>>({});
   const [signalHistoryLoading, setSignalHistoryLoading] = useState(false);
+  const [riskFactors, setRiskFactors] = useState<RiskFactorAvailability | null>(null);
   const signalHistoryRef = useRef<HTMLDivElement | null>(null);
   const trendHistoryRef = useRef<HTMLDivElement | null>(null);
   const settledSignalRef = useRef<{ ticker: string; signal: StockSignal | null; riskOverride?: true }>({ ticker: "", signal: null });
@@ -719,7 +720,21 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     setHistoryOpen(false);
     setTrendHistoryOpen(false);
     setSignalHistoryLoading(false);
+    setRiskFactors(null);
   }, [ticker]);
+
+  const onRiskFactors = useCallback((id: string, factors: RiskFactorAvailability | null) => {
+    if (id === ticker) setRiskFactors(factors);
+  }, [ticker]);
+
+  const signalFactorAvailability = useMemo((): SignalFactorAvailability | undefined => {
+    const base = snapshot?.signalFactors;
+    if (!base && !riskFactors) return undefined;
+    return {
+      ...base,
+      ...(riskFactors ?? {}),
+    };
+  }, [snapshot?.signalFactors, riskFactors]);
 
   useEffect(() => {
     if (!historyOpen && !trendHistoryOpen) return;
@@ -1105,7 +1120,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
             <dt className="stock-signal-heading">
               <span>Current signal</span>
               <SignalExplanation key={ticker} ticker={ticker} isFund={isFund} signal={signal}
-                availability={snapshot?.signalFactors} riskOverride={snapshot?.signalRiskOverride}
+                availability={signalFactorAvailability} riskOverride={snapshot?.signalRiskOverride}
                 cycleCap={snapshot?.signalCycleCap} loading={signalLoading} />
             </dt>
             <dd
@@ -1146,7 +1161,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
           {!isFund && <div className="stock-risk-outlook">
             <dt>Risk Outlook</dt>
             <dd>
-              <MuseDisruptionContext ticker={ticker} showRiskLabel
+              <MuseDisruptionContext ticker={ticker} showRiskLabel onRiskFactors={onRiskFactors}
                 fallback={<span className="stock-stat-unavailable">Data unavailable</span>} />
             </dd>
           </div>}

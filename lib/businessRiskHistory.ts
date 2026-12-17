@@ -74,9 +74,15 @@ export async function readTickerRisk(ticker: string) {
   const rule = active && riskSignalRule({
     business_model_risk: active.risk, cyclicality: active.cyclicality, cycle_position: active.cycle_position,
   });
-  const availability = {
-    businessRisk: !!active?.risk && active.risk !== "insufficient-data",
-    cyclicality: !!active?.cyclicality && active.cyclicality !== "insufficient-data",
+  // Always return booleans once an active rubric-v3 run exists, including when
+  // this ticker is missing from the snapshot (Unavailable) so Signal Guide does
+  // not fall through to Unconfirmed.
+  const availability = active ? {
+    businessRisk: !!active.risk && active.risk !== "insufficient-data",
+    cyclicality: !!active.cyclicality && active.cyclicality !== "insufficient-data",
+  } : {
+    businessRisk: false,
+    cyclicality: false,
   };
   return { history: changes, rule, availability };
 }

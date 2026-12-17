@@ -63,12 +63,23 @@ function overviewText(field: ContextOverviewField, full: string, authored?: stri
   return candidate;
 }
 
-export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel = false, onRiskLevel, fallback = null }: {
+export type RiskFactorAvailability = { businessRisk: boolean; cyclicality: boolean };
+
+export function riskFactorAvailability(tag: MuseTag | null | undefined): RiskFactorAvailability {
+  const riskLevel = tag?.business_model_risk ?? tag?.exposure;
+  return {
+    businessRisk: !!riskLevel && riskLevel !== "insufficient-data",
+    cyclicality: !!tag?.cyclicality && tag.cyclicality !== "insufficient-data",
+  };
+}
+
+export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel = false, onRiskLevel, onRiskFactors, fallback = null }: {
   ticker: string;
   watchlist?: boolean;
   showRiskLabel?: boolean;
   fallback?: ReactNode;
   onRiskLevel?: (ticker: string, level: MuseTag["exposure"] | null) => void;
+  onRiskFactors?: (ticker: string, factors: RiskFactorAvailability | null) => void;
 }) {
   const [result, setResult] = useState<ContextResponse & { ticker: string }>();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -83,9 +94,10 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
         if (controller.signal.aborted) return;
         setResult({ ticker, ...context });
         onRiskLevel?.(ticker, context.tag?.business_model_risk ?? context.tag?.exposure ?? null);
+        onRiskFactors?.(ticker, context.tag ? riskFactorAvailability(context.tag) : { businessRisk: false, cyclicality: false });
       });
     return () => controller.abort();
-  }, [ticker, onRiskLevel]);
+  }, [ticker, onRiskLevel, onRiskFactors]);
 
   if (result?.ticker !== ticker && fallback) return <span className="stock-stat-unavailable" aria-label="Loading Risk Outlook">—</span>;
   if (result?.ticker !== ticker || !result.tag) return watchlist ? <span aria-label="Business Model Risk unavailable">—</span> : fallback;
