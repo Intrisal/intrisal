@@ -12,7 +12,8 @@
 .public-auth .landing-auth-row { display: grid; min-width: 0; gap: 6px; font-size: 14px; font-weight: 580; }
 .public-auth .landing-auth-label-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
 .public-auth .landing-auth-forgot { font-size: 13px; font-weight: 500; }
-.public-auth .landing-auth-required { margin-inline-start: .2em; color: var(--accent); }
+.public-auth .landing-auth-required { margin-inline-start: .2em; color: #b42338; }
+.public-auth .landing-auth-fields { display: grid; min-width: 0; gap: 16px; margin: 0; }
 .public-auth .landing-auth-row :is(input, select) {
   width: 100%;
   min-width: 0;
@@ -62,4 +63,5 @@
   background: #edf3ff;
 }
 .public-auth .landing-auth-error { color: #982d39; background: #fff1f2; }
+.public-auth .landing-auth-row :is(input, select)[aria-invalid="true"] { border-color: #b42338; }
 .public-auth .landing-auth-lead { color: var(--muted); }

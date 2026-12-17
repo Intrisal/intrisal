@@ -15,7 +15,7 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CompanyDescriptionButton } from "@/components/CompanyDescriptionButton";
-import type { OnboardingPhase, WalkthroughPreference } from "@/components/OnboardingModal";
+import type { InvestorExperience, OnboardingPhase, WalkthroughPreference } from "@/components/OnboardingModal";
 import { ResearchDisclaimer } from "@/components/ResearchDisclaimer";
 import type { BillingAccessStatus } from "@/lib/billing";
 import type { EarningsInfo } from "@/lib/filingTypes";
@@ -37,7 +37,7 @@ import { NotificationBell } from "@/components/NotificationBell";
 import { SignalAlertButton } from "@/components/SignalAlertButton";
 import { useSignalAlerts } from "@/lib/useSignalAlerts";
 import { displayCompanyName, exchangeOf, isKnownFund, listingExchange, nameOf, normalizeTicker } from "@/lib/market";
-import { SIM_DEFAULT, readStoredSimState, writeStoredSimState, type SimState } from "@/lib/portfolioSim";
+import { SIM_DEFAULT, type SimState } from "@/lib/portfolioSim";
 import { prefetchFundamentalSnapshot, useCompanySnapshot } from "@/lib/useCompanyData";
 import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDirectory";
 import { useQuotes, useStockHistory } from "@/lib/useMarketData";
@@ -204,7 +204,8 @@ export function Dashboard() {
     allowSkip: true,
   });
   const [onboardingPhase, setOnboardingPhase] = useState<OnboardingPhase | null>(null);
-  const [setupDemo, setSetupDemo] = useState<{ theme: "light" | "dark" } | null>(null);
+  const [setupDemo, setSetupDemo] = useState<{ theme: "light" | "dark"; experience?: InvestorExperience } | null>(null);
+  const [investorExperience, setInvestorExperience] = useState<{ ownerId: string; value: InvestorExperience } | null>(null);
   const [billing, setBilling] = useState<BillingAccessStatus | null>(null);
   const [billingStatus, setBillingStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [billingRetry, setBillingRetry] = useState(0);
@@ -231,7 +232,6 @@ export function Dashboard() {
   const headerMotionStart = useRef<{ search: DOMRect | null; wordmark: DOMRect | null } | null>(null);
   const watchDockRef = useRef<HTMLDivElement>(null);
   const watchDockStart = useRef<Map<string, DOMRect> | null>(null);
-  const simHydrated = useRef(false);
   const prevRouteSection = useRef(routeSection);
   /** Where stock Back should return (e.g. /simulation with portfolio intact). */
   const [stockReturnPath, setStockReturnPath] = useState("/home");
@@ -260,7 +260,10 @@ export function Dashboard() {
   }, [searchHistoryKey]);
 
   const section: Section | "stock" = routeSection === "home" && stockOpen ? "stock" : routeSection;
-  const navIndex = Math.max(0, NAV_ITEMS.findIndex((item) => item.id === routeSection));
+  const experience = setupDemo ? setupDemo.experience : investorExperience?.ownerId === user?.id ? investorExperience?.value : undefined;
+  const showLearn = experience !== "experienced";
+  const navItems = NAV_ITEMS.filter((item) => showLearn || item.id !== "learn");
+  const navIndex = Math.max(0, navItems.findIndex((item) => item.id === routeSection));
   const isStock = section === "stock";
   const isHomeHub = routeSection === "home" && !isStock;
   const compactSectionHeader = usesCompactHeader(section);
@@ -302,6 +305,18 @@ export function Dashboard() {
   const skipNextWatchlistSave = useRef(false);
 
   useEffect(() => {
+    if (!user?.id) return;
+    try {
+      const saved = localStorage.getItem("intrisal-investor-experience:" + user.id);
+      if (saved === "beginner" || saved === "experienced") setInvestorExperience({ ownerId: user.id, value: saved });
+    } catch { /* Browser storage may be unavailable. */ }
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!showLearn && routeSection === "learn") router.replace("/home");
+  }, [showLearn, routeSection, router]);
+
+  useEffect(() => {
     if (process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).get("demo") === "quick-setup") {
       setSetupDemo({ theme: "dark" });
       setOnboardingPhase("appearance");
@@ -318,16 +333,8 @@ export function Dashboard() {
       return;
     }
     if (!user.onboardingPending || !billing?.hasAccess || onboardingCheckedOwner.current === user.id) return;
-    const userId = user.id;
-    onboardingCheckedOwner.current = userId;
-    fetch("/api/auth/onboarding", { method: "POST" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((result: { userId: string | null } | null) => {
-        if (result?.userId === userId && onboardingCheckedOwner.current === userId) {
-          setOnboardingPhase("appearance");
-        }
-      })
-      .catch(() => {});
+    onboardingCheckedOwner.current = user.id;
+    setOnboardingPhase("appearance");
   }, [setupDemo, sessionLoading, user, billing?.hasAccess]);
 
   useEffect(() => {
@@ -690,18 +697,15 @@ export function Dashboard() {
     setRevealHomeWordmark(false);
   }, [pathname]);
 
+  // The platform layout owns the unsaved workspace for the duration of the visit.
+  // Explicit presets are stored separately for future visits.
   useEffect(() => {
-    setSim(readStoredSimState());
-  }, []);
-
-  useEffect(() => {
-    if (!simHydrated.current) {
-      simHydrated.current = true;
-      return;
+    function resetRestoredPage(event: PageTransitionEvent) {
+      if (event.persisted) setSim(SIM_DEFAULT);
     }
-    if (walkthrough.open) return;
-    writeStoredSimState(sim);
-  }, [sim, walkthrough.open]);
+    window.addEventListener("pageshow", resetRestoredPage);
+    return () => window.removeEventListener("pageshow", resetRestoredPage);
+  }, []);
 
   function goHome() {
     captureSectionMotion("home");
@@ -859,9 +863,19 @@ export function Dashboard() {
   }
 
   function handleSelectWalkthrough(preference: WalkthroughPreference) {
+    if (!setupDemo) void fetch("/api/auth/onboarding", { method: "POST" }).catch(() => {});
     pendingWelcomeRef.current = true;
     setOnboardingPhase(null);
     startWalkthrough(preference === "quick" ? "quick" : "full");
+  }
+
+  function handleSelectExperience(value: InvestorExperience) {
+    if (setupDemo) setSetupDemo({ ...setupDemo, experience: value });
+    else if (user?.id) {
+      setInvestorExperience({ ownerId: user.id, value });
+      try { localStorage.setItem("intrisal-investor-experience:" + user.id, value); } catch { /* Session only. */ }
+    }
+    setOnboardingPhase("choose");
   }
 
   function dismissOnboardingWelcome() {
@@ -1329,7 +1343,7 @@ export function Dashboard() {
                 data-active={!isStock}
                 style={{ "--nav-index": navIndex } as CSSProperties}
               >
-                {NAV_ITEMS.map((item) => (
+                {navItems.map((item) => (
                   <li key={item.id}>
                     <Link
                       href={item.href}
@@ -1557,7 +1571,7 @@ export function Dashboard() {
               {isHomeHub && !isStock && watchlistReady && watchlist.length === 0 && !walkthrough.open && (
                 <section className="panel home-next-step" aria-label="Get started">
                   <h2>Start with one company</h2>
-                  <p>Search a stock you know, open Signal Screener, or continue a lesson in Learn.</p>
+                  <p>{showLearn ? "Search a stock you know, open Signal Screener, or continue a lesson in Learn." : "Search a stock you know or open Signal Screener to explore investment ideas."}</p>
                   <div className="home-next-step-actions">
                     <button type="button" className="home-next-step-primary" onClick={() => inputRef.current?.focus()}>
                       Search stocks
@@ -1565,7 +1579,7 @@ export function Dashboard() {
                     <button type="button" className="home-next-step-secondary" onClick={() => openStrongBuys()}>
                       Signal Screener
                     </button>
-                    <button
+                    {showLearn && <button
                       type="button"
                       className="home-next-step-secondary"
                       onClick={() => {
@@ -1574,7 +1588,7 @@ export function Dashboard() {
                       }}
                     >
                       Open Learn
-                    </button>
+                    </button>}
                   </div>
                 </section>
               )}
@@ -1653,6 +1667,7 @@ export function Dashboard() {
           driver={walkthroughDriver}
           allowSkip={walkthrough.allowSkip}
           onClose={stopWalkthrough}
+          showLearn={showLearn}
         />
       ) : null}
       {billing && !billing.hasAccess ? (
@@ -1670,10 +1685,11 @@ export function Dashboard() {
           phase={onboardingPhase}
           theme={setupDemo?.theme ?? themeChoice}
           onThemeChange={(theme) => {
-            if (setupDemo) setSetupDemo({ theme });
+            if (setupDemo) setSetupDemo({ ...setupDemo, theme });
             else chooseTheme(theme);
           }}
-          onContinue={() => setOnboardingPhase("choose")}
+          onContinue={() => setOnboardingPhase("experience")}
+          onSelectExperience={handleSelectExperience}
           userName={user?.name}
           onSelectWalkthrough={handleSelectWalkthrough}
           onDismissWelcome={dismissOnboardingWelcome}

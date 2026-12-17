@@ -155,7 +155,7 @@ const advancedPicker = '.advanced-kpi-picker[data-open="true"]';
 const holdingsViewButton = (label: string) => () => findButtonByText(".hold-view-switch", label);
 
 // Keep this tour to the essentials. When a feature or layout changes, update its full step and check the quick tour's copy and spotlights.
-function buildQuickSteps(): WalkthroughStep[] {
+function buildQuickSteps(showLearn: boolean): WalkthroughStep[] {
   const stops: (Omit<WalkthroughStep, "scopes" | "targets" | "run"> & {
     targets: string;
     show: (driver: WalkthroughDriver) => void;
@@ -207,7 +207,7 @@ function buildQuickSteps(): WalkthroughStep[] {
       id: "quick-navigation",
       chapter: "Navigation",
       title: "Find ideas and get help",
-      body: "Use Signal Screener to filter the market and Learn to explore investing concepts. Use Help in the top right to replay a page tour.",
+      body: showLearn ? "Use Signal Screener to filter the market and Learn to explore investing concepts. Use Help in the top right to replay a page tour." : "Use Signal Screener to filter the market. Use Help in the top right to replay a page tour.",
       targets: "#navDock",
       cleanup: () => setNavLabelsForced(false),
       show: (driver) => {
@@ -227,7 +227,7 @@ function buildQuickSteps(): WalkthroughStep[] {
   }));
 }
 
-function buildSteps(): WalkthroughStep[] {
+function buildSteps(showLearn: boolean): WalkthroughStep[] {
   return [
     {
       id: "home-search",
@@ -736,7 +736,7 @@ function buildSteps(): WalkthroughStep[] {
       chapter: "Navigation",
       scopes: ["full", "home"],
       title: "Switch sections from the navigation dock",
-      body: "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Learn, Simulation, Signal Screener, or My Stocks.",
+      body: showLearn ? "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Learn, Simulation, Signal Screener, or My Stocks." : "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Simulation, Signal Screener, or My Stocks.",
       targets: () => [
         document.querySelector("#navDock"),
         ...Array.from(document.querySelectorAll("#navList .nav-label")),
@@ -751,6 +751,7 @@ function buildSteps(): WalkthroughStep[] {
         await cursor.waitFor("#navDock", 1000);
         await cursor.frameNow();
         for (const sec of ["learn", "simulation", "strong-buys", "watchlist"] as const) {
+          if (sec === "learn" && !showLearn) continue;
           if (cursor.isCancelled()) return;
           await cursor.moveTo(`#navList a[data-section="${sec}"]`);
           await cursor.wait(380);
@@ -1253,17 +1254,19 @@ export function WalkthroughTour({
   driver,
   allowSkip = true,
   onClose,
+  showLearn = true,
 }: {
   open: boolean;
   scope: WalkthroughScope;
   driver: WalkthroughDriver;
   allowSkip?: boolean;
   onClose: () => void;
+  showLearn?: boolean;
 }) {
-  const allSteps = useMemo(() => buildSteps(), []);
+  const allSteps = useMemo(() => buildSteps(showLearn).filter((step) => showLearn || !step.scopes.includes("learn")), [showLearn]);
   const steps = useMemo(
-    () => scope === "quick" ? buildQuickSteps() : scope === "full" ? allSteps : allSteps.filter((s) => s.scopes.includes(scope)),
-    [allSteps, scope],
+    () => scope === "quick" ? buildQuickSteps(showLearn) : scope === "full" ? allSteps : allSteps.filter((s) => s.scopes.includes(scope)),
+    [allSteps, scope, showLearn],
   );
 
   const [stepIndex, setStepIndex] = useState(0);

@@ -5,7 +5,23 @@ import styles from "./OnboardingModal.module.css";
 import { HelpIcon } from "@/components/Icons";
 
 export type WalkthroughPreference = "quick" | "detailed";
-export type OnboardingPhase = "appearance" | "choose" | "welcome";
+export type InvestorExperience = "beginner" | "experienced";
+export type OnboardingPhase = "appearance" | "experience" | "choose" | "welcome";
+
+const EXPERIENCE_OPTIONS = [
+  {
+    id: "beginner",
+    title: "Beginner investor",
+    description: "Build your investing knowledge with guided lessons in Learn.",
+    icon: "M12 6c-3-2-6-2-9-1v13c3-1 6-1 9 1m0-13c3-2 6-2 9-1v13c-3-1-6-1-9 1m0-13v13",
+  },
+  {
+    id: "experienced",
+    title: "Experienced investor",
+    description: "Focus on market research, analysis and portfolio tools.",
+    icon: "M3 3v18h18M7 15l4-4 4 3 5-7m-5 0h5v5",
+  },
+] as const;
 
 const WALKTHROUGH_OPTIONS = [
   {
@@ -35,6 +51,7 @@ export function OnboardingModal({
   theme,
   onThemeChange,
   onContinue,
+  onSelectExperience,
   userName,
   onSelectWalkthrough,
   onDismissWelcome,
@@ -43,6 +60,7 @@ export function OnboardingModal({
   theme: "light" | "dark";
   onThemeChange: (theme: "light" | "dark") => void;
   onContinue: () => void;
+  onSelectExperience: (experience: InvestorExperience) => void;
   userName?: string | null;
   onSelectWalkthrough: (preference: WalkthroughPreference) => void;
   onDismissWelcome: () => void;
@@ -120,6 +138,24 @@ export function OnboardingModal({
             </div>
             <button type="button" className={styles.start} onClick={onContinue}>Continue <Arrow /></button>
             <small>You can change this anytime in your profile.</small>
+          </>
+        ) : phase === "experience" ? (
+          <>
+            <h2 id="onboarding-title" tabIndex={-1}>How do you <em>invest?</em></h2>
+            <p>Choose the experience that best fits you.</p>
+            <div className={styles.options} role="group" aria-label="Investor experience">
+              {EXPERIENCE_OPTIONS.map((option) => (
+                <button key={option.id} type="button" onClick={() => onSelectExperience(option.id)}>
+                  <span className={styles.icon}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+                      <path d={option.icon} />
+                    </svg>
+                  </span>
+                  <span><strong>{option.title}</strong>{option.description}</span>
+                  <Arrow />
+                </button>
+              ))}
+            </div>
           </>
         ) : choosing ? (
           <>

@@ -6,7 +6,7 @@
 import { randomBytes, scrypt, timingSafeEqual } from "crypto";
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
-import { HEAR_ABOUT_OPTIONS, type HearAbout } from "@/lib/authOptions";
+import { formatSignupErrors, validateSignupFields, type HearAbout } from "@/lib/authOptions";
 import {
   createSessionToken,
   SESSION_COOKIE,
@@ -20,7 +20,7 @@ import type { GoogleProfile } from "@/lib/googleOAuth";
 import { TERMS_VERSION } from "@/lib/legal";
 import { authSecretOrEmpty } from "@/lib/authSecret";
 
-export { HEAR_ABOUT_OPTIONS, type HearAbout };
+export { HEAR_ABOUT_OPTIONS, type HearAbout } from "@/lib/authOptions";
 
 export type AuthProvider = "password" | "google";
 
@@ -226,16 +226,9 @@ export async function createUser(input: {
   if (!hasAuthStore()) throw new Error("Auth storage is not configured");
   const email = normalizeEmail(input.email);
   const name = input.name.trim();
-  if (!name) throw new Error("Name is required");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email");
-  if (input.password.length < 8) throw new Error("Password must be at least 8 characters");
-  if (!HEAR_ABOUT_OPTIONS.some((option) => option.value === input.hearAbout)) {
-    throw new Error("Tell us how you heard about Intrisal");
-  }
+  const errors = Object.values(validateSignupFields(input));
+  if (errors.length) throw new Error(formatSignupErrors(errors));
   const other = input.hearAbout === "other" ? (input.hearAboutOther ?? "").trim() : null;
-  if (input.hearAbout === "other" && !other) {
-    throw new Error("Please tell us how you heard about us");
-  }
 
   const existing = await findUserByEmail(email);
   if (existing) {
@@ -272,7 +265,11 @@ export async function createUser(input: {
 /**
  * Create or reuse a Google account. Same email cannot also hold a password account.
  */
-export async function upsertGoogleUser(profile: GoogleProfile) {
+export class GoogleSignupConsentRequired extends Error {
+  constructor() { super("Please agree to the Terms of Service and Privacy Policy before creating an account with Google."); }
+}
+
+export async function upsertGoogleUser(profile: GoogleProfile, acceptedTermsVersion?: string) {
   if (!hasAuthStore()) throw new Error("Auth storage is not configured");
   if (!profile.email_verified) {
     throw new Error("Your Google email must be verified to continue.");
@@ -307,6 +304,8 @@ export async function upsertGoogleUser(profile: GoogleProfile) {
     return { user: toAppUser(linked[0] ?? { ...existing, google_sub: profile.sub }), created: false };
   }
 
+  if (acceptedTermsVersion !== TERMS_VERSION) throw new GoogleSignupConsentRequired();
+
   const rows = await rest<StoredUser[]>(
     "app_users",
     { select: USER_SELECT },
@@ -321,7 +320,7 @@ export async function upsertGoogleUser(profile: GoogleProfile) {
       trial_used: false,
       trial_ends_at: null,
       terms_accepted_at: new Date().toISOString(),
-      terms_version: TERMS_VERSION,
+      terms_version: acceptedTermsVersion,
     },
     "POST",
     "return=representation",

@@ -4,6 +4,7 @@ import {
   SESSION_COOKIE,
   sessionCookieOptions,
   upsertGoogleUser,
+  GoogleSignupConsentRequired,
 } from "@/lib/auth";
 import { checkRateLimit, clientIp } from "@/lib/authRateLimit";
 import { applyReferralOnSignup, getBillingStatusForUser, REFERRAL_COOKIE } from "@/lib/billing";
@@ -14,14 +15,15 @@ import {
   GOOGLE_OAUTH_STATE_COOKIE,
   googleOAuthConfigured,
   oauthStateCookieOptions,
+  oauthAcceptedTermsVersion,
   verifyOAuthState,
 } from "@/lib/googleOAuth";
 
 export const dynamic = "force-dynamic";
 
-function failRedirect(message: string) {
+function failRedirect(message: string, path: "/login" | "/signup" = "/login") {
   const base = appOrigin() || "http://localhost:3000";
-  const url = new URL("/login", base);
+  const url = new URL(path, base);
   url.searchParams.set("error", message);
   const response = NextResponse.redirect(url);
   response.cookies.set(GOOGLE_OAUTH_STATE_COOKIE, "", { ...oauthStateCookieOptions(0), maxAge: 0 });
@@ -38,21 +40,24 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const err = url.searchParams.get("error");
-  if (err) return failRedirect("Google sign-in was cancelled.");
-
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   const cookieHeader = request.headers.get("cookie") ?? "";
   const cookieMatch = cookieHeader.match(/(?:^|;\s*)intrisal_oauth_state=([^;]+)/);
-  const cookieState = cookieMatch?.[1] ? decodeURIComponent(cookieMatch[1]) : "";
+  const cookieState = cookieMatch?.[1] ?? "";
+  const validState = Boolean(state && cookieState === state && verifyOAuthState(state));
+  const acceptedTermsVersion = validState && state ? oauthAcceptedTermsVersion(state) : undefined;
+  const returnPath = acceptedTermsVersion ? "/signup" : "/login";
 
-  if (!code || !state || !cookieState || state !== cookieState || !verifyOAuthState(state)) {
-    return failRedirect("Google sign-in could not be verified. Try again.");
+  if (err) return failRedirect("Google sign-in was cancelled.", returnPath);
+
+  if (!code || !state || !validState) {
+    return failRedirect("Google sign-in could not be verified. Try again.", returnPath);
   }
 
   try {
     const profile = await exchangeGoogleCode(code);
-    const { user, created } = await upsertGoogleUser(profile);
+    const { user, created } = await upsertGoogleUser(profile, acceptedTermsVersion);
     if (created) after(() => sendWelcomeEmail(user));
     const refMatch = cookieHeader.match(new RegExp(`(?:^|;\\s*)${REFERRAL_COOKIE}=([^;]+)`));
     const refCode = refMatch?.[1] ? decodeURIComponent(refMatch[1]) : null;
@@ -77,6 +82,6 @@ export async function GET(request: Request) {
     return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Google sign-in failed.";
-    return failRedirect(message);
+    return failRedirect(message, error instanceof GoogleSignupConsentRequired ? "/signup" : returnPath);
   }
 }

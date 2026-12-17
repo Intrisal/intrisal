@@ -32,7 +32,6 @@ import {
   SIM_DCA_LABELS,
   writeSimPresets,
   type PriceSeries,
-  type SignalFollowRule,
   type SimDcaCadence,
   type SimHolding,
   type SimPresetIndex,
@@ -1010,24 +1009,19 @@ export function SimulationPanels({
   const [presetsReady, setPresetsReady] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveFlash, setSaveFlash] = useState<SimPresetIndex | null>(null);
-  const [followSignals, setFollowSignals] = useState(false);
-  const [signalRule, setSignalRule] = useState<SignalFollowRule>(DEFAULT_SIGNAL_RULE);
+  const followSignals = sim.followSignals ?? false;
+  const signalRule = sim.signalRule ?? DEFAULT_SIGNAL_RULE;
   const [receiptOpen, setReceiptOpen] = useState(false);
 
   function toggleRuleSignal(side: "buyOn" | "sellOn", sig: StockSignal) {
     const other: "buyOn" | "sellOn" = side === "buyOn" ? "sellOn" : "buyOn";
-    setSignalRule((prev) => {
-      const has = prev[side].includes(sig);
-      const nextSide = has
-        ? prev[side].filter((s) => s !== sig)
-        : ALL_SIGNALS.filter((s) => prev[side].includes(s) || s === sig);
-      const nextOther = has ? prev[other] : prev[other].filter((s) => s !== sig);
-      return {
-        ...prev,
-        [side]: nextSide,
-        [other]: nextOther,
-      };
-    });
+    const prev = signalRule;
+    const has = prev[side].includes(sig);
+    const nextSide = has
+      ? prev[side].filter((s) => s !== sig)
+      : ALL_SIGNALS.filter((s) => prev[side].includes(s) || s === sig);
+    const nextOther = has ? prev[other] : prev[other].filter((s) => s !== sig);
+    onSim({ ...sim, signalRule: { ...prev, [side]: nextSide, [other]: nextOther } });
   }
 
   useEffect(() => {
@@ -1671,7 +1665,7 @@ export function SimulationPanels({
                     type="checkbox"
                     checked={followSignals}
                     disabled={activeTickers.length === 0}
-                    onChange={(e) => setFollowSignals(e.target.checked)}
+                    onChange={(e) => onSim({ ...sim, followSignals: e.target.checked })}
                   />
                   <span>Follow Intrisal signals</span>
                 </label>

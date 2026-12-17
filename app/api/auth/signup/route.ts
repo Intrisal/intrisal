@@ -11,6 +11,7 @@ import {
 import { checkRateLimit, clientIp, SIGNUP_LIMIT } from "@/lib/authRateLimit";
 import { applyReferralOnSignup } from "@/lib/billing";
 import { TERMS_VERSION } from "@/lib/legal";
+import { formatSignupErrors, validateSignupFields } from "@/lib/authOptions";
 import { sendWelcomeEmail } from "@/lib/mail";
 
 export const dynamic = "force-dynamic";
@@ -36,19 +37,18 @@ export async function POST(request: Request) {
       acceptedTermsVersion?: string;
     };
 
-    if (!body || typeof body.name !== "string" || body.name.length > 100
-      || typeof body.email !== "string" || body.email.length > 254
-      || typeof body.password !== "string" || body.password.length > 1024
+    if (!body || typeof body !== "object" || Array.isArray(body)
+      || (body.name != null && (typeof body.name !== "string" || body.name.length > 100))
+      || (body.email != null && (typeof body.email !== "string" || body.email.length > 254))
+      || (body.password != null && (typeof body.password !== "string" || body.password.length > 1024))
+      || (body.hearAbout != null && typeof body.hearAbout !== "string")
       || (body.hearAboutOther != null && (typeof body.hearAboutOther !== "string" || body.hearAboutOther.length > 500))
       || (body.referralCode != null && (typeof body.referralCode !== "string" || body.referralCode.length > 100))) {
       return NextResponse.json({ error: "Check your account details and try again." }, { status: 400 });
     }
-    if (body.acceptedTermsVersion !== TERMS_VERSION) {
-      return NextResponse.json(
-        { error: "Please agree to the current Terms of Service and Privacy Policy." },
-        { status: 400 },
-      );
-    }
+    const errors = Object.values(validateSignupFields(body));
+    if (body.acceptedTermsVersion !== TERMS_VERSION) errors.push("Please agree to the current Terms of Service and Privacy Policy.");
+    if (errors.length) return NextResponse.json({ error: formatSignupErrors(errors), errors }, { status: 400 });
 
     const user = await createUser({
       name: body.name ?? "",

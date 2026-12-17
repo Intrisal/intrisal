@@ -41,6 +41,8 @@ export type SimState = {
   range: SimRange;
   customRange?: SimDateRange;
   showSpy: boolean;
+  followSignals?: boolean;
+  signalRule?: SignalFollowRule;
   /** Optional recurring dollar-cost averaging contribution in dollars (0 = off). */
   dcaAmount?: number;
   /** Cadence for recurring DCA contributions. */
@@ -72,7 +74,6 @@ export type SimPresetsState = {
   slots: [SimState | null, SimState | null, SimState | null];
 };
 
-const SIM_STORAGE_KEY = "intrisal-simulation";
 const SIM_PRESETS_KEY = "intrisal-simulation-presets";
 
 function isSimRange(value: unknown): value is SimRange {
@@ -134,6 +135,8 @@ export function cloneSimState(state: SimState): SimState {
     range: state.range,
     ...(state.customRange ? { customRange: { ...state.customRange } } : {}),
     showSpy: state.showSpy,
+    ...(state.followSignals ? { followSignals: true } : {}),
+    ...(state.signalRule ? { signalRule: { buyOn: [...state.signalRule.buyOn], sellOn: [...state.signalRule.sellOn] } } : {}),
     ...(dcaAmount > 0 ? { dcaAmount } : {}),
     ...(state.dcaCadence && state.dcaCadence !== "monthly" ? { dcaCadence: state.dcaCadence } : {}),
     holdings: state.holdings.map((row) => ({
@@ -233,36 +236,21 @@ function parseSimState(value: unknown): SimState {
   const dcaAmount = Number.isFinite(rawDca) && rawDca > 0 ? Math.round(rawDca * 100) / 100 : 0;
   const dcaCadence = isSimDcaCadence(parsed.dcaCadence) ? parsed.dcaCadence : "monthly";
   const customRange = validSimDateRange(parsed.customRange) ? parsed.customRange : undefined;
+  const signals: StockSignal[] = ["Strong Buy", "Buy", "Hold", "Sell"];
+  const signalRule = parsed.signalRule;
+  const buyOn = Array.isArray(signalRule?.buyOn) ? signals.filter(signal => signalRule.buyOn.includes(signal)) : null;
+  const sellOn = Array.isArray(signalRule?.sellOn) ? signals.filter(signal => signalRule.sellOn.includes(signal) && !buyOn?.includes(signal)) : null;
   return {
     capital: Number.isFinite(capital) && capital >= 0 ? Math.round(capital * 100) / 100 : SIM_DEFAULT.capital,
     holdings: parseSimHoldings(parsed.holdings),
     range: isSimRange(parsed.range) ? parsed.range : SIM_DEFAULT.range,
     ...(customRange ? { customRange } : {}),
     showSpy: Boolean(parsed.showSpy),
+    ...(parsed.followSignals === true ? { followSignals: true } : {}),
+    ...(buyOn && sellOn ? { signalRule: { buyOn, sellOn } } : {}),
     ...(dcaAmount > 0 ? { dcaAmount } : {}),
     ...(dcaCadence !== "monthly" ? { dcaCadence } : {}),
   };
-}
-
-/** Restore a previously edited simulation from this browser tab, or fall back to defaults. */
-export function readStoredSimState(): SimState {
-  if (typeof window === "undefined") return emptySimWorkspace();
-  try {
-    const raw = sessionStorage.getItem(SIM_STORAGE_KEY);
-    if (!raw) return emptySimWorkspace();
-    return parseSimState(JSON.parse(raw));
-  } catch {
-    return emptySimWorkspace();
-  }
-}
-
-export function writeStoredSimState(state: SimState) {
-  if (typeof window === "undefined") return;
-  try {
-    sessionStorage.setItem(SIM_STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    /* private mode / quota */
-  }
 }
 
 function emptyPresetSlots(): SimPresetsState["slots"] {

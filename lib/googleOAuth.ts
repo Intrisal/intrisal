@@ -38,19 +38,22 @@ export function googleRedirectUri() {
   return `${appOrigin()}/api/auth/google/callback`;
 }
 
-export function createOAuthState() {
+export function createOAuthState(acceptedTermsVersion?: string) {
   const nonce = randomBytes(16).toString("hex");
   const secret = authSecret();
-  const sig = createHmac("sha256", secret).update(nonce).digest("base64url");
-  return `${nonce}.${sig}`;
+  const payload = acceptedTermsVersion ? `${nonce}.${acceptedTermsVersion}` : nonce;
+  const sig = createHmac("sha256", secret).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
 }
 
 export function verifyOAuthState(state: string) {
   const secret = authSecret();
   if (!secret || !state) return false;
-  const [nonce, sig] = state.split(".");
-  if (!nonce || !sig) return false;
-  const expected = createHmac("sha256", secret).update(nonce).digest("base64url");
+  const parts = state.split(".");
+  if (parts.length !== 2 && parts.length !== 3) return false;
+  const sig = parts.pop()!;
+  if (!/^[a-f0-9]{32}$/.test(parts[0]) || !sig || (parts.length === 2 && !/^\d{4}-\d{2}-\d{2}$/.test(parts[1]))) return false;
+  const expected = createHmac("sha256", secret).update(parts.join(".")).digest("base64url");
   try {
     const a = Buffer.from(sig);
     const b = Buffer.from(expected);
@@ -59,6 +62,13 @@ export function verifyOAuthState(state: string) {
   } catch {
     return false;
   }
+}
+
+/** Only a verified OAuth state can attest to signup consent. */
+export function oauthAcceptedTermsVersion(state: string): string | undefined {
+  if (!verifyOAuthState(state)) return undefined;
+  const parts = state.split(".");
+  return parts.length === 3 ? parts[1] : undefined;
 }
 
 /** Build Google authorize URL. Pass prompt only when you need account picker (e.g. signup). */

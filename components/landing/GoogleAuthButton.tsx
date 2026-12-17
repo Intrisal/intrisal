@@ -1,26 +1,13 @@
 "use client";
 
-/** Continues through /api/auth/google — works for both create account and sign in. */
+/** Returning users start Google sign-in directly. */
 export function GoogleAuthButton({
   label = "Continue with Google",
-  intent = "signin",
-  disabled = false,
 }: {
   label?: string;
-  intent?: "signin" | "signup";
-  disabled?: boolean;
 }) {
-  const href = intent === "signup" ? "/api/auth/google?intent=signup" : "/api/auth/google";
-  if (disabled) {
-    return (
-      <button type="button" className="landing-btn landing-google-btn" disabled aria-disabled="true">
-        <GoogleMark />
-        {label}
-      </button>
-    );
-  }
   return (
-    <a href={href} className="landing-btn landing-google-btn">
+    <a href="/api/auth/google" className="landing-btn landing-google-btn">
       <GoogleMark />
       {label}
     </a>

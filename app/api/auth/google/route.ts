@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit, clientIp } from "@/lib/authRateLimit";
+import { TERMS_VERSION } from "@/lib/legal";
+import { isCrossOriginMutation, readBoundedBody } from "@/lib/requestGuards";
 import {
   appOrigin,
   createOAuthState,
@@ -11,51 +13,62 @@ import {
 
 export const dynamic = "force-dynamic";
 
-/** Start Google OAuth — used by both create-account and sign-in. */
-export async function GET(request: Request) {
+function startError(request: Request, path: "/login" | "/signup", message: string) {
+  const url = new URL(path, request.url);
+  url.searchParams.set("error", message);
+  return NextResponse.redirect(url, 303);
+}
+
+async function startGoogleOAuth(request: Request, acceptedTermsVersion?: string) {
+  const signup = acceptedTermsVersion === TERMS_VERSION;
+  const errorPath = signup ? "/signup" : "/login";
   const ip = clientIp(request);
   const limited = await checkRateLimit(`google:start:${ip}`, 20, 15 * 60 * 1000);
   if (!limited.ok) {
-    const login = new URL("/login", request.url);
-    login.searchParams.set("error", limited.status === 503
+    return startError(request, errorPath, limited.status === 503
       ? "Authentication temporarily unavailable." : "Too many attempts. Try again later.");
-    return NextResponse.redirect(login);
   }
 
   if (!googleOAuthConfigured()) {
-    return NextResponse.redirect(
-      new URL("/login?error=Google%20sign-in%20is%20not%20configured%20yet.", request.url),
-    );
+    return startError(request, errorPath, "Google sign-in is not configured yet.");
   }
 
   const url = new URL(request.url);
-  const intent = url.searchParams.get("intent");
-  if (intent !== "signup") {
-    const callbackOrigin = new URL(appOrigin());
-    const localHosts = ["localhost", "127.0.0.1"];
-    // A host-only state cookie has to be set by the same local host as the callback.
-    if (localHosts.includes(url.hostname) && localHosts.includes(callbackOrigin.hostname)
-      && request.headers.get("host") !== callbackOrigin.host) {
-      return NextResponse.redirect(new URL(url.pathname + url.search, callbackOrigin));
-    }
-  }
-  if (intent === "signup") {
-    const cookieHeader = request.headers.get("cookie") ?? "";
-    const termsMatch = cookieHeader.match(/(?:^|;\s*)intrisal_terms_ok=([^;]+)/);
-    if (!termsMatch?.[1]) {
-      return NextResponse.redirect(
-        new URL("/signup?error=Please%20agree%20to%20the%20Terms%20and%20Privacy%20Policy%20first.", request.url),
-      );
-    }
+  const callbackOrigin = new URL(appOrigin());
+  const localHosts = ["localhost", "127.0.0.1"];
+  // A host-only state cookie has to be set by the same local host as the callback.
+  if (localHosts.includes(url.hostname) && localHosts.includes(callbackOrigin.hostname)
+    && request.headers.get("host") !== callbackOrigin.host) {
+    return NextResponse.redirect(new URL(signup ? "/signup" : url.pathname + url.search, callbackOrigin), 303);
   }
 
-  const state = createOAuthState();
+  const state = createOAuthState(acceptedTermsVersion);
   // Signup may force the account picker; sign-in reuses prior consent with no prompt.
   const authorizeUrl = googleAuthorizeUrl(
     state,
-    intent === "signup" ? { prompt: "select_account" } : undefined,
+    signup ? { prompt: "select_account" } : undefined,
   );
-  const response = NextResponse.redirect(authorizeUrl);
+  const response = NextResponse.redirect(authorizeUrl, 303);
   response.cookies.set(GOOGLE_OAUTH_STATE_COOKIE, state, oauthStateCookieOptions());
   return response;
+}
+
+/** Returning users can sign in without accepting terms again. */
+export async function GET(request: Request) {
+  if (new URL(request.url).searchParams.get("intent") === "signup") {
+    return startError(request, "/signup", "Please agree to the Terms of Service and Privacy Policy to continue.");
+  }
+  return startGoogleOAuth(request);
+}
+
+/** Account creation requires explicit consent before starting Google OAuth. */
+export async function POST(request: Request) {
+  if (isCrossOriginMutation(request)) return NextResponse.json({ error: "Cross-origin request denied" }, { status: 403 });
+  if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() === "application/x-www-form-urlencoded") {
+    try {
+      const body = new URLSearchParams(await readBoundedBody(request, 1024));
+      if (body.get("acceptedTermsVersion") === TERMS_VERSION) return startGoogleOAuth(request, TERMS_VERSION);
+    } catch { /* A missing or invalid acceptance goes back to signup. */ }
+  }
+  return startError(request, "/signup", "Please agree to the current Terms of Service and Privacy Policy.");
 }

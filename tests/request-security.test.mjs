@@ -153,6 +153,98 @@ test("sign-in stays compatible with legacy configuration and account storage", a
   await assert.rejects(readSessionAccount(session), storageError);
 });
 
+test("Google signup starts only after explicit consent, carries the signed version and creates no account on sign-in alone", async t => {
+  const { TERMS_VERSION } = load("legal");
+  const oauth = load("googleOAuth", {
+    "@/lib/authSecret": { authSecretOrEmpty: () => "test-oauth-signing-secret" },
+  });
+  const state = oauth.createOAuthState(TERMS_VERSION);
+  assert.equal(oauth.oauthAcceptedTermsVersion(state), TERMS_VERSION);
+  assert.equal(oauth.oauthAcceptedTermsVersion(oauth.createOAuthState()), undefined);
+  assert.equal(oauth.oauthAcceptedTermsVersion(state.replace(TERMS_VERSION, "2020-01-01")), undefined);
+  assert.equal(oauth.verifyOAuthState(state + ".extra"), false);
+
+  const googleRoute = load("../app/api/auth/google/route", {
+    "@/lib/authRateLimit": { clientIp: () => "local", checkRateLimit: async () => ({ ok: true }) },
+    "@/lib/googleOAuth": {
+      ...oauth,
+      appOrigin: () => "http://localhost:3000",
+      googleOAuthConfigured: () => true,
+      googleAuthorizeUrl: (value, options) => `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ state: value, prompt: options?.prompt ?? "" })}`,
+    },
+  });
+  const start = version => new Request("http://localhost:3000/api/auth/google", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", origin: "http://localhost:3000", host: "localhost:3000" },
+    body: new URLSearchParams({ acceptedTermsVersion: version }),
+  });
+  assert.equal(new URL((await googleRoute.POST(start(""))).headers.get("location")).pathname, "/signup");
+  assert.equal(new URL((await googleRoute.POST(start("2020-01-01"))).headers.get("location")).pathname, "/signup");
+  const redirect = await googleRoute.POST(start(TERMS_VERSION));
+  assert.equal(redirect.status, 303);
+  const authorize = new URL(redirect.headers.get("location"));
+  assert.equal(authorize.hostname, "accounts.google.com");
+  assert.equal(oauth.oauthAcceptedTermsVersion(authorize.searchParams.get("state")), TERMS_VERSION);
+
+  const originalFetch = globalThis.fetch;
+  const env = { SUPABASE_URL: process.env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY };
+  process.env.SUPABASE_URL = "https://example.invalid";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "unit-test-key";
+  let existing = null;
+  let inserts = 0;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(new URL(url).hostname, "example.invalid");
+    if (options.method === "POST") {
+      inserts++;
+      const body = JSON.parse(options.body);
+      assert.equal(body.terms_version, TERMS_VERSION);
+      existing = { ...body, id: "test-account", created_at: new Date().toISOString(), session_version: 0 };
+      return Response.json([existing]);
+    }
+    return Response.json(existing ? [existing] : []);
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    for (const [key, value] of Object.entries(env)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  });
+  const { upsertGoogleUser, GoogleSignupConsentRequired } = load("auth", {
+    "@/lib/authSecret": { authSecretOrEmpty: () => "test-oauth-signing-secret" },
+  });
+  const profile = { sub: "test-google", email: "test@example.invalid", name: "Test", email_verified: true };
+  await assert.rejects(upsertGoogleUser(profile), GoogleSignupConsentRequired);
+  assert.equal(inserts, 0);
+  assert.equal((await upsertGoogleUser(profile, TERMS_VERSION)).created, true);
+  assert.equal((await upsertGoogleUser(profile)).created, false);
+  assert.equal(inserts, 1);
+});
+
+test("email signup reports all missing required fields together before creating an account", async () => {
+  const { validateSignupFields } = load("authOptions");
+  const { TERMS_VERSION } = load("legal");
+  assert.deepEqual(Object.keys(validateSignupFields({ name: " ", email: "", password: "", hearAbout: "" })),
+    ["name", "email", "password", "hearAbout"]);
+  assert.deepEqual(Object.keys(validateSignupFields({ name: "Test", hearAbout: "social_media" })), ["email", "password"]);
+  assert.deepEqual(Object.keys(validateSignupFields({ name: "Test", email: "test@example.invalid", password: "password123", hearAbout: "other", hearAboutOther: " " })), ["hearAboutOther"]);
+  let created = false;
+  const signup = load("../app/api/auth/signup/route", {
+    "@/lib/auth": { createUser: async () => { created = true; } },
+    "@/lib/billing": {},
+    "@/lib/mail": {},
+    "@/lib/authRateLimit": { clientIp: () => "local", SIGNUP_LIMIT: { limit: 5, windowMs: 1000 }, checkRateLimit: async () => ({ ok: true }) },
+  });
+  const response = await signup.POST(new Request("http://localhost/api/auth/signup", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Test", hearAbout: "social_media", acceptedTermsVersion: TERMS_VERSION }),
+  }));
+  assert.equal(response.status, 400);
+  const result = await response.json();
+  assert.deepEqual(result.errors, ["Email is required.", "Password is required."]);
+  assert.equal(result.error, "Please provide your email address and password.");
+  assert.equal(created, false);
+});
+
 test("bulk budgets scale with symbols and auth endpoints keep their own rules", () => {
   const { requestBudget } = load("productRequestBudget", { "@/lib/adminData": {} });
   assert.equal(requestBudget("/api/market/simulation-history", "GET", new URLSearchParams({ symbols: "MSFT,SPY,AAPL" })).weight, 3);
