@@ -1,4 +1,5 @@
 import type { HoldingPosition as Position } from "@/components/HoldingsSession";
+import { mergeHoldingsByKey, parsePortfolio } from "@/lib/holdingsPortfolio";
 import { isCanadianFund, normalizeTicker } from "@/lib/market";
 import type { StockQuote } from "@/lib/useMarketData";
 
@@ -24,13 +25,7 @@ export function listingCurrency(ticker: string): Currency {
 }
 
 export function readPositions(raw: string | null): Position[] {
-  const saved: Position[] = JSON.parse(raw ?? "[]");
-  if (!Array.isArray(saved) || saved.some(p => !p || typeof p.ticker !== "string" ||
-    !Number.isFinite(p.shares) || p.shares < 0 || !Number.isFinite(p.target) || p.target < 0 || p.target > 100 ||
-    (p.averagePrice !== undefined && (!Number.isFinite(p.averagePrice) || p.averagePrice <= 0)))) {
-    throw new Error("Invalid saved holdings");
-  }
-  return saved;
+  return parsePortfolio(raw);
 }
 
 export function readLocalHoldings(storageKey: string): Position[] {
@@ -38,23 +33,10 @@ export function readLocalHoldings(storageKey: string): Position[] {
   const saved = unified === null
     ? [...readPositions(localStorage.getItem(storageKey + ".USD")), ...readPositions(localStorage.getItem(storageKey + ".CAD"))]
     : readPositions(unified);
-  const byTicker = new Map<string, Position>();
-  for (const position of saved) {
-    const ticker = cashCurrency(position.ticker) ? position.ticker : normalizeTicker(position.ticker);
-    const existing = byTicker.get(ticker);
-    const shares = position.shares + (existing?.shares ?? 0);
-    let averagePrice = position.averagePrice;
-    if (existing && existing.shares > 0) {
-      if (position.shares === 0) averagePrice = existing.averagePrice;
-      else if (existing.averagePrice !== undefined && averagePrice !== undefined) {
-        averagePrice = existing.averagePrice * (existing.shares / shares) + averagePrice * (position.shares / shares);
-      } else {
-        averagePrice = undefined;
-      }
-    }
-    byTicker.set(ticker, { ticker, shares, averagePrice, target: Math.max(position.target, existing?.target ?? 0) });
-  }
-  return [...byTicker.values()];
+  return mergeHoldingsByKey(saved.map(position => ({
+    ...position,
+    ticker: cashCurrency(position.ticker) ? position.ticker : normalizeTicker(position.ticker),
+  })));
 }
 
 export function holdingValuation(position: Position, quote: StockQuote | undefined, currency: Currency, cadPerUsd?: number) {

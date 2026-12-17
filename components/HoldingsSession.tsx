@@ -4,7 +4,16 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { flushSync } from "react-dom";
 import type { HoldingsVault } from "@/lib/holdingsEnvelope";
 
-export type HoldingPosition = { ticker: string; shares: number; target: number; averagePrice?: number };
+export type HoldingPosition = {
+  ticker: string;
+  shares: number;
+  target: number;
+  averagePrice?: number;
+  /** Broker / registered account label. Defaults to "Default" for legacy rows. */
+  account?: string;
+  /** Cost currency from import; never FX-converted. */
+  currency?: "USD" | "CAD";
+};
 type UnlockedPortfolio = {
   ownerId: string;
   key: CryptoKey;

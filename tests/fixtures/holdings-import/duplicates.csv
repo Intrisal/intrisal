@@ -1,0 +1,4 @@
+Ticker,Shares,Avg Price,Currency,Account
+AAPL,5,100,USD,TFSA
+AAPL,7,110,USD,TFSA
+MSFT,,200,USD,TFSA

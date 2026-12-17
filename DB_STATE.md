@@ -2,9 +2,9 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-17 14:29 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-17 15:03 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
-> **Unverified at generation time:** row count for signal_notification_events.
+> **Unverified at generation time:** row count for user_holdings_import_runs; row count for signal_notification_events.
 
 ## Tables
 
@@ -22,6 +22,7 @@
 | `dividend_payment_history` | 2255 |
 | `strong_buys_cache` | 1 |
 | `user_holdings_vaults` | 3 |
+| `user_holdings_import_runs` | unverified |
 | `referrals` | 0 |
 | `app_users` | 9 |
 | `auth_rate_buckets` | 7 |
@@ -29,7 +30,7 @@
 | `fundamental_projections` | 600 |
 | `current_stock_ratings` | 901 |
 | `stock_valuation_read_models` | 567 |
-| `workflow_runs` | 352 |
+| `workflow_runs` | 359 |
 | `workflow_deliveries` | 0 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
@@ -43,6 +44,8 @@
 `strong_buys_cache` stores one replaceable result for the existing Strong Buys calculation. It does not add ticker coverage. The app reads the latest complete result while one worker refreshes it. Price and filing jobs request a refresh after new data arrives.
 
 `user_holdings_vaults` stores browser-encrypted Holdings envelopes by Intrisal account. It stores no readable portfolio tickers and adds no ticker coverage. RLS is enabled and direct access is restricted to the server role. The row count and access grants were verified when the table was created.
+
+`user_holdings_import_runs` stores metadata-only audit rows for browser-side Holdings CSV imports (source, broker, counts, merge/replace mode, timestamp). It never stores tickers, shares, costs, account names, or file bytes. RLS is enabled and direct access is restricted to the server role. Position `account` lives only inside the encrypted portfolio JSON, not in SQL.
 
 The account's Holdings display currency is stored in `app_users.holdings_display_currency`. The column accepts USD, CAD, or null for an account that has yet to set a preference. Live schema checks confirmed that the server role can update the column and authenticated clients cannot read it directly. This adds no ticker coverage.
 

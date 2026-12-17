@@ -1,0 +1,5 @@
+Account Number,Account Name,Account Type,Symbol,Name,Quantity,Currency,Market Price,Market Value,Book Value
+****1234,TFSA,Non-registered,AAPL,Apple Inc.,12.3456,USD,210.00,2592.58,2400.00
+****1234,TFSA,Non-registered,VFV,Vanguard S&P 500 Index ETF,40,CAD,130.00,5200.00,4800.00
+****5678,RRSP,RRSP,MSFT,Microsoft Corporation,8,USD,400.00,3200.00,3000.00
+****5678,RRSP,RRSP,FAKE,Unknown Corp,1,USD,5.00,5.00,5.00
