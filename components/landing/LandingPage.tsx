@@ -1,6 +1,5 @@
 "use client";
 
-import { Inter, Newsreader } from "next/font/google";
 import Lenis from "lenis";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSessionUser } from "@/lib/useSessionUser";
@@ -11,13 +10,10 @@ import { ResearchDemo, ToolExplorer, LearnDemo } from "./LandingDemos";
 import { CompanyResearch, RiskProfiles, SignalReplay } from "./LandingResearch";
 import { useLandingBilling } from "./useLandingBilling";
 import "lenis/dist/lenis.css";
-import "./market-theme.css";
+import { headline, sans } from "./publicFonts";
 import "./market.css";
 import "./home.css";
 import "./research.css";
-
-const headline = Newsreader({ subsets: ["latin"], weight: "400", variable: "--headline" });
-const sans = Inter({ subsets: ["latin"], variable: "--sans" });
 
 export function LandingPage() {
   const page = useRef<HTMLDivElement>(null);

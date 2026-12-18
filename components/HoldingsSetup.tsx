@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { displayCompanyName } from "@/lib/market";
 import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDirectory";
 import { BrandLogo } from "./BrandLogo";
+import { headline, sans } from "./landing/publicFonts";
 import { HoldingsLockIcon } from "./HoldingsVaultMotion";
 
 export function HoldingsSetup({ locked, skipped, saving, watchlist, onCash, onLock, onBegin, onSkip, onSave }: {
@@ -36,7 +37,7 @@ export function HoldingsSetup({ locked, skipped, saving, watchlist, onCash, onLo
     : resolvedSearch.failed ? "Search unavailable. Try again."
     : "No matching investments";
   const toggle = (tk: string) => setSelected(prev => prev.includes(tk) ? prev.filter(t => t !== tk) : [...prev, tk]);
-  return <section className="portfolio-start" aria-labelledby="portfolio-start-title">
+  return <section className={`portfolio-start ${headline.variable} ${sans.variable}`} aria-labelledby="portfolio-start-title">
     <span className="portfolio-mark">{locked ? <HoldingsLockIcon /> :
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
         <path d="M10 3a9 9 0 1 0 11 11H10ZM14 2v8h8a9 9 0 0 0-8-8Z"/>

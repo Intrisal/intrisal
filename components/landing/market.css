@@ -1,6 +1,17 @@
 @media (prefers-reduced-motion: no-preference) {
   html:has(.market-page:not(.public-navigation)) { scroll-behavior: smooth; }
 }
+.market-page, .public-page {
+  --ink: #21221f;
+  --muted: #585951;
+  --paper: #f9f6ef;
+  --line: #dad8ce;
+  --accent: #73531a;
+  --market-nav-background: #fffdf7;
+  --surface: #fffdf8;
+  --market-action: #f6be4c;
+  --market-action-hover: #ffca62;
+}
 .market-page {
   --width: min(1280px, 90%);
   position: relative;
@@ -13,7 +24,7 @@
   letter-spacing: -.015em;
   font-variant-numeric: tabular-nums;
 }
-.market-page :is(h1,h2,h3,p) { margin: 0; }
+.market-page :where(h1,h2,h3,p) { margin: 0; }
 .market-page :is(a,button,select) {
   color: inherit;
   text-decoration: none;
@@ -150,7 +161,7 @@
   display: grid;
   place-items: center;
   background: var(--surface);
-  color: #101728;
+  color: var(--ink);
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -159,7 +170,7 @@
 .market-page .landing-profile-btn svg { width: 20px; }
 @media (prefers-reduced-motion: no-preference) {
   .market-page .landing-profile-btn { transition: background-color 160ms ease, scale 160ms ease; }
-  .market-page .landing-profile-btn[aria-expanded="true"] { background: #e1ebff; }
+  .market-page .landing-profile-btn[aria-expanded="true"] { background: #f6be4c; }
   .market-page .landing-profile-btn:active { scale: .93; }
   .market-page .landing-profile-menu {
     transform-origin: 24px top;
@@ -183,9 +194,12 @@
   left: 0;
   width: min(240px, calc(100vw - 40px));
   padding: 18px;
-  background: #101b33;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font: 450 14px/1.5 var(--sans), sans-serif;
   border-radius: 18px;
-  box-shadow: 0 10px 45px #f3f7ff20;
+  box-shadow: 0 10px 45px #392c1626;
   overflow-wrap: anywhere;
 }
 .market-page .landing-profile-menu [role="menuitem"] {
@@ -205,8 +219,8 @@
   cursor: pointer;
 }
 .market-page .landing-profile-menu [role="menuitem"]:is(:focus-visible, :active) {
-  background-color: rgb(138 180 255 / 14%);
-  color: #edf4ff;
+  background-color: #f4eddd;
+  color: var(--ink);
 }
 .market-page .landing-profile-menu [role="menuitem"]:focus-visible {
   outline: 2px solid var(--accent);
@@ -214,8 +228,8 @@
 }
 @media (hover: hover) {
   .market-page .landing-profile-menu [role="menuitem"]:hover {
-    background-color: rgb(138 180 255 / 14%);
-    color: #edf4ff;
+    background-color: #f4eddd;
+    color: var(--ink);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -255,11 +269,42 @@
   .market-page .market-brand { font-size: 21px; }
   .market-nav-wrap:has(.account-menu) .nav-pricing { display: none; }
 }
-.market-page .landing-profile-menu {
-  --ink: #f4f7f8;
-  --muted: #adb9be;
-  --accent: #75adff;
-  --line: #28344c;
-  color: var(--ink);
-  color-scheme: dark;
+.market-page .landing-profile-menu .landing-profile-email {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
 }
+.market-page .landing-profile-signout-block {
+  margin-top: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.market-page .nav-wordmark { display: block; }
+.market-page .market-nav .market-brand span { font-weight: 500; letter-spacing: -.045em; line-height: 1; }
+.market-page .market-nav :is(.market-brand, .nav-section)::before { border-radius: 50%; }
+/* Keep the icon anchored when account-specific links arrive mid-intro. */
+.market-page .market-nav .nav-content {
+  width: min(390px, 100vw - 24px);
+  gap: 0;
+}
+.market-page .market-nav .nav-links {
+  flex: 1;
+  gap: 0;
+}
+.market-page .market-nav .nav-links > * { margin-left: auto; flex-shrink: 0; }
+.market-page .market-nav .nav-links .market-button.small { padding-inline: 11px; gap: 6px; }
+@media (max-width: 520px) {
+  .market-page .market-nav .nav-content { width: min(310px, 100vw - 24px); }
+}
+.market-page .market-nav {
+  box-shadow: inset 0 0 0 1px #30271820, 0 6px 22px #30271812;
+}
+.market-page .market-nav :is(.market-brand, .nav-links, .nav-section) { color: black; }
+.market-page .market-nav .nav-links a:not(.market-button):hover { color: var(--accent); }
+.market-page .market-nav .market-button.small {
+  background: #f0ebdf;
+  color: black;
+  box-shadow: inset 0 0 0 1px #30271810;
+}
+.market-page .market-nav .market-button.small:hover { background: #f7dfa8; }

@@ -7,9 +7,9 @@
   white-space: nowrap;
 }
 .pricing-kicker, .pricing-perk-kicker {
-  margin: 0 0 8px;
+  margin: 0 0 18px;
   color: var(--accent);
-  font: 650 11px/1.5 monospace;
+  font: 600 11px/1.5 var(--sans);
   text-transform: uppercase;
   letter-spacing: .09em;
 }
@@ -19,10 +19,10 @@
   border: 1px solid var(--line);
   border-radius: 23px;
   background: var(--surface);
-  box-shadow: 0 16px 44px -26px #162c5060;
+  box-shadow: 0 16px 44px -26px #392c1636;
 }
 .pricing-card { display: flex; flex-direction: column; padding: clamp(18px, 4vw, 30px); }
-.pricing-card.is-featured { border-color: #95b2e7; background: linear-gradient(155deg, #eaf2ff, white 66%); }
+.pricing-card.is-featured { border-color: #b8cbbe; background: linear-gradient(155deg, #e0efe6, var(--surface) 76%); }
 .pricing-card-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .pricing-card-head h2, .pricing-included h2, .pricing-trial-banner h2 {
   margin: 0;
@@ -34,12 +34,12 @@
 .pricing-tag, .pricing-discount-pill {
   padding: 4px 9px;
   border-radius: 999px;
-  background: #eef1f5;
+  background: #f1eee6;
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
 }
-.pricing-discount-pill { background: #dceaff; color: #234e9b; }
+.pricing-discount-pill { background: #133c33; color: #fffdf7; }
 .pricing-price-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 4px; margin-bottom: 10px; }
 .pricing-currency { font-size: 23px; font-weight: 550; }
 .pricing-amount {
@@ -52,7 +52,7 @@
 .pricing-period { margin-inline-start: 4px; color: var(--muted); font-size: 13px; }
 .pricing-billing { flex-basis: 100%; color: var(--muted); font-size: 13px; white-space: nowrap; }
 .pricing-card-note { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
-.pricing-compare { color: #194a9d; font-weight: 600; }
+.pricing-compare { color: #19614d; font-weight: 600; }
 .pricing-page .pricing-cta {
   display: inline-flex;
   justify-content: center;
@@ -70,12 +70,12 @@
   text-decoration: none;
   cursor: pointer;
 }
-.pricing-page .pricing-cta-primary { background: var(--market-action); color: white; }
+.pricing-page .pricing-cta-primary { background: var(--market-action); color: var(--ink); }
 .pricing-page .pricing-cta-primary:hover:not(:disabled) { background: var(--market-action-hover); }
-.pricing-page .pricing-cta-secondary { border-color: #bccee8; background: #f5f8fd; color: var(--ink); }
-.pricing-page .pricing-cta-secondary:hover:not(:disabled) { background: #e7effd; }
+.pricing-page .pricing-cta-secondary { border-color: var(--line); background: #f6f3eb; color: var(--ink); }
+.pricing-page .pricing-cta-secondary:hover:not(:disabled) { background: #efe9dc; }
 .pricing-page .pricing-cta:disabled { opacity: .65; cursor: not-allowed; }
-.pricing-cta-skeleton { min-height: 46px; margin-top: auto; border-radius: 999px; background: #e6edf7; }
+.pricing-cta-skeleton { min-height: 46px; margin-top: auto; border-radius: 999px; background: #efece4; }
 .pricing-legal-note { margin: 16px auto 22px; text-align: center; color: var(--muted); font-size: 13px; }
 .pricing-included { padding: clamp(18px, 4vw, 28px); }
 .pricing-included-head { margin-bottom: 15px; }

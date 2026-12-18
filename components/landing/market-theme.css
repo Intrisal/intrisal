@@ -1,6 +1,4 @@
 html[data-theme="light"]:has(.platform-sky),
-.market-page,
-.public-page,
 [data-quick-setup] {
   --ink: #101c38;
   --muted: #4d5971;

@@ -1,3 +1,10 @@
+html:has(.intrisal-home) {
+  scrollbar-color: #897b63 #f9f6ef;
+}
+html:has(.intrisal-home)::-webkit-scrollbar-track { background: #f9f6ef; }
+html:has(.intrisal-home)::-webkit-scrollbar-thumb { background-color: #897b63; }
+html:has(.intrisal-home)::-webkit-scrollbar-thumb:hover { background-color: #675a44; }
+
 .market-logo {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
@@ -258,42 +265,7 @@
   .market-page .vault-button { padding: 9px 11px; font-size: 13px; }
 }
 
-.intrisal-home .nav-wordmark { display: block; }
-.intrisal-home .market-nav .market-brand span { font-weight: 500; letter-spacing: -.045em; line-height: 1; }
-.intrisal-home .market-nav :is(.market-brand, .nav-section)::before { border-radius: 50%; }
-/* Keep the icon anchored when account-specific links arrive mid-intro. */
-.intrisal-home .market-nav .nav-content {
-  width: min(390px, 100vw - 24px);
-  gap: 0;
-}
-.intrisal-home .market-nav .nav-links {
-  flex: 1;
-  gap: 0;
-}
-.intrisal-home .market-nav .nav-links > * { margin-left: auto; flex-shrink: 0; }
-.intrisal-home .market-nav .nav-links .market-button.small { padding-inline: 11px; gap: 6px; }
-@media (max-width: 520px) {
-  .intrisal-home .market-nav .nav-content { width: min(310px, 100vw - 24px); }
-}
-.intrisal-home .market-nav {
-  box-shadow: inset 0 0 0 1px #30271820, 0 6px 22px #30271812;
-}
-.intrisal-home .market-nav :is(.market-brand, .nav-links, .nav-section) { color: black; }
-.intrisal-home .market-nav .nav-links a:not(.market-button):hover { color: var(--accent); }
-.intrisal-home .market-nav .market-button.small {
-  background: #f0ebdf;
-  color: black;
-  box-shadow: inset 0 0 0 1px #30271810;
-}
-.intrisal-home .market-nav .market-button.small:hover { background: #f7dfa8; }
-/* The navigation keeps the shared Intrisal wordmark and collapse behaviour. */
 .intrisal-home {
-  --ink: #21221f;
-  --muted: #585951;
-  --paper: #f9f6ef;
-  --line: #dad8ce;
-  --accent: #73531a;
-  --market-nav-background: #fffdf7;
   --content: min(1100px, 88%);
   background: var(--paper);
 }
@@ -330,7 +302,7 @@
   gap: 12px;
 }
 .market-trial small { display: block; margin-top: 10px; font-size: 12px; text-align: center; }
-.market-actions .market-button {
+.intrisal-home .market-actions .market-button {
   padding: 0 24px;
   font-size: 15px;
   font-weight: 550;
@@ -338,9 +310,9 @@
   background: #f6be4c;
   box-shadow: inset 0 1px #ffffff55, 0 2px 4px #40280013;
 }
-.market-actions .market-button:not(.secondary):hover { background: #ffca62; }
-.market-actions .market-button.secondary { border-color: #28292344; background: #ffffff8c; backdrop-filter: blur(8px); }
-.market-actions .market-button.secondary:hover { background: white; color: var(--ink); }
+.intrisal-home .market-actions .market-button:not(.secondary):hover { background: #ffca62; }
+.intrisal-home .market-actions .market-button.secondary { border-color: #28292344; background: #ffffff8c; backdrop-filter: blur(8px); }
+.intrisal-home .market-actions .market-button.secondary:hover { background: white; color: var(--ink); }
 .research-window {
   --ink: #eee;
   --muted: #a9aba7;
@@ -683,7 +655,7 @@
   .market-intro h1 { font-size: clamp(56px, 11vw, 76px); max-width: 12ch; margin: auto; line-height: .98; }
   .market-intro p { max-width: 400px; margin: 20px auto 26px; }
   .market-actions { gap: 8px; }
-  .market-actions .market-button { padding: 0 15px; font-size: 14px; min-height: 48px; }
+  .intrisal-home .market-actions .market-button { padding: 0 15px; font-size: 14px; min-height: 48px; }
   .research-window { display: block; width: min(90%,560px); border-radius: 16px; }
   .research-chart { padding: 20px 16px; }
   .quote-head { gap: 10px; }
@@ -734,7 +706,7 @@
   .market-footer nav { font-size: 13px; }
 }
 @media (max-width: 370px) {
-  .market-actions .market-button { padding: 0 11px; font-size: 13px; gap: 6px; }
+  .intrisal-home .market-actions .market-button { padding: 0 11px; font-size: 13px; gap: 6px; }
   .market-options button { padding-inline: 5px; }
   .screen-line .market-logo, .quote-stats > div:nth-child(2) { display: none; }
   .tool-index strong { font-size: 13px; }
