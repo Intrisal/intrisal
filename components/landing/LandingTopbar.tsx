@@ -41,9 +41,11 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
     if (publicPage) return;
     const sections = [
       ["#graph-analysis", "Analysis"],
-      [".screener", "Screener"],
-      [".simulation", "Simulation"],
-      [".vault", "Holdings"],
+      ["#features", "Advanced"],
+      [".company-financials", "Financials"],
+      [".risk-profiles", "Risk Outlook"],
+      [".market-features", "Tools"],
+      [".signal-replay", "Signals"],
       [".learn-preview", "Learn"],
       [".market-close", "Get started"],
     ].map(([selector, label]) => ({ element: document.querySelector(selector), label }));
@@ -54,7 +56,9 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
       }
       let current = "Intrisal";
       for (const { element, label } of sections) {
-        if (element && element.getBoundingClientRect().top <= window.innerHeight * 0.35) current = label;
+        if (element && element.getBoundingClientRect().top <= window.innerHeight * 0.35) {
+          current = label;
+        }
       }
       setSection(current);
     }
@@ -186,7 +190,7 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
           </button>
         )}
         <div className="nav-content" inert={compact}>
-            <Link prefetch={false} href="/" className="market-brand">Intrisal</Link>
+            <Link prefetch={false} href="/" className="market-brand"><span><span className="nav-wordmark">Intrisal</span></span></Link>
             <div className="nav-links">
               <a className="nav-features" href={publicPage ? "/#features" : "#features"}>Features</a>
               {showPricing ? (
