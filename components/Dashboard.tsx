@@ -128,13 +128,13 @@ function animateHeaderElement(element: HTMLElement | null, start: DOMRect | null
 }
 
 const GRAPH_ONLY_COMPANIES = new Set(["BRK.A", "BRK.B", "BN", "PS"]);
-const SIGNAL_SCREENER_PATH = "/signalscreener";
+const RESEARCH_PATH = "/research";
 
 const NAV_ITEMS: NavItem[] = [
   { id: "home", href: "/home", label: "Home", icon: <HomeIcon /> },
   { id: "learn", href: "/learn", label: "Learn", icon: <LearnIcon /> },
   { id: "simulation", href: "/simulation", label: "Simulation", icon: <SimulationIcon /> },
-  { id: "strong-buys", href: SIGNAL_SCREENER_PATH, label: "Signal Screener", icon: <SignalHistoryIcon /> },
+  { id: "strong-buys", href: RESEARCH_PATH, label: "Research", icon: <SignalHistoryIcon /> },
   { id: "watchlist", href: "/mystocks/watchlist", label: "My Stocks", icon: <WatchlistIcon /> },
 ];
 
@@ -142,7 +142,7 @@ function sectionFromPath(pathname: string | null): PlatformSection {
   if (pathname === "/learn" || pathname?.startsWith("/learn/")) return "learn";
   if (pathname === "/simulation" || pathname?.startsWith("/simulation/")) return "simulation";
   if (pathname === "/mystocks/watchlist" || pathname === "/mystocks/holdings") return "watchlist";
-  if (pathname === SIGNAL_SCREENER_PATH) return "strong-buys";
+  if (pathname === RESEARCH_PATH) return "strong-buys";
   return "home";
 }
 
@@ -839,7 +839,7 @@ export function Dashboard() {
     setActiveIdx(-1);
     setQuery("");
     captureSectionMotion("strong-buys");
-    if (pathname !== SIGNAL_SCREENER_PATH) router.push(SIGNAL_SCREENER_PATH);
+    if (pathname !== RESEARCH_PATH) router.push(RESEARCH_PATH);
   }
 
   function currentPageScope(): Exclude<WalkthroughScope, "full"> {
@@ -1235,8 +1235,8 @@ export function Dashboard() {
                 aria-label={
                   stockReturnPath === "/simulation"
                     ? "Back to Simulation"
-                    : stockReturnPath === SIGNAL_SCREENER_PATH
-                      ? "Back to Signal Screener"
+                    : stockReturnPath === RESEARCH_PATH
+                      ? "Back to Research"
                       : stockReturnPath?.includes("watchlist") || stockReturnPath?.includes("mystocks")
                         ? "Back to My Stocks"
                         : stockReturnPath === "/learn"
@@ -1614,13 +1614,13 @@ export function Dashboard() {
               {isHomeHub && !isStock && watchlistReady && watchlist.length === 0 && !walkthrough.open && (
                 <section className="panel home-next-step" aria-label="Get started">
                   <h2>Start with one company</h2>
-                  <p>{showLearn ? "Search a stock you know, open Signal Screener, or continue a lesson in Learn." : "Search a stock you know or open Signal Screener to explore investment ideas."}</p>
+                  <p>{showLearn ? "Search a stock you know, open Research, or continue a lesson in Learn." : "Search a stock you know or open Research to explore investment ideas."}</p>
                   <div className="home-next-step-actions">
                     <button type="button" className="home-next-step-primary" onClick={() => inputRef.current?.focus()}>
                       Search stocks
                     </button>
                     <button type="button" className="home-next-step-secondary" onClick={() => openStrongBuys()}>
-                      Signal Screener
+                      Research
                     </button>
                     {showLearn && <button
                       type="button"

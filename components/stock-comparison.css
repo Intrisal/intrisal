@@ -214,13 +214,13 @@ html:has(.cmp[open]), body:has(.cmp[open]) { overflow: hidden; }
 [data-theme="dark"] :is(.context-trigger,.stock-context,.context-cycle-level):is([data-risk="low"],[data-risk="very-low"]) { --risk: #57dfab; }
 [data-theme="dark"] [data-risk="med"] { --risk: #ffda60; }
 [data-theme="dark"] [data-risk="high"] { --risk: #ff837b; }
-button.context-trigger {
+:is(button.context-trigger, .context-rating) {
   display: inline-flex; align-items: center; min-width: 0; min-height: 0; max-width: 100%; padding: 2px 5px; cursor: pointer;
   font: 650 9px/1.2 var(--font-display), system-ui, sans-serif; text-transform: none; letter-spacing: normal;
   border-radius: 99px; color: var(--risk); border: 1px solid color-mix(in srgb,var(--risk) 38%,transparent);
   background: color-mix(in srgb,var(--risk) 12%,var(--panel)); transition: background .2s, border-color .2s;
 }
-.context-trigger:hover { border-color: currentColor; background: color-mix(in srgb,var(--risk) 20%,var(--panel)); }
+button.context-trigger:hover { border-color: currentColor; background: color-mix(in srgb,var(--risk) 20%,var(--panel)); }
 .watch-context .context-trigger { padding: 3px 9px; font-size: 11px; }
 .cmp.stock-context { width: min(680px,94vw); overflow-wrap: anywhere; }
 .stock-context .cmp-top { margin: 0; }

@@ -180,7 +180,7 @@ export function ResearchDemo({ children }: { children: React.ReactNode }) {
 }
 
 const tools = [
-  { name: "Signal screener", icon: SignalHistoryIcon, demo: Screener,
+  { name: "Research", icon: SignalHistoryIcon, demo: Screener,
     detail: "Filter companies by research signal and revenue growth." },
   { name: "Portfolio simulator", icon: SimulationIcon, demo: Portfolio,
     detail: "Test a $10,000 investment against the S&P 500 ETF, SPY." },

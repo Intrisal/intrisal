@@ -4,7 +4,8 @@ import { displayCompanyName, isDisplayQuarantinedTicker, isKnownFund } from "@/l
 import { stockClassification } from "@/lib/sectorCatalog";
 import { readQuoteCatalog } from "@/lib/quoteCatalog";
 import { applyRiskOutlookSignal, capSignalWithoutValuation } from "@/lib/stockSignal";
-import { currentRiskSignalRules } from "@/lib/currentBusinessRisk";
+import { currentRiskAssessments } from "@/lib/currentBusinessRisk";
+import type { MuseTag } from "@/lib/museDisruption";
 import {
   claimStrongBuysRefresh, listSignalHistoryTickers, publishStrongBuysCache,
   patchStrongBuysRows, readPendingScreenerRatings,
@@ -34,7 +35,9 @@ export function strongBuyRow(snap: CompanySnapshot) {
   };
 }
 
-export type StrongBuyRow = NonNullable<ReturnType<typeof strongBuyRow>>;
+export type StrongBuyRow = NonNullable<ReturnType<typeof strongBuyRow>> & {
+  businessRisk?: MuseTag["exposure"] | null;
+};
 type ScanProgress = { rows: StrongBuyRow[]; tickerCount: number; scanned: number };
 const scanListeners = new Set<(progress: ScanProgress) => void>();
 let scanProgress: ScanProgress | null = null;
@@ -134,7 +137,7 @@ export function loadStrongBuys() {
 }
 
 export async function getPublishedStrongBuys() {
-  const [snapshot, riskRules] = await Promise.all([readStrongBuysCache(), currentRiskSignalRules()]);
+  const [snapshot, assessments] = await Promise.all([readStrongBuysCache(), currentRiskAssessments()]);
   if (!snapshot?.rows || !snapshot.computed_at) return null;
   const hasCurrentSchema = snapshot.rows.every((row) =>
     row != null && row.signalRuleVersion === 2 && typeof row.signal === "string" && Object.prototype.hasOwnProperty.call(row, "revenueGrowth"));
@@ -146,9 +149,9 @@ export async function getPublishedStrongBuys() {
     ...row,
     ...stockClassification(row.ticker),
     signal: capSignalWithoutValuation(row.signal, Number.isFinite(row.gap)),
-  }, riskRules.get(row.ticker)));
+  }, assessments.get(row.ticker)?.rule));
   const cachedTickers = new Set(rows.map(row => row.ticker));
-  const missingHighRisk = [...riskRules].filter(([ticker, rule]) => rule === "force-sell" && !cachedTickers.has(ticker) &&
+  const missingHighRisk = [...assessments].filter(([ticker, assessment]) => assessment.rule === "force-sell" && !cachedTickers.has(ticker) &&
     !isKnownFund(ticker) && !isDisplayQuarantinedTicker(ticker)).map(([ticker]) => ticker);
   if (missingHighRisk.length) {
     const additional = await loadWatchlistSnapshots(missingHighRisk).catch(() => ({} as Record<string, CompanySnapshot>));
@@ -158,7 +161,8 @@ export async function getPublishedStrongBuys() {
     }
   }
   return {
-    rows, tickerCount: snapshot.ticker_count, computedAt: snapshot.computed_at,
+    rows: rows.map(row => ({ ...row, businessRisk: assessments.get(row.ticker)?.level ?? null })),
+    tickerCount: snapshot.ticker_count, computedAt: snapshot.computed_at,
     stale: Date.parse(snapshot.refresh_at) <= Date.now(),
   };
 }

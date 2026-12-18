@@ -3,18 +3,20 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AnimatedNumber, AnimatedPrice } from "@/components/AnimatedPrice";
 import { BrandLogo } from "@/components/BrandLogo";
+import { InvestorPortfolios } from "./InvestorPortfolios";
+import "./research.css";
 import { SearchIcon } from "@/components/Icons";
-import { DisruptionBadge, useDisruptionResults } from "@/components/DisruptionBadge";
-import { isDisruptionTicker } from "@/lib/disruptionWatch";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { fmt } from "@/lib/market";
+import { businessRiskLabels, type MuseTag } from "@/lib/museDisruption";
 import { stockSignalClass } from "@/lib/stockSignal";
 import { STOCK_SECTORS, type StockSector } from "@/lib/stockSectors";
 
 const REFRESH_MS = 60_000;
 const SCREENER_PAGE_SIZE = 50;
 
-type StrongBuySort = "undervalued" | "marketCap";
+type StrongBuySort = "undervalued" | "marketCap" | "revenueGrowth";
+const PREVIEW_SIZE = 4;
 
 export type StrongBuyRow = {
   ticker: string;
@@ -27,6 +29,7 @@ export type StrongBuyRow = {
   label: string | null;
   marketCapBillions: number | null;
   caution: boolean;
+  businessRisk?: MuseTag["exposure"] | null;
   sector?: StockSector | null;
   industry?: string | null;
 };
@@ -37,11 +40,12 @@ const snapshotDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", tim
 
 function sortStrongBuys(rows: StrongBuyRow[], sort: StrongBuySort) {
   return [...rows].sort((a, b) => {
-    if (sort === "marketCap") {
-      if (a.marketCapBillions == null && b.marketCapBillions == null) return a.ticker.localeCompare(b.ticker);
-      if (a.marketCapBillions == null) return 1;
-      if (b.marketCapBillions == null) return -1;
-      if (a.marketCapBillions !== b.marketCapBillions) return b.marketCapBillions - a.marketCapBillions;
+    if (sort === "marketCap" || sort === "revenueGrowth") {
+      const key = sort === "marketCap" ? "marketCapBillions" : "revenueGrowth";
+      if (a[key] == null && b[key] == null) return a.ticker.localeCompare(b.ticker);
+      if (a[key] == null) return 1;
+      if (b[key] == null) return -1;
+      if (a[key] !== b[key]) return b[key] - a[key];
       return a.ticker.localeCompare(b.ticker);
     }
     if (a.gap == null && b.gap == null) return a.ticker.localeCompare(b.ticker);
@@ -82,18 +86,19 @@ function FilterIcon() {
 const SIGNAL_OPTIONS = ["Strong Buy", "Buy", "Hold", "Sell"] as const;
 type SignalFilter = (typeof SIGNAL_OPTIONS)[number];
 const DEFAULT_SIGNAL_FILTERS: SignalFilter[] = ["Strong Buy", "Buy"];
+const RISK_OPTIONS = ["very-low", "low", "med", "high", "insufficient-data"] as const satisfies readonly (keyof typeof businessRiskLabels)[];
+type RiskFilter = (typeof RISK_OPTIONS)[number];
 const SECTOR_OPTIONS = [...STOCK_SECTORS, "Unclassified"] as const;
 type SectorFilter = (typeof SECTOR_OPTIONS)[number];
 
-type DisruptionFilter = "all" | "watch" | "warning";
-
 // The panel unmounts when opening a stock. Keep selections for this browser tab.
+let rememberedPortfolioView = false;
 let rememberedFilters = {
   sort: "marketCap" as StrongBuySort,
   selectedSignals: new Set<SignalFilter>(DEFAULT_SIGNAL_FILTERS),
+  selectedRisks: new Set<RiskFilter>(RISK_OPTIONS),
   selectedSectors: new Set<SectorFilter>(),
   selectedIndustry: "",
-  disruptionFilter: "all" as DisruptionFilter,
   includeCaution: true,
   revenueGrowthEnabled: false,
   minimumRevenueGrowth: 5,
@@ -113,15 +118,24 @@ export function StrongBuysPanel({
   const [partial, setPartial] = useState<StrongBuyRow[]>([]);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [visibleCount, setVisibleCount] = useState(SCREENER_PAGE_SIZE);
+  const [visibleCount, setVisibleCount] = useState(PREVIEW_SIZE);
+  const [portfolios, setPortfolios] = useState(rememberedPortfolioView);
+  const panel = useRef<HTMLElement>(null);
+  function switchView(next: boolean) {
+    setFiltersOpen(false);
+    rememberedPortfolioView = next;
+    setPortfolios(next);
+    if (panel.current && panel.current.getBoundingClientRect().top < 0) {
+      panel.current.scrollIntoView({ block: "start" });
+    }
+  }
   const [sort, setSort] = useState(rememberedFilters.sort);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedSignals, setSelectedSignals] = useState(rememberedFilters.selectedSignals);
+  const [selectedRisks, setSelectedRisks] = useState(rememberedFilters.selectedRisks);
   const [selectedSectors, setSelectedSectors] = useState(rememberedFilters.selectedSectors);
   const [industryQuery, setIndustryQuery] = useState("");
   const [selectedIndustry, setSelectedIndustry] = useState(rememberedFilters.selectedIndustry);
-  const [disruptionFilter, setDisruptionFilter] = useState(rememberedFilters.disruptionFilter);
-  const disruptionResults = useDisruptionResults(true);
   const [includeCaution, setIncludeCaution] = useState(rememberedFilters.includeCaution);
   const [revenueGrowthEnabled, setRevenueGrowthEnabled] = useState(rememberedFilters.revenueGrowthEnabled);
   const [minimumRevenueGrowth, setMinimumRevenueGrowth] = useState(rememberedFilters.minimumRevenueGrowth);
@@ -131,10 +145,10 @@ export function StrongBuysPanel({
 
   useEffect(() => {
     rememberedFilters = {
-      sort, selectedSignals, selectedSectors, selectedIndustry, disruptionFilter,
+      sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry,
       includeCaution, revenueGrowthEnabled, minimumRevenueGrowth,
     };
-  }, [sort, selectedSignals, selectedSectors, selectedIndustry, disruptionFilter,
+  }, [sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry,
     includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
 
   useEffect(() => {
@@ -244,23 +258,22 @@ export function StrongBuysPanel({
 
   const rows = useMemo(() => sortStrongBuys(allRows.filter((row) =>
     selectedSignals.has(row.signal)
+      && selectedRisks.has(row.businessRisk ?? "insufficient-data")
       && (!selectedSectors.size || selectedSectors.has(row.sector ?? "Unclassified"))
       && (!selectedIndustry || row.industry === selectedIndustry)
-      && (disruptionFilter === "all" || (isDisruptionTicker(row.ticker)
-        && (disruptionFilter === "watch" || disruptionResults[row.ticker]?.warning === true)))
       && (includeCaution || !row.caution)
       && (!revenueGrowthEnabled || (row.revenueGrowth != null && row.revenueGrowth >= minimumRevenueGrowth)),
-  ), sort), [allRows, sort, disruptionFilter, disruptionResults, selectedSignals, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
+  ), sort), [allRows, sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
   const stillBootstrapping = result === null;
 
   useEffect(() => {
-    setVisibleCount(SCREENER_PAGE_SIZE);
-  }, [sort, disruptionFilter, selectedSignals, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
+    setVisibleCount(PREVIEW_SIZE);
+  }, [sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
 
   const usesDefaultSignals = selectedSignals.size === DEFAULT_SIGNAL_FILTERS.length
     && DEFAULT_SIGNAL_FILTERS.every((signal) => selectedSignals.has(signal));
   const activeFilterCount = Number(revenueGrowthEnabled) + Number(!usesDefaultSignals) + Number(!includeCaution)
-    + Number(selectedSectors.size > 0) + Number(Boolean(selectedIndustry)) + Number(disruptionFilter !== "all");
+    + Number(selectedRisks.size !== RISK_OPTIONS.length) + Number(selectedSectors.size > 0) + Number(Boolean(selectedIndustry));
 
   function closeFilters() {
     setFiltersOpen(false);
@@ -268,8 +281,8 @@ export function StrongBuysPanel({
   }
 
   function clearFilters() {
-    setDisruptionFilter("all");
     setSelectedSignals(new Set(DEFAULT_SIGNAL_FILTERS));
+    setSelectedRisks(new Set(RISK_OPTIONS));
     setSelectedSectors(new Set());
     setIndustryQuery("");
     setSelectedIndustry("");
@@ -279,25 +292,29 @@ export function StrongBuysPanel({
   }
 
   return (
-    <article className="panel strong-buys-panel">
+    <article ref={panel} className="panel strong-buys-panel research" aria-label="Research">
       <header className="strong-buys-head">
         <div className="strong-buys-title">
-          <div className="strong-buys-heading-row">
-            <h2>Signal Screener</h2>
-            <p className="strong-buys-disclaimer">
-              Educational research signals only. Not investment advice.
-            </p>
+          <div className="strong-buys-sort research-tabs" role="group" aria-label="Research view" data-sort={portfolios ? "undervalued" : "marketCap"}>
+            <button type="button" aria-pressed={!portfolios} className={!portfolios ? "is-active" : ""} onClick={() => switchView(false)}>
+              <svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M4 16V9m6 7V3m6 13v-5"/></svg>
+              Stocks
+            </button>
+            <button type="button" aria-pressed={portfolios} className={portfolios ? "is-active" : ""} onClick={() => switchView(true)}>
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="2" y="6" width="16" height="11" rx="2"/><path d="M7 6V3h6v3M2 10q8 3 16 0"/></svg>
+              Investor Portfolios
+            </button>
           </div>
-          <p className="strong-buys-count">
+          {!portfolios && <p className="strong-buys-count">
             {stillBootstrapping
               ? progress > 0 ? `Scanning the market · ${progress}%` : "Preparing signal history…"
               : `${rows.length} of ${allRows.length} compan${allRows.length === 1 ? "y" : "ies"}`}
             {computedAt && Number.isFinite(Date.parse(computedAt)) && <>
               {" · Data as of "}<time dateTime={computedAt}>{snapshotDate.format(Date.parse(computedAt))}</time>
             </>}
-          </p>
+          </p>}
         </div>
-        <div className="signal-history-controls">
+        {!portfolios && <div className="signal-history-controls">
           <div className="signal-history-filter-wrap" ref={filtersRef}>
             <button
               type="button"
@@ -346,15 +363,33 @@ export function StrongBuysPanel({
                     ))}
                   </div>
                 </div>
-                <div className="signal-history-filter-section signal-history-filter-settings">
-                  <div className="disruption-filter">
-                    <span>Disruption Watch</span>
-                    <select aria-label="Disruption Watch" value={disruptionFilter} onChange={event => setDisruptionFilter(event.target.value as typeof disruptionFilter)}>
-                      <option value="all">All companies</option>
-                      <option value="watch">Watched companies</option>
-                      <option value="warning">Warnings only</option>
-                    </select>
+                <div className="signal-history-filter-section">
+                  <span className="signal-history-filter-label" id="signalFilterRisk">Risk Outlook</span>
+                  <div className="signal-history-signal-options" role="group" aria-labelledby="signalFilterRisk">
+                    {RISK_OPTIONS.map((risk) => (
+                      <label key={risk}>
+                        <input
+                          type="checkbox"
+                          checked={selectedRisks.has(risk)}
+                          onChange={(event) => {
+                            const checked = event.target.checked;
+                            setSelectedRisks((current) => {
+                              const next = new Set(current);
+                              if (checked) next.add(risk);
+                              else next.delete(risk);
+                              return next;
+                            });
+                          }}
+                        />
+                        <span className="signal-history-checkmark" aria-hidden="true" />
+                        <span className="context-trigger" data-risk={risk} style={{ color: "var(--risk)" }}>
+                          {businessRiskLabels[risk]}
+                        </span>
+                      </label>
+                    ))}
                   </div>
+                </div>
+                <div className="signal-history-filter-section signal-history-filter-settings">
                   <label className="signal-history-toggle-row">
                     <span>Include stocks with a caution flag</span>
                     <input type="checkbox" role="switch" checked={includeCaution} onChange={(event) => setIncludeCaution(event.target.checked)} />
@@ -439,7 +474,7 @@ export function StrongBuysPanel({
           </div>
           <div className="strong-buys-sort-wrap">
             <span className="strong-buys-sort-label">Sort by</span>
-          <div className="strong-buys-sort" data-sort={sort} role="group" aria-label="Sort signal history">
+          <div className="strong-buys-sort research-sort" data-sort={sort} role="group" aria-label="Sort signal history">
             <button
               type="button"
               className={sort === "marketCap" ? "is-active" : undefined}
@@ -456,10 +491,15 @@ export function StrongBuysPanel({
             >
               Undervalued
             </button>
+            <button type="button" className={sort === "revenueGrowth" ? "is-active" : undefined}
+              aria-pressed={sort === "revenueGrowth"} onClick={() => setSort("revenueGrowth")}>
+              Revenue growth
+            </button>
           </div>
           </div>
-        </div>
+        </div>}
       </header>
+      {!portfolios && <>
 
       {stillBootstrapping ? (
         <div className="strong-buys-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
@@ -476,6 +516,10 @@ export function StrongBuysPanel({
         <p className="strong-buys-empty">{allRows.length ? "No companies match these filters." : "No current signals are available."}</p>
       ) : rows.length ? (
         <ul className="strong-buys-list">
+          <li className="research-columns" aria-hidden="true">
+            <span>Company</span><span>Signal</span><span>Valuation</span><span>Risk Outlook</span>
+            <span>TTM rev. growth</span><span>Market cap</span><span>Price</span>
+          </li>
           {rows.slice(0, visibleCount).map((row, index) => (
               <li key={row.ticker} className="strong-buys-list-item">
                 <button
@@ -495,35 +539,29 @@ export function StrongBuysPanel({
                     <span className="stock-signal-row">
                       {row.signal}
                       {row.caution ? <SignalDataWarning /> : null}
-                      {isDisruptionTicker(row.ticker) && <DisruptionBadge ticker={row.ticker} results={disruptionResults} />}
                     </span>
+                  </span>
+                  <span className="strong-buys-value" data-side={row.gap == null ? undefined : row.gap < -10 ? "below" : row.gap > 10 ? "above" : "fair"}>
+                    {row.label && row.gap != null ? <>
+                      <strong>{row.label} <GapPercent value={row.gap} /></strong>
+                      <i className="research-meter" aria-hidden="true">
+                        <i style={{ left: Math.max(0, Math.min(100, 50 + row.gap / 2)) + "%" }} />
+                      </i>
+                    </> : <small className="strong-buys-muted">No valuation</small>}
+                  </span>
+                  <span className="strong-buys-risk">
+                    <span className="context-trigger context-rating" data-risk={row.businessRisk ?? "insufficient-data"}>
+                      {businessRiskLabels[row.businessRisk ?? "insufficient-data"]}
+                    </span>
+                    <small>Risk Outlook</small>
                   </span>
                   <span className="strong-buys-growth" data-growth={row.revenueGrowth == null ? "unavailable" : row.revenueGrowth >= 0 ? "positive" : "negative"}>
                     <strong>{row.revenueGrowth == null ? "Unavailable" : <GapPercent value={row.revenueGrowth} />}</strong>
                     <small>TTM revenue growth</small>
                   </span>
-                  <span className="strong-buys-value" data-side={row.gap == null ? undefined : row.gap < -10 ? "below" : row.gap > 10 ? "above" : "fair"}>
-                    {sort === "marketCap" ? (
-                      row.marketCapBillions != null ? (
-                        <>
-                          <strong>{formatMarketCap(row.marketCapBillions)}</strong>
-                          {row.label && row.gap != null ? (
-                            <small>{row.label} · <GapPercent value={row.gap} /></small>
-                          ) : (
-                            <small className="strong-buys-muted">No valuation</small>
-                          )}
-                        </>
-                      ) : (
-                        <small className="strong-buys-muted">No market cap</small>
-                      )
-                    ) : row.label && row.gap != null ? (
-                      <>
-                        <strong>{row.label}</strong>
-                        <small><GapPercent value={row.gap} /></small>
-                      </>
-                    ) : (
-                      <small className="strong-buys-muted">No valuation</small>
-                    )}
+                  <span className="research-cap">
+                    <strong>{row.marketCapBillions != null ? formatMarketCap(row.marketCapBillions) : "—"}</strong>
+                    <small>Market cap</small>
                   </span>
                   <span className="strong-buys-price">
                     {row.price != null ? (
@@ -557,12 +595,15 @@ export function StrongBuysPanel({
       ) : null}
       {rows.length > visibleCount && <button type="button" className="strong-buys-show-more"
         onClick={() => setVisibleCount(count => count + SCREENER_PAGE_SIZE)}>
-        Show {Math.min(SCREENER_PAGE_SIZE, rows.length - visibleCount)} more
+        Show {Math.min(SCREENER_PAGE_SIZE, rows.length - visibleCount)} more stocks
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
           strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="m4 6 4 4 4-4" />
         </svg>
       </button>}
+      </>}
+      <InvestorPortfolios expanded={portfolios} onExpand={() => switchView(true)} onSelect={onSelect} />
+      <p className="strong-buys-disclaimer">Educational research signals only. Not investment advice.</p>
     </article>
   );
 }

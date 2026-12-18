@@ -2,6 +2,7 @@ const levels = ["high", "med", "low", "insufficient-data"] as const;
 const disruptionLevels = [...levels, "very-low"] as const;
 export const disruptionRiskRubricVersion = "rubric-v2";
 export const businessModelRiskRubricVersion = "rubric-v3";
+export const businessRiskLabels = { high: "High", med: "Medium", low: "Low", "very-low": "Very Low", "insufficient-data": "Unavailable" } as const;
 export const isMuseArchiveTicker = (ticker: string) => ticker === "AES";
 const cyclePositions = ["near_peak", "entering_downturn", "mid", "near_trough", "unknown"] as const;
 export const deteriorationLabels = {

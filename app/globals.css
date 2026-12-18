@@ -1541,7 +1541,7 @@
       }
       .strong-buys-row {
         display: grid;
-        grid-template-columns: auto minmax(0, 1.3fr) minmax(7rem, 0.8fr) minmax(7.5rem, 0.75fr) minmax(7rem, 0.9fr) minmax(5.5rem, 0.7fr);
+        grid-template-columns: auto minmax(0, 1.3fr) minmax(5.5rem, 0.8fr) minmax(5.5rem, 0.7fr) minmax(7rem, 0.75fr) minmax(6.5rem, 0.9fr) minmax(5rem, 0.7fr);
         gap: 12px 16px;
         align-items: center;
         width: 100%;
@@ -1606,9 +1606,11 @@
         font-size: 14px;
         font-weight: 750;
       }
+      .strong-buys-risk { display: grid; gap: 4px; justify-items: start; }
+      .strong-buys-risk .context-rating { padding: 3px 8px; font-size: 11px; }
       .strong-buys-growth { display: grid; gap: 2px; justify-items: end; font-variant-numeric: tabular-nums; }
       .strong-buys-growth strong { font-size: 13px; font-weight: 750; }
-      .strong-buys-growth small { color: var(--ink-3); font-size: 11px; font-weight: 600; white-space: nowrap; }
+      :is(.strong-buys-growth, .strong-buys-risk) small { color: var(--ink-3); font-size: 11px; font-weight: 600; white-space: nowrap; }
       .strong-buys-growth[data-growth="positive"] strong { color: var(--stock-green); }
       .strong-buys-growth[data-growth="negative"] strong { color: var(--stock-red); }
       .strong-buys-value,
@@ -1649,12 +1651,13 @@
           grid-template-areas:
             "logo identity price"
             "logo signal value"
-            "logo growth value";
+            "logo growth risk";
         }
         .strong-buys-logo { grid-area: logo; }
         .strong-buys-identity { grid-area: identity; }
         .strong-buys-signal { grid-area: signal; justify-self: start; }
         .strong-buys-growth { grid-area: growth; justify-items: start; }
+        .strong-buys-risk { grid-area: risk; justify-items: end; }
         .strong-buys-value { grid-area: value; }
         .strong-buys-price { grid-area: price; }
       }

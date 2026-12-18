@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
-  businessModelRiskRubricVersion, contextOverviewLimits, deteriorationLabels, disruptionRiskRubricVersion,
+  businessModelRiskRubricVersion, businessRiskLabels, contextOverviewLimits, deteriorationLabels, disruptionRiskRubricVersion,
   type ContextOverviewField, type MuseTag,
 } from "@/lib/museDisruption";
 
@@ -14,7 +14,6 @@ const checkNames: Record<MuseTag["deterioration_signals"][number], string> = {
   share_count_rising: "Share count",
 };
 
-const riskLevels = { high: "High", med: "Medium", low: "Low", "very-low": "Very Low", "insufficient-data": "Unavailable" };
 const sensitivityLevels = { high: "High", med: "Moderate", low: "Low", "insufficient-data": "Unavailable" };
 const cycle = {
   near_peak: "Operating income is near its historical high.",
@@ -116,7 +115,7 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) dialog.current?.close();
     else setClosing(true);
   }
-  const risk = riskLevels[riskLevel];
+  const risk = businessRiskLabels[riskLevel];
   const buttonLabel = showRiskLabel ? (exposureAvailable ? `${risk} Risk` : "Risk unavailable") : watchlist ? risk : panelTitle;
   const cyclePosition = tag.cyclicality === "med" || tag.cyclicality === "high" ? cycle[tag.cycle_position] : null;
   const checks = tag.deterioration_count;

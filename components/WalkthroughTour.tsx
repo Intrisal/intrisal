@@ -207,7 +207,7 @@ function buildQuickSteps(showLearn: boolean): WalkthroughStep[] {
       id: "quick-navigation",
       chapter: "Navigation",
       title: "Find ideas and get help",
-      body: showLearn ? "Use Signal Screener to filter the market and Learn to explore investing concepts. Use Help in the top right to replay a page tour." : "Use Signal Screener to filter the market. Use Help in the top right to replay a page tour.",
+      body: showLearn ? "Use Research to filter the market and Learn to explore investing concepts. Use Help in the top right to replay a page tour." : "Use Research to filter the market. Use Help in the top right to replay a page tour.",
       targets: "#navDock",
       cleanup: () => setNavLabelsForced(false),
       show: (driver) => {
@@ -736,7 +736,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Navigation",
       scopes: ["full", "home"],
       title: "Switch sections from the navigation dock",
-      body: showLearn ? "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Learn, Simulation, Signal Screener, or My Stocks." : "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Simulation, Signal Screener, or My Stocks.",
+      body: showLearn ? "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Learn, Simulation, Research, or My Stocks." : "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Simulation, Research, or My Stocks.",
       targets: () => [
         document.querySelector("#navDock"),
         ...Array.from(document.querySelectorAll("#navList .nav-label")),
@@ -760,10 +760,10 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
     },
     {
       id: "home-strong-buys",
-      chapter: "Signal Screener",
+      chapter: "Research",
       scopes: ["full", "strong-buys"],
-      title: "Scan the market in Signal Screener",
-      body: "Open Signal Screener from the navigation dock to browse current ratings across the market, filter by signal or minimum TTM revenue growth, and sort by market cap or how undervalued a stock looks.",
+      title: "Scan the market in Research",
+      body: "Filter stocks by signal, sector or growth. Open Investor Portfolios to explore holdings from quarterly 13F filings.",
       targets: () => [
         document.querySelector("article.strong-buys-panel") ?? document.querySelector('#navList a[data-section="strong-buys"]'),
         document.querySelector("#signalHistoryFilters"),
