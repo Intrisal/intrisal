@@ -525,18 +525,16 @@
         display: grid;
         place-items: center;
         pointer-events: none;
-        transition: transform 180ms var(--nav-ease);
+        transform: scale(1);
+        transform-origin: center;
+        transition: transform 240ms var(--nav-ease);
       }
-      .sidenav a:active .nav-icon { transform: scale(0.92); }
+      .sidenav a[aria-current="page"] .nav-icon { transform: scale(1.12); }
       .sidenav a .nav-icon svg {
-        width: 21px;
-        height: 21px;
+        width: 100%;
+        height: 100%;
         display: block;
       }
-      .sidenav a:is([data-section="learn"], [data-section="simulation"], [data-section="watchlist"]) .nav-icon svg {
-        translate: 0 -0.45px;
-      }
-      .sidenav a[data-section="strong-buys"] .nav-icon svg { translate: 0 -0.22px; }
       .sidenav a .nav-label {
         position: absolute;
         left: calc(100% + 14px);
@@ -574,7 +572,7 @@
         .sidenav a:hover:not([aria-current])::before { opacity: 1; }
       }
       .sidenav a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-      .sidenav a[aria-current="page"] { color: var(--btn-ink); transition-delay: 80ms; }
+      .sidenav a[aria-current="page"] { color: var(--btn-ink); }
 
       .section-stage {
         width: 100%;
@@ -5730,7 +5728,6 @@
       @media (prefers-reduced-motion: reduce) {
         * { transition: none !important; }
         .fundamental-dialog, .fundamental-dialog::backdrop { transition: none !important; }
-        .sidenav a:active .nav-icon { transform: none; }
         #stars-deep, .aurora::before, .aurora::after,
         .section-stage, .stock-analysis-switch, .stock-analysis-panels {
           animation: none !important;

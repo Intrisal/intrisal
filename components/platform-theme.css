@@ -166,18 +166,33 @@ html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a[aria-current="
   background: transparent;
 }
 
-html[data-theme] .sidenav a[aria-current="page"] .nav-icon {
-  scale: 1.12;
+/* Keep the glow anchored to the link while the glyph scales independently. */
+html[data-theme] .sidenav a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle closest-side, rgb(var(--nav-glow) / 58%), rgb(var(--nav-glow) / 26%) 48%, transparent);
+  opacity: 0;
+  transition: opacity 240ms var(--nav-ease);
 }
 
-html[data-theme="dark"] .sidenav a[aria-current="page"] .nav-icon {
-  filter: drop-shadow(0 0 2px #539aff) drop-shadow(0 0 6px #347cffd9) drop-shadow(0 0 12px #2362ff80);
+html[data-theme] .sidenav a[aria-current="page"]::after {
+  opacity: 1;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html[data-theme] .sidenav a .nav-icon {
-    transition: transform 180ms var(--nav-ease), scale 220ms var(--nav-ease), filter 240ms ease;
+@media (max-width: 900px) {
+  html[data-theme] .sidenav a::after {
+    bottom: 15.5px; /* Mobile label and gap */
   }
+}
+
+html[data-theme] .sidenav .nav-icon {
+  z-index: 1;
+}
+
+html[data-theme="dark"] .sidenav {
+  --nav-glow: 52 124 255;
 }
 
 @media (max-width: 900px) {
@@ -260,8 +275,12 @@ html[data-theme="light"] .shell .sidenav a[aria-current="page"] {
   background: transparent;
 }
 
-html[data-theme="light"] .sidenav a[aria-current="page"] .nav-icon {
-  filter: drop-shadow(0 0 2px #ffcd4de0) drop-shadow(0 0 6px #ffbe32b0) drop-shadow(0 0 12px #f6b64470);
+html[data-theme="light"] .sidenav {
+  --nav-glow: 255 190 50;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] .sidenav a::after { transition: none; }
 }
 
 html[data-theme="light"] .hold-vault-dialog {
