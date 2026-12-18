@@ -1,6 +1,7 @@
 "use client";
 
 import { StockHoldingBadge } from "@/components/StockHoldingBadge";
+import { InvestLauncher, type InvestDraft } from "@/components/InvestLauncher";
 import { StockUnavailable } from "@/components/StockUnavailable";
 
 import { useValuationHistories } from "@/lib/useValuationHistories";
@@ -194,6 +195,8 @@ export function Dashboard() {
   const [searchHistory, setSearchHistory] = useState<{ key: string; rows: [string, string][] } | null>(null);
   const [activeIdx, setActiveIdx] = useState(-1);
   const [sim, setSim] = useState<SimState>(SIM_DEFAULT);
+  const [investPlan, setInvestPlan] = useState<{ owner: string; draft: InvestDraft } | null>(null);
+  const resumeInvest = useRef(false);
   const [walkthrough, setWalkthrough] = useState<{
     open: boolean;
     scope: WalkthroughScope;
@@ -748,6 +751,16 @@ export function Dashboard() {
     setStockOpen(false);
     if (pathname !== "/mystocks/watchlist") router.push("/mystocks/watchlist");
     window.requestAnimationFrame(() => inputRef.current?.focus());
+  }
+
+  function openHoldings(draft?: InvestDraft) {
+    if (!user) return;
+    setInvestPlan(draft ? { owner: user.id, draft } : null);
+    captureSectionMotion("watchlist");
+    setStockOpen(false);
+    setResultsOpen(false);
+    setQuery("");
+    router.push("/mystocks/holdings");
   }
 
   function showStock(tk: string) {
@@ -1456,15 +1469,28 @@ export function Dashboard() {
                       }}
                     ><ListIcon /><span>Watchlist</span></Link>
                   </div>
-                  {isHomeHub ? (
+                </>
+              ) : null}
+              {isHomeHub && (
+                <div className="home-invest-actions">
+                  {user && !walkthrough.open && (
+                    <InvestLauncher
+                      key={user.id}
+                      ownerId={user.id}
+                      resume={resumeInvest}
+                      onOpenTicker={openStock}
+                      onHoldings={openHoldings}
+                    />
+                  )}
+                  {watchlist.length > 0 && (
                     <WatchlistDigestCard
                       sandbox={walkthrough.open}
                       onOpenTicker={(tk) => openStock(tk)}
                       onOpenWatchlist={() => goToSection(NAV_ITEMS.find((item) => item.id === "watchlist")!)}
                     />
-                  ) : null}
-                </>
-              ) : null}
+                  )}
+                </div>
+              )}
             </div>
             </div>
             {isStock && selected && !stockNotFound ? (
@@ -1628,6 +1654,8 @@ export function Dashboard() {
               ) : (
                 <Panels
                   ownerId={user?.id}
+                  investDraft={investPlan && investPlan.owner === user?.id && !walkthrough.open ? investPlan.draft : null}
+                  onInvestDraftClose={() => setInvestPlan(null)}
                   section={routeSection}
                   selected={selected}
                   watchlist={watchlist}

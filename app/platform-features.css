@@ -963,6 +963,36 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   font-size: 12px;
   font-weight: 500;
 }
+.home-invest-actions {
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+.home-invest-actions .watchlist-digest-launch.invest-start {
+  color: var(--btn-ink);
+  background: var(--btn-bg);
+  border-color: transparent;
+  gap: 6px;
+}
+.home-invest-actions .invest-start:hover { filter: brightness(1.08); }
+.home-invest-actions .invest-start[data-reminder]::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@media (max-width: 500px) {
+  .home-invest-actions { gap: 5px; }
+  .home-invest-actions button.watchlist-digest-launch {
+    min-height: 38px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+}
 .watchlist-digest-launch {
   display: inline-flex;
   align-items: center;

@@ -314,7 +314,12 @@ function WatchPanel({
   );
 }
 
-function WatchlistViews({ ownerId, watchlistReady, sandbox = false, onBacktest, ...props }: Parameters<typeof WatchPanel>[0] & {
+type InvestHandoff = {
+  investDraft?: import("./InvestLauncher").InvestDraft | null;
+  onInvestDraftClose?: () => void;
+};
+
+function WatchlistViews({ ownerId, watchlistReady, sandbox = false, onBacktest, investDraft, onInvestDraftClose, ...props }: Parameters<typeof WatchPanel>[0] & InvestHandoff & {
   ownerId?: string;
   watchlistReady: boolean;
   sandbox?: boolean;
@@ -343,6 +348,8 @@ function WatchlistViews({ ownerId, watchlistReady, sandbox = false, onBacktest, 
         {view === "holdings" && (ownerId || sandbox) && (
           <Holdings
             key={sandbox ? "holdings-sandbox" : ownerId}
+            investDraft={investDraft}
+            onInvestDraftClose={onInvestDraftClose}
             ownerId={ownerId ?? "sandbox"}
             watchlist={props.watchlist}
             onSelect={props.onSelect}
@@ -553,6 +560,8 @@ export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, quar
 
 export function Panels({
   ownerId,
+  investDraft,
+  onInvestDraftClose,
   watchlistReady,
   signalAlerts,
   section,
@@ -566,7 +575,7 @@ export function Panels({
   onSim,
   onOpenSimTicker,
   sandbox = false,
-}: {
+}: InvestHandoff & {
   ownerId?: string;
   watchlistReady: boolean;
   signalAlerts?: SignalAlertsApi;
@@ -587,6 +596,8 @@ export function Panels({
     return (
       <WatchlistViews
         ownerId={ownerId}
+        investDraft={investDraft}
+        onInvestDraftClose={onInvestDraftClose}
         watchlistReady={watchlistReady}
         signalAlerts={signalAlerts}
         watchlist={watchlist}

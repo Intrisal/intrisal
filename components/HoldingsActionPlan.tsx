@@ -7,9 +7,12 @@ import { createPortal } from "react-dom";
 import { BrandLogo } from "@/components/BrandLogo";
 import { stockSignalClass } from "@/lib/stockSignal";
 import {
+  computeDepositPlan,
   computeHoldingsActionPlan,
   computeRebalancePlan,
+  equalDepositWeights,
   type ActionPlanPosition,
+  type DepositSnapshot,
 } from "@/lib/holdingsActionPlan";
 
 type Currency = "USD" | "CAD";
@@ -31,8 +34,99 @@ const formatShares = (value: number) =>
     maximumFractionDigits: value < 10 ? 2 : 1,
   });
 
+const depositShares = (value: number | null) => value === null ? "—"
+  : value > 0 && value < 0.000001 ? "<0.000001 sh"
+  : `${value.toLocaleString("en-US", { maximumFractionDigits: 6 })} sh`;
+
+function DepositPlan({ snapshot, onClose }: { snapshot: DepositSnapshot; onClose: () => void }) {
+  const { currency, picks, total } = snapshot;
+  const [amount, setAmount] = useState(String(snapshot.amount ?? ""));
+  const [weights, setWeights] = useState(() => equalDepositWeights(picks.length));
+  const plan = computeDepositPlan(snapshot, amount, weights);
+  const money = (value: number | null) => value === null ? "—" : formatMoney(value, currency);
+
+  return <>
+    <div className="hold-plan-body hold-deposit" data-mode="deploy" data-source="deposit">
+      <div className="hold-plan-controls">
+        <label className="hold-plan-amount-field">
+          <span>Amount to deploy ({currency})</span>
+          <span className="hold-plan-input-wrap">
+            <span className="hold-plan-prefix">$</span>
+            <input type="number" inputMode="decimal" min="0.01" step="0.01"
+              value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" />
+          </span>
+        </label>
+        <div className="hold-deposit-split">
+          <strong>Deposit weights</strong>
+          <div className="hold-plan-presets">
+            <button type="button" onClick={() => setWeights(equalDepositWeights(picks.length))}>
+              Split equally
+            </button>
+          </div>
+        </div>
+      </div>
+      <ul className="hold-plan-list">
+        {picks.map((pick, index) => {
+          const buy = plan.buys?.[index];
+          return <li className="hold-plan-row hold-deposit-row" key={pick.ticker}>
+            <div className="hold-deposit-split">
+              <div className="hold-plan-identity">
+                <strong>{pick.ticker}</strong>
+                <small className="hold-plan-name">{pick.name}</small>
+              </div>
+              <label className="hold-plan-input-wrap">
+                <input type="number" inputMode="decimal" min="0" max="100" step="0.01"
+                  aria-label={`${pick.ticker} deposit weight (%)`} value={weights[index]}
+                  onChange={e => {
+                    const value = e.target.value;
+                    setWeights(previous => previous.map((weight, i) => i === index ? value : weight));
+                  }} />
+                <span>%</span>
+              </label>
+            </div>
+            <div className="hold-deposit-values">
+              <div>
+                <small>Before</small>
+                <b>{money(pick.beforeValue)}</b>
+                <span>{depositShares(pick.beforeShares)}</span>
+                <span>{buy?.beforePct != null ? formatPct(buy.beforePct) : "—"}</span>
+              </div>
+              <div>
+                <small>Buy</small>
+                <b className="hold-plan-dollars">{money(buy?.buyDollars ?? null)}</b>
+                <span>{depositShares(buy?.estimatedShares ?? null)}</span>
+              </div>
+              <div>
+                <small>After</small>
+                <b>{money(buy?.afterValue ?? null)}</b>
+                <span>{depositShares(buy?.afterShares ?? null)}</span>
+                <span>{buy?.afterPct != null ? formatPct(buy.afterPct) : "—"}</span>
+              </div>
+            </div>
+            {pick.unitPrice === null && <small className="hold-deposit-note">
+              {pick.missingFx ? "USD/CAD rate unavailable" : "Closing price unavailable"} · Share estimate pending
+            </small>}
+          </li>;
+        })}
+      </ul>
+      <small className="hold-deposit-note">
+        Before and after percentages include all holdings and cash. Estimates use closing prices and fractional shares.
+      </small>
+    </div>
+    <footer className="hold-plan-foot hold-deposit-foot">
+      <div role="status">
+        {plan.error ? plan.error : total === null || plan.projectedTotal == null
+          ? "Portfolio total needs all prices and exchange rates."
+          : <>Portfolio ({currency})<br /><strong>{money(total)} → {money(plan.projectedTotal)}</strong></>}
+      </div>
+      <button type="button" className="sim-receipt-btn is-primary" onClick={onClose}>Close preview</button>
+    </footer>
+  </>;
+}
+
 export function HoldingsActionPlanModal({
   open,
+  deposit,
   currency,
   currentTotal,
   cashBalance,
@@ -41,6 +135,7 @@ export function HoldingsActionPlanModal({
   onClose,
 }: {
   open: boolean;
+  deposit?: DepositSnapshot | null;
   currency: Currency;
   currentTotal: number;
   cashBalance: number;
@@ -60,7 +155,7 @@ export function HoldingsActionPlanModal({
 
   // Sync sensible default whenever the drawer opens.
   useEffect(() => {
-    if (!open) return;
+    if (!open || deposit) return;
     setHasOpened(true);
     setMode("rebalance");
     if (cashBalance >= 1) {
@@ -71,7 +166,7 @@ export function HoldingsActionPlanModal({
       setAmountDraft("1000");
     }
     setCopied(false);
-  }, [open, cashBalance]);
+  }, [open, cashBalance, deposit]);
 
   useEffect(() => {
     if (!open) return;
@@ -175,7 +270,17 @@ export function HoldingsActionPlanModal({
       aria-hidden={!open || undefined}
       role="dialog"
       aria-modal="true"
-      aria-label="Deploy cash and rebalance action plan"
+      aria-label={deposit ? "Action Plan — New deposit" : "Deploy cash and rebalance action plan"}
+      onKeyDown={e => {
+        if (!deposit || e.key !== "Tab") return;
+        const controls = e.currentTarget.querySelectorAll<HTMLElement>("button, input");
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (e.target === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+      }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -183,18 +288,21 @@ export function HoldingsActionPlanModal({
       <div className="hold-plan-modal">
         <header className="hold-plan-head">
           <div>
-            <h3>Action Plan</h3>
+            <h3>Action Plan{deposit && ` · New deposit (${deposit.currency})`}</h3>
             <p>
-              {mode === "rebalance"
-                ? "Exact amounts to add or remove so every holding matches its target weight."
-                : hasCash
-                  ? `You have ${formatMoney(cashBalance, currency)} in cash. See exact buys based on your target weights and signals.`
-                  : "Enter a deposit amount to see exact buys based on your target weights and signals."}
+              {deposit
+                ? "Split your deposit across your picks. This preview won’t change your holdings, cash or targets."
+                : mode === "rebalance"
+                  ? "Exact amounts to add or remove so every holding matches its target weight."
+                  : hasCash
+                    ? `You have ${formatMoney(cashBalance, currency)} in cash. See exact buys based on your target weights and signals.`
+                    : "Enter a deposit amount to see exact buys based on your target weights and signals."}
             </p>
           </div>
           <button
             type="button"
             className="sim-receipt-close"
+            autoFocus={!!deposit}
             onClick={onClose}
             aria-label="Close"
           >
@@ -202,7 +310,13 @@ export function HoldingsActionPlanModal({
           </button>
         </header>
 
-        {!hasTargets ? (
+        {deposit ? (
+          <DepositPlan
+            key={JSON.stringify([deposit.currency, deposit.amount, deposit.picks.map(p => p.ticker)])}
+            snapshot={deposit}
+            onClose={onClose}
+          />
+        ) : !hasTargets ? (
           <div className="hold-plan-empty">
             <h4>Set target weights first</h4>
             <p>

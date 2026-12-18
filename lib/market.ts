@@ -129,6 +129,7 @@ const COMPANY_DISPLAY_NAMES: Readonly<Record<string, string | undefined>> = {
   AME: "AMETEK",
   ARM: "Arm Holdings",
   BAC: "Bank of America",
+  CM: "Canadian Imperial Bank Of Commerce",
   DIS: "Walt Disney",
   FDX: "FedEx",
   GOOGL: "Google",

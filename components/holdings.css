@@ -1021,6 +1021,91 @@
   display: flex;
   gap: 8px;
 }
+.hold-plan-modal {
+  min-width: 0;
+}
+.hold-plan-modal :is(button, input) {
+  font-family: inherit;
+}
+.hold-deposit {
+  grid-template-columns: minmax(0, 1fr);
+  overscroll-behavior: contain;
+}
+.hold-deposit .hold-plan-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hold-deposit-split {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+.hold-deposit-split .hold-plan-input-wrap {
+  flex: 0 0 108px;
+  min-width: 0;
+  padding-inline: 8px;
+  color: var(--ink-2);
+}
+.hold-deposit .hold-plan-input-wrap:focus-within {
+  border-color: var(--ink-2);
+}
+.hold-deposit .hold-plan-input-wrap input {
+  min-width: 0;
+  font-size: 16px;
+}
+.hold-deposit-split input {
+  text-align: right;
+}
+.hold-deposit-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+}
+.hold-deposit-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.hold-deposit-values > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+}
+.hold-deposit-values > div:last-child {
+  text-align: right;
+}
+.hold-deposit-values > div:nth-child(2) {
+  text-align: center;
+}
+.hold-deposit-values b {
+  font-size: 14px;
+}
+.hold-deposit-values :is(small, span), .hold-deposit-note {
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.hold-deposit-foot {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.hold-deposit-foot button {
+  flex-shrink: 0;
+}
+@media (max-height: 480px) {
+  .hold-plan-modal:has(.hold-deposit) {
+    overflow-y: auto;
+  }
+  .hold-deposit {
+    flex-shrink: 0;
+    overflow: visible;
+  }
+}
 @media (max-width: 640px) {
   .hold-plan-backdrop {
     padding: 10px;
@@ -1045,6 +1130,12 @@
   }
   .hold-plan-foot-actions .sim-receipt-btn {
     width: 100%;
+  }
+  .hold-deposit-row {
+    padding: 10px;
+  }
+  .hold-deposit-values b {
+    font-size: 13px;
   }
 }
 

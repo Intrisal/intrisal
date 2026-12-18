@@ -1,0 +1,677 @@
+{
+  "generated": "2026-12-18T02:05:28.846Z",
+  "identifierDate": "11/30/2026",
+  "verified": [
+    {
+      "cik": "0001067983",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001193125-26-463399"
+      ],
+      "positions": 30,
+      "mapped": 20,
+      "bundled": true
+    },
+    {
+      "cik": "0002026053",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001172661-26-005427"
+      ],
+      "positions": 16,
+      "mapped": 10,
+      "bundled": true
+    },
+    {
+      "cik": "0001166559",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001104659-26-128337"
+      ],
+      "positions": 25,
+      "mapped": 17,
+      "bundled": true
+    },
+    {
+      "cik": "0001709323",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0002043585-26-000030"
+      ],
+      "positions": 8,
+      "mapped": 4,
+      "bundled": true
+    },
+    {
+      "cik": "0000783412",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-02",
+      "accessions": [
+        "0001437749-26-034429"
+      ],
+      "positions": 4,
+      "mapped": 3,
+      "bundled": true
+    },
+    {
+      "cik": "0001040273",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001040273-26-000004"
+      ],
+      "positions": 36,
+      "mapped": 15,
+      "bundled": true
+    },
+    {
+      "cik": "0001061768",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-13",
+      "accessions": [
+        "0001061768-26-000015"
+      ],
+      "positions": 21,
+      "mapped": 11,
+      "bundled": true
+    },
+    {
+      "cik": "0001647251",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001647251-26-000011"
+      ],
+      "positions": 12,
+      "mapped": 8,
+      "bundled": true
+    },
+    {
+      "cik": "0001656456",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001656456-26-000004"
+      ],
+      "positions": 24,
+      "mapped": 15,
+      "bundled": true
+    },
+    {
+      "cik": "0000921669",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-13",
+      "accessions": [
+        "0001539497-26-002964"
+      ],
+      "positions": 10,
+      "mapped": 2,
+      "bundled": true
+    },
+    {
+      "cik": "0001167483",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0000919574-26-008062"
+      ],
+      "positions": 45,
+      "mapped": 25,
+      "bundled": true
+    },
+    {
+      "cik": "0001569205",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001569205-26-000014"
+      ],
+      "positions": 42,
+      "mapped": 28,
+      "bundled": true
+    },
+    {
+      "cik": "0001135730",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0000919574-26-007862"
+      ],
+      "positions": 73,
+      "mapped": 36,
+      "bundled": true
+    },
+    {
+      "cik": "0001096343",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-10-30",
+      "accessions": [
+        "0001096343-26-000085"
+      ],
+      "positions": 145,
+      "mapped": 98,
+      "bundled": true
+    },
+    {
+      "cik": "0001103804",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001103804-26-000010"
+      ],
+      "positions": 79,
+      "mapped": 40,
+      "bundled": true
+    },
+    {
+      "cik": "0001029160",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-13",
+      "accessions": [
+        "0000902664-26-004530"
+      ],
+      "positions": 234,
+      "mapped": 81,
+      "bundled": false
+    },
+    {
+      "cik": "0001697748",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-13",
+      "accessions": [
+        "0001104659-26-126785"
+      ],
+      "positions": 181,
+      "mapped": 46,
+      "bundled": false
+    },
+    {
+      "cik": "0001112520",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-13",
+      "accessions": [
+        "0001112520-26-000022"
+      ],
+      "positions": 20,
+      "mapped": 15,
+      "bundled": true
+    },
+    {
+      "cik": "0001061165",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0000919574-26-008115"
+      ],
+      "positions": 31,
+      "mapped": 13,
+      "bundled": true
+    },
+    {
+      "cik": "0001345471",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001345471-26-000051"
+      ],
+      "positions": 8,
+      "mapped": 5,
+      "bundled": true
+    },
+    {
+      "cik": "0001791786",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001013594-26-001204"
+      ],
+      "positions": 17,
+      "mapped": 6,
+      "bundled": true
+    },
+    {
+      "cik": "0000915191",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001104659-26-127473"
+      ],
+      "positions": 34,
+      "mapped": 9,
+      "bundled": true
+    },
+    {
+      "cik": "0001350694",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001350694-26-000004"
+      ],
+      "positions": 974,
+      "mapped": 341,
+      "bundled": false
+    },
+    {
+      "cik": "0001088875",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-09",
+      "accessions": [
+        "0001088875-26-000074"
+      ],
+      "positions": 278,
+      "mapped": 120,
+      "bundled": false
+    },
+    {
+      "cik": "0000200217",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-13",
+      "accessions": [
+        "0001193125-26-460252"
+      ],
+      "positions": 225,
+      "mapped": 144,
+      "bundled": false
+    },
+    {
+      "cik": "0001549575",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-13",
+      "accessions": [
+        "0001549575-26-000023"
+      ],
+      "positions": 4,
+      "mapped": 0,
+      "bundled": false
+    },
+    {
+      "cik": "0001747057",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001172661-26-005159"
+      ],
+      "positions": 44,
+      "mapped": 20,
+      "bundled": true
+    },
+    {
+      "cik": "0001056831",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0000919574-26-008096"
+      ],
+      "positions": 14,
+      "mapped": 9,
+      "bundled": true
+    },
+    {
+      "cik": "0001720792",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0000919574-26-007856"
+      ],
+      "positions": 47,
+      "mapped": 23,
+      "bundled": true
+    },
+    {
+      "cik": "0001358706",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-13",
+      "accessions": [
+        "0001172661-26-005028"
+      ],
+      "positions": 12,
+      "mapped": 3,
+      "bundled": true
+    },
+    {
+      "cik": "0001115373",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001941040-26-000836"
+      ],
+      "positions": 51,
+      "mapped": 34,
+      "bundled": true
+    },
+    {
+      "cik": "0001418814",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001418814-26-000006"
+      ],
+      "positions": 21,
+      "mapped": 11,
+      "bundled": true
+    },
+    {
+      "cik": "0001517137",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0000921895-26-003166"
+      ],
+      "positions": 21,
+      "mapped": 2,
+      "bundled": true
+    },
+    {
+      "cik": "0001553733",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001172661-26-005273"
+      ],
+      "positions": 42,
+      "mapped": 26,
+      "bundled": true
+    },
+    {
+      "cik": "0001671657",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001398344-26-020103"
+      ],
+      "positions": 13,
+      "mapped": 9,
+      "bundled": true
+    },
+    {
+      "cik": "0001263508",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001104659-26-128308"
+      ],
+      "positions": 79,
+      "mapped": 1,
+      "bundled": true
+    },
+    {
+      "cik": "0000905567",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-02",
+      "accessions": [
+        "0000905567-26-000005"
+      ],
+      "positions": 75,
+      "mapped": 51,
+      "bundled": true
+    },
+    {
+      "cik": "0001138995",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0000905148-26-004892"
+      ],
+      "positions": 135,
+      "mapped": 66,
+      "bundled": true
+    },
+    {
+      "cik": "0001020066",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-13",
+      "accessions": [
+        "0001020066-26-000022"
+      ],
+      "positions": 68,
+      "mapped": 38,
+      "bundled": true
+    },
+    {
+      "cik": "0001034524",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-13",
+      "accessions": [
+        "0001172661-26-005017"
+      ],
+      "positions": 256,
+      "mapped": 50,
+      "bundled": false
+    },
+    {
+      "cik": "0001036325",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-10",
+      "accessions": [
+        "0001036325-26-000041"
+      ],
+      "positions": 117,
+      "mapped": 70,
+      "bundled": true
+    },
+    {
+      "cik": "0001387322",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-13",
+      "accessions": [
+        "0001172661-26-005033"
+      ],
+      "positions": 40,
+      "mapped": 22,
+      "bundled": true
+    },
+    {
+      "cik": "0001602189",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001193125-26-462153"
+      ],
+      "positions": 14,
+      "mapped": 6,
+      "bundled": true
+    },
+    {
+      "cik": "0001484150",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-02",
+      "accessions": [
+        "0001172661-26-004793"
+      ],
+      "positions": 28,
+      "mapped": 23,
+      "bundled": true
+    },
+    {
+      "cik": "0000732905",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-04",
+      "accessions": [
+        "0000732905-26-000001"
+      ],
+      "positions": 98,
+      "mapped": 36,
+      "bundled": true
+    },
+    {
+      "cik": "0000807985",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001398344-26-020203"
+      ],
+      "positions": 49,
+      "mapped": 10,
+      "bundled": true
+    },
+    {
+      "cik": "0000859804",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0000859804-26-000008"
+      ],
+      "positions": 19,
+      "mapped": 16,
+      "bundled": true
+    },
+    {
+      "cik": "0000883965",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-12",
+      "accessions": [
+        "0001821268-26-000202"
+      ],
+      "positions": 48,
+      "mapped": 38,
+      "bundled": true
+    },
+    {
+      "cik": "0000934639",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0000947871-26-001025"
+      ],
+      "positions": 499,
+      "mapped": 236,
+      "bundled": false
+    },
+    {
+      "cik": "0000945631",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001172661-26-005392"
+      ],
+      "positions": 59,
+      "mapped": 40,
+      "bundled": true
+    },
+    {
+      "cik": "0000948669",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-10-22",
+      "accessions": [
+        "0001172661-26-004635"
+      ],
+      "positions": 123,
+      "mapped": 100,
+      "bundled": true
+    },
+    {
+      "cik": "0001389403",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-12",
+      "accessions": [
+        "0001104659-26-125638"
+      ],
+      "positions": 31,
+      "mapped": 14,
+      "bundled": true
+    },
+    {
+      "cik": "0001427008",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-10-16",
+      "accessions": [
+        "0001172661-26-004558"
+      ],
+      "positions": 31,
+      "mapped": 21,
+      "bundled": true
+    },
+    {
+      "cik": "0001484047",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0000945621-26-001413"
+      ],
+      "positions": 31,
+      "mapped": 14,
+      "bundled": true
+    },
+    {
+      "cik": "0001535472",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001011438-26-000727"
+      ],
+      "positions": 27,
+      "mapped": 11,
+      "bundled": true
+    },
+    {
+      "cik": "0001569049",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0000935836-26-000593"
+      ],
+      "positions": 22,
+      "mapped": 10,
+      "bundled": true
+    },
+    {
+      "cik": "0001582090",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-13",
+      "accessions": [
+        "0000902664-26-004536"
+      ],
+      "positions": 18,
+      "mapped": 4,
+      "bundled": true
+    },
+    {
+      "cik": "0001631664",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001398344-26-020179"
+      ],
+      "positions": 5,
+      "mapped": 2,
+      "bundled": true
+    },
+    {
+      "cik": "0001697868",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001697868-26-000007"
+      ],
+      "positions": 10,
+      "mapped": 8,
+      "bundled": true
+    },
+    {
+      "cik": "0001858353",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001858353-26-000007"
+      ],
+      "positions": 21,
+      "mapped": 2,
+      "bundled": true
+    },
+    {
+      "cik": "0001568621",
+      "periodEnd": "2026-09-30",
+      "filedAt": "2026-11-16",
+      "accessions": [
+        "0001568621-26-000012"
+      ],
+      "positions": 23,
+      "mapped": 14,
+      "bundled": true
+    }
+  ]
+}

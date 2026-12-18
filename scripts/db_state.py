@@ -32,6 +32,7 @@ OUT_TICKERS_MD = OUT_DIR / "DB_TICKERS.md"
 OUT_TICKERS_CSV = OUT_DIR / "DB_TICKERS.csv"
 COMPANY_DESCRIPTION_PROGRESS = DATA_DIR / "company_descriptions_coverage.json"
 SEGMENT_REVENUE_PROGRESS = DATA_DIR / "segment_revenue_coverage.json"
+THIRTEEN_F_PROGRESS = DATA_DIR / "thirteen_f_coverage.json"
 CUTOFF_15Y = "2011-11-28"  # 15 years before 2026-11-28
 
 _key = None
@@ -114,7 +115,7 @@ PRICE_PROGRESS_FILES = ("prices_yahoo_progress.json", "prices_tiingo_progress.js
 TICKER_COLUMNS = ["Ticker", "Name", "Type", "Price history", "Fundamentals",
                   "EV/NOPAT", "EV/NOPAT latest", "Adj. EPS", "Adj. EPS latest",
                   "KPI", "Filings", "Company description", "Missing data", "Status",
-                  "Dividend payments"]
+                  "Dividend payments", "13F managers"]
 
 
 def _tau_at(tax, pre, window):
@@ -649,7 +650,7 @@ def main():
               "current_stock_ratings", "stock_valuation_read_models",
               "workflow_runs", "workflow_deliveries",
               "disruption_evidence_jobs", "disruption_daily_usage", "muse_disruption_snapshots",
-              "signal_notification_events"]
+              "signal_notification_events", "thirteen_f_portfolios"]
     counts = {}
     for t in tables:
         counts[t] = sb_count(t)
@@ -803,6 +804,35 @@ def main():
         filings_rows, filings_by_t = [], {}
         unverified.append(f"Filings coverage ({e})")
 
+    # A reviewed SEC bundle is not proof of a Supabase load. Keep both sources separate.
+    thirteen_f_build = None
+    try:
+        progress = json.loads(THIRTEEN_F_PROGRESS.read_text(encoding="utf-8"))
+        bundled = sum(1 for item in progress["verified"] if item["bundled"])
+        thirteen_f_build = (f"Offline verification on {progress['generated'][:10]} UTC: "
+                            f"{len(progress['verified'])} reports verified, {bundled} bundled. "
+                            "These are not live database counts.")
+    except Exception as e:
+        unverified.append(f"13F build coverage file ({e})")
+    thirteen_f_counts = None
+    thirteen_f_summary = "Live portfolio coverage unverified."
+    try:
+        identifiers = json.loads((OUT_DIR / "lib/thirteenF/identifiers.json").read_text(encoding="utf-8"))
+        portfolio_rows = page_all("/thirteen_f_portfolios", "cik,snapshot,failed", "cik.asc")
+        snapshots = [row["snapshot"] for row in portfolio_rows if row["snapshot"] is not None]
+        holders = Counter()
+        for snapshot in snapshots:
+            holders.update({identifiers["map"][pos[0]] for pos in snapshot["positions"]
+                            if pos[0] in identifiers["map"]})
+        periods = sorted(s["periodEnd"] for s in snapshots)
+        period_range = f", periods {periods[0]} → {periods[-1]}" if periods else ""
+        thirteen_f_summary = (f"{len(snapshots)} stored manager portfolios{period_range}, "
+                              f"{sum(r['failed'] for r in portfolio_rows)} failed latest checks. "
+                              f"{len(holders)} mapped tickers using the {identifiers['asOfDate']} directory.")
+        thirteen_f_counts = holders
+    except Exception as e:
+        unverified.append(f"13F live coverage ({e})")
+
     # SEC-sourced company descriptions are stored once per ticker. The progress
     # file keeps this generator read-only and records per-ticker filing coverage.
     descriptions_by_t = {}
@@ -854,6 +884,9 @@ def main():
         for row in ticker_rows:
             row["Dividend payments"] = (
                 "unverified" if dividend_counts is None else dividend_counts.get(row["Ticker"], 0)
+            )
+            row["13F managers"] = (
+                "unverified" if thirteen_f_counts is None else thirteen_f_counts.get(row["Ticker"], 0)
             )
         tick_counts = write_ticker_files(ticker_rows, stamp)
         print(f"Wrote {OUT_TICKERS_MD} + {OUT_TICKERS_CSV} "
@@ -1268,6 +1301,15 @@ def main():
     else:
         lines.append("- Filings coverage could not be read this run (see the unverified "
                      "note at the top).")
+    lines.append("")
+
+    h("SEC institutional holdings (`thirteen_f_portfolios`)")
+    lines.append("- " + thirteen_f_summary)
+    lines.append("- `13F managers` in DB_TICKERS counts distinct stored portfolios per exact "
+                 "mapped CUSIP/ticker, not the offline bundle. Unmatched securities are not "
+                 "new ticker records. The table and save function are service-role only.")
+    if thirteen_f_build:
+        lines.append("- " + thirteen_f_build)
     lines.append("")
 
     h("Valuation review")

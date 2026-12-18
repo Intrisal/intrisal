@@ -10,6 +10,7 @@ import { HoldingsStorageDialog, type PreparedHoldingsKey } from "./HoldingsStora
 import { HoldingsVaultMotion } from "./HoldingsVaultMotion";
 import { HoldingsShareModal, type HoldingsShareData } from "./HoldingsShareCard";
 import { HoldingsActionPlanModal } from "./HoldingsActionPlan";
+import { depositSnapshot, type InvestDraft } from "@/lib/holdingsActionPlan";
 import { useHoldingsSession, type HoldingPosition as Position } from "./HoldingsSession";
 import { cashCurrency, cashId, holdingDrift, holdingsStorageKey, holdingValuation, listingCurrency, readLocalHoldings, readPositions, rebalanceZone, roundWeight, type Currency } from "@/lib/holdingsWeights";
 import { DEFAULT_ACCOUNT, positionAccount, positionKey, serializePortfolio } from "@/lib/holdingsPortfolio";
@@ -27,6 +28,10 @@ import "./holdings.css";
 type WatchlistActions = {
   watchlist: string[];
   watchlistReady: boolean;
+};
+type InvestHandoff = {
+  investDraft?: InvestDraft | null;
+  onInvestDraftClose?: () => void;
 };
 type FxRate = { cadPerUsd: number; date: string };
 type StorageMode = "local" | "encrypted";
@@ -154,7 +159,7 @@ const SANDBOX_HOLDINGS: Position[] = [
   { ticker: "cash:USD", shares: 1250, target: 0 },
 ];
 
-export default function Holdings({ ownerId, sandbox = false, onBacktest, ...props }: WatchlistActions & {
+export default function Holdings({ ownerId, sandbox = false, onBacktest, ...props }: WatchlistActions & InvestHandoff & {
   ownerId: string; onSelect: (ticker: string) => void; sandbox?: boolean;
   onBacktest?: (state: SimState) => void;
 }) {
@@ -297,7 +302,7 @@ function HoldingsCurrencyPicker({ value, pending, onChange }: {
   </div>;
 }
 
-function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyError, storageKey, watchlist, onSelect, watchlistReady, sandbox = false, onBacktest }: WatchlistActions & {
+function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyError, storageKey, watchlist, onSelect, watchlistReady, sandbox = false, onBacktest, investDraft, onInvestDraftClose }: WatchlistActions & InvestHandoff & {
   ownerId: string; currency: Currency; setCurrency: (value: Currency) => void; storageKey: string;
   currencyPending: boolean; currencyError: string;
   onSelect: (ticker: string) => void;
@@ -346,6 +351,16 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [loading, setLoading] = useState(true);
   const [shareOpen, setShareOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
+  const [draftDismissed, setDraftDismissed] = useState(false);
+  useEffect(() => { setDraftDismissed(false); }, [investDraft]);
+  const pendingDraft = draftDismissed ? null : investDraft;
+  function closePlan() {
+    setPlanOpen(false);
+    if (pendingDraft) {
+      setDraftDismissed(true);
+      onInvestDraftClose?.();
+    }
+  }
   const locked = !sandbox && mode === "encrypted" && !unlocked;
   useEffect(() => {
     if (!showLockMotion) return;
@@ -865,7 +880,12 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     setTicker(""); setShares(""); setAveragePrice(""); setAccount(DEFAULT_ACCOUNT); setTarget(""); setMessage("");
   }
   const empty = !sandbox && ready && !locked && !positions.length;
-  const needsChoice = empty && !mode && !skipped;
+  const needsChoice = empty && !mode && (!skipped || !!pendingDraft);
+  // Never preview an empty substitute for a locked or still-loading book.
+  // The handoff does not require existing positions, target weights or quotes.
+  const deposit = pendingDraft && ready && !locked && !needsChoice && !storageAction
+    ? depositSnapshot(pendingDraft, visiblePositions, quotes, names, fx?.cadPerUsd)
+    : null;
   const showEntry = !sandbox && (!ready || locked || (empty && editor !== newCash));
   const entryClass = showEntry ? "hold-entry" : "panel holdings-panel";
   return <article className={entryClass} data-setup-complete={addedDuringSetup.current && positions.length > 0 || undefined}>
@@ -873,6 +893,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       {!ready ? <div role="status">{loadError || "Loading holdings…"}
         {loadError && <button onClick={() => setVaultCheck(n => n + 1)}>Retry</button>}</div>
         : !needsChoice && <HoldingsSetup key={locked ? "locked" : skipped ? "skipped" : "picker"} locked={locked} skipped={skipped} saving={saving}
+          onCancelDeposit={pendingDraft ? closePlan : undefined}
           watchlist={watchlistReady ? missingWatchlistTickers([]) : []}
           onBegin={() => locked ? start("settings") : skipSetup(false)}
           onCash={() => start("cash")}
@@ -1163,12 +1184,18 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           continueAction(current, null);
         } catch {
           if (needsChoice) skipSetup(true);
+          if (pendingDraft) closePlan();
           setMessage("Your browser could not open local holdings.");
           setStorageAction(null);
         }
       }}
       onFindVault={() => requestVault()} onCreate={createVault} onUnlock={unlockVault}
-      onClose={() => { if (needsChoice) skipSetup(true); setStorageAction(null); setPromptVault(null); }} />}
+      onClose={() => {
+        if (needsChoice) skipSetup(true);
+        if (pendingDraft) closePlan();
+        setStorageAction(null);
+        setPromptVault(null);
+      }} />}
     {showLockMotion && <HoldingsVaultMotion />}
     <HoldingsShareModal
       open={shareOpen}
@@ -1176,13 +1203,15 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       onClose={() => setShareOpen(false)}
     />
     <HoldingsActionPlanModal
-      open={planOpen}
+      key={deposit ? "deposit" : "targets"}
+      open={!!deposit || (planOpen && ready && !locked)}
+      deposit={deposit}
       currency={currency}
       currentTotal={total}
       cashBalance={cashBalance}
       positions={actionPlanPositions}
       onSelectTicker={unlocked ? undefined : onSelect}
-      onClose={() => setPlanOpen(false)}
+      onClose={closePlan}
     />
   </article>;
 }
