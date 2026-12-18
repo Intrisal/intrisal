@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { headline, sans } from "./landing/publicFonts";
 import { HoldingsLockIcon } from "./HoldingsVaultMotion";
 import { prepareHoldingsKey } from "@/lib/holdingsCrypto";
 import type { HoldingsVault } from "@/lib/holdingsEnvelope";
@@ -176,7 +177,7 @@ export function HoldingsStorageDialog({ ownerId, initialVault, onLocal, onFindVa
   const unlockReady = secret.trim().length > 0;
 
   return <dialog ref={dialog}
-    className={`hold-storage-dialog hold-vault-dialog hold-storage-design${step === "unlock" ? " is-unlock" : ""}${unlockSucceeded ? " is-unlocked" : ""}${closing ? " is-closing" : ""}`}
+    className={`${headline.variable} ${sans.variable} hold-storage-dialog hold-vault-dialog hold-storage-design${step === "unlock" ? " is-unlock" : ""}${unlockSucceeded ? " is-unlocked" : ""}${closing ? " is-closing" : ""}`}
     aria-labelledby={title} aria-describedby={step === "unlock" && !unlockSucceeded ? description : undefined}
     onAnimationEnd={event => {
       if (closing && event.target === event.currentTarget && event.animationName === "hold-vault-dialog-exit") {

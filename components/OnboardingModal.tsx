@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { headline, sans } from "./landing/publicFonts";
 import styles from "./OnboardingModal.module.css";
 import { HelpIcon } from "@/components/Icons";
 
@@ -119,7 +120,7 @@ export function OnboardingModal({
     <dialog
       ref={dialog}
       data-quick-setup={theme}
-      className={styles.setup}
+      className={`${styles.setup} ${headline.variable} ${sans.variable}`}
       aria-labelledby={`onboarding-title-${phase}`}
       onCancel={(event) => {
         event.preventDefault();
@@ -138,12 +139,12 @@ export function OnboardingModal({
                   onClick={() => onThemeChange(mode)}>
                   <svg viewBox="0 0 200 100" aria-hidden="true">
                     <rect x="12" y="12" width="45" height="6" rx="3" fill="currentColor" />
-                    <circle cx="184" cy="15" r="5" fill="#5686ef" />
+                    <circle cx="184" cy="15" r="5" fill="var(--chart)" />
                     <g stroke="currentColor" opacity=".12">
                       <path d="M12 37H188M12 56H188M12 75H188" />
                     </g>
                     <path d="M12 81 30 70 42 75 59 53 72 59 88 44 106 60 121 49 134 54 156 32 169 41 188 24"
-                      stroke="#5686ef" strokeWidth="3" strokeLinejoin="round" fill="none" />
+                      stroke="var(--chart)" strokeWidth="3" strokeLinejoin="round" fill="none" />
                   </svg>
                   <strong>{mode === "light" ? "Light" : "Dark"}</strong>
                 </button>

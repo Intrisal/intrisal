@@ -1,4 +1,11 @@
 dialog.setup {
+  --ink: #21221f;
+  --muted: #585951;
+  --accent: #73531a;
+  --market-nav-background: #21221f;
+  --market-action: #f6be4c;
+  --market-action-hover: #ffca62;
+  scrollbar-color: #897b63 transparent;
   position: fixed;
   inset: 0;
   margin: auto;
@@ -6,19 +13,19 @@ dialog.setup {
   max-width: none;
   max-height: calc(100dvh - 28px);
   padding: 0;
-  border: 1px solid white;
+  border: 1px solid #dad8ce;
   border-radius: 30px;
-  background: linear-gradient(155deg, #fff, #ffffffa8);
+  background: #fffdf8;
   color: var(--ink);
   color-scheme: light;
-  font: 400 16px/1.45 var(--font-display), system-ui, sans-serif;
+  font: 400 16px/1.45 var(--sans), system-ui, sans-serif;
   text-align: center;
-  box-shadow: 0 24px 70px #172e601c, 0 5px 12px #172e6008;
+  box-shadow: 0 24px 70px #392c161c, 0 5px 12px #392c1608;
   overscroll-behavior: contain;
   scrollbar-gutter: stable both-edges;
 }
 .setup::backdrop {
-  background: linear-gradient(165deg, var(--paper), var(--market-mist) 52%, #e5ecf8);
+  background: radial-gradient(ellipse at center, #eadbbd, #f9f6ef 72%);
 }
 .panel { padding: clamp(24px, 5vw, 42px) clamp(16px, 4vw, 38px) 28px; }
 /* Each step contributes to the dialog height so switching steps keeps the title anchored. */
@@ -37,13 +44,13 @@ dialog.setup {
 }
 .panel h2 {
   margin: 22px 0 8px;
-  font: 500 clamp(36px, 7vw, 56px)/1.06 var(--font-display), system-ui, sans-serif;
-  letter-spacing: -.065em;
+  font: 400 clamp(34px, 7vw, 52px)/1.08 var(--headline), Georgia, serif;
+  letter-spacing: -.045em;
   overflow-wrap: anywhere;
   color: var(--ink);
 }
-.panel em { font: italic 400 1em Georgia, serif; color: var(--accent); }
-.panel p { margin: auto; max-width: 390px; font-size: 18px; color: var(--muted); text-wrap: balance; }
+.panel em { font: inherit; }
+.panel p { margin: auto; max-width: 390px; font-size: 16px; color: var(--muted); text-wrap: balance; }
 .options { display: grid; gap: 10px; margin-top: 26px; }
 .panel button {
   font: inherit;
@@ -57,21 +64,21 @@ dialog.setup {
   text-align: left;
   background: white;
   color: var(--muted);
-  border: 1px solid #d6dfed;
+  border: 1px solid #ded9cb;
   border-radius: 18px;
   padding: 16px;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.35;
-  box-shadow: 0 3px 6px #12274805;
+  box-shadow: 0 3px 6px #332b1905;
 }
-.options strong { display: block; color: var(--ink); font-size: 19px; font-weight: 600; letter-spacing: -.025em; margin-bottom: 3px; }
-.icon, .help { display: inline-grid; place-items: center; background: #eaf1ff; color: var(--accent); border-radius: 50%; }
+.options strong { display: block; color: var(--ink); font-size: 17px; font-weight: 600; letter-spacing: -.025em; margin-bottom: 3px; }
+.icon, .help { display: inline-grid; place-items: center; background: #f6edd9; color: var(--accent); border-radius: 50%; }
 .icon { flex: none; width: 48px; height: 48px; transition: color .2s, background .2s; }
 .options button > svg { flex: none; margin-left: auto; color: var(--accent); }
 .panel button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (hover: hover) {
-  .options button:hover { border-color: var(--accent); box-shadow: 0 8px 20px #2358c916; }
-  .options button:hover .icon, .panel .start:enabled:hover { background: var(--market-action-hover); color: white; }
+  .options button:hover { border-color: var(--accent); box-shadow: 0 8px 20px #70542216; }
+  .options button:hover .icon, .panel .start:enabled:hover { background: var(--market-action-hover); color: #21221f; }
 }
 .panel small { display: block; color: var(--muted); font-size: 14px; margin-top: 20px; text-wrap: balance; }
 .help { width: 22px; height: 22px; vertical-align: middle; }
@@ -84,9 +91,9 @@ dialog.setup {
   margin: 24px auto 0;
   max-width: 390px;
   padding: 14px clamp(12px, 4vw, 20px);
-  border: 1px solid #d6dfed;
+  border: 1px solid #ded9cb;
   border-radius: 18px;
-  background: #f3f7ff;
+  background: #faf6ed;
   text-align: left;
 }
 .helpPreview strong { display: block; font-size: 17px; font-weight: 600; }
@@ -101,14 +108,14 @@ dialog.setup {
   border-radius: 50%;
   color: var(--accent);
   background: #fff;
-  box-shadow: 0 0 0 5px #dce8ff;
+  box-shadow: 0 0 0 5px #f3e7cd;
 }
 .helpSpotlight svg { width: 24px; height: 24px; }
-.setup[data-quick-setup="dark"] .helpPreview { background: #151f31; border-color: #344158; }
-.setup[data-quick-setup="dark"] .helpSpotlight { background: #111a2b; box-shadow: 0 0 0 5px #243656; }
+.setup[data-quick-setup="dark"] .helpPreview { background: #0d1321; border-color: #2a354a; }
+.setup[data-quick-setup="dark"] .helpSpotlight { background: #060910; box-shadow: 0 0 0 5px #3c3525; }
 
-.success { display: block; margin: 32px auto 0; width: 62px; color: var(--accent); border-radius: 50%; box-shadow: 0 0 0 8px #e3edff; }
-.panel .start { margin: 26px auto 0; padding: 14px 28px; border-radius: 40px; background: var(--market-action); border: none; color: white; font-weight: 600; }
+.success { display: block; margin: 32px auto 0; width: 62px; color: var(--accent); border-radius: 50%; box-shadow: 0 0 0 8px #e6efe9; }
+.panel .start { margin: 26px auto 0; padding: 14px 28px; border-radius: 40px; background: var(--market-action); border: none; color: #21221f; font-weight: 600; }
 @media (max-width: 500px) {
   .options button { gap: 10px; padding: 13px 10px; font-size: 14px; }
   .icon { width: 36px; height: 36px; }
@@ -134,52 +141,53 @@ dialog.setup {
   display: grid;
   gap: 10px;
   padding: 8px 8px 12px;
-  border: 2px solid #d6dfed;
+  border: 2px solid #ded9cb;
   background: #fff;
   color: var(--ink);
   border-radius: 18px;
 }
-.themes svg { width: 100%; border-radius: 10px; color: #101c38; background: #eef3fc; }
-.themes [data-mode="dark"] svg { color: white; background: #080d19; }
+.themes svg { width: 100%; border-radius: 10px; --chart: #226553; color: #21221f; background: #f6f1e5; }
+.themes [data-mode="dark"] svg { --chart: #f6be4c; color: white; background: #050914; }
 .themes strong { display: flex; justify-content: center; align-items: center; gap: 8px; font-weight: 600; }
 .themes strong::before {
   content: "";
   width: 14px;
   height: 14px;
-  border: 1px solid #8898b4;
+  border: 1px solid #948873;
   border-radius: 50%;
 }
 .themes [aria-pressed="true"] strong::before {
   background: var(--accent);
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 3px white;
+  box-shadow: inset 0 0 0 3px var(--radio-bg, white);
 }
 .themes button:is(:hover, [aria-pressed="true"]) { border-color: var(--accent); }
-.themes button[aria-pressed="true"] { box-shadow: 0 5px 20px #2358c924; }
+.themes button[aria-pressed="true"] { box-shadow: 0 5px 20px #70542224; }
 
 .setup[data-quick-setup="dark"] {
   color-scheme: dark;
-  --ink: #f3f6ff;
-  --muted: #b2bfd5;
-  --accent: #89afff;
-  --market-nav-background: #080d19;
-  background: linear-gradient(155deg, #172238, #0a101d 72%);
-  border-color: #32405a;
+  --radio-bg: #363126;
+  --ink: #fffaf0;
+  --muted: #bbc4d4;
+  --accent: #f6be4c;
+  --market-nav-background: #050914;
+  background: linear-gradient(155deg, #0b101d, #060910 72%);
+  border-color: #263148;
   box-shadow: 0 24px 80px #0006;
 }
 .setup[data-quick-setup="dark"]::backdrop {
-  background: radial-gradient(ellipse at 50% 30%, #182c53, #070c16 65%, #040609);
+  background: radial-gradient(ellipse at 50% 30%, #070f21, #02040b 65%, #010205);
 }
 .setup[data-quick-setup="dark"] :is(.options,.themes) button {
-  background: #151f31;
-  border-color: #344158;
+  background: #0d1321;
+  border-color: #2a354a;
 }
 .setup[data-quick-setup="dark"] :is(.options,.themes) button:is(:hover,[aria-pressed="true"]) {
-  background: #1c2d4c;
+  background: #363126;
   border-color: var(--accent);
 }
-.setup[data-quick-setup="dark"] :is(.icon,.help) { background: #243656; }
-.setup[data-quick-setup="dark"] .success { color: #3467dc; box-shadow: 0 0 0 8px #1c2d4c; }
+.setup[data-quick-setup="dark"] :is(.icon,.help) { background: #3c3525; }
+.setup[data-quick-setup="dark"] .success { color: #236553; box-shadow: 0 0 0 8px #363126; }
 
 .setup[data-closing]::backdrop {
   animation: revealHome 440ms 80ms ease-in-out both;

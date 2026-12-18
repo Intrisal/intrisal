@@ -1,73 +1,23 @@
 "use client";
 
-import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent } from "react";
-import { ProfileIcon, HelpIcon, HomeIcon, LearnIcon, SimulationIcon, SignalHistoryIcon, WatchlistIcon, SearchIcon } from "../Icons";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { WatchlistIcon, SimulationIcon, SignalHistoryIcon } from "../Icons";
 import { stockSignalClass } from "@/lib/stockSignal";
-import { BrandLogo } from "@/components/BrandLogo";
-import { LearnLessonDemo } from "@/components/LearnLessonDemo";
-import { LearnCoverArt } from "@/components/LearnCoverArt";
-import { learnDecks, type LearnLessonId } from "@/lib/learnDecks";
+import Image from "next/image";
 import { GoogleMark } from "./GoogleAuthButton";
 import {
   DEMO_STOCKS, demoStock, formatPercent, formatPrice,
   type DemoStock, type DemoSignal,
 } from "./demoData";
 
-// Play once while the preview is visible. A visitor taking control ends the tour.
-function useScrollDemo(duration: number, update: (ms: number) => void, threshold = 0.45, loop = false) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [started, setStarted] = useState(false);
-  const stop = useRef(() => {});
-  const renderFrame = useEffectEvent(update);
-
-  useEffect(() => {
-    const node = ref.current;
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (!node || motion.matches || !window.IntersectionObserver) return;
-
-    let elapsed = 0;
-    let previous = 0;
-    let frame = 0;
-    function tick(now: number) {
-      if (previous) elapsed += Math.min(now - previous, 80);
-      previous = now;
-      renderFrame(Math.min(elapsed, duration));
-      if (loop && elapsed >= duration) elapsed = 0;
-      if (elapsed < duration) frame = requestAnimationFrame(tick);
-      else finish();
-    }
-
-    const observer = new IntersectionObserver(([entry]) => {
-      cancelAnimationFrame(frame);
-      previous = 0;
-      if (entry.intersectionRatio >= threshold) {
-        setStarted(true);
-        frame = requestAnimationFrame(tick);
-      }
-    }, { threshold });
-
-    function finish() {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-      motion.removeEventListener("change", finish);
-    }
-
-    stop.current = finish;
-    motion.addEventListener("change", finish);
-    observer.observe(node);
-    return finish;
-  }, [duration, threshold, loop]);
-
-  return { ref, started, stop: () => stop.current() };
-}
-
-function ease(ms: number, start: number, length: number) {
-  const t = Math.min(1, Math.max(0, (ms - start) / length));
-  return t * t * (3 - 2 * t);
-}
-
-function Logo({ ticker }: { ticker: string }) {
-  return <span className="market-logo" aria-hidden="true">{ticker === "GOOG" ? <GoogleMark /> : <BrandLogo tk={ticker} />}</span>;
+export function Logo({ ticker }: { ticker: string }) {
+  if (ticker === "MSFT") return <span className="market-logo microsoft-mark" aria-hidden="true" />;
+  return (
+    <span className="market-logo" data-symbol={ticker} aria-hidden="true">
+      {ticker === "GOOG" ? <GoogleMark /> :
+        <Image src={`/brand/demo-${ticker.toLowerCase()}.png`} alt="" width={48} height={48} unoptimized />}
+    </span>
+  );
 }
 
 function Change({ value }: { value: number }) {
@@ -97,9 +47,8 @@ function Sparkline({ stock }: { stock: DemoStock }) {
 
 const ranges = { "1M": 21, "3M": 63, "6M": 126, "1Y": 252 };
 
-function PricePlot({ values, comparison, label, longAverage, preview = null }: {
+function PricePlot({ values, comparison, label, longAverage }: {
   longAverage?: number[];
-  preview?: number | null;
   values: number[];
   comparison: number[];
   label: string;
@@ -109,8 +58,7 @@ function PricePlot({ values, comparison, label, longAverage, preview = null }: {
   const high = Math.max(...values, ...comparison, ...(longAverage ?? []));
   const line = points(values, low, high);
   const baseline = 228 - 216 * (values[0] - low) / (high - low || 1);
-  const [cursor, setCursor] = useState<number | null>(null);
-  const position = cursor ?? preview;
+  const [position, setCursor] = useState<number | null>(null);
   const index = position === null ? null : Math.round(position * (values.length - 1));
   return (
     <div className="price-plot"
@@ -138,8 +86,8 @@ function PricePlot({ values, comparison, label, longAverage, preview = null }: {
           {longAverage ? <>
             <polygon fill={`url(#${id}-price)`} opacity=".13" points={`0,${baseline} ${line} 800,${baseline}`} />
             <line x1="0" x2="800" y1={baseline} y2={baseline} stroke="#b7bfcd" strokeDasharray="2 4" />
-            <polyline style={{ stroke: "#ffbb39" }} points={points(comparison, low, high)} />
-            <polyline className="compare-line" style={{ stroke: "#77baff" }} points={points(longAverage, low, high)} />
+            <polyline style={{ stroke: "#d8ac67" }} points={points(comparison, low, high)} />
+            <polyline className="compare-line" style={{ stroke: "#a4a8ae" }} points={points(longAverage, low, high)} />
             <polyline className="primary-line" style={{ stroke: `url(#${id}-price)` }} points={line} />
           </> : <>
           <polygon fill={`url(#${id})`} points={`0,240 ${line} 800,240`} />
@@ -150,7 +98,7 @@ function PricePlot({ values, comparison, label, longAverage, preview = null }: {
       </svg>
       {index !== null && (
         <div className="plot-cursor" style={{ left: (index / (values.length - 1)) * 100 + "%" }}>
-          <i data-demo-pointer={cursor === null && preview !== null}
+          <i
             style={{ top: (95 - 90 * (values[index] - low) / (high - low || 1)) + "%" }} />
           <span style={{ right: index > values.length / 2 ? 6 : "auto" }}>
             ${formatPrice(values[index])} · {index === values.length - 1 ? "Latest" : "Day " + (index + 1)}
@@ -166,160 +114,157 @@ function PricePlot({ values, comparison, label, longAverage, preview = null }: {
   );
 }
 
-const demoSequence = ["MSFT", "NVDA", "GOOG", "AMZN"];
-const demoIcons = [HomeIcon, LearnIcon, SimulationIcon, SignalHistoryIcon, WatchlistIcon];
-
-function PlatformDemo({ initialTicker }: { initialTicker: string }) {
-  const [ticker, setTicker] = useState(initialTicker);
+export function ResearchDemo({ children }: { children: React.ReactNode }) {
+  const [ticker, setTicker] = useState("MSFT");
   const [range, setRange] = useState<keyof typeof ranges>("1Y");
-  const [preview, setPreview] = useState<number | null>(null);
-  const tour = useScrollDemo(demoSequence.length * 8000, ms => {
-    const phase = ms % 8000;
-    const step = Math.floor(ms / 8000) % demoSequence.length;
-    setTicker(step === 0 ? initialTicker : demoSequence[step]);
-    setRange(phase < 4250 ? "1Y" : "3M");
-    const sweep = phase < 4250 ? phase : phase - 4250;
-    setPreview(sweep < 650 || sweep > 3450 ? null : .08 + .82 * ease(sweep, 650, 2600));
-  }, .35, true);
-
-  function takeControl() {
-    tour.stop();
-    setPreview(null);
-  }
-
+  const [showGuide, setShowGuide] = useState(false);
   const stock = demoStock(ticker);
   const prices = stock.closes.slice(-ranges[range]);
-  const low = Math.min(...stock.closes);
-  const high = Math.max(...stock.closes);
   const bullish = stock.shortSma.at(-1)! > stock.longSma.at(-1)!;
   return (
-    <div className="research-window" ref={tour.ref} data-started={tour.started}
-      onPointerDownCapture={takeControl} onFocusCapture={takeControl}
-      onPointerMove={event => { if (event.pointerType === "mouse") takeControl(); }}>
-      <div className="demo-toolbar" aria-hidden="true">
-        <ProfileIcon /><span><SearchIcon />Search stocks: ticker or name</span><HelpIcon />
-      </div>
-      <div className="demo-company"><Logo ticker={ticker} /><div><h2>{stock.name}</h2><small>{ticker} &middot; {stock.exchange}</small></div></div>
-      <div className="demo-tabs" aria-hidden="true"><b>Graph Analysis</b><span>Valuation</span><span>Fundamental</span><span>Advanced</span></div>
-      <div className="demo-workspace">
-        <div className="demo-rail" aria-hidden="true">{demoIcons.map((Icon, i) => <Icon key={i} />)}</div>
-        <div className="demo-panel">
-          <article className="research-chart">
-            <div className="demo-quote">
-              <div><small>{ticker} / Closing price</small><strong>${formatPrice(stock.price)}</strong></div>
-              <div>
-                <div className="market-options" role="group" aria-label="Chart range">
-                  {(Object.keys(ranges) as (keyof typeof ranges)[]).map(key => (
-                    <button key={key} aria-pressed={range === key} onClick={() => setRange(key)}>{key}</button>
-                  ))}
-                </div>
-                <Change value={(stock.price / prices[0] - 1) * 100} />
-              </div>
+    <div className="market-stage">
+      <section className="market-intro">
+        <h1><span>Invest</span> <span>with</span> <span>perspective.</span></h1>
+        <p>Research stocks, see what drives each signal, and test your portfolio ideas in one place.</p>
+        {children}
+      </section>
+      <section className="research-window" id="graph-analysis" aria-label="Interactive stock research demo" data-nosnippet="">
+        <article className="research-chart">
+          <div className="quote-head">
+            <Logo ticker={ticker} />
+            <div><h2>{stock.name}</h2><small>{ticker} · {stock.exchange}</small></div>
+            <button type="button" className="quote-signal" aria-expanded={showGuide}
+              aria-controls="sample-guide" onClick={() => setShowGuide(!showGuide)}>
+              <small>Current signal</small>
+              <Signal signal={stock.signal} />
+            </button>
+          </div>
+          <p id="sample-guide" hidden={!showGuide}>
+            In this demo, {ticker} trades {stock.price < stock.shortSma.at(-1)! ? "below" : "at or above"} its
+            50-day average of ${formatPrice(stock.shortSma.at(-1)!)} and {stock.price < stock.longSma.at(-1)! ? "below" : "at or above"} its
+            200-day average of ${formatPrice(stock.longSma.at(-1)!)}. The full Signal Guide shows which other factors went into a stock’s rating.
+          </p>
+          <div className="price-row">
+            <strong>${formatPrice(stock.price)}</strong>
+            <Change value={(stock.price / prices[0] - 1) * 100} />
+            <div className="market-options" role="group" aria-label="Chart range">
+              {(Object.keys(ranges) as (keyof typeof ranges)[]).map(key => (
+                <button key={key} aria-pressed={range === key} onClick={() => setRange(key)}>{key}</button>
+              ))}
             </div>
-            <PricePlot key={ticker + range} values={prices} comparison={stock.shortSma.slice(-ranges[range])}
-              longAverage={stock.longSma.slice(-ranges[range])} preview={preview}
-              label={`${stock.name} closing price and moving averages over ${range}`} />
-            <div className="demo-key"><span>Closing price</span><span>50-day SMA</span><span>200-day SMA</span></div>
-          </article>
-          <aside className="demo-stats">
-            <div className={"featured-signal " + stockSignalClass(stock.signal)}><small>Current signal</small><Signal signal={stock.signal} /></div>
-            <div><small>Market trend</small><strong className={bullish ? "gain" : "loss"}>{bullish ? "Bullish" : "Bearish"} Trend</strong></div>
-            <div><small>1Y return</small><Change value={stock.yearReturn} /></div>
-            <div><small>52-week range</small>
-              <div className="demo-track"><i style={{ left: (stock.price - low) / (high - low || 1) * 100 + "%" }} /></div>
-              <div className="demo-bounds"><span>${formatPrice(low)}</span><span>${formatPrice(high)}</span></div>
-            </div>
-          </aside>
-        </div>
-        <div className="demo-rail demo-tickers" role="group" aria-label="Watchlist">
-          {DEMO_STOCKS.map(item => <button key={item.ticker} aria-label={item.name} title={item.name}
-            aria-pressed={ticker === item.ticker} onClick={() => setTicker(item.ticker)}><Logo ticker={item.ticker} /></button>)}
-        </div>
-      </div>
-      <small className="demo-caption">Sample data</small>
+          </div>
+          <PricePlot key={ticker + range} values={prices} comparison={stock.shortSma.slice(-ranges[range])}
+            longAverage={stock.longSma.slice(-ranges[range])}
+            label={`${stock.name} closing price and moving averages over ${range}`} />
+          <div className="plot-legend"><span>Price</span><span>50-day SMA</span><span>200-day SMA</span></div>
+          <dl className="quote-stats">
+            <div><dt>Market trend</dt><dd>{bullish ? "Bullish" : "Bearish"}</dd></div>
+            <div><dt>1Y return</dt><dd><Change value={stock.yearReturn} /></dd></div>
+            <div><dt>52-week range</dt><dd>${formatPrice(Math.min(...stock.closes))} – ${formatPrice(Math.max(...stock.closes))}</dd></div>
+          </dl>
+        </article>
+        <aside className="sample-list" aria-label="Sample watchlist">
+          <div className="watch-title"><h3><WatchlistIcon />Watchlist</h3><small>Sample data</small></div>
+          {DEMO_STOCKS.map(item => (
+            <button key={item.ticker} aria-pressed={ticker === item.ticker} onClick={() => setTicker(item.ticker)}>
+              <Logo ticker={item.ticker} />
+              <span><strong>{item.ticker}</strong><small>{item.name}</small></span>
+              <Sparkline stock={item} />
+              <span><strong>${formatPrice(item.price)}</strong><Change value={item.yearReturn} /></span>
+            </button>
+          ))}
+        </aside>
+      </section>
     </div>
   );
 }
 
-const floatingTickers = ["GOOG", "MSFT", "NVDA", "COST"];
+const tools = [
+  { name: "Signal screener", icon: SignalHistoryIcon, demo: Screener,
+    detail: "Filter companies by research signal and revenue growth." },
+  { name: "Portfolio simulator", icon: SimulationIcon, demo: Portfolio,
+    detail: "Test a $10,000 investment against the S&P 500 ETF, SPY." },
+  { name: "Holdings", icon: VaultIcon, demo: EncryptedHoldings,
+    detail: "Track your allocation and gains with optional encrypted sync." },
+];
 
-export function ResearchDemo({ children }: { children: React.ReactNode }) {
-  const [ticker, setTicker] = useState("MSFT");
+export function ToolExplorer() {
+  const [active, setActive] = useState(0);
   return (
-    <div className="market-stage">
-      <section className="market-intro">
-        <h1>Find the <em>signal.</em></h1>
-        <p>Explore stock signals, research companies, and test your portfolio before you invest.</p>
-        {children}
-        <div className="hero-stocks">
-        {floatingTickers.map(symbol => {
-          const stock = demoStock(symbol);
-          return (
-            <a className={"floating-stock stock-" + symbol} key={symbol} href="#graph-analysis"
-              aria-label={"Explore " + stock.name + " sample chart, " + stock.signal} onClick={() => setTicker(symbol)}>
-              <Logo ticker={symbol} />
-              <div className="signal-name"><strong>{symbol}</strong><Signal signal={stock.signal} /></div>
-              <Sparkline stock={stock} />
-            </a>
-          );
-        })}
+    <section className="market-features">
+      <h2>From shortlist to portfolio.</h2>
+      <div className="tool-index" role="group" aria-label="Try a feature">
+        {tools.map(({ name, icon: Icon, detail }, i) => (
+          <button type="button" key={name} aria-pressed={active === i} aria-controls={`preview-${i}`} onClick={() => setActive(i)}>
+            <Icon locked />
+            <strong>{name}</strong>
+            <span>{detail}</span>
+          </button>
+        ))}
+      </div>
+      <p className="tool-summary">{tools[active].detail}</p>
+      {tools.map(({ name, demo: Demo }, i) => (
+        <div className="tool-demo" id={`preview-${i}`} hidden={active !== i} key={name} aria-label={name} role="region">
+          <Demo />
         </div>
-      </section>
-      <section className="research-frame" id="graph-analysis" aria-label="Interactive stock research demo" data-nosnippet="">
-        <div className="research-browser" aria-hidden="true">
-          <span className="research-lights" />
-          <span className="research-address">intrisal.com</span>
-        </div>
-        <div className="research-phone-top" aria-hidden="true"><span /></div>
-        <PlatformDemo key={ticker} initialTicker={ticker} />
-        <div className="research-phone-bottom" aria-hidden="true" />
-        <div className="research-base" aria-hidden="true" />
-      </section>
-    </div>
+      ))}
+    </section>
   );
 }
 
 const growthRates: Record<string, number> = { NVDA: 93, MSFT: 18, COST: 8, LLY: 45, AMZN: 15, GOOG: 22 };
 const signals = ["All", "Strong Buy", "Buy", "Hold"] as const;
 
-export function Screener() {
+function Screener() {
   const [filter, setFilter] = useState<DemoSignal | "All">("All");
   const [minimum, setMinimum] = useState(0);
-  const tour = useScrollDemo(4650, ms => {
-    setMinimum(Math.round(20 * (ease(ms, 550, 1200) - ease(ms, 3750, 900))));
-    setFilter(ms >= 2150 && ms < 3500 ? "Strong Buy" : "All");
-  });
+  const filters = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const group = filters.current!;
+    const update = () => {
+      const active = group.querySelector<HTMLButtonElement>("button[aria-pressed=true]")!;
+      group.style.setProperty("--filter-left", active.offsetLeft + "px");
+      group.style.setProperty("--filter-width", active.offsetWidth + "px");
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(group);
+    update();
+    return () => observer.disconnect();
+  }, [filter]);
   const matches = DEMO_STOCKS.filter(stock =>
     (filter === "All" || filter === stock.signal) && growthRates[stock.ticker] >= minimum
   );
   return (
-    <section className="market-feature screener" onFocusCapture={tour.stop} onChangeCapture={tour.stop} onClickCapture={tour.stop}>
+    <section className="market-feature screener">
       <div className="feature-copy">
-        <p className="feature-tag">Signal screener</p>
-        <h2>Find stocks that <em>fit your criteria.</em></h2>
-        <p>Pick a research signal and set a minimum for revenue growth over the last 12 months.</p>
-        <div className="market-options" role="group" aria-label="Filter by signal">
+        <div ref={filters} className="market-options" role="group" aria-label="Filter by signal">
           {signals.map(key => (
             <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{key}</button>
           ))}
         </div>
         <label className="market-slider">
-          Minimum revenue growth <b>{minimum}%</b>
+          Minimum growth · 12 months <b>{minimum}%</b>
           <input type="range" min="0" max="100" value={minimum} onChange={e => setMinimum(Number(e.target.value))} />
         </label>
       </div>
-      <div className="feature-panel" ref={tour.ref} data-started={tour.started} data-nosnippet="">
+      <div className="feature-panel" data-nosnippet="">
         <div className="feature-sheet">
           <div className="watch-title">
             <h3 aria-live="polite">{matches.length} {matches.length === 1 ? "match" : "matches"}</h3>
             <small>Sample data</small>
           </div>
-          <div className="screen-line screen-label"><span>Company</span><span>Signal</span><span>Growth</span></div>
-          {matches.map(stock => (
-            <div className="screen-line" key={stock.ticker}>
+          <div className="screen-line screen-label"><span>Company</span><span className="screen-trend">1Y trend</span><span>Signal</span><span>Revenue growth</span></div>
+          {DEMO_STOCKS.map(stock => (
+            <div className="screen-match" key={stock.ticker} aria-hidden={!matches.includes(stock)}>
+              <div><div className="screen-line">
               <strong><Logo ticker={stock.ticker} />{stock.name}</strong>
+              <span className="screen-trend"><Sparkline stock={stock} /></span>
               <Signal signal={stock.signal} />
-              <span>+{growthRates[stock.ticker]}%</span>
+              <span className="growth-value">
+                <i aria-hidden="true" style={{ width: growthRates[stock.ticker] + "%" }} />
+                +{growthRates[stock.ticker]}%
+              </span>
+              </div></div>
             </div>
           ))}
           {!matches.length && <p>Try a lower growth rate or a different signal.</p>}
@@ -426,62 +371,66 @@ function DemoHoldingPicker({ label, stock, excludedTicker, onSelect }: {
   );
 }
 
-const previewLessons = [
-  { id: "stock", label: "Stocks" },
-  { id: "etf", label: "ETFs" },
-  { id: "diversification", label: "Diversification" },
-] as const;
-const investingDeck = learnDecks.find(deck => deck.id === "investing");
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const monthlyRate = 1.07 ** (1 / 12) - 1;
+
+// End-of-month deposits with a hypothetical 7% effective annual return.
+function balance(deposit: number, years: number) {
+  return deposit * Math.expm1(Math.max(0, years) * 12 * Math.log1p(monthlyRate)) / monthlyRate;
+}
 
 export function LearnDemo() {
-  const [lessonId, setLessonId] = useState<LearnLessonId>("stock");
-  const lesson = investingDeck?.cards.find(card => card.id === lessonId);
-  const panel = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
-    if (panel.current) observer.observe(panel.current);
-    return () => observer.disconnect();
-  }, []);
-  if (!lesson) return null;
-  const [title] = lesson.cover;
+  const [deposit, setDeposit] = useState(250);
+  const [delay, setDelay] = useState(10);
+  const early = balance(deposit, 30);
+  const late = balance(deposit, 30 - delay);
+  const difference = early - late;
+  const extraDeposits = deposit * 12 * delay;
+  const barHeight = (years: number) => (100 * balance(deposit, years) / early).toFixed(3) + "%";
+
   return (
-    <section className="market-feature learn-preview">
-      <div className="feature-copy">
-        <p className="feature-tag">Learn</p>
-        <h2>New to investing? <em>Start here.</em></h2>
-        <p>What do you actually own when you buy a share? How can one fund hold hundreds of companies? See how it works in short, animated lessons you can pause and replay at your own pace.</p>
+    <section className="learn-preview" aria-labelledby="lesson-title">
+      <div>
+        <span className="lesson-label">Learn with Intrisal &nbsp; / &nbsp; Compounding</span>
+        <h2 id="lesson-title">What could waiting cost you?</h2>
+        <p>Compare two investors who put away the same amount each month. One starts today. The other waits.</p>
+        <label className="lesson-control">
+          Monthly investment <strong>{dollars.format(deposit)}</strong>
+          <input type="range" min="50" max="1000" step="50" value={deposit} aria-label="Monthly investment"
+            aria-valuetext={dollars.format(deposit)} onChange={e => setDeposit(Number(e.target.value))} />
+        </label>
+        <label className="lesson-control">
+          Time before starting <strong>{delay} years</strong>
+          <input type="range" min="2" max="20" value={delay} aria-label="Time before starting"
+            aria-valuetext={delay + " years"} onChange={e => setDelay(Number(e.target.value))} />
+        </label>
       </div>
-      <div className="feature-panel" ref={panel}>
-        <div className="feature-sheet learn-lesson-preview">
-          <div className="lesson-deck">
-            <LearnIcon /> {investingDeck?.title}
-            <span>{previewLessons.findIndex(item => item.id === lessonId) + 1} / {previewLessons.length}</span>
-          </div>
-          <h3 aria-live="polite">{lesson.question}</h3>
-          <LearnLessonDemo key={lesson.id} id={lesson.id} hue={213} title={title} visible={visible} />
-          <div className="lesson-choices" role="group" aria-label="Choose an Investing 101 lesson">
-            {previewLessons.map(({ id, label }) => (
-              <button type="button" key={id} aria-pressed={id === lessonId} onClick={() => setLessonId(id)}>
-                <LearnCoverArt id={id} />
-                {label}
-              </button>
-            ))}
-          </div>
+      <div className="lesson-result">
+        <div className="lesson-totals">
+          <div>Start today<strong>{dollars.format(early)}</strong></div>
+          <div>Wait {delay} years<strong>{dollars.format(late)}</strong></div>
         </div>
+        <div className="lesson-bars" aria-hidden="true">
+          {Array.from({ length: 30 }, (_, i) => (
+            <div key={i}>
+              <i style={{ height: barHeight(i + 1) }} />
+              <i style={{ height: barHeight(i + 1 - delay) }} />
+            </div>
+          ))}
+        </div>
+        <div className="lesson-years" aria-hidden="true"><span>Today</span><span>10 years</span><span>20 years</span><span>30 years</span></div>
+        <p aria-live="polite">After 30 years, starting earlier adds <strong>{dollars.format(difference)}</strong>.
+          {" "}That includes {dollars.format(extraDeposits)} in extra deposits and {dollars.format(difference - extraDeposits)} in growth.</p>
+        <small>Illustration assumes a steady 7% annual return and month-end deposits. Excludes taxes and fees. Actual returns vary.</small>
       </div>
     </section>
   );
 }
 
-export function Portfolio() {
+function Portfolio() {
   const [weight, setWeight] = useState(60);
   const [first, setFirst] = useState("MSFT");
   const [second, setSecond] = useState("GOOG");
-  const tour = useScrollDemo(4450, ms => {
-    const mix = 60 - 35 * ease(ms, 700, 950) + 55 * ease(ms, 2150, 1050) - 20 * ease(ms, 3750, 700);
-    setWeight(Math.round(mix));
-  });
   const stocks = [demoStock(first), demoStock(second)];
   const allocation = [weight, 100 - weight];
   const holdings = stocks.map((stock, i) => {
@@ -492,11 +441,8 @@ export function Portfolio() {
   const portfolio = spy.map((_, i) => holdings.reduce((total, row) => total + row.shares * row.stock.closes[i], 0));
   const end = portfolio[portfolio.length - 1];
   return (
-    <section className="market-feature simulation" onFocusCapture={tour.stop} onChangeCapture={tour.stop} onClickCapture={tour.stop}>
+    <section className="market-feature simulation">
       <div className="feature-copy">
-        <p className="feature-tag">Portfolio simulator</p>
-        <h2>Put an idea <em>to the test.</em></h2>
-        <p>Split a virtual $10,000 between two stocks. Adjust the mix to see how a year of simulated returns compares with SPY.</p>
         <div className="stock-pickers">
           <DemoHoldingPicker label="First holding" stock={stocks[0]} excludedTicker={second} onSelect={setFirst} />
           <DemoHoldingPicker label="Second holding" stock={stocks[1]} excludedTicker={first} onSelect={setSecond} />
@@ -506,7 +452,7 @@ export function Portfolio() {
           <input type="range" min="0" max="100" value={weight} onChange={e => setWeight(Number(e.target.value))} />
         </label>
       </div>
-      <div className="feature-panel" ref={tour.ref} data-started={tour.started} data-nosnippet="">
+      <div className="feature-panel" data-nosnippet="">
         <div className="feature-sheet">
           <div className="watch-title"><h3>Paper portfolio</h3><small>Sample data</small></div>
           <div className="price-row"><strong>${formatPrice(end)}</strong><Change value={(end / capital - 1) * 100} /></div>
@@ -547,29 +493,21 @@ function VaultIcon({ locked }: { locked: boolean }) {
   );
 }
 
-export function EncryptedHoldings() {
+function EncryptedHoldings() {
   const [locked, setLocked] = useState(true);
-  const tour = useScrollDemo(1450, ms => {
-    if (ms >= 1450) setLocked(false);
-  });
-
   return (
     <section className="market-feature vault">
       <div className="feature-copy">
-        <p className="feature-tag">Encrypted holdings</p>
-        <h2>Your portfolio, <em>kept private.</em></h2>
-        <p>Track each position, its share of your portfolio, and your unrealized gains. Keep holdings in this browser or turn on encrypted sync across devices.</p>
         <p className="vault-note">
           <VaultIcon locked />
           Your device encrypts holdings before syncing. Unlock them with your portfolio password or recovery key.
         </p>
       </div>
-      <div className="feature-panel" ref={tour.ref} data-started={tour.started} data-nosnippet="">
+      <div className="feature-panel" data-nosnippet="">
         <article className="feature-sheet vault-sheet" data-locked={locked}>
           <div className="watch-title">
             <h3>Holdings</h3>
             <button className="vault-button" onClick={() => {
-              tour.stop();
               setLocked(!locked);
             }}>
               <VaultIcon locked={locked} />
