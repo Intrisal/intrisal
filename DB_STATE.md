@@ -2,40 +2,41 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-17 17:39 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-18 14:44 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
-> **Unverified at generation time:** row count for signal_notification_events.
+> **Unverified at generation time:** row count for signal_notification_events; row count for thirteen_f_portfolios; 13F live coverage (HTTP Error 404: Not Found).
 
 ## Tables
 
 | Table | Rows |
 |---|---|
 | `tickers` | 901 |
-| `price_history` | 2193424 |
-| `fundamentals_quarterly` | 53848 |
-| `adjusted_eps_history` | 25302 |
+| `price_history` | 2193436 |
+| `fundamentals_quarterly` | 53849 |
+| `adjusted_eps_history` | 25308 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 593 |
 | `user_watchlists` | 5 |
-| `company_kpi_history` | 18242 |
-| `edgar_filings` | 32055 |
-| `dividend_payment_history` | 2255 |
+| `company_kpi_history` | 18252 |
+| `edgar_filings` | 32056 |
+| `dividend_payment_history` | 2257 |
 | `strong_buys_cache` | 1 |
-| `user_holdings_vaults` | 3 |
+| `user_holdings_vaults` | 4 |
 | `user_holdings_import_runs` | 0 |
 | `referrals` | 0 |
 | `app_users` | 10 |
-| `auth_rate_buckets` | 21 |
+| `auth_rate_buckets` | 4 |
 | `edgar_refresh_jobs` | 54 |
 | `fundamental_projections` | 600 |
 | `current_stock_ratings` | 901 |
 | `stock_valuation_read_models` | 567 |
-| `workflow_runs` | 391 |
-| `workflow_deliveries` | 0 |
+| `workflow_runs` | 601 |
+| `workflow_deliveries` | 1 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
 | `muse_disruption_snapshots` | 2 |
 | `signal_notification_events` | unverified |
+| `thirteen_f_portfolios` | unverified |
 
 `fundamental_projections` stores filing-derived TTM and quarterly chart payloads per ticker. It adds no ticker coverage. Direct access is restricted to the server role.
 
@@ -55,7 +56,7 @@ Migration `20261215183708_disruption_evidence.sql` adds the Disruption Watch evi
 
 Migration `20261215203953_muse_disruption_snapshots.sql` adds versioned Muse stock-context snapshots. The active snapshot is published atomically. Reads and writes use the service role. The stock directory and rating tables are independent.
 
-Price history spans **2015-11-30 → 2026-12-17** (2193424 rows).
+Price history spans **2015-11-30 → 2026-12-17** (2193436 rows).
 
 ## Billing and referrals
 
@@ -68,7 +69,7 @@ Billing migration `20261205010000_billing_and_referrals.sql` was applied in the 
 
 ## Dividend payment history
 
-Supabase held 2,255 stored cash payments across 509 of 901 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
+Supabase held 2,257 stored cash payments across 510 of 901 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
 
 ## Company descriptions
 
@@ -77,7 +78,7 @@ Supabase held 2,255 stored cash payments across 509 of 901 tracked tickers at th
 
 ## Reported segment revenue
 
-- Live KPI storage contains **5,849 observations** across **169 tickers** with reported segment revenue. Annual and standalone quarterly series are separate.
+- Live KPI storage contains **5,859 observations** across **171 tickers** with reported segment revenue. Annual and standalone quarterly series are separate.
 - Latest backfill reviewed **583 issuers** and staged reconciled observations for **76 issuers**. **0 filing requests or parses failed**. The scan uses indexed SEC filings and requires the tagged segments to reconcile with consolidated revenue. Missing results do not establish that a company has no disclosures.
 
 ## Per-ticker coverage
@@ -106,7 +107,7 @@ Supabase held 2,255 stored cash payments across 509 of 901 tracked tickers at th
 
 ## Fundamentals coverage
 
-- `53,848` rows across **601 tickers**, quarters 1992-06-30 → 2026-11-30.
+- `53,849` rows across **601 tickers**, quarters 1992-06-30 → 2026-12-03.
 - **Foreign issuer EDGAR backfill:** Added 506 period rows and filled blank values in 149 existing rows. The [coverage report](FOREIGN_FUNDAMENTALS_BACKFILL.md) has the reporting currency and actual filing frequency for each target.
 - **GOOG and GOOGL:** Backfilled 27 revenue and 30 diluted EPS quarters per ticker from Google and Alphabet SEC filings. Both snapshots match the quarterly table for all 75 quarters from March 2008 through September 2026. Historical EPS reflects the 2014 and 2022 splits, including distinct Q2 2015 values of $0.3215 for GOOG and $0.2465 for GOOGL.
 - **NOW diluted EPS:** Backfilled 19 missing GAAP quarterly values from SEC Company Facts and earnings exhibits on the existing 5-for-1 split basis. Verified 62 consecutive quarters from June 2011 to September 2026 and exact agreement with the snapshot. Q4 2019 is $0.606 per share after adjustment.
@@ -118,15 +119,15 @@ Supabase held 2,255 stored cash payments across 509 of 901 tracked tickers at th
 
 ## Adjusted EPS (`adjusted_eps_history`)
 
-- `25,302` rows across **572 tickers**.
+- `25,308` rows across **572 tickers**.
 - `3,191` rows have null adjusted TTM EPS, of which `1` have a reported TTM but null adjusted (genuine EDGAR gaps, never guessed); `3,190` are early-window rows with both null.
 - **Rule:** adjusted EPS = reported EPS where there is no equity investment gain/loss tag (Neil's rule, Nov 27, 2026). Scope: all operating companies with EDGAR fundamentals; ETFs excluded; 6-K tickers (ASML, CCEP, PDD, FER, NBIS) covered via the 6-K path since Nov 28, 2026; BRK.B handled manually on a Class B per-share basis.
-- **1177 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; AEM 13, AMAT 1, ARES 29, ARM 3, ASML 42, ASTS 21, AVGO 1, BAM 9, BBY 1, BCS 3, BF.B 1, BHP 9, BMO 14, BN 9, BNS 14, BRK.A 51, BTI 3, BUD 9, CASY 1, CIEN 1, CLX 1, CM 14, CNI 4, CNQ 4, COO 1, COST 1, CP 44, CPRT 1, CRM 1, DELL 1, DG 1, EAT 47, ENB 36, EPD 47, EQNR 13, ERIE 8, EXC 1, FCX 1, GDDY 1, GSK 3, HAL 1, HPE 1, HPQ 1, HRL 1, HSY 8, IONQ 21, IREN 10, JAKK 41, KR 1, LEN 1, LULU 1, MDT 1, MFC 7, MKL 47, MNST 47, MRVL 1, NDSN 1, NGG 1, NOK 3, NTAP 1, NVDA 1, NVO 6, NVS 13, OKTA 1, ORCL 1, P 1, PAYD 43, PPL 1, PS 2, Q 1, RACE 7, RELX 3, RGTI 20, RIO 10, RY 14, SAN 4, SAP 3, SNAP 39, SNOW 1, SOFI 23, SPCX 1, SPOT 7, STZ 8, SU 4, T.TO 4, TD 14, TJX 1, TRI 12, TSM 43, TTE 9, TU 4, TXRH 47, TXT 1, UBS 8, ULTA 1, VEEV 1, WMT 1, XOM 13, ZM 31, ZS 35 — from other work (Ronit/Codex-side), not from Muse's jobs.
+- **1183 rows beyond the Nov 27 build file (`adjusted_eps_all_records_2026-11-28.json`, 24,125 records):** CCEP 26, FER 9, NBIS 8, PDD 34 — Muse's 6-K build, Nov 28, 2026; ACN 1, AEM 13, AMAT 1, ARES 29, ARM 3, ASML 42, ASTS 21, AVGO 1, BAM 9, BBY 1, BCS 3, BF.B 1, BHP 9, BMO 14, BN 9, BNS 14, BRK.A 51, BTI 3, BUD 9, CASY 1, CIEN 1, CLX 1, CM 14, CNI 4, CNQ 4, COO 1, COST 1, CP 44, CPRT 1, CRM 1, DE 1, DELL 1, DG 1, EAT 47, ENB 36, EPD 47, EQNR 13, ERIE 8, EXC 1, FCX 1, GDDY 1, GIS 1, GSK 3, HAL 1, HPE 1, HPQ 1, HRL 1, HSY 8, IONQ 21, IREN 10, JAKK 41, KEYS 1, KR 1, LEN 1, LULU 1, MDT 1, MFC 7, MKL 47, MNST 47, MRVL 1, NDSN 1, NGG 1, NOK 3, NTAP 1, NVDA 1, NVO 6, NVS 13, OKTA 1, ORCL 1, P 1, PAYD 43, PPL 1, PS 2, Q 1, RACE 7, RELX 3, RGTI 20, RIO 10, ROST 1, RY 14, SAN 4, SAP 3, SNAP 39, SNOW 1, SNPS 1, SOFI 23, SPCX 1, SPOT 7, STZ 8, SU 4, T.TO 4, TD 14, TJX 1, TRI 12, TSM 43, TTE 9, TU 4, TXRH 47, TXT 1, UBS 8, ULTA 1, VEEV 1, WMT 1, XOM 13, ZM 31, ZS 35 — from other work (Ronit/Codex-side), not from Muse's jobs.
 - **HON Q2 2026 Quantinuum gain stripped Nov 28, 2026:** adjusted quarter 17.83 → 4.52 (Honeywell's own adjusted EPS), adjusted TTMs 21.81 → 8.50 (Q2 2026) and 21.03 → 7.72 (Q3 2026); reported untouched. See `ADJUSTED_QUARTER_EPS_OVERRIDES` below.
 
 ## Company KPIs (`company_kpi_history`)
 
-- `18,242` rows across **342 tickers** and **1367 ticker-metric series**, period ends 2008-06-30 → 2026-11-30.
+- `18,252` rows across **343 tickers** and **1376 ticker-metric series**, period ends 2008-06-30 → 2026-12-03.
 - **Dec 3, 2026 SEC backfill:** Added 6,950 observations, giving 214 stocks their first KPI history. 350 SEC-identified stocks still have no stored KPI series. See [the backfill report](KPI_BACKFILL.md) and [per-series coverage](KPI_BACKFILL_COVERAGE.csv).
 - **Built Nov 30, 2026** from SEC EDGAR filings only (segment/revenue notes + earnings-release text), so quarterly updates cost nothing extra. Full per-ticker/per-metric coverage, exclusions and fix-up passes: `kpi_build_2026-11-30.md`; load SQL: `kpi_load.sql`.
 - **Schema:** PK `(ticker, metric_name, period_end)`; unit in ('billions', 'peopleBillions', 'units', 'countBillions', 'percent'). The multi-metric migration (`supabase/migrations/20261130221500_company_kpi_history_multi_metric.sql`) was applied by Neil in the SQL editor Nov 30, 2026 — confirmed by the successful load (the upsert's ON CONFLICT target resolves). GOOG only, never GOOGL.
@@ -136,13 +137,19 @@ Supabase held 2,255 stored cash payments across 509 of 901 tracked tickers at th
 
 ## EDGAR filings (`edgar_filings`)
 
-- `32,055` rows across **583 tickers**, filing dates 2016-12-01 → 2026-12-17 (10-year window, filing_date >= 2016-12-01).
-- Per form: 10-Q 14,766 · 10-K 4,898 · 20-F 136 · 6-K 12,255.
+- `32,056` rows across **583 tickers**, filing dates 2016-12-01 → 2026-12-18 (10-year window, filing_date >= 2016-12-01).
+- Per form: 10-Q 14,767 · 10-K 4,898 · 20-F 136 · 6-K 12,255.
 - **Built Dec 1, 2026** (option A, approved by Neil the same day): 10-Q, 10-K, 20-F, 6-K only; one row per filing, PK `accession_number`, plus a derived sec.gov link. No filing documents stored. Full build doc: `edgar_filings_build_2026-12-01.md`; load SQL: `edgar_filings_load.sql`; loader: `edgar_filings_loader.py`.
 - **6-K volume dominates:** 11,333 of the rows are 6-Ks from 27 foreign issuers (PBR alone 2,590); the quarterly/annual forms (19,765 rows) match the ~22,000-row estimate. The 7 Canadian tickers (BMO, BN, CM, CNI, RY, TD, TRI) file only 6-Ks.
 - **Issuer history:** XOM retains filings under predecessor CIK 34088 and current CIK 2115436. The filing lookup shares issuer dates across GOOG/GOOGL, BRK.A/BRK.B, FOX/FOXA, NWS/NWSA, and PBR/PBR.A.
 - **Freshness note:** cached submissions files run only to 2026-11-25, so filings from Nov 26–Dec 1 are missing for those CIKs until the daily upsert lands (not built yet).
 - **Still open:** daily upsert job; backfilling `accession_number` onto `fundamentals_quarterly` rows; a site read needs its own RLS policy (service_role only today).
+
+## SEC institutional holdings (`thirteen_f_portfolios`)
+
+- Live portfolio coverage unverified.
+- `13F managers` in DB_TICKERS counts distinct stored portfolios per exact mapped CUSIP/ticker, not the offline bundle. Unmatched securities are not new ticker records. The table and save function are service-role only.
+- Offline verification on 2026-12-18 UTC: 61 reports verified, 53 bundled. These are not live database counts.
 
 ## Valuation review
 

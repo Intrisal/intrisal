@@ -32,7 +32,9 @@ export function monitoredCron(job: string, run: (request: Request) => Promise<Re
     const partial = missing > 0 || Boolean(result?.quotaReached) ||
       ["errors", "failed", "unattempted", "deferred"].some(key => Number(metrics[key]) > 0);
     const status = !response.ok || result?.error ? "failed" : partial ? "partial" : "ok";
-    const summary = { ...metrics, missingCloses: missing, httpStatus: response.status, durationMs: Date.now() - startedAt };
+    const summary = { ...metrics, missingCloses: missing,
+      ...(missing && job === "prices" ? { missingLatestClose: result?.missingLatestClose } : {}),
+      httpStatus: response.status, durationMs: Date.now() - startedAt };
     await adminData("workflow_runs", {
       method: "PATCH", query: { id: "eq." + id },
       body: { status, finished_at: new Date().toISOString(), metrics: summary }, prefer: "return=minimal",

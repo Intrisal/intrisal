@@ -77,6 +77,40 @@ function load(name, overrides = {}) {
   return loadPath(new URL("../lib/" + name + ".ts", import.meta.url));
 }
 
+test("price retries fetch only stale symbols and verify the stored close before clearing a gap", async () => {
+  const calls = [];
+  const saved = new Map([["AAPL", [{ date: "2099-01-01" }]]]);
+  let persist = false;
+  const route = load("../app/api/cron/prices/route", {
+    "@/lib/marketstackUniverse.json": { default: { stocks: ["AAPL"], etfs: [], canadianEtfs: ["VFV"] } },
+    "@/lib/monitoredCron": { monitoredCron: (_, run) => run },
+    "next/cache": { revalidateTag() {} },
+    "@/lib/stockStore": {
+      hasStockStore: () => true,
+      readRecentPriceRows: async () => saved,
+      saveMissingBatchPrices: async rows => {
+        if (persist && rows.length) saved.set("VFV", rows);
+      },
+      requestStrongBuysRefresh: async () => {},
+    },
+    "@/lib/marketstack": {
+      hasMarketstackKey: () => true, marketstackRequestsPaused: () => false,
+      marketstackSymbol: ticker => ticker === "VFV" ? "VFV.TO" : ticker,
+      MarketstackQuotaError: class extends Error {},
+      fetchBatchLatestEod: async (symbols, date) => {
+        calls.push(symbols);
+        return { barsByTicker: new Map([["VFV", [{ date, rawClose: 184.65, close: 184.65 }]]]) };
+      },
+    },
+  });
+  const run = async () => (await route.GET(new Request("https://example.org/api/cron/prices/retry"))).json();
+  assert.deepEqual((await run()).missingLatestClose, ["VFV"]);
+  persist = true;
+  assert.deepEqual((await run()).missingLatestClose, []);
+  assert.deepEqual((await run()).missingLatestClose, []);
+  assert.deepEqual(calls, [["VFV"], ["VFV"], []]);
+});
+
 test("request guards enforce same origin and byte and media limits", async () => {
   const { isCrossOriginMutation, readBoundedJson } = load("requestGuards");
   const url = "https://app.example.invalid/api/watchlist";

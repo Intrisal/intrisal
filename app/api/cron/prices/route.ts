@@ -89,8 +89,10 @@ async function run(request: Request) {
   const allTickers = [...MARKETSTACK_PRICE_TICKERS];
   const latestDates = new Map<string, string>();
   const missingFrom = new Map<string, string>();
+  // Only the first run scans older gaps. Follow-ups spend quota on late closes only.
+  const retry = new URL(request.url).pathname.endsWith("/retry");
   const recoveryStart = daysAgoIso(new Date(dateTo), 29);
-  const pricesPerTicker = 30;
+  const pricesPerTicker = retry ? 1 : 30;
   // Keep each RPC result below PostgREST's 1,000-row response limit.
   const lookupBatchSize = Math.floor(1000 / pricesPerTicker);
   for (let offset = 0; offset < allTickers.length; offset += lookupBatchSize) {
@@ -99,6 +101,10 @@ async function run(request: Request) {
     for (const ticker of symbols) {
       const rows = stored.get(ticker) ?? [];
       if (rows[0]) latestDates.set(ticker, rows[0].date);
+      if (retry) {
+        if ((rows[0]?.date ?? "") < expectedFor(ticker)) missingFrom.set(ticker, expectedFor(ticker));
+        continue;
+      }
       const start = rows.at(-1)?.date;
       const first = start && start > recoveryStart ? start : recoveryStart;
       const existing = new Set(rows.map(row => row.date));
@@ -147,9 +153,9 @@ async function run(request: Request) {
     await requestStrongBuysRefresh().catch((error) => console.error("Could not mark Strong Buys stale", error));
   }
 
-  const missingLatestClose = tickersToFetch.filter(ticker =>
-    (latestDates.get(ticker) ?? "") < expectedFor(ticker)
-    && !barsByTicker.get(ticker)?.some(bar => bar.date === expectedFor(ticker)));
+  const saved = await readRecentPriceRows(allTickers, 1, true);
+  const missingLatestClose = allTickers.filter(ticker =>
+    (saved.get(ticker)?.[0]?.date ?? "") < expectedFor(ticker));
   const summary = {
     expectedClose,
     tsxClose,
