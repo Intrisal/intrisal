@@ -126,7 +126,7 @@ export function LandingPage() {
         <ToolExplorer />
         <SignalReplay />
         <LearnDemo />
-        <section className="market-close">
+        <section id="get-started" className="market-close">
           <h2>What will you research first?</h2>
           <LandingHeroActions action={action} closing />
         </section>

@@ -20,7 +20,7 @@ require.extensions[".ts"] = (module, file) => module._compile(ts.transpileModule
 const { readPrices } = require("../lib/stockStore.ts");
 const { computeSignalHistory } = require("../lib/buildSignalHistory.ts");
 const { writeFileSync } = require("node:fs");
-const tickers = ["NVDA", "MSFT", "COST", "LLY", "AMZN", "GOOG"];
+const tickers = ["AVGO", "GOOG", "COST", "MA", "NKE", "PFE"];
 const initial = 10000;
 const end = "2025-12-31";
 

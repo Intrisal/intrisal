@@ -60,7 +60,7 @@
   position: relative;
   height: 52px;
   pointer-events: auto;
-  width: fit-content;
+  width: var(--expanded-width, fit-content);
   max-width: calc(100% - 20px);
   margin: auto;
   gap: 24px;
@@ -77,25 +77,16 @@
   flex: none;
   padding-inline: 14px 8px;
 }
-.market-nav.compact { width: 154px; height: 44px; }
+.market-nav.compact { width: var(--compact-width, fit-content); height: 44px; }
+.market-nav:not(:has(.nav-feature-popover:not([hidden]))) { overflow: clip; }
 .compact .nav-content { opacity: 0; }
-.market-nav { overflow: clip; }
+.market-nav:not(.compact) .nav-section { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .market-nav {
-    interpolate-size: allow-keywords;
-    transition: width .46s cubic-bezier(.22, 1, .36, 1), height .36s ease;
-  }
-  .market-nav.compact {
-    transition: width .52s cubic-bezier(.45, 0, .18, 1), height .46s ease;
-  }
-  @supports not (interpolate-size: allow-keywords) {
-    .market-nav { max-width: min(560px, 100% - 20px); }
-    .market-nav.compact { width: fit-content; max-width: 154px; }
-    .market-nav, .market-nav.compact { transition-property: max-width, height; }
-  }
+  .market-nav { transition: width .46s cubic-bezier(.22, 1, .36, 1), height .36s ease; }
+  .market-nav.compact { transition: width .52s cubic-bezier(.45, 0, .18, 1), height .46s ease; }
   .nav-content { transition: opacity .22s ease .14s; }
   .compact .nav-content { transition: opacity .14s ease; }
-  .nav-section { animation: nav-reveal .25s ease .17s both; }
+  .compact .nav-section { animation: nav-reveal .25s ease .17s both; }
   @keyframes nav-reveal {
     from { opacity: 0; transform: translateY(3px); }
     to { opacity: 1; transform: none; }
@@ -103,19 +94,21 @@
 }
 .market-page .nav-section {
   position: absolute;
-  inset-inline: 0;
+  left: 50%;
+  translate: -50% 0;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 9px;
-  width: 100%;
+  width: auto;
+  padding-inline: 14px;
   height: 44px;
   color: #edece6;
   font: 600 11px/1 monospace;
   text-transform: uppercase;
   letter-spacing: .12em;
 }
-.nav-section::before { content: ""; width: 25px; height: 25px; background: center / contain no-repeat url(/brand/signal.svg); }
+.nav-section::before { content: ""; width: 25px; height: 25px; }
 .market-page .market-nav .market-brand { font-size: 23px; gap: 7px; color: #fffaf1; }
 .market-nav .market-brand::before { width: 30px; }
 .market-nav .nav-links { color: #e0e1dc; }
@@ -257,17 +250,14 @@
   .market-page .market-button.small { min-height: 34px; padding-inline: 12px; font-size: 13px; }
 }
 @media (max-width: 520px) {
-  .market-nav-wrap:has(.account-menu) .nav-features { display: none; }
   .market-nav, .market-nav .nav-links { gap: 16px; }
   .market-page .market-nav .market-brand { font-size: 19px; gap: 4px; }
   .market-nav .market-brand::before { width: 25px; }
   .market-nav .nav-links svg { display: none; }
 }
 @media (max-width: 370px) {
-  .nav-features { display: none; }
   .market-page .market-button { padding-inline: 9px; font-size: 13px; }
   .market-page .market-brand { font-size: 21px; }
-  .market-nav-wrap:has(.account-menu) .nav-pricing { display: none; }
 }
 .market-page .landing-profile-menu .landing-profile-email {
   padding-bottom: 12px;
@@ -282,20 +272,83 @@
 
 .market-page .nav-wordmark { display: block; }
 .market-page .market-nav .market-brand span { font-weight: 500; letter-spacing: -.045em; line-height: 1; }
-.market-page .market-nav :is(.market-brand, .nav-section)::before { border-radius: 50%; }
-/* Keep the icon anchored when account-specific links arrive mid-intro. */
-.market-page .market-nav .nav-content {
-  width: min(390px, 100vw - 24px);
-  gap: 0;
+/* The SVG draws the circle inside its bounds, including at fractional zoom. */
+.market-page .market-nav :is(.market-brand, .nav-section)::before {
+  flex: none;
+  aspect-ratio: 1;
+  background: center / contain no-repeat url(/brand/signal-round.svg);
 }
-.market-page .market-nav .nav-links {
-  flex: 1;
-  gap: 0;
+.market-page .market-nav .nav-content { gap: 12px; padding-inline: 10px 7px; }
+.market-page .market-nav .nav-links { gap: 5px; font-size: 15px; }
+.market-page .market-nav .nav-links .market-button.small { padding-inline: 12px; gap: 7px; font-size: inherit; }
+.market-page .market-nav :is(.nav-features, .nav-pricing) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding-inline: 10px;
+  border-radius: 999px;
+  font-weight: 500;
 }
-.market-page .market-nav .nav-links > * { margin-left: auto; flex-shrink: 0; }
-.market-page .market-nav .nav-links .market-button.small { padding-inline: 11px; gap: 6px; }
+.market-page .market-nav :is(.nav-features, .nav-pricing):is(:hover, [aria-expanded="true"]) {
+  color: var(--accent);
+  background: #f4eddd;
+}
+.nav-chevron {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+  opacity: .65;
+}
+.nav-features[aria-expanded="true"] .nav-chevron {
+  transform: translateY(2px) rotate(225deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-chevron { transition: transform .18s ease; }
+}
+.nav-feature-menu { position: relative; }
+.nav-feature-popover {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding-top: 10px;
+  width: max-content;
+}
+.nav-feature-popover ul {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px #30271826;
+}
+.nav-feature-popover a { display: block; padding: 8px 12px; border-radius: 8px; }
+.nav-feature-popover a:is(:hover, :focus-visible) { background: #f4eddd; }
+@media (prefers-reduced-motion: no-preference) {
+  .nav-feature-popover[data-open="true"] ul { animation: nav-reveal .16s ease-out both; }
+  .nav-feature-popover[data-open="false"] ul { animation: nav-feature-exit .16s ease-in both; }
+  @keyframes nav-feature-exit {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateY(3px); }
+  }
+}
+.intrisal-home :is(#features, #financials, #risk-outlook, #tools, #signals, #learn-preview, #get-started) {
+  scroll-margin-top: 90px;
+}
 @media (max-width: 520px) {
-  .market-page .market-nav .nav-content { width: min(310px, 100vw - 24px); }
+  .market-page .market-nav .nav-content { gap: 6px; }
+  .market-page .market-nav .nav-links { gap: 3px; font-size: 14px; }
+  .market-page .market-nav :is(.nav-features, .nav-pricing) { padding-inline: 6px; gap: 6px; }
+  .market-page .market-nav-wrap:has(.account-menu) .nav-pricing { display: none; }
+}
+@media (max-width: 370px) {
+  .market-page .market-nav .nav-content { padding-inline: 9px 5px; }
 }
 .market-page .market-nav {
   box-shadow: inset 0 0 0 1px #30271820, 0 6px 22px #30271812;

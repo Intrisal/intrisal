@@ -118,10 +118,7 @@ export function StrongBuysPanel({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedSignals, setSelectedSignals] = useState(rememberedFilters.selectedSignals);
   const [selectedSectors, setSelectedSectors] = useState(rememberedFilters.selectedSectors);
-  const [sectorsOpen, setSectorsOpen] = useState(false);
-  const [sectorSearchOpen, setSectorSearchOpen] = useState(false);
-  const [sectorQuery, setSectorQuery] = useState("");
-  const sectorSearchRef = useRef<HTMLInputElement>(null);
+  const [industryQuery, setIndustryQuery] = useState("");
   const [selectedIndustry, setSelectedIndustry] = useState(rememberedFilters.selectedIndustry);
   const [disruptionFilter, setDisruptionFilter] = useState(rememberedFilters.disruptionFilter);
   const disruptionResults = useDisruptionResults(true);
@@ -146,6 +143,7 @@ export function StrongBuysPanel({
     }
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
+      if (filtersRef.current?.querySelector(".signal-option-popover:popover-open")) return;
       setFiltersOpen(false);
       if (filtersRef.current?.contains(document.activeElement)) filterButtonRef.current?.focus();
     }
@@ -229,10 +227,6 @@ export function StrongBuysPanel({
     };
   }, []);
 
-  const sectorTerms = sectorQuery.trim().toLowerCase().split(/\s+/);
-  const visibleSectors = SECTOR_OPTIONS.filter(sector =>
-    sectorTerms.every(term => sector.toLowerCase().includes(term)),
-  );
   const allRows = result ?? partial;
   const industries = useMemo(() => [...new Set(allRows.flatMap(row =>
     row.industry && (!selectedSectors.size || selectedSectors.has(row.sector ?? "Unclassified")) ? [row.industry] : [],
@@ -277,7 +271,7 @@ export function StrongBuysPanel({
     setDisruptionFilter("all");
     setSelectedSignals(new Set(DEFAULT_SIGNAL_FILTERS));
     setSelectedSectors(new Set());
-    setSectorQuery("");
+    setIndustryQuery("");
     setSelectedIndustry("");
     setIncludeCaution(true);
     setRevenueGrowthEnabled(false);
@@ -353,14 +347,14 @@ export function StrongBuysPanel({
                   </div>
                 </div>
                 <div className="signal-history-filter-section signal-history-filter-settings">
-                  <label className="disruption-filter">
+                  <div className="disruption-filter">
                     <span>Disruption Watch</span>
-                    <select value={disruptionFilter} onChange={event => setDisruptionFilter(event.target.value as typeof disruptionFilter)}>
+                    <select aria-label="Disruption Watch" value={disruptionFilter} onChange={event => setDisruptionFilter(event.target.value as typeof disruptionFilter)}>
                       <option value="all">All companies</option>
                       <option value="watch">Watched companies</option>
                       <option value="warning">Warnings only</option>
                     </select>
-                  </label>
+                  </div>
                   <label className="signal-history-toggle-row">
                     <span>Include stocks with a caution flag</span>
                     <input type="checkbox" role="switch" checked={includeCaution} onChange={(event) => setIncludeCaution(event.target.checked)} />
@@ -390,88 +384,51 @@ export function StrongBuysPanel({
                   </div>}
                 </div>
                 <div className="signal-history-filter-section">
-                  <div className="signal-sector-filter">
-                    <div className="signal-sector-header">
-                      <button
-                        type="button"
-                        className="signal-sector-trigger"
-                        aria-expanded={sectorsOpen}
-                        aria-controls="signalSectorOptions"
-                        onClick={() => {
-                          setSectorsOpen(!sectorsOpen);
-                          if (sectorsOpen) {
-                            setSectorSearchOpen(false);
-                            setSectorQuery("");
-                          }
-                        }}
-                      >
-                        <span>Sector</span>
-                        <span className="signal-sector-status" data-active={selectedSectors.size > 0}>
-                          {selectedSectors.size ? `${selectedSectors.size} selected` : "All sectors"}
-                        </span>
-                        <span className="signal-sector-chevron" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="signal-sector-icon-button"
-                        aria-label="Search sectors"
-                        aria-expanded={sectorSearchOpen}
-                        aria-controls="signalSectorSearch"
-                        onClick={() => {
-                          setSectorsOpen(true);
-                          setSectorSearchOpen(!sectorSearchOpen);
-                          if (sectorSearchOpen) setSectorQuery("");
-                        }}
-                      >
-                        <SearchIcon />
-                      </button>
-                    </div>
-                    <div id="signalSectorOptions" hidden={!sectorsOpen}>
-                      <div className="signal-sector-search" id="signalSectorSearch" hidden={!sectorSearchOpen}>
-                        {sectorSearchOpen && (
-                          <input
-                            ref={sectorSearchRef}
-                            autoFocus
-                            type="text"
-                            inputMode="search"
-                            autoComplete="off"
-                            aria-label="Filter sector options"
-                            placeholder="Search sectors…"
-                            value={sectorQuery}
-                            onChange={event => setSectorQuery(event.target.value)}
-                          />
-                        )}
-                        {sectorQuery && (
-                          <button
-                            type="button"
-                            className="signal-sector-icon-button"
-                            aria-label="Clear sector search"
-                            onClick={() => {
-                              setSectorQuery("");
-                              sectorSearchRef.current?.focus();
-                            }}
-                          >×</button>
-                        )}
-                      </div>
-                      <div className="signal-sector-options" role="group" aria-label="Sectors">
-                        {visibleSectors.map(sector => (
+                  <div className="signal-sector-filter signal-option-picker">
+                    <button type="button" className="signal-sector-trigger" popoverTarget="signalSectorOptions">
+                      <span>Sector</span>
+                      <span className="signal-sector-status">{selectedSectors.size ? selectedSectors.size + " selected" : "All sectors"}</span>
+                      <span className="signal-sector-chevron" aria-hidden="true" />
+                    </button>
+                    <div id="signalSectorOptions" className="signal-option-popover" popover="auto" role="group" aria-label="Sectors">
+                      <div className="signal-sector-options">
+                        {SECTOR_OPTIONS.map(sector => (
                           <label key={sector} className="signal-sector-option">
                             <input type="checkbox" checked={selectedSectors.has(sector)} onChange={() => toggleSector(sector)} />
                             <span>{sector}</span>
                           </label>
                         ))}
-                        {!visibleSectors.length && <p role="status">No matching sectors</p>}
                       </div>
                     </div>
                   </div>
-                  <label className="signal-industry-filter">
-                    <span>Industry</span>
-                    <select value={selectedIndustry} onChange={event => setSelectedIndustry(event.target.value)}>
-                      <option value="">All industries</option>
-                      {industries.map(industry => <option key={industry}>{industry}</option>)}
-                      {selectedIndustry && !industries.includes(selectedIndustry) && <option>{selectedIndustry}</option>}
-                    </select>
-                  </label>
+                  <div className="signal-sector-filter signal-option-picker">
+                    <button type="button" className="signal-sector-trigger" popoverTarget="signalIndustryOptions">
+                      <span>Industry</span>
+                      <span className="signal-sector-status">{selectedIndustry || "All industries"}</span>
+                      <span className="signal-sector-chevron" aria-hidden="true" />
+                    </button>
+                    <div id="signalIndustryOptions" className="signal-option-popover" popover="auto" role="group" aria-label="Industries"
+                      onToggle={event => { if (event.newState === "closed") setIndustryQuery(""); }}>
+                      <div className="signal-sector-search">
+                        <SearchIcon />
+                        <input type="search" autoFocus placeholder="Search industries…" aria-label="Search industries"
+                          value={industryQuery} onChange={event => setIndustryQuery(event.target.value)} />
+                      </div>
+                      <div className="signal-industry-options">
+                        {["", ...new Set(selectedIndustry ? [...industries, selectedIndustry] : industries)]
+                          .filter(industry => (industry || "All industries").toLowerCase().includes(industryQuery.trim().toLowerCase()))
+                          .map(industry => (
+                            <button key={industry} type="button" aria-pressed={selectedIndustry === industry}
+                              popoverTarget="signalIndustryOptions" popoverTargetAction="hide"
+                              onClick={() => setSelectedIndustry(industry)}>
+                              {industry || "All industries"}
+                              {selectedIndustry === industry && <span aria-hidden="true">✓</span>}
+                            </button>
+                          ))}
+                        <p className="signal-industry-empty" role="status">No matching industries</p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
               <div className="signal-history-filter-footer">

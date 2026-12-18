@@ -210,21 +210,31 @@
 
 /* Historical comparison */
 .signal-replay { background: #fffefa; }
-.replay-controls { margin: 42px 0 28px; border-block: 1px solid var(--line); padding-block: 15px; }
-.replay-totals { display: flex; align-items: center; gap: 7%; color: var(--muted); font-size: 15px; }
-.replay-totals div { white-space: nowrap; }
-.replay-totals span { display: block; margin-bottom: 3px; }
-.replay-totals span::before { content: ""; display: inline-block; width: 18px; border-top: 3px solid #286657; vertical-align: middle; margin-right: 8px; }
-.replay-totals div:nth-child(2) span::before { border-top: 2px dashed #ad6c22; }
-.replay-totals div strong { color: var(--ink); font-size: clamp(28px,3vw,46px); letter-spacing: -.05em; }
-.replay-totals p { margin-left: auto; max-width: 34ch; line-height: 1.6; }
-.replay-totals p strong { color: var(--ink); }
-.replay-plot { margin: 40px 0 0 64px; color: #286657; }
+.replay-controls h2 { font-size: clamp(36px, 4.6vw, 68px); }
+.signal-replay .replay-sample { margin: 14px 0 32px; max-width: 75ch; color: var(--muted); line-height: 1.55; }
+.replay-body { display: grid; grid-template-columns: 29% minmax(0, 1fr); gap: 5%; align-items: center; padding: 34px 0; border-block: 1px solid var(--line); }
+.replay-totals { font-variant-numeric: tabular-nums; }
+.replay-signal { color: #11604c; }
+.replay-hold { color: #a05c14; }
+.replay-spy { color: #58657d; }
+.replay-totals div + div { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.replay-totals span { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 550; }
+.replay-totals span::before { content: ""; width: 20px; border-top: 3px solid; }
+.replay-hold span::before { border-top-style: dashed; }
+.replay-spy span::before { border-top-style: dotted; }
+.replay-totals strong { display: inline-block; margin: 4px 10px 0 0; font-size: clamp(24px, 2.6vw, 35px); line-height: 1.2; letter-spacing: -.045em; color: var(--ink); }
+.replay-totals .replay-signal strong { font-size: clamp(38px, 4.1vw, 58px); color: inherit; }
+.replay-totals b { display: inline-block; font-size: 15px; font-weight: 550; }
+.replay-signal b { background: #e2f1ea; border-radius: 6px; padding: 3px 7px; }
+.replay-plot { margin: 0 0 0 64px; }
+.replay-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; font-size: 17px; }
+.replay-summary span { color: var(--muted); font-size: 12px; letter-spacing: .035em; }
 .replay-plot small { left: -64px; }
 .replay-plot small::after { left: 64px; }
 .replay-plot svg { width: 100%; height: 100%; position: relative; z-index: 1; }
 .replay-plot polyline { stroke-width: 3px; }
-.replay-plot .replay-comparison { stroke: #ad6c22; stroke-dasharray: 6 5; stroke-width: 2px; }
+.replay-plot .replay-hold { stroke-dasharray: 7 5; stroke-width: 2px; }
+.replay-plot .replay-spy { stroke-dasharray: 1 5; stroke-linecap: round; stroke-width: 2px; }
 .signal-replay .research-axis { margin-left: 64px; }
 .replay-disclosure { margin-top: 32px; font-size: 14px; line-height: 1.65; color: var(--muted); }
 
@@ -243,7 +253,10 @@
   .company-financials article:first-child { padding-right: 6%; }
   .company-financials article + article { padding-left: 6%; }
   .risk-profiles .research-inner { grid-template-columns: 36% 60%; gap: 4%; }
-  .replay-totals { gap: 4%; }
+  .replay-body { grid-template-columns: 100%; gap: 26px; }
+  .replay-totals div { display: flex; align-items: center; gap: 8px; }
+  .replay-totals span { margin-right: auto; }
+  .replay-totals div + div { margin-top: 12px; padding-top: 12px; }
 }
 @media (max-width: 760px) {
   .research-inner { width: min(89%,560px); padding-block: 72px; }
@@ -277,10 +290,11 @@
   .research-disclosure button { font-size: 14px; }
   .replay-controls { margin: 28px 0 22px; gap: 12px; }
   .replay-controls .research-switch { gap: 5px; }
-  .replay-totals { flex-wrap: wrap; gap: 18px 6%; font-size: 13px; }
-  .replay-totals div { width: 47%; }
-  .replay-totals div strong { display: block; font-size: 26px; }
-  .replay-totals p { margin-left: 0; max-width: none; font-size: 15px; }
+  .replay-body { padding: 20px 0; gap: 10px; }
+  .replay-totals span, .replay-totals b { font-size: 12px; }
+  .replay-totals span::before { flex: none; width: 13px; }
+  .replay-totals strong, .replay-totals .replay-signal strong { font-size: clamp(18px, 5.5vw, 26px); margin: 0; }
+  .replay-summary { font-size: 15px; line-height: 1.55; }
   .replay-plot { height: 190px; margin: 26px 0 0 52px; }
   .replay-plot small { left: -52px; font-size: 11px; }
   .replay-plot small::after { left: 52px; }

@@ -1164,6 +1164,23 @@ export function Dashboard() {
   const showPeriodSwitch = stockAnalysis === "fundamental" && !fullSnapshot?.fundamentalFrequency
     && Boolean(fullSnapshot?.quarterlyFundamentals);
   const quarterlyFundamentals = showPeriodSwitch && quarterlyTicker === selected;
+  const periodToggleRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const toggle = periodToggleRef.current;
+    if (!toggle) return;
+    const buttons = toggle.querySelectorAll("button");
+    const update = () => {
+      const active = toggle.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
+      if (!active) return;
+      toggle.style.setProperty("--period-highlight-offset", `${active.offsetLeft}px`);
+      toggle.style.setProperty("--period-highlight-width", `${active.getBoundingClientRect().width}px`);
+      toggle.dataset.highlightReady = "true";
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    buttons.forEach(button => observer.observe(button));
+    return () => observer.disconnect();
+  }, [showPeriodSwitch, quarterlyFundamentals]);
   const showCurrencySwitch = stockAnalysis === "fundamental" && !fullSnapshot?.fundamentalFrequency
     && fundamentalsCurrency && fundamentalsCurrency !== "USD";
   const wordmark = (
@@ -1522,7 +1539,7 @@ export function Dashboard() {
               <div className="stock-analysis-controls">
                 <div className="stock-analysis-left-controls">
                   {user?.id && !walkthrough.open && <StockHoldingBadge key={user.id} ownerId={user.id} ticker={selected} />}
-                  {showPeriodSwitch && <div className="fundamental-period-toggle" role="group" aria-label="Fundamental reporting period">
+                  {showPeriodSwitch && <div ref={periodToggleRef} className="fundamental-period-toggle" role="group" aria-label="Fundamental reporting period">
                     <button type="button" aria-pressed={!quarterlyFundamentals} onClick={() => setQuarterlyTicker(null)}>TTM</button>
                     <button type="button" aria-pressed={quarterlyFundamentals} onClick={() => setQuarterlyTicker(selected)}>Quarterly</button>
                   </div>}

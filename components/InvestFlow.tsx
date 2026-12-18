@@ -172,9 +172,11 @@ export default function InvestFlow({ ownerId, preferenceKey, onOpenTicker, onHol
               <input aria-label="Planned deposit amount" inputMode="decimal" placeholder="Amount (optional)"
                 aria-invalid={invalidAmount} value={input} maxLength={20}
                 onChange={event => setSession({ ...session, input: event.target.value })} />
-              {(["USD", "CAD"] as const).map(code =>
-                <button className="invest-pill" type="button" aria-pressed={currency === code} key={code}
-                  onClick={() => setSession({ ...session, currency: code })}>{code}</button>)}
+              <div className="invest-currency" role="group" aria-label="Deposit currency">
+                {(["USD", "CAD"] as const).map(code =>
+                  <button className="invest-pill" type="button" aria-pressed={currency === code} key={code}
+                    onClick={() => setSession({ ...session, currency: code })}>{code}</button>)}
+              </div>
             </div>
           </div>
           {invalidAmount && <p role="alert">Enter a positive amount with up to two decimal places.</p>}

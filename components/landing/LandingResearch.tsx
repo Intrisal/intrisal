@@ -143,7 +143,7 @@ export function CompanyResearch() {
             ))}
           </div>
         </div>
-        <div className="company-financials">
+        <div id="financials" className="company-financials">
           <FinancialSeries />
           <FinancialSeries valuation />
         </div>
@@ -203,7 +203,7 @@ function RiskScale({ title, level }: { title: string; level: string }) {
 export function RiskProfiles() {
   const [profile, setProfile] = useState(profiles[0]);
   return (
-    <section className="risk-profiles">
+    <section id="risk-outlook" className="risk-profiles">
       <div className="research-inner">
         <div>
           <div className="research-kicker">Risk Outlook</div>
@@ -242,50 +242,68 @@ export function RiskProfiles() {
 
 const dateLabel = (date: string) => new Date(date).toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric", timeZone:"UTC" });
 export function SignalReplay() {
-  const [period, setPeriod] = useState(replay.periods[2]);
-  const [basket, setBasket] = useState(false);
+  const [period, setPeriod] = useState(replay.periods[0]);
   const { signal, spy, hold, first, trades, years } = period;
-  const compare = basket ? hold : spy;
-  const max = Math.ceil(Math.max(...signal,...compare) / 5000) * 5000;
-  const gain = (series: number[]) => 100 * (series.at(-1)! / replay.initial - 1);
-  const spread = gain(signal) - gain(compare);
-  const comparator = basket ? "the same six stocks" : "SPY";
+  const strategies = [
+    { id: "signal", label: "Intrisal signals", values: signal },
+    { id: "hold", label: "Buy & hold · same six stocks", values: hold },
+    { id: "spy", label: "S&P 500 ETF (SPY)", values: spy },
+  ];
+  const values = [...signal, ...spy, ...hold];
+  const interval = years === 1 ? 1000 : 5000;
+  const low = Math.floor(Math.min(...values) / interval) * interval;
+  const high = Math.ceil(Math.max(...values) / interval) * interval;
+  const ticks = Array.from({ length: (high - low) / interval + 1 }, (_, index) => low + index * interval);
+  const result = signal.at(-1)!;
+  const difference = (benchmark: number[]) => {
+    const delta = result - benchmark.at(-1)!;
+    return money.format(Math.abs(delta)) + (delta >= 0 ? " ahead of " : " behind ");
+  };
+
   return (
-    <section className="signal-replay" data-nosnippet="">
+    <section id="signals" className="signal-replay" data-nosnippet="">
       <div className="research-inner">
         <div className="research-kicker">Intrisal signals · Hypothetical backtest</div>
-        <h2>How did the signals do?</h2>
-        <p className="research-lead">Follow {money.format(replay.initial)} across six selected stocks. Compare trading on Intrisal signals with holding SPY, an S&P 500 ETF, or holding the same stocks.</p>
         <div className="replay-controls">
-          <div className="research-switch" role="group" aria-label="Compare signals against">
-            <button aria-pressed={!basket} onClick={() => setBasket(false)}>S&P 500 (SPY)</button>
-            <button aria-pressed={basket} onClick={() => setBasket(true)}>Same six stocks</button>
-          </div>
+          <h2>Three ways to invest {money.format(replay.initial)}.</h2>
           <div className="research-switch" role="group" aria-label="Backtest length">
             {replay.periods.map(p => <button key={p.years} aria-pressed={years === p.years} onClick={() => setPeriod(p)}>{p.years}Y</button>)}
           </div>
         </div>
-        <div className="replay-totals">
-          {[signal,compare].map((series,i) => (
-            <div key={i}><span>{i ? basket ? "Buy & hold" : "SPY" : "Intrisal signals"}</span>
-              <strong>{money.format(series.at(-1)!)}</strong> {formatPercent(gain(series))}
+        <p className="replay-sample">We selected these six stocks in hindsight from 52 candidates because signals beat both benchmarks over all three periods. Other portfolios may perform differently.</p>
+        <div className="replay-body">
+          <div className="replay-totals" aria-live="polite">
+            {strategies.map(({ id, label, values }) => {
+              const ending = values.at(-1)!;
+              return <div key={id} className={`replay-${id}`}>
+                <span>{label}</span>
+                <strong>{money.format(ending)}</strong>
+                <b>{formatPercent(100 * (ending / replay.initial - 1))}</b>
+              </div>;
+            })}
+          </div>
+          <div className="replay-chart">
+            <div className="replay-plot">
+              <svg key={years} viewBox="0 -5 1000 210" preserveAspectRatio="none" aria-label="Monthly portfolio values for Intrisal signals, buy and hold, and SPY" role="img">
+                {strategies.slice().reverse().map(({ id, values }) => (
+                  <polyline key={id} className={`replay-${id}`} points={line(values, low, high)} />
+                ))}
+              </svg>
+              {ticks.map(value => <small key={value} style={{ bottom: (5 + (value - low) / (high - low) * 200) / 2.1 + "%" }}>{money.format(value)}</small>)}
             </div>
-          ))}
-          <p aria-live="polite">Signals finished <strong>{Math.abs(spread).toFixed(1)} percentage points {spread > 0 ? "ahead of" : "behind"} {comparator}</strong> in this example.</p>
+            <div className="research-axis"><span>{dateLabel(first)}</span><span>{dateLabel(replay.end)}</span></div>
+          </div>
         </div>
-        <div className="replay-plot">
-          <svg key={years + String(basket)} viewBox="0 -5 1000 210" preserveAspectRatio="none" aria-label="Monthly portfolio values" role="img">
-            <polyline className="replay-comparison" points={line(compare,0,max)} />
-            <polyline points={line(signal,0,max)} />
-          </svg>
-          {[0,.25,.5,.75,1].map(t => <small key={t} style={{bottom: (5 + t * 200) / 2.1 + "%"}}>{money.format(max*t)}</small>)}
+        <div className="replay-summary">
+          <p>Signals finished <strong>{difference(hold)}buy and hold</strong> and <strong>{difference(spy)}SPY</strong>.</p>
+          <span>{replay.tickers.join(" · ")}</span>
         </div>
-        <div className="research-axis"><span>{dateLabel(first)}</span><span>{dateLabel(replay.end)}</span></div>
         <div className="replay-disclosure">
-          <p>We selected the six stocks in hindsight. Buying and holding them returned {formatPercent(gain(hold))} over the same period. This simulation does not represent live performance or predict future returns.</p>
+          <p>This hypothetical example uses reconstructed signals. Actual results may differ. Past performance does not predict future returns.</p>
           <Disclosure title="How we calculated it">
+            <p>We tested four combinations of entry and exit rules and chose the six stocks and rule with the largest estimated minimum lead across the six comparisons. All three periods overlap and end on the same date.</p>
             <p>Each period starts with equal cash allocations to {replay.tickers.join(", ")}. The model invests each allocation at the next close after a Buy or Strong Buy signal and moves it back to cash after a Sell. Hold leaves it unchanged. Cash earns no interest.</p>
-            <p>Intrisal reconstructed historical signals using stored data, which may include later revisions. This run made {trades} trades. Both benchmarks invest at the first close and stay invested. Values use adjusted closing prices, sampled monthly, with no taxes, trading costs or slippage. The six companies are examples from the watchlist demo. Stock selection can explain outperformance against SPY.</p>
+            <p>Intrisal reconstructed historical signals using stored data, which may include later revisions. This run made {trades} trades. Both benchmarks invest at the first close and stay invested. Values use adjusted closing prices, sampled monthly, with no taxes, trading costs or slippage. Stock selection can explain outperformance against SPY.</p>
           </Disclosure>
         </div>
       </div>

@@ -1640,7 +1640,31 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
 .disruption-filter { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .disruption-filter select {
   color: var(--ink); background: var(--panel); border: 1px solid var(--line);
-  border-radius: 8px; font: inherit; padding: 6px 8px;
+  border-radius: 10px; font: inherit; padding: 8px 12px;
+  max-width: 100%; min-height: 40px; cursor: pointer;
+}
+.disruption-filter select:hover { border-color: var(--line-strong); }
+.disruption-filter select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .disruption-filter select,
+  .disruption-filter select::picker(select) { appearance: base-select; }
+  .disruption-filter select { gap: 12px; }
+  .disruption-filter select::picker(select) {
+    margin-block-start: 6px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: 0 12px 26px rgb(0 0 0 / 24%);
+    font: inherit;
+  }
+  .disruption-filter option {
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+  }
+  .disruption-filter option:is(:checked, :hover, :focus-visible) { background: var(--hover); }
 }
 
 .stock-holding-badge {

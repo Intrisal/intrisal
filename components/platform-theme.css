@@ -146,9 +146,7 @@ html[data-theme="dark"] body:has(.platform-sky) .shell .search-bar:focus-within 
 }
 
 html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav ul::before {
-  background: var(--obsidian-selection);
-  border: 0;
-  box-shadow: none;
+  content: none;
 }
 
 html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a {
@@ -164,7 +162,19 @@ html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a:is(:hover, :fo
 }
 
 html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a[aria-current="page"] {
-  color: #fff;
+  color: var(--platform-blue);
+  background: transparent;
+}
+
+html[data-theme="dark"] .sidenav a[aria-current="page"] .nav-icon {
+  scale: 1.12;
+  filter: drop-shadow(0 0 2px #539aff) drop-shadow(0 0 6px #347cffd9) drop-shadow(0 0 12px #2362ff80);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="dark"] .sidenav a .nav-icon {
+    transition: transform 180ms var(--nav-ease), scale 220ms var(--nav-ease), filter 240ms ease;
+  }
 }
 
 @media (max-width: 900px) {
@@ -172,9 +182,6 @@ html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a[aria-current="
     border-bottom: 0;
   }
 
-  html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a[aria-current="page"] {
-    background: var(--obsidian-selection);
-  }
 }
 
 html[data-theme="light"] .platform-backdrop {

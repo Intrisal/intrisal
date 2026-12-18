@@ -87,38 +87,8 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
     if (!dialog) return;
     if (!dialog.open) dialog.showModal();
 
-    const html = document.documentElement;
-    const body = document.body;
-    const previous = {
-      htmlOverflow: html.style.overflow,
-      bodyOverflow: body.style.overflow,
-      htmlPaddingRight: html.style.paddingRight,
-      bodyPaddingRight: body.style.paddingRight,
-    };
-    const scrollbarGap = Math.max(0, window.innerWidth - html.clientWidth);
-    html.style.overflow = "hidden";
-    body.style.overflow = "hidden";
-    if (scrollbarGap > 0) {
-      html.style.paddingRight = `${scrollbarGap}px`;
-      body.style.paddingRight = `${scrollbarGap}px`;
-    }
-
-    function stopBackgroundScroll(event: WheelEvent | TouchEvent) {
-      const target = event.target;
-      if (!(target instanceof Node) || dialogRef.current?.contains(target)) return;
-      event.preventDefault();
-    }
-    window.addEventListener("wheel", stopBackgroundScroll, { passive: false, capture: true });
-    window.addEventListener("touchmove", stopBackgroundScroll, { passive: false, capture: true });
-
     return () => {
       if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
-      window.removeEventListener("wheel", stopBackgroundScroll, true);
-      window.removeEventListener("touchmove", stopBackgroundScroll, true);
-      html.style.overflow = previous.htmlOverflow;
-      body.style.overflow = previous.bodyOverflow;
-      html.style.paddingRight = previous.htmlPaddingRight;
-      body.style.paddingRight = previous.bodyPaddingRight;
       dialog.close();
     };
   }, []);

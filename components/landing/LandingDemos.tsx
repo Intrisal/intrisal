@@ -191,7 +191,7 @@ const tools = [
 export function ToolExplorer() {
   const [active, setActive] = useState(0);
   return (
-    <section className="market-features">
+    <section id="tools" className="market-features">
       <h2>From shortlist to portfolio.</h2>
       <div className="tool-index" role="group" aria-label="Try a feature">
         {tools.map(({ name, icon: Icon, detail }, i) => (
@@ -389,7 +389,7 @@ export function LearnDemo() {
   const barHeight = (years: number) => (100 * balance(deposit, years) / early).toFixed(3) + "%";
 
   return (
-    <section className="learn-preview" aria-labelledby="lesson-title">
+    <section id="learn-preview" className="learn-preview" aria-labelledby="lesson-title">
       <div>
         <span className="lesson-label">Learn with Intrisal &nbsp; / &nbsp; Compounding</span>
         <h2 id="lesson-title">What could waiting cost you?</h2>

@@ -75,7 +75,10 @@ dialog.invest-overlay {
 }
 .invest-amount { width: 254px; }
 .invest-amount input { flex: 1; padding-left: 7px; border: 0; background: transparent; }
-.invest-amount:focus-within { border-color: var(--focus); }
+.invest-amount:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 16%, transparent);
+}
 .invest-amount input:focus-visible { outline: 0; }
 .invest-search { padding: 11px 14px; width: 100%; }
 .invest-segments button, .invest-modes button, .invest-panel .invest-pill {
@@ -86,7 +89,30 @@ dialog.invest-overlay {
   font-weight: 600;
   transition: background 160ms ease, color 160ms ease;
 }
-.invest-segments button { flex: 1; border-radius: 10px; }
+.invest-segments button { border-radius: 10px; }
+.invest-segments, .invest-currency {
+  --invest-active-fill: transparent;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+}
+.invest-currency { flex: none; grid-template-columns: repeat(2, 1fr); }
+.invest-segments::before, .invest-currency::before {
+  content: "";
+  position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
+  inset: 0;
+  z-index: -1;
+  border-radius: 10px;
+  background: var(--obsidian-selection, var(--btn-bg));
+  transform: translate(calc(var(--column, 0) * (100% + 3px)), var(--row, 0px));
+}
+.invest-currency::before { border-radius: 999px; }
+:is(.invest-segments, .invest-currency):has(> :nth-child(2)[aria-pressed=true]) { --column: 1; }
+.invest-segments:has(> :nth-child(3)[aria-pressed=true]) { --column: 2; }
+.invest-segments:has(> :nth-child(4)[aria-pressed=true]) { --column: 3; }
 .invest-panel .invest-pill {
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -99,12 +125,12 @@ dialog.invest-overlay {
 .invest-panel :is(.invest-pill, .invest-segments button):hover { background: var(--hover); }
 .invest-panel :is(.invest-pill, .invest-segments button)[aria-pressed="true"],
 .invest-panel .watchlist-digest-btn:not(:disabled) {
-  background: var(--btn-bg);
+  background: var(--invest-active-fill, var(--btn-bg));
   color: var(--btn-ink);
   border-color: transparent;
 }
 [data-theme="dark"] .invest-panel :is(.invest-pill, .invest-segments button)[aria-pressed="true"] {
-  background: var(--obsidian-selection);
+  background: var(--invest-active-fill, var(--obsidian-selection));
   color: #fff;
 }
 .invest-modes { display: flex; gap: 22px; border-bottom: 1px solid var(--line); }
@@ -184,7 +210,9 @@ dialog.invest-overlay {
   .invest-scroll input { font-size: 16px; }
 }
 @media (max-width: 370px) {
-  .invest-segments { display: grid; grid-template-columns: 1fr 1fr; }
+  .invest-segments { grid-template-columns: 1fr 1fr; }
+  .invest-segments:has(> :nth-child(3)[aria-pressed=true]) { --column: 0; --row: calc(100% + 3px); }
+  .invest-segments:has(> :nth-child(4)[aria-pressed=true]) { --column: 1; --row: calc(100% + 3px); }
 }
 @media (max-height: 500px) {
   .invest-top { padding-block: 5px; }
@@ -192,5 +220,7 @@ dialog.invest-overlay {
   .invest-bottom { padding-block: 4px; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .invest-segments::before, .invest-currency::before { transition: transform .36s cubic-bezier(.22, 1, .36, 1); }
+  .invest-amount { transition: border-color .22s ease, box-shadow .22s ease; }
   .invest-card, .invest-peer, .invest-basket button { animation: digest-row-in 200ms ease both; }
 }
