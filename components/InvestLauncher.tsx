@@ -28,13 +28,15 @@ export function InvestLauncher({ resume, ...actions }: InvestActions & { resume:
     } catch { /* Storage is not required for discovery. */ }
   }, [resume, preferenceKey]);
   return <>
-    <button type="button" className="watchlist-digest-launch invest-start"
-      aria-haspopup="dialog" aria-expanded={open} data-reminder={due || undefined}
-      onClick={() => setOpen(true)}>
-      {due ? "Review business risk" : "Put money to work"}
-    </button>
-    <button type="button" className="watchlist-digest-launch" onClick={() => actions.onHoldings()}>
-      Holdings
+    <button
+      type="button"
+      className="home-invest-start"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      data-reminder={due || undefined}
+      onClick={() => setOpen(true)}
+    >
+      {due ? "Review risk" : "Invest"}
     </button>
     {open && <InvestFlow {...actions} preferenceKey={preferenceKey}
       onClose={() => { setOpen(false); setDue(false); }}

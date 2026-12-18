@@ -52,6 +52,7 @@ export function LoginForm() {
             type="email"
             autoComplete="email"
             inputMode="email"
+            placeholder="Your email"
             value={email}
             onChange={(ev) => setEmail(ev.target.value)}
             required

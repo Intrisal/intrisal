@@ -17,11 +17,16 @@ export function depositSnapshot(
 ) {
   const rate = cadPerUsd && Number.isFinite(cadPerUsd) && cadPerUsd > 0 ? cadPerUsd : undefined;
   const shares = new Map<string, number>();
+  const targets = new Map<string, number>();
   let total: number | null = 0;
   for (const holding of holdings) {
     const { value, cash } = holdingValuation(holding, quotes[holding.ticker], currency, rate);
     total = total === null || value === null ? null : total + value;
-    if (!cash) shares.set(holding.ticker, (shares.get(holding.ticker) ?? 0) + holding.shares);
+    if (cash) continue;
+    shares.set(holding.ticker, (shares.get(holding.ticker) ?? 0) + holding.shares);
+    // Portfolio targets are percentages of the whole book, so keep the largest
+    // saved target when the same ticker appears in more than one account.
+    targets.set(holding.ticker, Math.max(targets.get(holding.ticker) ?? 0, holding.target));
   }
   const picks = [...new Set(tickers.map(normalizeTicker).filter(Boolean))].map(ticker => {
     const beforeShares = shares.get(ticker) ?? 0;
@@ -31,6 +36,7 @@ export function depositSnapshot(
     return {
       ticker, name: displayCompanyName(ticker, names[ticker]), beforeShares,
       beforeValue: value, unitPrice, missingFx: factor === null,
+      owned: shares.has(ticker), targetPct: targets.get(ticker) ?? 0,
     };
   });
   return { currency, amount, total, picks };
@@ -88,6 +94,47 @@ export function computeDepositPlan(snapshot: DepositSnapshot, amount: string, we
     };
   });
   return { projectedTotal, buys };
+}
+
+/**
+ * Dollars of new money this name needs so that after `depositAmount` is added
+ * to the portfolio, the holding reaches `targetPct` of the new total.
+ * Returns null when prices are incomplete or the target cannot be reached by buying alone.
+ */
+export function dollarsToReachTarget(
+  beforeValue: number | null,
+  portfolioTotal: number | null,
+  depositAmount: number,
+  targetPct: number,
+) {
+  if (beforeValue === null || portfolioTotal === null || !Number.isFinite(depositAmount) || depositAmount < 0) {
+    return null;
+  }
+  if (!Number.isFinite(targetPct) || targetPct <= 0 || targetPct > 100) return null;
+  const needed = portfolioTotal * (targetPct / 100) + depositAmount * (targetPct / 100) - beforeValue;
+  if (!Number.isFinite(needed)) return null;
+  return Math.max(0, Math.round(needed * 100) / 100);
+}
+
+/** Split a deposit so each pick moves as close as possible to its target weight. */
+export function depositWeightsForTargets(
+  snapshot: DepositSnapshot,
+  depositAmount: number,
+  targetPcts: number[],
+) {
+  if (snapshot.picks.length !== targetPcts.length || snapshot.total === null) return null;
+  const gaps = snapshot.picks.map((pick, index) =>
+    dollarsToReachTarget(pick.beforeValue, snapshot.total, depositAmount, targetPcts[index]));
+  if (gaps.some(gap => gap === null) || !Number.isFinite(depositAmount) || depositAmount <= 0) return null;
+  const needed = gaps as number[];
+  const sum = needed.reduce((total, value) => total + value, 0);
+  if (sum <= 0) return equalDepositWeights(snapshot.picks.length);
+  const points = needed.map(value => Math.floor(value / sum * fullWeight));
+  let leftover = fullWeight - points.reduce((total, value) => total + value, 0);
+  const ranked = needed.map((value, index) => ({ index, rem: value / sum * fullWeight - points[index] }))
+    .sort((a, b) => b.rem - a.rem);
+  for (const { index } of ranked.slice(0, leftover)) points[index]++;
+  return points.map(value => String(value / 100));
 }
 
 export type ActionPlanPosition = {

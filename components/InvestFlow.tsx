@@ -166,7 +166,7 @@ export default function InvestFlow({ ownerId, preferenceKey, onOpenTicker, onHol
           <div className="invest-intro">
             <div>
               <p className="watchlist-digest-kicker">New deposit</p>
-              <h2 id="invest-title" className="watchlist-digest-title">Put money to work</h2>
+              <h2 id="invest-title" className="watchlist-digest-title">Invest</h2>
             </div>
             <div className="invest-amount">
               <input aria-label="Planned deposit amount" inputMode="decimal" placeholder="Amount (optional)"

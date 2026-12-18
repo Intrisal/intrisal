@@ -824,6 +824,10 @@
   color: var(--ink);
   border-color: var(--ink-3);
 }
+.hold-plan-presets button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
 .hold-plan-toggle {
   display: inline-flex;
   align-items: center;
@@ -1030,18 +1034,46 @@
 .hold-deposit .hold-plan-list {
   grid-template-columns: minmax(0, 1fr);
 }
+.hold-deposit-steps {
+  margin: 0;
+  padding: 0 0 0 1.2em;
+  display: grid;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
 .hold-deposit-split {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   font-size: 14px;
 }
-.hold-deposit-split .hold-plan-input-wrap {
-  flex: 0 0 108px;
+.hold-deposit-fields {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.hold-deposit-fields .hold-plan-input-wrap {
+  flex: 0 0 104px;
   min-width: 0;
   padding-inline: 8px;
   color: var(--ink-2);
+  position: relative;
+}
+.hold-deposit-field-label {
+  position: absolute;
+  top: -7px;
+  left: 8px;
+  padding: 0 4px;
+  background: var(--panel-2);
+  color: var(--ink-2);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 .hold-deposit .hold-plan-input-wrap:focus-within {
   border-color: var(--ink-2);
@@ -1050,13 +1082,35 @@
   min-width: 0;
   font-size: 16px;
 }
-.hold-deposit-split input {
+.hold-deposit-fields input {
   text-align: right;
+}
+.hold-deposit-status {
+  color: var(--ink-2);
+  font-size: 11px;
+}
+.hold-deposit-guidance {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--focus) 12%, transparent);
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.hold-deposit-guidance[data-met] {
+  background: color-mix(in srgb, #17a68e 14%, transparent);
 }
 .hold-deposit-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
   justify-content: stretch;
+}
+.hold-deposit-row .watch-card-logo {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
 }
 .hold-deposit-values {
   display: grid;
@@ -1092,6 +1146,9 @@
 }
 .hold-deposit-foot button {
   flex-shrink: 0;
+}
+.hold-deposit-foot .hold-plan-foot-actions {
+  flex-wrap: wrap;
 }
 @media (max-height: 480px) {
   .hold-plan-modal:has(.hold-deposit) {
@@ -1129,6 +1186,16 @@
   }
   .hold-deposit-row {
     padding: 10px;
+  }
+  .hold-deposit-row > .hold-deposit-split {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hold-deposit-fields {
+    justify-content: stretch;
+  }
+  .hold-deposit-fields .hold-plan-input-wrap {
+    flex: 1 1 0;
   }
   .hold-deposit-values b {
     font-size: 13px;

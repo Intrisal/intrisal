@@ -10,6 +10,8 @@ import {
   computeDepositPlan,
   computeHoldingsActionPlan,
   computeRebalancePlan,
+  depositWeightsForTargets,
+  dollarsToReachTarget,
   equalDepositWeights,
   type ActionPlanPosition,
   type DepositSnapshot,
@@ -38,15 +40,64 @@ const depositShares = (value: number | null) => value === null ? "—"
   : value > 0 && value < 0.000001 ? "<0.000001 sh"
   : `${value.toLocaleString("en-US", { maximumFractionDigits: 6 })} sh`;
 
-function DepositPlan({ snapshot, onClose }: { snapshot: DepositSnapshot; onClose: () => void }) {
+export type DepositApplyPick = { ticker: string; target: number };
+
+function DepositPlan({
+  snapshot,
+  onClose,
+  onApply,
+  applying = false,
+}: {
+  snapshot: DepositSnapshot;
+  onClose: () => void;
+  onApply?: (picks: DepositApplyPick[]) => boolean | void | Promise<boolean | void>;
+  applying?: boolean;
+}) {
   const { currency, picks, total } = snapshot;
   const [amount, setAmount] = useState(String(snapshot.amount ?? ""));
-  const [weights, setWeights] = useState(() => equalDepositWeights(picks.length));
+  const [weights, setWeights] = useState(() => {
+    const seed = snapshot.amount ?? 0;
+    if (seed > 0 && picks.some(pick => pick.targetPct > 0)) {
+      const matched = depositWeightsForTargets(
+        snapshot,
+        seed,
+        picks.map(pick => pick.targetPct),
+      );
+      if (matched) return matched;
+    }
+    return equalDepositWeights(picks.length);
+  });
+  const [targets, setTargets] = useState(() => picks.map(pick =>
+    pick.targetPct > 0 ? String(pick.targetPct) : ""));
+  const [applyError, setApplyError] = useState<string | null>(null);
   const plan = computeDepositPlan(snapshot, amount, weights);
+  const depositCents = Number(amount);
+  const depositAmount = Number.isFinite(depositCents) && depositCents > 0 ? depositCents : 0;
   const money = (value: number | null) => value === null ? "—" : formatMoney(value, currency);
+  const parsedTargets = targets.map(value => {
+    if (!value.trim()) return 0;
+    const next = Number(value);
+    return Number.isFinite(next) && next >= 0 && next <= 100 ? next : NaN;
+  });
+  const targetError = parsedTargets.some(Number.isNaN)
+    ? "Enter target weights from 0 to 100% with up to two decimals."
+    : null;
+  const newCount = picks.filter(pick => !pick.owned).length;
+  const canApply = Boolean(onApply) && !applying && !targetError && picks.length > 0;
+
+  function fillFromTargets() {
+    if (targetError || depositAmount <= 0) return;
+    const next = depositWeightsForTargets(snapshot, depositAmount, parsedTargets);
+    if (next) setWeights(next);
+  }
 
   return <>
     <div className="hold-plan-body hold-deposit" data-mode="deploy" data-source="deposit">
+      <ol className="hold-deposit-steps">
+        <li>Enter how much cash you plan to invest.</li>
+        <li>Set a portfolio target % for each company, or keep the one you already saved.</li>
+        <li>Split the deposit, then add any new companies to Holdings.</li>
+      </ol>
       <div className="hold-plan-controls">
         <label className="hold-plan-amount-field">
           <span>Amount to deploy ({currency})</span>
@@ -57,10 +108,13 @@ function DepositPlan({ snapshot, onClose }: { snapshot: DepositSnapshot; onClose
           </span>
         </label>
         <div className="hold-deposit-split">
-          <strong>Deposit weights</strong>
+          <strong>How to split this deposit</strong>
           <div className="hold-plan-presets">
             <button type="button" onClick={() => setWeights(equalDepositWeights(picks.length))}>
               Split equally
+            </button>
+            <button type="button" disabled={!!targetError || depositAmount <= 0} onClick={fillFromTargets}>
+              Match targets
             </button>
           </div>
         </div>
@@ -68,22 +122,60 @@ function DepositPlan({ snapshot, onClose }: { snapshot: DepositSnapshot; onClose
       <ul className="hold-plan-list">
         {picks.map((pick, index) => {
           const buy = plan.buys?.[index];
+          const targetPct = parsedTargets[index];
+          const gap = Number.isFinite(targetPct) && targetPct > 0
+            ? dollarsToReachTarget(pick.beforeValue, total, depositAmount, targetPct)
+            : null;
           return <li className="hold-plan-row hold-deposit-row" key={pick.ticker}>
             <div className="hold-deposit-split">
-              <div className="hold-plan-identity">
-                <strong>{pick.ticker}</strong>
-                <small className="hold-plan-name">{pick.name}</small>
+              <div className="hold-plan-left">
+                <span className="watch-card-logo" aria-hidden="true"><BrandLogo tk={pick.ticker} /></span>
+                <div className="hold-plan-identity">
+                  <strong>{pick.ticker}</strong>
+                  <small className="hold-plan-name">{pick.name}</small>
+                  <small className="hold-deposit-status">
+                    {pick.owned
+                      ? (pick.targetPct > 0
+                        ? `In Holdings · saved target ${formatPct(pick.targetPct)}`
+                        : "In Holdings · no target yet")
+                      : "Not in Holdings yet"}
+                  </small>
+                </div>
               </div>
-              <label className="hold-plan-input-wrap">
-                <input type="number" inputMode="decimal" min="0" max="100" step="0.01"
-                  aria-label={`${pick.ticker} deposit weight (%)`} value={weights[index]}
-                  onChange={e => {
-                    const value = e.target.value;
-                    setWeights(previous => previous.map((weight, i) => i === index ? value : weight));
-                  }} />
-                <span>%</span>
-              </label>
+              <div className="hold-deposit-fields">
+                <label className="hold-plan-input-wrap">
+                  <span className="hold-deposit-field-label">Target</span>
+                  <input type="number" inputMode="decimal" min="0" max="100" step="0.01"
+                    aria-label={`${pick.ticker} portfolio target (%)`} value={targets[index]}
+                    placeholder="0"
+                    onChange={e => {
+                      const value = e.target.value;
+                      setApplyError(null);
+                      setTargets(previous => previous.map((entry, i) => i === index ? value : entry));
+                    }} />
+                  <span>%</span>
+                </label>
+                <label className="hold-plan-input-wrap">
+                  <span className="hold-deposit-field-label">Deposit</span>
+                  <input type="number" inputMode="decimal" min="0" max="100" step="0.01"
+                    aria-label={`${pick.ticker} deposit weight (%)`} value={weights[index]}
+                    onChange={e => {
+                      const value = e.target.value;
+                      setWeights(previous => previous.map((weight, i) => i === index ? value : weight));
+                    }} />
+                  <span>%</span>
+                </label>
+              </div>
             </div>
+            {gap !== null && (
+              <p className="hold-deposit-guidance" data-met={gap === 0 || undefined}>
+                {gap === 0
+                  ? `Already at or above your ${formatPct(targetPct)} target after this deposit.`
+                  : depositAmount > 0
+                    ? `Put ${money(gap)} into ${pick.ticker} from this deposit to reach your ${formatPct(targetPct)} target.`
+                    : `Invest ${money(gap)} in ${pick.ticker} to reach your ${formatPct(targetPct)} target.`}
+              </p>
+            )}
             <div className="hold-deposit-values">
               <div>
                 <small>Before</small>
@@ -92,7 +184,7 @@ function DepositPlan({ snapshot, onClose }: { snapshot: DepositSnapshot; onClose
                 <span>{buy?.beforePct != null ? formatPct(buy.beforePct) : "—"}</span>
               </div>
               <div>
-                <small>Buy</small>
+                <small>Buy now</small>
                 <b className="hold-plan-dollars">{money(buy?.buyDollars ?? null)}</b>
                 <span>{depositShares(buy?.estimatedShares ?? null)}</span>
               </div>
@@ -110,16 +202,48 @@ function DepositPlan({ snapshot, onClose }: { snapshot: DepositSnapshot; onClose
         })}
       </ul>
       <small className="hold-deposit-note">
-        Before and after percentages include all holdings and cash. Estimates use closing prices and fractional shares.
+        Target % is your long-term portfolio weight. Deposit % is only how this cash is split.
+        Before and after % include all holdings and cash. Estimates use closing prices and fractional shares.
+        Adding companies saves targets in Holdings; it does not place a broker order.
       </small>
     </div>
     <footer className="hold-plan-foot hold-deposit-foot">
       <div role="status">
-        {plan.error ? plan.error : total === null || plan.projectedTotal == null
-          ? "Portfolio total needs all prices and exchange rates."
-          : <>Portfolio ({currency})<br /><strong>{money(total)} → {money(plan.projectedTotal)}</strong></>}
+        {targetError || plan.error
+          ? (targetError || plan.error)
+          : total === null || plan.projectedTotal == null
+            ? "Portfolio total needs all prices and exchange rates."
+            : <>Portfolio ({currency})<br /><strong>{money(total)} → {money(plan.projectedTotal)}</strong></>}
       </div>
-      <button type="button" className="sim-receipt-btn is-primary" onClick={onClose}>Close preview</button>
+      <div className="hold-plan-foot-actions">
+        <button type="button" className="sim-receipt-btn" onClick={onClose}>Close</button>
+        {onApply && (
+          <button
+            type="button"
+            className="sim-receipt-btn is-primary"
+            disabled={!canApply}
+            onClick={() => {
+              if (!canApply || !onApply) return;
+              setApplyError(null);
+              void Promise.resolve(onApply(picks.map((pick, index) => ({
+                ticker: pick.ticker,
+                target: parsedTargets[index] || 0,
+              })))).then(result => {
+                if (result === false) {
+                  setApplyError("Combined targets must be 100% or less. Lower a target and try again.");
+                }
+              });
+            }}
+          >
+            {applying
+              ? "Saving…"
+              : newCount
+                ? `Add to holdings (${newCount} new)`
+                : "Save targets to holdings"}
+          </button>
+        )}
+      </div>
+      {applyError && <p className="hold-deposit-note" role="alert">{applyError}</p>}
     </footer>
   </>;
 }
@@ -133,6 +257,8 @@ export function HoldingsActionPlanModal({
   positions,
   onSelectTicker,
   onClose,
+  onApplyDeposit,
+  applyingDeposit = false,
 }: {
   open: boolean;
   deposit?: DepositSnapshot | null;
@@ -142,6 +268,8 @@ export function HoldingsActionPlanModal({
   positions: ActionPlanPosition[];
   onSelectTicker?: (ticker: string) => void;
   onClose: () => void;
+  onApplyDeposit?: (picks: DepositApplyPick[]) => boolean | void | Promise<boolean | void>;
+  applyingDeposit?: boolean;
 }) {
   const hasCash = cashBalance >= 1;
   const [mode, setMode] = useState<"rebalance" | "deploy">("rebalance");
@@ -291,7 +419,7 @@ export function HoldingsActionPlanModal({
             <h3>Action Plan{deposit && ` · New deposit (${deposit.currency})`}</h3>
             <p>
               {deposit
-                ? "Split your deposit across your picks. This preview won’t change your holdings, cash or targets."
+                ? "Set target weights, see how much of this deposit each pick needs, then add new names to your holdings."
                 : mode === "rebalance"
                   ? "Exact amounts to add or remove so every holding matches its target weight."
                   : hasCash
@@ -315,6 +443,8 @@ export function HoldingsActionPlanModal({
             key={JSON.stringify([deposit.currency, deposit.amount, deposit.picks.map(p => p.ticker)])}
             snapshot={deposit}
             onClose={onClose}
+            onApply={onApplyDeposit}
+            applying={applyingDeposit}
           />
         ) : !hasTargets ? (
           <div className="hold-plan-empty">

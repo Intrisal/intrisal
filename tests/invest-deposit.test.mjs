@@ -19,8 +19,14 @@ function load(name) {
   return exports;
 }
 
-const { depositSnapshot, computeDepositPlan, equalDepositWeights, computeHoldingsActionPlan } =
-  load("@/lib/holdingsActionPlan");
+const {
+  depositSnapshot,
+  computeDepositPlan,
+  equalDepositWeights,
+  computeHoldingsActionPlan,
+  dollarsToReachTarget,
+  depositWeightsForTargets,
+} = load("@/lib/holdingsActionPlan");
 const quote = price => ({ price, source: "marketstack" });
 const quotes = { GOOG: quote(100), VFV: quote(50), MSFT: quote(20), "ZSP.U": quote(25) };
 const draft = { currency: "CAD", amount: null, tickers: [" goog ", "VFV.TO", "VFV", "MSFT"] };
@@ -109,4 +115,48 @@ test("regular Action Plan still uses targets and existing cash", () => {
   });
   assert.equal(plan.projectedTotal, 150);
   assert.equal(plan.buys[0].estimatedShares, 0.5);
+});
+
+test("owned picks expose saved targets and dollars needed to reach them", () => {
+  const holdings = [
+    { ticker: "GOOG", shares: 2, target: 40 },
+    { ticker: "cash:CAD", shares: 100, target: 0 },
+  ];
+  const snapshot = depositSnapshot(
+    { currency: "CAD", amount: 250, tickers: ["GOOG", "MSFT"] },
+    holdings,
+    quotes,
+    {},
+    1.25,
+  );
+  assert.equal(snapshot.total, 350);
+  assert.equal(snapshot.picks[0].owned, true);
+  assert.equal(snapshot.picks[0].targetPct, 40);
+  assert.equal(snapshot.picks[1].owned, false);
+  assert.equal(snapshot.picks[1].targetPct, 0);
+  // After a $250 deposit, 40% of $600 is $240; GOOG is already $250 → $0 more needed.
+  assert.equal(dollarsToReachTarget(250, 350, 250, 40), 0);
+  // 50% of $600 is $300 → need $50 more into GOOG.
+  assert.equal(dollarsToReachTarget(250, 350, 250, 50), 50);
+  // New name with a 20% target needs the full gap from zero.
+  assert.equal(dollarsToReachTarget(0, 350, 250, 20), 120);
+  assert.equal(dollarsToReachTarget(null, 350, 250, 40), null);
+  assert.equal(dollarsToReachTarget(250, 350, 250, 0), null);
+});
+
+test("depositWeightsForTargets splits new money toward portfolio targets", () => {
+  const snapshot = depositSnapshot(
+    { currency: "CAD", amount: 250, tickers: ["GOOG", "MSFT"] },
+    [{ ticker: "GOOG", shares: 2, target: 40 }, { ticker: "cash:CAD", shares: 100, target: 0 }],
+    quotes,
+    {},
+    1.25,
+  );
+  // GOOG already above 40% after deposit → $0; MSFT needs $120 of $250 → 48%.
+  assert.deepEqual(depositWeightsForTargets(snapshot, 250, [40, 20]), ["0", "100"]);
+  const mid = depositWeightsForTargets(snapshot, 250, [50, 20]);
+  assert.deepEqual(mid, ["29.41", "70.59"]);
+  const plan = computeDepositPlan(snapshot, "250", mid);
+  assert.deepEqual(plan.buys.map(buy => buy.buyDollars), [73.53, 176.47]);
+  assert.equal(depositWeightsForTargets(snapshot, 0, [50, 20]), null);
 });

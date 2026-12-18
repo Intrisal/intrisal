@@ -971,25 +971,54 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   gap: 8px;
   width: 100%;
 }
-.home-invest-actions .watchlist-digest-launch.invest-start {
-  color: var(--btn-ink);
-  background: var(--btn-bg);
-  border-color: transparent;
-  gap: 6px;
+.home-invest-actions :is(.home-invest-start, .watchlist-digest-launch) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 16px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 88%, var(--ink) 12%);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel, var(--bg)) 82%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: none;
+  opacity: 0;
+  animation: digest-launch-in 230ms ease-out both;
+  transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
 }
-.home-invest-actions .invest-start:hover { filter: brightness(1.08); }
-.home-invest-actions .invest-start[data-reminder]::after {
+.home-invest-actions :is(.home-invest-start, .watchlist-digest-launch):hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--line) 60%, var(--ink) 40%);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.home-invest-actions :is(.home-invest-start, .watchlist-digest-launch):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.home-invest-start[data-reminder]::after {
   content: "";
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: currentColor;
 }
+[data-theme="dark"] .home-invest-actions :is(.home-invest-start, .watchlist-digest-launch) {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
 @media (max-width: 500px) {
-  .home-invest-actions { gap: 5px; }
-  .home-invest-actions button.watchlist-digest-launch {
+  .home-invest-actions { gap: 6px; }
+  .home-invest-actions :is(.home-invest-start, .watchlist-digest-launch) {
     min-height: 38px;
-    padding: 0 9px;
+    padding: 0 12px;
     font-size: 12px;
   }
 }
@@ -1269,6 +1298,7 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   to { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .home-invest-start,
   .watchlist-digest-launch,
   .watchlist-digest-overlay,
   .watchlist-digest-overlay.is-closing,
@@ -1277,6 +1307,7 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   .watchlist-digest-list > li {
     animation: none;
   }
+  .home-invest-start,
   .watchlist-digest-launch {
     opacity: 1;
   }

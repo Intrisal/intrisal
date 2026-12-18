@@ -352,6 +352,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [shareOpen, setShareOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [draftDismissed, setDraftDismissed] = useState(false);
+  const [applyingDeposit, setApplyingDeposit] = useState(false);
   useEffect(() => { setDraftDismissed(false); }, [investDraft]);
   const pendingDraft = draftDismissed ? null : investDraft;
   function closePlan() {
@@ -643,6 +644,57 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       } else {
         setSavingLocal(false);
       }
+    }
+  }
+  async function applyDepositPicks(picks: { ticker: string; target: number }[]) {
+    if (!canEdit || applyingDeposit) return false;
+    setApplyingDeposit(true);
+    try {
+      const byTicker = new Map(
+        picks.map(pick => [normalizeTicker(pick.ticker), pick.target] as const)
+          .filter(([ticker]) => tickerPattern.test(ticker)),
+      );
+      const seen = new Set<string>();
+      const next: Position[] = [];
+      for (const position of positions) {
+        if (cashCurrency(position.ticker)) {
+          next.push(position);
+          continue;
+        }
+        const ticker = normalizeTicker(position.ticker);
+        if (!byTicker.has(ticker)) {
+          next.push(position);
+          continue;
+        }
+        const target = byTicker.get(ticker) ?? 0;
+        if (seen.has(ticker)) {
+          next.push({ ...position, target: 0 });
+        } else {
+          seen.add(ticker);
+          next.push({ ...position, target });
+        }
+      }
+      let added = 0;
+      for (const [ticker, target] of byTicker) {
+        if (seen.has(ticker)) continue;
+        seen.add(ticker);
+        added += 1;
+        next.push({ ticker, shares: 0, target, account: DEFAULT_ACCOUNT });
+      }
+      const assignedNext = next.reduce((sum, position) => sum + position.target, 0);
+      if (assignedNext > Math.max(100, assigned) + 0.000001) {
+        setMessage("Combined targets must be 100% or less.");
+        return false;
+      }
+      return await save(
+        next,
+        unlocked,
+        added
+          ? `${added} compan${added === 1 ? "y" : "ies"} added to Holdings with your target weights.`
+          : "Target weights saved to Holdings.",
+      );
+    } finally {
+      setApplyingDeposit(false);
     }
   }
   function missingWatchlistTickers(current: Position[]) {
@@ -1212,6 +1264,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       positions={actionPlanPositions}
       onSelectTicker={unlocked ? undefined : onSelect}
       onClose={closePlan}
+      onApplyDeposit={canEdit ? applyDepositPicks : undefined}
+      applyingDeposit={applyingDeposit}
     />
   </article>;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { BrandLogo } from "./BrandLogo";
 import { useHoldingsSession, type HoldingPosition } from "./HoldingsSession";
 import { cashCurrency, holdingValuation, holdingsStorageKey, listingCurrency, readLocalHoldings } from "@/lib/holdingsWeights";
 import { displayCompanyName, normalizeTicker } from "@/lib/market";
@@ -76,6 +77,7 @@ function PeerDetail({ match, mine, onOpen, addButton, tier, bands }: Pick<Props,
       const userWeight = ticker && mine.get(ticker);
       return <li key={`${ticker}-${i}`}>
         {ticker ? <button className="invest-stock" type="button" onClick={() => onOpen(ticker)}>
+          <span className="invest-logo" aria-hidden="true"><BrandLogo tk={ticker} /></span>
           <span><strong>{ticker}</strong> {displayCompanyName(ticker, name)}
             <small>{riskLabels[bands[ticker] - 1] ?? "Not rated"}{userWeight ? ` · You hold ${percent(userWeight)}` : ""}</small></span>
         </button> : <span>{name}<small>Listing not verified</small></span>}
