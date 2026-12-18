@@ -101,10 +101,10 @@ html[data-theme="light"]:has(.platform-sky) {
   --ink-2: var(--muted);
   --ink-3: #596881;
   --line-strong: var(--market-action);
-  --btn-bg: var(--market-action);
-  --btn-ink: #fff;
-  --chip-bg: var(--market-action);
-  --chip-ink: #fff;
+  --btn-bg: #f6ca59;
+  --btn-ink: #332507;
+  --chip-bg: var(--btn-bg);
+  --chip-ink: var(--btn-ink);
   --hover: #eaf1ff;
   --focus: var(--market-action);
   --shadow: 0 12px 36px #152f6012, 0 2px 6px #152f6009;
@@ -145,7 +145,7 @@ html[data-theme="dark"] body:has(.platform-sky) .shell .search-bar:focus-within 
   box-shadow: var(--glass-shadow), 0 0 0 3px var(--hover);
 }
 
-html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav ul::before {
+html[data-theme] body:has(.platform-sky) .shell .sidenav ul::before {
   content: none;
 }
 
@@ -166,13 +166,16 @@ html[data-theme="dark"] body:has(.platform-sky) .shell .sidenav a[aria-current="
   background: transparent;
 }
 
-html[data-theme="dark"] .sidenav a[aria-current="page"] .nav-icon {
+html[data-theme] .sidenav a[aria-current="page"] .nav-icon {
   scale: 1.12;
+}
+
+html[data-theme="dark"] .sidenav a[aria-current="page"] .nav-icon {
   filter: drop-shadow(0 0 2px #539aff) drop-shadow(0 0 6px #347cffd9) drop-shadow(0 0 12px #2362ff80);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  html[data-theme="dark"] .sidenav a .nav-icon {
+  html[data-theme] .sidenav a .nav-icon {
     transition: transform 180ms var(--nav-ease), scale 220ms var(--nav-ease), filter 240ms ease;
   }
 }
@@ -185,12 +188,7 @@ html[data-theme="dark"] .sidenav a[aria-current="page"] .nav-icon {
 }
 
 html[data-theme="light"] .platform-backdrop {
-  --sky-base: var(--paper);
-  --sky-wash: rgb(165 193 233 / 50%);
-  background:
-    radial-gradient(ellipse 105% 95% at 28% 30%, var(--sky-wash), transparent),
-    radial-gradient(ellipse 105% 95% at 72% 70%, var(--sky-wash), transparent),
-    var(--sky-base);
+  background: #fff;
 }
 html[data-theme="light"] .platform-backdrop-canvas {
   opacity: .65;
@@ -212,7 +210,22 @@ html[data-theme="light"] .stock-detail .stock-snapshot dl > div:first-child::aft
   background: color-mix(in srgb, var(--signal-accent) 5%, transparent);
 }
 html[data-theme="light"] .shell :is(.fundamental-card, .fundamental-dialog, .advanced-kpis) {
-  --fundamental-bar: var(--market-action);
+  --fundamental-bar: #dfa31c;
+}
+html[data-theme="light"] .fundamental-bar {
+  opacity: 1;
+}
+html[data-theme="light"] .fundamental-ranges .chg-up {
+  color: #176345;
+}
+html[data-theme="light"] .shell .kpi-actions button:last-child,
+html[data-theme="light"] .hold-import-mode button[aria-pressed="true"],
+html[data-theme="light"] dialog.hold-import-dialog .hold-import-confirm {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+}
+html[data-theme="light"] dialog.hold-import-dialog .hold-import-confirm:hover:enabled {
+  background: #ffda78;
 }
 html[data-theme="light"] .shell .search-bar:focus-within {
   border-color: var(--market-action);
@@ -220,7 +233,7 @@ html[data-theme="light"] .shell .search-bar:focus-within {
 }
 
 html[data-theme="light"] body:has(.platform-sky) .shell .sidenav-dock {
-  --line: #a6b5cf;
+  border-color: transparent;
   --mobile-nav-fill: linear-gradient(to bottom, #f0f5ff, #fff);
 }
 
@@ -229,14 +242,26 @@ html[data-theme="light"] .shell .sidenav a:not([aria-current="page"]) {
 }
 
 html[data-theme="light"] .shell .sidenav a:not([aria-current="page"]):is(:hover, :focus-visible) {
-  color: var(--market-action-hover);
+  color: #805300;
+  outline-color: #9a6500;
 }
 
-@media (max-width: 900px) {
-  html[data-theme="light"] .shell .sidenav a[aria-current="page"] {
-    color: var(--market-action-hover);
-    background: #dfeaff;
-  }
+html[data-theme="light"] .shell .sidenav a::before {
+  background: color-mix(in srgb, var(--btn-bg) 30%, var(--panel));
+}
+
+html[data-theme="light"] .shell .watch-chip {
+  --line-strong: #c29124;
+  --focus: #eab43c;
+}
+
+html[data-theme="light"] .shell .sidenav a[aria-current="page"] {
+  color: #9a6500;
+  background: transparent;
+}
+
+html[data-theme="light"] .sidenav a[aria-current="page"] .nav-icon {
+  filter: drop-shadow(0 0 2px #ffcd4de0) drop-shadow(0 0 6px #ffbe32b0) drop-shadow(0 0 12px #f6b64470);
 }
 
 html[data-theme="light"] .hold-vault-dialog {
@@ -254,8 +279,8 @@ html[data-theme="light"] .hold-vault-dialog.is-unlock .hold-storage-actions butt
   border-color: #b9c7de;
 }
 html[data-theme="light"] .hold-vault-dialog.is-unlock .hold-storage-actions .hold-add-button:not(:disabled) {
-  background: var(--market-action);
-  color: white;
+  background: var(--btn-bg);
+  color: var(--btn-ink);
 }
 html[data-theme="light"] .hold-vault-dialog.is-unlock .hold-vault-recovery,
 html[data-theme="light"] .hold-vault-dialog .hold-vault-emblem { color: var(--market-action); }

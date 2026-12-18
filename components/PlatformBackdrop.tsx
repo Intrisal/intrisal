@@ -83,12 +83,9 @@ void main() {
   float shimmer = pow(smoothstep(0.50, 0.90, f * 0.60 + q.x * 0.42), 2.3);
 
   if (u_light) {
-    vec3 ivory = vec3(1.0, 0.985, 0.95);
-    vec3 mist = vec3(0.75, 0.84, 0.96);
-    vec3 sky = vec3(0.48, 0.65, 0.91);
-    vec3 light = mix(ivory, mist, smoothstep(0.24, 0.74, f));
-    light = mix(light, sky, swell * 0.32 + silk * 0.24);
-    light = mix(light, vec3(1.0), shimmer * 0.6);
+    vec3 gold = vec3(1.0, 0.81, 0.22);
+    float smoke = smoothstep(0.43, 0.77, f * 0.68 + r.y * 0.36);
+    vec3 light = mix(vec3(1.0), gold, smoke * 0.85 * (1.0 - shimmer * 0.6));
     gl_FragColor = vec4(light, 1.0);
     return;
   }
