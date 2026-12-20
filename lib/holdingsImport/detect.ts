@@ -12,7 +12,7 @@ export const FIELD_ALIASES: Record<ImportField, string[]> = {
     "isin symbol", "trading symbol",
   ],
   shares: [
-    "shares", "share", "quantity", "qty", "qty owned", "quantity owned", "open qty",
+    "shares", "share", "quantity", "qty", "qty #", "qty owned", "quantity owned", "open qty",
     "open quantity", "units", "unit", "position", "position qty", "filled qty",
     "quantité", "parts", "holdings", "amount of shares", "no of shares", "number of shares",
   ],
@@ -20,7 +20,7 @@ export const FIELD_ALIASES: Record<ImportField, string[]> = {
     "avg price", "average price", "avg cost", "average cost", "average entry price",
     "avg entry", "avg entry price", "cost per share", "unit cost", "book value per share",
     "acb", "adjusted cost base", "average cost basis", "cost basis / share",
-    "cost/share", "prix moyen", "avg", "average",
+    "cost/share", "price paid", "average cost unit", "average cost/unit", "prix moyen", "avg", "average",
   ],
   currency: [
     "currency", "ccy", "curr", "market price currency", "trading currency",

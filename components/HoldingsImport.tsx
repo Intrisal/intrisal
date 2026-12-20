@@ -20,8 +20,10 @@ import {
   previewRowsToPositions,
   recognizeHoldingsScreenshot,
   saveColumnMapping,
+  screenshotBrokerLabel,
   sourceLabel,
   summarizeImport,
+  warmHoldingsOcr,
   type ColumnMapping,
   type DetectedFormat,
   type ImportField,
@@ -41,7 +43,7 @@ const FIELDS: { id: ImportField; label: string; required?: boolean }[] = [
   { id: "marketValue", label: "Market value" },
 ];
 
-const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif", "image/heic", "image/heif"]);
 const EMPTY_OPTION = "None";
 
 type Props = {
@@ -63,6 +65,9 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const photoRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const previewUrl = useRef<string | null>(null);
   const closeTimer = useRef<number | null>(null);
   const exitAction = useRef<(() => void) | null>(null);
   const [closing, setClosing] = useState(false);
@@ -79,6 +84,8 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
   const [dragOver, setDragOver] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const [broker, setBroker] = useState<DetectedFormat["broker"] | null>(null);
+  const [screenshotBroker, setScreenshotBroker] = useState<string | null>(null);
+  const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const [pasteDraft, setPasteDraft] = useState("");
   const [showPaste, setShowPaste] = useState(false);
 
@@ -86,6 +93,7 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (!dialog.open) dialog.showModal();
+    warmHoldingsOcr();
 
     return () => {
       if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
@@ -107,9 +115,17 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
     setDragOver(false);
     setReviewed(false);
     setBroker(null);
+    setScreenshotBroker(null);
+    if (previewUrl.current) {
+      URL.revokeObjectURL(previewUrl.current);
+      previewUrl.current = null;
+    }
+    setScreenshotPreview(null);
     setPasteDraft("");
     setShowPaste(false);
     if (inputRef.current) inputRef.current.value = "";
+    if (photoRef.current) photoRef.current.value = "";
+    if (cameraRef.current) cameraRef.current.value = "";
   }
 
   function finishClose() {
@@ -186,6 +202,9 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
     setParsed(null);
     setNeedsMapping(false);
     setBroker("custom");
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = URL.createObjectURL(file);
+    setScreenshotPreview(previewUrl.current);
     try {
       const result = await recognizeHoldingsScreenshot(file, {
         defaultAccount,
@@ -196,6 +215,7 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
       });
       const preview = buildImportPreview(result.rows, existing);
       applyScreenshotRows(preview.rows);
+      setScreenshotBroker(result.brokerId);
       setOcrStatus("");
     } finally {
       setBusy(false);
@@ -206,7 +226,7 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
     setError("");
     const name = file.name.toLowerCase();
     const isCsv = name.endsWith(".csv") || file.type === "text/csv" || file.type === "application/vnd.ms-excel";
-    const isImage = IMAGE_TYPES.has(file.type) || /\.(png|jpe?g|webp|gif)$/i.test(name);
+    const isImage = IMAGE_TYPES.has(file.type) || file.type.startsWith("image/") || /\.(png|jpe?g|webp|gif|heic|heif)$/i.test(name);
     try {
       if (isCsv) await ingestCsv(file);
       else if (isImage) await ingestScreenshot(file);
@@ -231,6 +251,23 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
     setDragOver(false);
     const file = event.dataTransfer.files?.[0];
     if (file) void ingestFile(file);
+  }
+
+  function onPasteClipboard(event: { clipboardData: DataTransfer | null; preventDefault: () => void }) {
+    if (busy || source) return;
+    const image = [...(event.clipboardData?.items ?? [])]
+      .find(item => item.type.startsWith("image/"))
+      ?.getAsFile();
+    if (image) {
+      event.preventDefault();
+      void ingestFile(image);
+      return;
+    }
+    const text = event.clipboardData?.getData("text/plain") ?? "";
+    if (!looksLikeHoldingsPaste(text)) return;
+    event.preventDefault();
+    try { ingestPaste(text); }
+    catch (err) { setError(err instanceof Error ? err.message : "Could not read that paste."); }
   }
 
   function updateMapping(field: ImportField, header: string) {
@@ -324,6 +361,7 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
       ref={dialogRef}
       className={`hold-import-dialog${closing ? " is-closing" : ""}`}
       aria-labelledby={titleId}
+      onPaste={onPasteClipboard}
       onCancel={event => {
         event.preventDefault();
         if (!busy) requestClose();
@@ -336,7 +374,7 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
         <header className="hold-import-header">
           <div>
             <h3 id={titleId}>Import holdings</h3>
-            <p>Paste a positions table or upload a CSV from any brokerage.</p>
+            <p>Upload a holdings screenshot, take a photo, paste an image, or import a CSV.</p>
           </div>
           <button type="button" className="hold-control" onClick={() => requestClose()} disabled={busy || closing}>
             Close
@@ -351,28 +389,44 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
                 onDragOver={event => { event.preventDefault(); setDragOver(true); }}
                 onDragLeave={() => setDragOver(false)}
                 onDrop={onDrop}
-                onPaste={event => {
-                  const text = event.clipboardData.getData("text/plain");
-                  if (!looksLikeHoldingsPaste(text)) return;
-                  event.preventDefault();
-                  try { ingestPaste(text); }
-                  catch (err) { setError(err instanceof Error ? err.message : "Could not read that paste."); }
-                }}
+                tabIndex={0}
+                onPaste={onPasteClipboard}
               >
-                <p>Copy your broker holdings table, then paste here (Ctrl+V)</p>
+                <p>Drop a holdings screenshot, or choose a photo from this device</p>
                 <div className="hold-import-path-actions">
-                  <button type="button" className="hold-control" onClick={() => setShowPaste(value => !value)}>
-                    {showPaste ? "Hide paste box" : "Paste table"}
+                  <button type="button" className="hold-control hold-import-primary-action" onClick={() => photoRef.current?.click()}>
+                    Upload screenshot
+                  </button>
+                  <button type="button" className="hold-control" onClick={() => cameraRef.current?.click()}>
+                    Take photo
                   </button>
                   <button type="button" className="hold-control" onClick={() => inputRef.current?.click()}>
                     Upload CSV
                   </button>
+                  <button type="button" className="hold-control" onClick={() => setShowPaste(value => !value)}>
+                    {showPaste ? "Hide paste box" : "Paste table"}
+                  </button>
                 </div>
-                <small>CSV export, copied cells, or screenshot draft</small>
+                <small>Works with light or dark brokerage screens. The image stays on this device. If a list hides shares or average cost, open that holding and screenshot the detail page.</small>
+                <input
+                  ref={photoRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/heic,image/heif,image/*"
+                  hidden
+                  onChange={onFileChange}
+                />
+                <input
+                  ref={cameraRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  hidden
+                  onChange={onFileChange}
+                />
                 <input
                   ref={inputRef}
                   type="file"
-                  accept=".csv,text/csv,image/png,image/jpeg,image/webp,image/gif"
+                  accept=".csv,text/csv"
                   hidden
                   onChange={onFileChange}
                 />
@@ -403,7 +457,12 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
           )}
 
           {busy && ocrStatus && (
-            <p className="hold-import-ocr-status" role="status">{ocrStatus}</p>
+            <div className="hold-import-ocr-busy">
+              {screenshotPreview && (
+                <img className="hold-import-shot" src={screenshotPreview} alt="Holdings screenshot being read" />
+              )}
+              <p className="hold-import-ocr-status" role="status">{ocrStatus}</p>
+            </div>
           )}
 
           {parsed && needsMapping && (
@@ -438,6 +497,7 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
                 <p className="hold-import-summary">
                   <span>{source ? sourceLabel(source) : "Import"}</span>
                   {broker && (source === "csv" || source === "paste") ? <span>{brokerLabel(broker)}</span> : null}
+                  {source === "screenshot" && screenshotBroker ? <span>{screenshotBrokerLabel(screenshotBroker)}</span> : null}
                   <span>{summary.imported} ready</span>
                   {summary.skipped ? <span>{summary.skipped} skipped</span> : null}
                   {summary.warned ? <span>{summary.warned} to review</span> : null}
@@ -467,9 +527,14 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
               </div>
 
               {source === "screenshot" && (
-                <p className="hold-import-review-banner" role="note">
-                  Screenshot draft: edit anything wrong before confirming.
-                </p>
+                <div className="hold-import-shot-review">
+                  {screenshotPreview && (
+                    <img className="hold-import-shot" src={screenshotPreview} alt="Uploaded holdings screenshot" />
+                  )}
+                  <p className="hold-import-review-banner" role="note">
+                    Screenshot draft: edit anything wrong before confirming. Average cost is filled only when the screenshot shows it or a labeled book value.
+                  </p>
+                </div>
               )}
 
               <div className="hold-import-list" role="table" aria-label="Import preview">

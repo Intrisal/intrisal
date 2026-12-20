@@ -11,6 +11,11 @@ export type OcrExtractedRow = NormalizedImportRow & {
 const ACCOUNT_RE = /\b(TFSA|RRSP|FHSA|RESP|LIRA|LIF|RIF|RRIF|MARGIN|NON[- ]?REGISTERED|CASH)\b/i;
 const CURRENCY_RE = /\b(USD|CAD|US\$|C\$|CA\$)\b/i;
 const NOISE_RE = /^(SYMBOL|TICKER|QTY|QUANTITY|SHARES|PRICE|VALUE|ACCOUNT|AVG|AVERAGE|MARKET|HOLDINGS|POSITIONS|DESCRIPTION|NAME|OPEN|CLOSED|PORTFOLIO|TOTAL|BALANCE|DIREXION|VANGUARD|ISHARES|FIDELITY|SCHWAB|BLACKROCK|INVESCO)$/i;
+const OPTION_RE = /\b(CALL|PUT|OPTION)\b|\b\d{6}[CP]\d{8}\b/i;
+const SHORT_RE = /\b(SHORT|SOLD SHORT)\b/i;
+const LABELED_SHARES_RE = /(?:shares|share|qty|quantity|units|quantit[eé])\s*[:\-]?\s*\$?(-?\d[\d,]*(?:\.\d+)?)|(-?\d[\d,]*(?:\.\d+)?)\s*(?:shares|share|shs|units)\b/i;
+const LABELED_AVG_RE = /(?:average cost basis|average price paid|average unit cost|average cost(?:\s*\/\s*unit)?|avg\.?\s*cost|avg\.?\s*price|average price|price paid|cost\s*\/\s*share|cost per share|cost basis per share|unit cost|trade price|trd prc|prix moyen|co[uû]t unitaire(?: moyen)?)\s*[:\-]?\s*\$?(-?\d[\d,]*(?:\.\d+)?)/i;
+const LABELED_BOOK_RE = /(?:book value|book cost|total cost|cost basis(?!\s*per share)|valeur comptable|co[uû]t comptable)\s*[:\-]?\s*\$?(-?\d[\d,]*(?:\.\d+)?)/i;
 
 function parseNumber(raw: string): number | null {
   const cleaned = raw.replace(/[$£€,\s]/g, "").replace(/^\((.+)\)$/, "-$1");
@@ -73,11 +78,33 @@ function confidenceFor(opts: {
   shares: number | null;
   ambiguousNumbers: boolean;
   fuzzy: boolean;
+  labeledShares: boolean;
 }): "high" | "medium" | "low" {
   if (!opts.shares || opts.shares <= 0) return "low";
+  if (opts.exactTicker && opts.labeledShares && !opts.fuzzy) return "high";
   if (opts.exactTicker && !opts.ambiguousNumbers && !opts.fuzzy) return "high";
   if (opts.exactTicker || !opts.fuzzy) return "medium";
   return "low";
+}
+
+function labeledNumber(text: string, pattern: RegExp) {
+  const match = text.match(pattern);
+  if (!match) return null;
+  return parseNumber(match[1] || match[2] || "");
+}
+
+function isLabelTicker(tokens: string[], index: number) {
+  const token = tokens[index]?.toUpperCase() ?? "";
+  const prev = tokens[index - 1]?.toUpperCase() ?? "";
+  const next = tokens[index + 1]?.toUpperCase() ?? "";
+  return (token === "COST" && (/^(AVERAGE|AVG|BOOK|TOTAL|UNIT)$/.test(prev) || /^(BASIS|SHARE|PER|UNIT)$/.test(next)))
+    || (token === "VALUE" && /^(MARKET|BOOK|MKT|TOTAL)$/.test(prev))
+    || (token === "PRICE" && /^(AVG|AVERAGE|LAST|MARKET|PAID)$/.test(prev));
+}
+
+function lineHasTicker(line: string) {
+  const tokens = tokenize(line);
+  return tokens.some((token, index) => !NOISE_RE.test(token) && !isLabelTicker(tokens, index) && matchCoveredTicker(token));
 }
 
 /**
@@ -94,7 +121,8 @@ export function extractHoldingsFromOcrText(
   let accountContext = defaultAccount;
   let lineNo = 1;
 
-  for (const line of lines) {
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
     lineNo += 1;
     const accountHit = line.match(ACCOUNT_RE);
     if (accountHit && !/\$/.test(line) && tokenize(line).length <= 6) {
@@ -103,11 +131,12 @@ export function extractHoldingsFromOcrText(
 
     const tokens = tokenize(line);
     if (!tokens.length) continue;
+    if (/^(CASH|TOTAL|SUBTOTAL)$/i.test(tokens[0]) && !tokens.some(token => matchCoveredTicker(token))) continue;
 
     let tickerMatch: ReturnType<typeof matchCoveredTicker> = null;
     let tickerTokenIndex = -1;
     for (let i = 0; i < tokens.length; i++) {
-      if (NOISE_RE.test(tokens[i])) continue;
+      if (NOISE_RE.test(tokens[i]) || isLabelTicker(tokens, i)) continue;
       const match = matchCoveredTicker(tokens[i]);
       if (match) {
         // Prefer longer / earlier exact matches.
@@ -119,6 +148,13 @@ export function extractHoldingsFromOcrText(
     }
     if (!tickerMatch || tickerTokenIndex < 0) continue;
 
+    const nearby = [line];
+    for (let ahead = index + 1; ahead < lines.length && nearby.length < 4; ahead++) {
+      if (lineHasTicker(lines[ahead]) || ACCOUNT_RE.test(lines[ahead])) break;
+      nearby.push(lines[ahead]);
+    }
+    const context = nearby.join(" ");
+
     const numberTokens = tokens
       .filter((_, i) => i !== tickerTokenIndex)
       .map(parseNumber)
@@ -126,39 +162,58 @@ export function extractHoldingsFromOcrText(
 
     const currencyToken = tokens.find(t => CURRENCY_RE.test(t));
     const currency = currencyToken ? parseCurrency(currencyToken) : null;
-    const { shares, marketPrice, marketValue, avgCost } = pickSharesAndPrices(numberTokens);
+    const picked = pickSharesAndPrices(numberTokens);
+    const labeledShares = labeledNumber(context, LABELED_SHARES_RE);
+    const labeledAvg = labeledNumber(context, LABELED_AVG_RE);
+    const labeledBook = labeledNumber(context, LABELED_BOOK_RE);
+    const shares = labeledShares ?? picked.shares;
+    let avgCost = labeledAvg;
+    let derivedAvg = false;
+    if (avgCost === null && labeledBook && shares && shares > 0) {
+      avgCost = Math.round((labeledBook / shares) * 10000) / 10000;
+      derivedAvg = true;
+    }
+    const marketPrice = picked.marketPrice;
+    const marketValue = picked.marketValue;
+    const option = OPTION_RE.test(context);
+    const short = SHORT_RE.test(context) || (shares !== null && shares < 0);
 
-    const ambiguousNumbers = numberTokens.length >= 4;
+    const ambiguousNumbers = numberTokens.length >= 4 && labeledShares === null;
     const conf = confidenceFor({
       exactTicker: tickerMatch.exact,
-      shares,
+      shares: shares !== null && shares > 0 ? shares : null,
       ambiguousNumbers,
       fuzzy: !tickerMatch.exact,
+      labeledShares: labeledShares !== null,
     });
 
     const warnings: string[] = ["From screenshot OCR — verify before confirming"];
     if (!tickerMatch.exact) warnings.push(`Ticker inferred from OCR (“${tickerMatch.from}” → ${tickerMatch.ticker})`);
     if (ambiguousNumbers) warnings.push("Multiple numbers on the line — quantity may be wrong");
-    if (shares === null) warnings.push("Could not read share quantity");
+    if (shares === null || shares <= 0) warnings.push("Could not read share quantity");
+    if (derivedAvg) warnings.push("Average cost calculated from labeled book value and shares");
+    if (option) warnings.push("Option rows are skipped");
+    if (short) warnings.push("Short positions are skipped");
     if (conf === "low") warnings.push("Low OCR confidence");
     else if (conf === "medium") warnings.push("Medium OCR confidence");
 
     const listingHint = listingHintForTicker(tickerMatch.ticker);
+    const unsupported = option || short || shares === null || shares <= 0;
 
     rows.push({
       line: lineNo,
       ticker: tickerMatch.ticker,
-      shares: shares ?? 0,
-      avgCost,
+      shares: shares && shares > 0 ? shares : 0,
+      avgCost: option || short ? null : avgCost,
       currency,
       account: accountContext,
       marketPrice,
       marketValue,
       warnings,
-      unsupported: shares === null || shares <= 0,
+      unsupported,
       listingHint,
-      confidence: conf,
-      ocrSource: line,
+      confidence: unsupported ? "low" : conf,
+      ocrSource: context,
     });
   }
 

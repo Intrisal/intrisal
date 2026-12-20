@@ -219,6 +219,153 @@ test("headerless pasted TSV infers ticker and shares columns", () => {
   assert.equal(rows.find(r => r.ticker === "NVDA")?.shares, 1.25);
 });
 
+function ocrWord(text, x, y, width = Math.max(24, text.length * 8)) {
+  return { text, confidence: 92, x0: x, y0: y, x1: x + width, y1: y + 14 };
+}
+
+test("dark holdings screenshots are detected before OCR", () => {
+  assert.equal(importLib.screenshotLooksDark(Array.from({ length: 40 }, () => 28)), true);
+  assert.equal(importLib.screenshotLooksDark(Array.from({ length: 40 }, () => 230)), false);
+});
+
+test("Questrade layout uses Open Qty and Avg Price, not Closed Qty", () => {
+  const words = [
+    ocrWord("Symbol", 10, 10), ocrWord("Open", 120, 10), ocrWord("Qty", 160, 10),
+    ocrWord("Closed", 230, 10), ocrWord("Qty", 280, 10),
+    ocrWord("Avg", 340, 10), ocrWord("Price", 370, 10),
+    ocrWord("Price", 450, 10), ocrWord("Mkt", 520, 10), ocrWord("Value", 555, 10),
+    ocrWord("AAPL", 10, 40), ocrWord("12.5", 130, 40), ocrWord("4", 250, 40),
+    ocrWord("190.25", 345, 40), ocrWord("210.00", 450, 40), ocrWord("2625.00", 530, 40),
+  ];
+  const rows = importLib.extractHoldingsFromOcrLayout(words);
+  const aapl = rows.find(row => row.ticker === "AAPL");
+  assert.ok(aapl);
+  assert.equal(aapl.shares, 12.5);
+  assert.equal(aapl.avgCost, 190.25);
+  assert.equal(aapl.confidence, "high");
+});
+
+test("shifted Questrade numbers still use Avg Price instead of the market price", () => {
+  const words = [
+    ocrWord("Symbol", 10, 10), ocrWord("Open", 120, 10), ocrWord("Qty", 160, 10),
+    ocrWord("Closed", 230, 10), ocrWord("Qty", 280, 10),
+    ocrWord("Avg", 340, 10), ocrWord("Price", 370, 10),
+    ocrWord("Price", 450, 10), ocrWord("Mkt", 520, 10), ocrWord("Value", 555, 10),
+    ocrWord("AAPL", 10, 40), ocrWord("12.5", 118, 40), ocrWord("0", 210, 40),
+    ocrWord("190.25", 300, 40), ocrWord("210.00", 360, 40), ocrWord("2628.13", 530, 40),
+  ];
+  const rows = importLib.extractHoldingsFromOcrLayout(words);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.shares, 12.5);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, 190.25);
+});
+
+test("CIBC-style book value becomes average cost only when labeled", () => {
+  const words = [
+    ocrWord("Symbol", 10, 10), ocrWord("Quantity", 120, 10), ocrWord("Book", 220, 10), ocrWord("Value", 260, 10),
+    ocrWord("MSFT", 10, 40), ocrWord("8", 140, 40), ocrWord("3200.00", 230, 40),
+  ];
+  const rows = importLib.extractHoldingsFromOcrLayout(words);
+  const msft = rows.find(row => row.ticker === "MSFT");
+  assert.equal(msft.shares, 8);
+  assert.equal(msft.avgCost, 400);
+});
+
+test("Schwab default positions do not invent average cost", () => {
+  const words = [
+    ocrWord("Symbol", 10, 10), ocrWord("Quantity", 120, 10), ocrWord("Market", 220, 10), ocrWord("Value", 270, 10),
+    ocrWord("NVDA", 10, 40), ocrWord("3", 140, 40), ocrWord("450.00", 230, 40),
+  ];
+  const rows = importLib.extractHoldingsFromOcrLayout(words);
+  assert.equal(rows.find(row => row.ticker === "NVDA")?.shares, 3);
+  assert.equal(rows.find(row => row.ticker === "NVDA")?.avgCost, null);
+});
+
+test("Webull stacked mobile columns read quantity and average price", () => {
+  const words = [
+    ocrWord("Symbol", 10, 8),
+    ocrWord("Mkt", 140, 8), ocrWord("Value/Qty", 175, 8, 70),
+    ocrWord("Last/Avg", 280, 8, 60), ocrWord("Price", 345, 8),
+    ocrWord("AAPL", 10, 40),
+    ocrWord("2592.58", 150, 36),
+    ocrWord("12", 160, 54),
+    ocrWord("210.00", 290, 36),
+    ocrWord("190.50", 292, 54),
+  ];
+  const rows = importLib.extractHoldingsFromOcrLayout(words);
+  const aapl = rows.find(row => row.ticker === "AAPL");
+  assert.ok(aapl);
+  assert.equal(aapl.shares, 12);
+  assert.equal(aapl.avgCost, 190.5);
+});
+
+test("spaced OCR text maps Questrade average price from the header row", () => {
+  const text = [
+    "Symbol        Open Qty     Closed Qty Avg Price     Price          Mkt Value",
+    "AAPL          12.5           0               190.25        210.00        2628.13",
+    "MSFT         8               1               380.00        400.00        3200.00",
+  ].join("\n");
+  const rows = importLib.extractHoldingsFromAlignedOcrText(text);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.shares, 12.5);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, 190.25);
+  assert.equal(rows.find(row => row.ticker === "MSFT")?.avgCost, 380);
+});
+
+test("Robinhood detail labels fill shares and average cost", () => {
+  const rows = importLib.extractHoldingsFromOcrText("AAPL Apple\nShares 12.3456\nMarket value $2,592.58\nAverage cost $190.20");
+  const aapl = rows.find(row => row.ticker === "AAPL");
+  assert.equal(aapl.shares, 12.3456);
+  assert.equal(aapl.avgCost, 190.2);
+});
+
+test("broker layout catalog covers major brokerages and both themes", () => {
+  const catalog = JSON.parse(readFileSync(join(root, "lib/holdingsImport/brokerLayouts.json"), "utf8"));
+  const ids = catalog.brokers.map(broker => broker.id);
+  for (const id of ["wealthsimple", "questrade", "td", "rbc", "bmo", "cibc", "fidelity", "schwab", "robinhood", "webull", "moomoo", "ibkr", "vanguard", "qtrade", "cashapp", "public", "etrade"]) {
+    assert.ok(ids.includes(id), id);
+  }
+  assert.ok(catalog.brokers.every(broker => broker.themes.includes("light") && broker.themes.includes("dark")));
+  assert.equal(importLib.detectScreenshotBroker("Questrade Edge Open Qty Avg Price").id, "questrade");
+});
+
+test("TD Average Cost/Unit and E*TRADE Price Paid fill average cost", () => {
+  const td = importLib.extractHoldingsFromOcrLayout([
+    ocrWord("Symbol", 10, 10), ocrWord("Quantity", 120, 10), ocrWord("Average", 220, 10), ocrWord("Cost/Unit", 280, 10, 70),
+    ocrWord("TD", 10, 40), ocrWord("15", 140, 40), ocrWord("82.40", 250, 40),
+  ]);
+  assert.equal(td.find(row => row.ticker === "TD")?.shares, 15);
+  assert.equal(td.find(row => row.ticker === "TD")?.avgCost, 82.4);
+
+  const etrade = importLib.extractHoldingsFromOcrLayout([
+    ocrWord("Symbol", 10, 10), ocrWord("Qty", 120, 10), ocrWord("#", 150, 10, 12),
+    ocrWord("Price", 200, 10), ocrWord("Paid", 240, 10),
+    ocrWord("AAPL", 10, 40), ocrWord("4", 130, 40), ocrWord("190.25", 220, 40),
+  ]);
+  assert.equal(etrade.find(row => row.ticker === "AAPL")?.shares, 4);
+  assert.equal(etrade.find(row => row.ticker === "AAPL")?.avgCost, 190.25);
+});
+
+test("Fidelity cost basis per share is not treated as total cost", () => {
+  const rows = importLib.extractHoldingsFromOcrText("AAPL Apple\nQuantity 10\nCost basis per share $190.25");
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.shares, 10);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, 190.25);
+});
+
+test("Vanguard total cost divides by quantity", () => {
+  const rows = importLib.extractHoldingsFromOcrLayout([
+    ocrWord("Symbol", 10, 10), ocrWord("Quantity", 120, 10), ocrWord("Total", 220, 10), ocrWord("Cost", 260, 10),
+    ocrWord("VOO", 10, 40), ocrWord("5", 140, 40), ocrWord("2500.00", 230, 40),
+  ]);
+  assert.equal(rows.find(row => row.ticker === "VOO")?.shares, 5);
+  assert.equal(rows.find(row => row.ticker === "VOO")?.avgCost, 500);
+});
+
+test("Cash App share counts import without inventing average cost", () => {
+  const rows = importLib.extractHoldingsFromOcrText("AAPL Apple\n12.5 shares\nInvestment value $2,592.58");
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.shares, 12.5);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, null);
+  assert.equal(importLib.detectScreenshotBroker("Cash App Stocks Owned").id, "cashapp");
+});
+
 test("exchange-prefixed symbols normalize for any brokerage export", () => {
   const text = "Symbol,Quantity\nNASDAQ:AAPL,2\nTSE:VFV,10\n";
   const parsed = importLib.parseHoldingsCsv(text);

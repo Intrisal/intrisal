@@ -1500,8 +1500,20 @@ dialog.hold-import-dialog::backdrop {
   transform: translateY(-1px);
 }
 .hold-import-drop p { margin: 0; color: var(--ink); font-size: 14px; line-height: 1.4; max-width: 36ch; }
-.hold-import-drop small { color: var(--ink-2); font-size: 12px; }
+.hold-import-drop small { color: var(--ink-2); font-size: 12px; line-height: 1.4; max-width: 42ch; }
 .hold-import-path-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.hold-import-ocr-busy,
+.hold-import-shot-review { display: grid; gap: 8px; }
+.hold-import-shot {
+  display: block;
+  width: 100%;
+  max-height: 140px;
+  object-fit: contain;
+  object-position: left center;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel, #0c0c0c) 80%, transparent);
+}
 .hold-import-paste {
   display: grid;
   gap: 8px;
@@ -1784,6 +1796,11 @@ dialog.hold-import-dialog .hold-control {
   padding: 8px 14px;
   min-height: 38px;
 }
+dialog.hold-import-dialog .hold-control.hold-import-primary-action {
+  background: #2459cf;
+  color: white;
+  border-color: #2459cf;
+}
 dialog.hold-import-dialog .hold-import-confirm {
   background: #2459cf;
   color: white;
@@ -1814,7 +1831,18 @@ dialog.hold-import-dialog .hold-import-confirm:disabled { opacity: .55; }
   border: 0;
 }
 @media (max-width: 720px) {
-  .hold-import-shell { padding: 16px 14px 18px; gap: 12px; }
+  dialog.hold-import-dialog {
+    width: calc(100% - 16px);
+    max-height: 94dvh;
+    border-radius: 16px;
+  }
+  .hold-import-shell { padding: 16px 14px 18px; gap: 12px; max-height: 94dvh; }
+  .hold-import-drop { padding: 18px 12px; }
+  .hold-import-path-actions { display: grid; grid-template-columns: 1fr; width: 100%; }
+  dialog.hold-import-dialog .hold-import-path-actions .hold-control { width: 100%; min-height: 44px; }
+  dialog.hold-import-dialog .hold-import-header .hold-control { min-height: 44px; }
+  .hold-import-shot { max-height: 112px; }
+  .hold-import-review-check { white-space: normal; }
   .hold-import-list-head { display: none; }
   .hold-import-toolbar-controls { flex-direction: column; align-items: stretch; }
   .hold-import-field,
@@ -1835,7 +1863,7 @@ dialog.hold-import-dialog .hold-import-confirm:disabled { opacity: .55; }
   .hold-import-account { grid-area: account; }
   .hold-import-footer { flex-direction: column; align-items: stretch; }
   .hold-import-footer-actions { margin-inline-start: 0; }
-  .hold-import-footer .hold-control { min-height: 44px; }
+  dialog.hold-import-dialog .hold-import-footer .hold-control { min-height: 44px; }
 }
 /* Match Quick Setup without changing the position editor. */
 .portfolio-start, dialog.hold-storage-design {

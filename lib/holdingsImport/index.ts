@@ -8,9 +8,17 @@ export { loadSavedColumnMapping, saveColumnMapping } from "./columnMaps";
 export { isCoveredHoldingTicker, listingHintForTicker, coveredHoldingTickers } from "./coveredTickers";
 export {
   extractHoldingsFromOcrText,
+  extractHoldingsFromAlignedOcrText,
+  extractHoldingsFromOcrLayout,
   matchCoveredTicker,
   recognizeHoldingsScreenshot,
+  screenshotLooksDark,
+  warmHoldingsOcr,
+  detectScreenshotBroker,
+  screenshotBrokerLabel,
+  brokerLayoutCheckedOn,
   type OcrExtractedRow,
+  type OcrWord,
   type ScreenshotOcrProgress,
   type ScreenshotOcrResult,
 } from "./screenshot";

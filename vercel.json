@@ -47,6 +47,10 @@
     {
       "path": "/api/cron/health",
       "schedule": "0 */6 * * *"
+    },
+    {
+      "path": "/api/cron/broker-holdings-layouts",
+      "schedule": "20 14 * * 0"
     }
   ]
 }
