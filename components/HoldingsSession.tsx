@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { flushSync } from "react-dom";
 import type { HoldingsVault } from "@/lib/holdingsEnvelope";
+import { forgetHoldingsUnlockIfSignedOut, restoreHoldingsUnlock } from "@/lib/holdingsUnlock";
 
 export type HoldingPosition = {
   ticker: string;
@@ -26,12 +26,16 @@ function useHoldingsSessionState() {
   const [portfolio, setPortfolio] = useState<UnlockedPortfolio | null>(null);
   const generation = useRef(0);
   useEffect(() => {
-    function clear() {
-      generation.current += 1;
-      flushSync(() => setPortfolio(null));
-    }
-    window.addEventListener("pagehide", clear);
-    return () => window.removeEventListener("pagehide", clear);
+    const openedAt = generation.current;
+    const controller = new AbortController();
+    void (async () => {
+      const ownerId = await forgetHoldingsUnlockIfSignedOut();
+      if (!ownerId || controller.signal.aborted || generation.current !== openedAt) return;
+      const restored = await restoreHoldingsUnlock(ownerId, controller.signal);
+      if (!restored || controller.signal.aborted || generation.current !== openedAt) return;
+      setPortfolio(current => current ?? restored);
+    })();
+    return () => controller.abort();
   }, []);
   return { portfolio, setPortfolio, generation };
 }

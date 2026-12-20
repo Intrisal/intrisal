@@ -18,6 +18,7 @@ import { HoldingsSetup } from "./HoldingsSetup";
 import { HoldingsImportDialog } from "./HoldingsImport";
 import { displayCompanyName, isKnownFund, normalizeTicker } from "@/lib/market";
 import { decryptHoldings, encryptHoldings, unlockHoldingsKey } from "@/lib/holdingsCrypto";
+import { forgetHoldingsUnlock, rememberHoldingsUnlock, restoreHoldingsUnlock } from "@/lib/holdingsUnlock";
 import type { HoldingsEnvelope, HoldingsVault } from "@/lib/holdingsEnvelope";
 import type { StockQuote } from "@/lib/useMarketData";
 import { stockSignalClass, type StockSignal } from "@/lib/stockSignal";
@@ -416,6 +417,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       localUpdatesAllowed.current = true;
     }
     async function openSavedPortfolio() {
+      const openedAt = generation.current;
       setReady(false);
       setLoadError("");
       localUpdatesAllowed.current = false;
@@ -431,6 +433,9 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           if (vault) {
             setMode("encrypted");
             setLocalPositions([]);
+            const restored = await restoreHoldingsUnlock(ownerId, controller.signal);
+            if (controller.signal.aborted || generation.current !== openedAt) return;
+            if (restored) setPortfolio(restored);
             if (unlockRequested.current) {
               unlockRequested.current = false;
               setPromptVault(vault);
@@ -761,6 +766,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     if (!vault) throw new Error("Could not create encrypted holdings.");
     if (generation.current !== openedAt) return;
     const active = { ownerId, key: prepared.key, vault, positions: current, saving: false };
+    await rememberHoldingsUnlock(ownerId, prepared.key);
     return () => {
       if (generation.current !== openedAt) return;
       setPortfolio(active);
@@ -785,6 +791,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     const current = readPositions(await decryptHoldings(key, ownerId, vault.envelope));
     if (generation.current !== openedAt) return;
     const active = { ownerId, key, vault, positions: current, saving: false };
+    await rememberHoldingsUnlock(ownerId, key);
+    if (generation.current !== openedAt) return;
     setPortfolio(active);
     setLocalPositions([]);
     rememberEncrypted();
@@ -937,7 +945,9 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     }]);
   }
   function lockPortfolio() {
+    generation.current += 1;
     setPortfolio(null);
+    void forgetHoldingsUnlock(ownerId);
     setShowLockMotion(true);
     pendingEditor.current = null;
     clearEditorCloseTimer();
@@ -1255,6 +1265,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           localUpdatesAllowed.current = true;
           setMode("local");
           setLocalPositions(current);
+          setPortfolio(null);
+          void forgetHoldingsUnlock(ownerId);
           continueAction(current, null);
         } catch {
           if (needsChoice) skipSetup(true);

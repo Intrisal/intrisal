@@ -604,6 +604,7 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
                             const shares = Number(event.target.value);
                             updateRow(index, {
                               shares: Number.isFinite(shares) ? shares : row.shares,
+                              unsupported: !(Number.isFinite(shares) && shares > 0),
                               confidence: "high",
                             });
                           }}

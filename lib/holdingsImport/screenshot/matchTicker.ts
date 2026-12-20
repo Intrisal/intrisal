@@ -16,10 +16,15 @@ const OCR_CONFUSIONS: Record<string, string[]> = {
   Z: ["2"],
   "6": ["G"],
   G: ["6"],
+  E: ["F"],
+  F: ["E"],
 };
 
 /** Tokens that look like words / issuer names, not tickers. */
 const WORD_NOISE = /^(DIREXION|VANGUARD|ISHARES|FIDELITY|SCHWAB|BLACKROCK|INVESCO|SPDR|GLOBAL|ETF|INC|CORP|LTD|CLASS|SERIES|TRUST|FUND|HOLDINGS|APPLE|MICROSOFT|AMAZON|NVIDIA|GOOGLE|META|TESLA)$/i;
+
+/** Column labels and card captions. "Avg" must never complete to AVGO. */
+const LABEL_TOKENS = /^(AVG|AVERAGE|QTY|QUANTITY|QTE|MKT|LAST|OPEN|CLOSED|BOOK|UNIT|UNITS|PORT|SHARES|SHARE|SHS|PRICE|VALUE|COST|TOTAL|SYMBOL|TICKER|SYM|MARKET|CASH|CLOSE|BID|ASK|DAY|GAIN|LOSS|RETURN)$/i;
 
 function looksLikeTickerToken(cleaned: string) {
   if (!cleaned || cleaned.length > 10) return false;
@@ -62,12 +67,14 @@ export type TickerMatch = {
  */
 export function matchCoveredTicker(raw: string): TickerMatch | null {
   const cleaned = raw.trim().toUpperCase().replace(/[^A-Z0-9.-]/g, "");
-  if (!cleaned || !looksLikeTickerToken(cleaned)) return null;
+  if (!cleaned || LABEL_TOKENS.test(cleaned) || !looksLikeTickerToken(cleaned)) return null;
 
   const direct = normalizeTicker(cleaned);
   if (isCoveredHoldingTicker(direct)) {
     // Single-letter covered tickers (A, C, D, …) only when the OCR token is exactly that letter.
-    if (direct.length === 1 && cleaned !== direct) return null;
+    if (direct.length === 1 && raw.trim() !== direct) return null;
+    // "cost" and "Cost" are labels. Costco's ticker is accepted only as COST.
+    if (direct === "COST" && raw.trim() !== "COST") return null;
     return {
       ticker: normalizeTicker(direct),
       exact: cleaned === direct || cleaned === `${direct}.TO`,
@@ -76,12 +83,17 @@ export function matchCoveredTicker(raw: string): TickerMatch | null {
   }
 
   // Same-length glyph confusions only (AAP1 → AAPL). Never shorten DIREXION → D.
+  const glyphHits = new Set<string>();
   for (const variant of expandSameLengthVariants(cleaned)) {
     const id = normalizeTicker(variant);
     if (!isCoveredHoldingTicker(id)) continue;
     if (id.length === 1) continue;
     if (id.length !== cleaned.replace(/\.TO$/, "").length && id.length !== cleaned.length) continue;
-    return { ticker: normalizeTicker(id), exact: false, from: cleaned };
+    glyphHits.add(normalizeTicker(id));
+  }
+  if (glyphHits.size === 1) {
+    const ticker = [...glyphHits][0];
+    return { ticker, exact: false, from: cleaned };
   }
 
   // Truncation completion: AAP → AAPL only if unique and token has 3+ chars.
@@ -97,4 +109,10 @@ export function matchCoveredTicker(raw: string): TickerMatch | null {
   }
 
   return null;
+}
+
+/** Repair one OCR substitution on the leading ticker token only. SUP in a company name must not become SAP. */
+export function repairLeadingTicker(raw: string): TickerMatch | null {
+  // Keep the original casing. A lowercase "p" from a header must not become ticker P.
+  return matchCoveredTicker(raw);
 }

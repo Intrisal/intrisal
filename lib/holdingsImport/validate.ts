@@ -21,8 +21,8 @@ export function buildImportPreview(
       && match.shares === row.shares
       && (match.averagePrice ?? null) === row.avgCost,
     );
-    // Screenshot low-confidence rows stay unchecked so the user must opt in.
-    const selected = !row.unsupported && row.confidence !== "low";
+    // Covered screenshot holdings with a share count start selected so they are not dropped.
+    const selected = !row.unsupported && row.shares > 0 && row.confidence !== "low";
     return {
       ...row,
       selected,

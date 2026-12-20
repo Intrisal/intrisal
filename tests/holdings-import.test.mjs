@@ -366,6 +366,190 @@ test("Cash App share counts import without inventing average cost", () => {
   assert.equal(importLib.detectScreenshotBroker("Cash App Stocks Owned").id, "cashapp");
 });
 
+test("missing OCR decimals are restored from price and market value", () => {
+  const rows = importLib.extractHoldingsFromAlignedOcrText([
+    "Symbol Open Qty Closed Qty Avg Price Price Mkt Value",
+    "AAPL Apple 125 0 190.25 21000 262500",
+    "MSFT Microsoft 8 0 38000 400.00 320000",
+    "ZZZZ Not Covered 9 0 10.00 11.00 99.00",
+  ].join("\n"));
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.shares, 12.5);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, 190.25);
+  assert.equal(rows.find(row => row.ticker === "MSFT")?.shares, 8);
+  assert.equal(rows.find(row => row.ticker === "MSFT")?.avgCost, 380);
+  assert.equal(rows.some(row => row.ticker === "ZZZZ"), false);
+});
+
+test("column OCR keeps every covered ticker and drops names Intrisal does not cover", () => {
+  const rows = importLib.extractHoldingsFromColumnOcrText([
+    "AAPL Apple",
+    "MSFT Microsoft",
+    "SHOP Shopify",
+    "ZZZZ Not Covered",
+    "Open Qty",
+    "12.5",
+    "8",
+    "4",
+    "9",
+    "Avg Price",
+    "190.25",
+    "380.00",
+    "98.10",
+    "10.00",
+    "Price",
+    "210.00",
+    "400.00",
+    "110.00",
+    "11.00",
+    "Mkt Value",
+    "2625.00",
+    "3200.00",
+    "440.00",
+    "99.00",
+  ].join("\n"));
+  assert.deepEqual(rows.map(row => row.ticker).sort(), ["AAPL", "MSFT", "SHOP"]);
+  assert.equal(rows.find(row => row.ticker === "SHOP")?.shares, 4);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, 190.25);
+});
+
+test("a unique company name is kept when the ticker text is missing", () => {
+  const rows = importLib.extractHoldingsFromOcrText("Shopify\n4 shares\nMarket value $440.00\nAverage cost $98.10");
+  assert.equal(rows.find(row => row.ticker === "SHOP")?.shares, 4);
+  assert.equal(rows.find(row => row.ticker === "SHOP")?.avgCost, 98.1);
+});
+
+test("phone cards keep labeled share counts instead of market value", () => {
+  const rows = importLib.extractHoldingsFromOcrText([
+    "AAPL",
+    "$2,625.00",
+    "12.5 shares",
+    "MSFT",
+    "$3,200.00",
+    "8 shares",
+    "VFV",
+    "$5,200.00",
+    "40 shares",
+    "QQQ",
+    "$1,120.00",
+    "2.25 shares",
+  ].join("\n"));
+  assert.deepEqual(rows.map(row => [row.ticker, row.shares]).sort(), [["AAPL", 12.5], ["MSFT", 8], ["QQQ", 2.25], ["VFV", 40]]);
+});
+
+test("a missing share count is recovered from price and market value", () => {
+  const rows = importLib.extractHoldingsFromOcrText("SHOP shopify Bl 0 98.10 110.00 440.00");
+  assert.equal(rows.find(row => row.ticker === "SHOP")?.shares, 4);
+  assert.equal(rows.find(row => row.ticker === "SHOP")?.avgCost, 98.1);
+});
+
+test("average cost is not imported as Costco", () => {
+  const rows = importLib.extractHoldingsFromOcrText("AAPL\nShares 12.3456\nAverage cost $190.20");
+  assert.equal(rows.some(row => row.ticker === "COST"), false);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, 190.2);
+});
+
+test("a card with a missed ticker stays separate from the next holding", () => {
+  const ink = Array.from({ length: 220 }, () => 0);
+  for (let y = 20; y < 44; y++) ink[y] = 30;
+  for (let y = 48; y < 68; y++) ink[y] = 24;
+  for (let y = 120; y < 144; y++) ink[y] = 30;
+  for (let y = 148; y < 168; y++) ink[y] = 24;
+  const bands = importLib.bandsFromInk(ink);
+  assert.equal(bands.length, 2);
+  assert.ok(bands[0].y1 < bands[1].y0);
+  assert.equal(importLib.labeledShareMentions("AAPL\n12.5 shares\nMSFT\n8 shares\n2.25 shares"), 3);
+});
+
+test("average cost labels are not read as Broadcom", () => {
+  const rows = importLib.extractHoldingsFromOcrLayout([
+    ocrWord("Apple", 20, 20),
+    ocrWord("AAPL", 20, 48), ocrWord("12.5", 70, 48), ocrWord("shares", 110, 48), ocrWord("$2,625.00", 200, 48),
+    ocrWord("Avg", 20, 76), ocrWord("cost", 55, 76), ocrWord("$190.25", 100, 76),
+    ocrWord("Microsoft", 20, 120),
+    ocrWord("MSFT", 20, 148), ocrWord("8", 70, 148), ocrWord("shares", 100, 148), ocrWord("$3,200.00", 200, 148),
+    ocrWord("Avg", 20, 176), ocrWord("cost", 55, 176), ocrWord("$380.00", 100, 176),
+  ]);
+  assert.equal(rows.some(row => row.ticker === "AVGO"), false);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.shares, 12.5);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, 190.25);
+  assert.equal(rows.find(row => row.ticker === "MSFT")?.avgCost, 380);
+});
+
+test("two-line Webull headers keep quantity instead of market value", () => {
+  const rows = importLib.extractHoldingsFromOcrLayout([
+    ocrWord("Mkt", 140, 8), ocrWord("Value", 175, 8), ocrWord("Last", 280, 8),
+    ocrWord("Symbol", 10, 28), ocrWord("Qty", 150, 28), ocrWord("Avg", 270, 28), ocrWord("Price", 305, 28),
+    ocrWord("AAPL", 10, 56), ocrWord("2,625.00", 145, 56), ocrWord("210.00", 280, 56),
+    ocrWord("Apple", 10, 76), ocrWord("12.5", 150, 76), ocrWord("190.25", 280, 76),
+  ]);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.shares, 12.5);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, 190.25);
+});
+
+test("Questrade percent and S&P 500 are not share counts", () => {
+  const words = [
+    ocrWord("Symbol", 10, 10), ocrWord("Open", 120, 10), ocrWord("Qty", 160, 10),
+    ocrWord("Closed", 230, 10), ocrWord("Qty", 280, 10),
+    ocrWord("Avg", 340, 10), ocrWord("Price", 370, 10),
+    ocrWord("Price", 450, 10), ocrWord("Mkt", 520, 10), ocrWord("Value", 555, 10),
+    ocrWord("%", 640, 10, 12), ocrWord("Port", 656, 10),
+    ocrWord("VFV", 10, 40), ocrWord("Vanguard", 42, 40, 52), ocrWord("S&P", 96, 40, 22), ocrWord("500", 118, 40, 22),
+    ocrWord("40", 145, 40), ocrWord("0", 250, 40),
+    ocrWord("125.40", 345, 40), ocrWord("130.00", 450, 40), ocrWord("5,200.00", 530, 40), ocrWord("12.4%", 650, 40),
+  ];
+  const rows = importLib.extractHoldingsFromOcrLayout(words);
+  assert.equal(rows.find(row => row.ticker === "VFV")?.shares, 40);
+  assert.equal(rows.find(row => row.ticker === "VFV")?.avgCost, 125.4);
+  assert.equal(importLib.matchCoveredTicker("o"), null);
+});
+
+test("TD average cost stays the unit cost when market price is absent", () => {
+  const rows = importLib.extractHoldingsFromOcrLayout([
+    ocrWord("Symbol", 10, 10), ocrWord("Quantity", 120, 10), ocrWord("Average", 220, 10), ocrWord("Cost/Unit", 280, 10, 70),
+    ocrWord("Book", 400, 10), ocrWord("Value", 440, 10), ocrWord("Market", 520, 10), ocrWord("Value", 575, 10),
+    ocrWord("AAPL", 10, 40), ocrWord("Apple", 50, 40), ocrWord("12.5", 140, 40),
+    ocrWord("190.25", 250, 40), ocrWord("2,378.12", 420, 40), ocrWord("2,625.00", 540, 40),
+  ]);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.shares, 12.5);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, 190.25);
+});
+
+test("aligned TD text keeps VFV shares when the name includes S&P 500", () => {
+  const rows = importLib.extractHoldingsFromAlignedOcrText([
+    "Symbol                           Quantity                     Average Cost/Unit                          Book Value                           Market Value",
+    "AAPL Apple                  12.5                             190.25                                             2,378.12                                2,625.00",
+    "VFV Vanguard S&P 500 40                              125.40                                          5,016.00                              5,200.00",
+  ].join("\n"));
+  assert.equal(rows.find(row => row.ticker === "VFV")?.shares, 40);
+  assert.equal(rows.find(row => row.ticker === "VFV")?.avgCost, 125.4);
+});
+
+test("TD text keeps average cost instead of a scaled market value", () => {
+  const rows = importLib.extractHoldingsFromOcrText([
+    "Symbol Quantity Average Cost/Unit Book Value Market Value",
+    "AAPL Apple 12.5 190.25 2,378.12 2,625.00",
+    "MSFT Microsoft 8 380.00 3,040.00 3,200.00",
+    "VFV Vanguard S&P 500 40 125.40 5,016.00 5,200.00",
+  ].join("\n"));
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, 190.25);
+  assert.equal(rows.find(row => row.ticker === "MSFT")?.avgCost, 380);
+  assert.equal(rows.find(row => row.ticker === "VFV")?.shares, 40);
+  assert.equal(rows.find(row => row.ticker === "VFV")?.avgCost, 125.4);
+});
+
+test("a damaged NVDA average is not scaled into 125", () => {
+  const rows = importLib.extractHoldingsFromOcrText('NVDA "Wo 325 0 1250 140.00 455.00');
+  assert.equal(rows.find(row => row.ticker === "NVDA")?.shares, 3.25);
+  assert.notEqual(rows.find(row => row.ticker === "NVDA")?.avgCost, 125);
+});
+
+test("a lowercase header letter is not ticker P", () => {
+  assert.equal(importLib.matchCoveredTicker("p"), null);
+  const rows = importLib.extractHoldingsFromOcrText("p Mkt Value Last\nAAPL 12.5 shares");
+  assert.equal(rows.some(row => row.ticker === "P"), false);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.shares, 12.5);
+});
+
 test("exchange-prefixed symbols normalize for any brokerage export", () => {
   const text = "Symbol,Quantity\nNASDAQ:AAPL,2\nTSE:VFV,10\n";
   const parsed = importLib.parseHoldingsCsv(text);
