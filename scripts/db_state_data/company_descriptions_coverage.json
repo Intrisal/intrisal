@@ -1,11 +1,11 @@
 {
   "A": {
-    "form": "10-K",
-    "as_of": "2025-12-22"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "AAPL": {
-    "form": "10-K",
-    "as_of": "2026-11-03"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ABBV": {
     "form": "10-K",
@@ -16,60 +16,72 @@
     "as_of": "2026-02-12"
   },
   "ABT": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ACGL": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-26"
   },
   "ACN": {
     "form": "10-K",
     "as_of": "2026-10-16"
   },
+  "ACWI": {
+    "form": "497K",
+    "as_of": "2026-11-30"
+  },
+  "ACWX": {
+    "form": "497K",
+    "as_of": "2026-11-30"
+  },
   "ADBE": {
-    "form": "10-K",
-    "as_of": "2026-01-15"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ADI": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-11-24"
   },
   "ADM": {
     "form": "10-K",
     "as_of": "2026-02-17"
   },
   "ADP": {
-    "form": "10-K",
-    "as_of": "2026-08-05"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ADSK": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-03-03"
   },
   "AEE": {
-    "form": "10-K",
-    "as_of": "2026-02-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "AEM": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "40-F",
+    "as_of": "2026-03-19"
   },
   "AEP": {
-    "form": "10-K",
-    "as_of": "2026-02-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "AES": {
-    "form": "10-K",
-    "as_of": "2026-03-02"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "AFL": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "AGG": {
+    "form": "497K",
+    "as_of": "2026-06-29"
   },
   "AIG": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-12"
   },
   "AIZ": {
     "form": "10-K",
@@ -80,20 +92,20 @@
     "as_of": "2026-02-17"
   },
   "AKAM": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ALAB": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ALB": {
-    "form": "10-K",
-    "as_of": "2026-02-11"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ALGN": {
-    "form": "10-K",
-    "as_of": "2026-02-27"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ALL": {
     "form": "10-K",
@@ -104,16 +116,16 @@
     "as_of": "2026-02-17"
   },
   "ALNY": {
-    "form": "10-K",
-    "as_of": "2026-02-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "AMAT": {
-    "form": "10-K",
-    "as_of": "2025-12-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "AMCR": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "AMD": {
     "form": "10-K",
@@ -124,140 +136,176 @@
     "as_of": "2026-02-17"
   },
   "AMGN": {
-    "form": "10-K",
-    "as_of": "2026-02-13"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "AMP": {
-    "form": "10-K",
-    "as_of": "2026-02-19"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "AMT": {
     "form": "10-K",
     "as_of": "2026-02-24"
   },
   "AMX": {
-    "form": "20-F",
-    "as_of": "2026-04-28"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "AMZN": {
-    "form": "10-K",
-    "as_of": "2026-02-06"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ANET": {
     "form": "10-K",
     "as_of": "2026-02-17"
   },
   "ANT": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "S-1/A",
+    "as_of": "2026-11-17"
   },
   "AON": {
     "form": "10-K",
     "as_of": "2026-02-13"
   },
   "AOS": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-10"
   },
   "APA": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-26"
   },
   "APD": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-11-19"
   },
   "APH": {
-    "form": "10-K",
-    "as_of": "2026-02-11"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "APO": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "APP": {
-    "form": "10-K",
-    "as_of": "2026-02-19"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "APTV": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-Q",
+    "as_of": "2026-11-03"
   },
   "ARE": {
-    "form": "10-K",
-    "as_of": "2026-01-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ARES": {
     "form": "10-K",
     "as_of": "2026-02-25"
+  },
+  "ARKK": {
+    "form": "497K",
+    "as_of": "2026-11-30"
   },
   "ARM": {
     "form": "20-F",
     "as_of": "2026-05-26"
   },
   "ASML": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "ASST": {
+    "form": "10-K",
+    "as_of": "2026-03-19"
   },
   "ASTS": {
-    "form": "10-K",
-    "as_of": "2026-03-02"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ATO": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-11-16"
+  },
+  "AVDE": {
+    "form": "497K",
+    "as_of": "2026-01-01"
+  },
+  "AVDV": {
+    "form": "497K",
+    "as_of": "2026-01-01"
+  },
+  "AVEM": {
+    "form": "497K",
+    "as_of": "2026-01-01"
   },
   "AVGO": {
     "form": "10-K",
-    "as_of": "2025-12-18"
+    "as_of": "2026-12-16"
+  },
+  "AVLV": {
+    "form": "497K",
+    "as_of": "2026-01-01"
+  },
+  "AVUS": {
+    "form": "497K",
+    "as_of": "2026-01-01"
+  },
+  "AVUV": {
+    "form": "497K",
+    "as_of": "2026-01-01"
   },
   "AVY": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "AWK": {
     "form": "10-K",
     "as_of": "2026-02-18"
   },
   "AXON": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "AXP": {
     "form": "10-K",
     "as_of": "2026-02-06"
   },
   "AZN": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "20-F",
+    "as_of": "2026-02-24"
   },
   "AZO": {
-    "form": "10-K",
-    "as_of": "2026-10-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "BA": {
     "form": "10-K",
     "as_of": "2026-01-30"
   },
   "BABA": {
-    "form": "20-F",
-    "as_of": "2026-05-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "BAC": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-25"
   },
   "BALL": {
     "form": "10-K",
     "as_of": "2026-02-19"
   },
   "BAM": {
-    "form": "10-K",
-    "as_of": "2026-03-02"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "BAX": {
-    "form": "10-K",
-    "as_of": "2026-02-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "BBJP": {
+    "form": "497K",
+    "as_of": "2026-03-01"
   },
   "BBVA": {
     "form": "20-F",
@@ -268,100 +316,128 @@
     "as_of": "2026-03-18"
   },
   "BCS": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "20-F",
+    "as_of": "2026-02-10"
   },
   "BDX": {
     "form": "10-K",
     "as_of": "2026-11-24"
   },
   "BE": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "BEN": {
     "form": "10-K",
     "as_of": "2026-11-09"
   },
   "BF.B": {
-    "form": "10-K",
-    "as_of": "2026-06-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "BG": {
     "form": "10-K",
     "as_of": "2026-02-19"
   },
   "BHP": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "20-F",
+    "as_of": "2026-08-18"
   },
   "BIIB": {
     "form": "10-K",
     "as_of": "2026-02-06"
   },
+  "BIL": {
+    "form": "497K",
+    "as_of": "2026-10-30"
+  },
+  "BINC": {
+    "form": "Prospectus",
+    "as_of": null
+  },
+  "BIV": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
   "BKNG": {
-    "form": "10-K",
-    "as_of": "2026-02-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "BKR": {
-    "form": "10-K",
-    "as_of": "2026-02-05"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "BLK": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "BMO": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "40-F",
+    "as_of": "2026-12-02"
   },
   "BMY": {
-    "form": "10-K",
-    "as_of": "2026-02-11"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "BN": {
-    "form": "40-F",
-    "as_of": "2026-03-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "BND": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "BNDX": {
+    "form": "497K",
+    "as_of": "2026-02-27"
   },
   "BNS": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "40-F",
+    "as_of": "2026-12-02"
   },
   "BNY": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "BOXX": {
+    "form": "Summary prospectus",
+    "as_of": "2026-02-01"
   },
   "BP": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "20-F",
+    "as_of": "2026-03-06"
   },
   "BR": {
     "form": "10-K",
     "as_of": "2026-08-04"
   },
   "BRK.A": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-03-02"
   },
   "BRK.B": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-03-02"
   },
   "BRO": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "BSV": {
+    "form": "497K",
+    "as_of": "2026-04-28"
   },
   "BSX": {
-    "form": "10-K",
-    "as_of": "2026-02-17"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "BTI": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "20-F",
+    "as_of": "2026-02-13"
   },
   "BUD": {
-    "form": "20-F",
-    "as_of": "2026-03-03"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "BX": {
     "form": "10-K",
@@ -372,24 +448,28 @@
     "as_of": "2026-02-27"
   },
   "C": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-20"
+  },
+  "CACB": {
+    "form": "ETF Facts",
+    "as_of": "2026-01-27"
   },
   "CAH": {
-    "form": "10-K",
-    "as_of": "2026-08-11"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CARR": {
-    "form": "10-K",
-    "as_of": "2026-02-05"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CASH": {
-    "form": "10-K",
-    "as_of": "2026-11-27"
+    "form": "Fund page",
+    "as_of": "2026-12-17"
   },
   "CASY": {
-    "form": "10-K",
-    "as_of": "2026-06-22"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CAT": {
     "form": "10-K",
@@ -399,81 +479,101 @@
     "form": "10-K",
     "as_of": "2026-02-27"
   },
+  "CBIL": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "CBIL.U": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
   "CBRE": {
     "form": "10-K",
     "as_of": "2026-02-12"
   },
   "CCEP": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "20-F",
+    "as_of": "2026-03-13"
   },
   "CCI": {
     "form": "10-K",
     "as_of": "2026-02-23"
   },
   "CCL": {
-    "form": "10-K",
-    "as_of": "2026-01-27"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CDNS": {
     "form": "10-K",
     "as_of": "2026-02-19"
   },
   "CDW": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CEG": {
     "form": "10-K",
     "as_of": "2026-02-24"
   },
   "CF": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CFG": {
     "form": "10-K",
     "as_of": "2026-02-12"
   },
+  "CGDV": {
+    "form": "497K",
+    "as_of": "2026-08-01"
+  },
+  "CGGR": {
+    "form": "497K",
+    "as_of": "2026-08-01"
+  },
   "CHD": {
-    "form": "10-K",
-    "as_of": "2026-02-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CHRW": {
-    "form": "10-K",
-    "as_of": "2026-02-13"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CHTR": {
     "form": "10-K",
     "as_of": "2026-01-30"
   },
   "CI": {
-    "form": "10-K",
-    "as_of": "2026-02-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "CIBR": {
+    "form": "497K",
+    "as_of": "2026-02-02"
   },
   "CIEN": {
     "form": "10-K",
-    "as_of": "2025-12-12"
+    "as_of": "2026-12-11"
   },
   "CINF": {
-    "form": "10-K",
-    "as_of": "2026-02-23"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CL": {
-    "form": "10-K",
-    "as_of": "2026-02-23"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CLX": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CM": {
-    "form": "40-F",
-    "as_of": "2025-12-04"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CMCSA": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-Q",
+    "as_of": "2026-10-22"
   },
   "CME": {
     "form": "10-K",
@@ -487,25 +587,29 @@
     "form": "10-K",
     "as_of": "2026-02-10"
   },
+  "CMR": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
   "CMS": {
-    "form": "10-K",
-    "as_of": "2026-02-10"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CNC": {
-    "form": "10-K",
-    "as_of": "2026-02-17"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CNI": {
-    "form": "40-F",
-    "as_of": "2026-02-04"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CNP": {
-    "form": "10-K",
-    "as_of": "2026-02-19"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CNQ": {
-    "form": "40-F",
-    "as_of": "2026-03-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "COF": {
     "form": "10-K",
@@ -516,48 +620,56 @@
     "as_of": "2026-08-14"
   },
   "COIN": {
-    "form": "10-K",
-    "as_of": "2026-02-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "COO": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-12-10"
   },
   "COP": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-17"
   },
   "COR": {
     "form": "10-K",
     "as_of": "2026-11-24"
   },
+  "CORO": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
   "COST": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "COWZ": {
+    "form": "497K",
+    "as_of": "2026-08-31"
   },
   "CP": {
-    "form": "10-K",
-    "as_of": "2026-02-26"
+    "form": "10-K/A",
+    "as_of": "2026-04-23"
   },
   "CPAY": {
     "form": "10-K",
     "as_of": "2026-02-27"
   },
   "CPRT": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CPT": {
-    "form": "10-K",
-    "as_of": "2026-02-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CRH": {
     "form": "10-K",
     "as_of": "2026-02-18"
   },
   "CRL": {
-    "form": "10-K",
-    "as_of": "2026-02-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CRM": {
     "form": "10-K",
@@ -571,21 +683,25 @@
     "form": "10-K",
     "as_of": "2026-03-02"
   },
+  "CSAV": {
+    "form": "Fund page",
+    "as_of": "2026-12-16"
+  },
   "CSCO": {
     "form": "10-K",
     "as_of": "2026-09-02"
   },
   "CSGP": {
-    "form": "10-K",
-    "as_of": "2026-02-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CSX": {
     "form": "10-K",
     "as_of": "2026-02-12"
   },
   "CTAS": {
-    "form": "10-K",
-    "as_of": "2026-07-29"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CTSH": {
     "form": "10-K",
@@ -596,28 +712,32 @@
     "as_of": "2026-02-18"
   },
   "CVS": {
-    "form": "10-K",
-    "as_of": "2026-02-10"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "CVX": {
     "form": "10-K",
     "as_of": "2026-02-24"
   },
   "D": {
-    "form": "10-K",
-    "as_of": "2026-02-23"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "DAL": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "DASH": {
-    "form": "10-K",
-    "as_of": "2026-02-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "DCU": {
+    "form": "ETF Facts",
+    "as_of": "2026-11-12"
   },
   "DD": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-17"
   },
   "DDOG": {
     "form": "10-K",
@@ -625,34 +745,74 @@
   },
   "DE": {
     "form": "10-K",
-    "as_of": "2025-12-18"
+    "as_of": "2026-12-17"
   },
   "DECK": {
     "form": "10-K",
     "as_of": "2026-05-22"
   },
   "DELL": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "DFAC": {
+    "form": "497K",
+    "as_of": "2026-02-28"
+  },
+  "DFAI": {
+    "form": "497K",
+    "as_of": "2026-02-28"
+  },
+  "DFAS": {
+    "form": "497K",
+    "as_of": "2026-02-28"
+  },
+  "DFAT": {
+    "form": "497K",
+    "as_of": "2026-02-28"
+  },
+  "DFIC": {
+    "form": "497K",
+    "as_of": "2026-02-28"
+  },
+  "DFIV": {
+    "form": "497K",
+    "as_of": "2026-02-28"
+  },
+  "DFUS": {
+    "form": "497K",
+    "as_of": "2026-02-28"
+  },
+  "DFUV": {
+    "form": "497K",
+    "as_of": "2026-02-28"
   },
   "DG": {
     "form": "10-K",
     "as_of": "2026-03-20"
+  },
+  "DGRO": {
+    "form": "497K",
+    "as_of": "2026-08-31"
+  },
+  "DGRW": {
+    "form": "497K",
+    "as_of": "2026-08-01"
   },
   "DGX": {
     "form": "10-K",
     "as_of": "2026-02-26"
   },
   "DHI": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-11-18"
   },
   "DHR": {
-    "form": "10-K",
-    "as_of": "2026-02-24"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "DIA": {
-    "form": "485BPOS",
+    "form": "Prospectus",
     "as_of": "2026-02-24"
   },
   "DIS": {
@@ -667,125 +827,185 @@
     "form": "10-K",
     "as_of": "2026-03-16"
   },
+  "DMEC": {
+    "form": "ETF Facts",
+    "as_of": "2026-11-12"
+  },
+  "DMEI": {
+    "form": "ETF Facts",
+    "as_of": "2026-11-12"
+  },
+  "DMEU": {
+    "form": "ETF Facts",
+    "as_of": "2026-11-12"
+  },
   "DOC": {
     "form": "10-K",
     "as_of": "2026-02-03"
   },
   "DOV": {
-    "form": "10-K",
-    "as_of": "2026-02-13"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "DOW": {
-    "form": "10-K",
-    "as_of": "2026-02-03"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "DPZ": {
-    "form": "10-K",
-    "as_of": "2026-02-23"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "DRAM": {
+    "form": "497K",
+    "as_of": "2026-04-01"
   },
   "DRI": {
     "form": "10-K",
     "as_of": "2026-07-24"
   },
   "DTE": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-17"
+  },
+  "DUHP": {
+    "form": "497K",
+    "as_of": "2026-02-28"
   },
   "DUK": {
     "form": "10-K",
     "as_of": "2026-02-26"
   },
   "DVA": {
-    "form": "10-K",
-    "as_of": "2026-02-11"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "DVN": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-18"
+  },
+  "DVY": {
+    "form": "497K",
+    "as_of": "2026-08-31"
   },
   "DXCM": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-12"
+  },
+  "DYNF": {
+    "form": "497K",
+    "as_of": "2026-11-27"
   },
   "E": {
-    "form": "20-F",
-    "as_of": "2026-03-23"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "EAT": {
+    "form": "10-K",
+    "as_of": "2026-08-19"
   },
   "EBAY": {
-    "form": "SEC company classification",
-    "as_of": null
-  },
-  "ECHO": {
-    "form": "10-K",
-    "as_of": "2026-03-02"
-  },
-  "ECL": {
-    "form": "SEC company classification",
-    "as_of": null
-  },
-  "ED": {
     "form": "10-K",
     "as_of": "2026-02-19"
+  },
+  "ECHO": {
+    "form": "10-Q",
+    "as_of": "2026-11-03"
+  },
+  "ECL": {
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "ED": {
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "EEM": {
+    "form": "497K",
+    "as_of": "2025-12-30"
+  },
+  "EFA": {
+    "form": "497K",
+    "as_of": "2026-11-30"
+  },
+  "EFG": {
+    "form": "497K",
+    "as_of": "2026-11-30"
+  },
+  "EFV": {
+    "form": "497K",
+    "as_of": "2026-11-30"
   },
   "EFX": {
     "form": "10-K",
     "as_of": "2026-02-19"
   },
   "EG": {
-    "form": "10-K",
-    "as_of": "2026-02-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "EIX": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-18"
   },
   "EL": {
     "form": "10-K",
     "as_of": "2026-08-19"
   },
   "ELV": {
-    "form": "10-K",
-    "as_of": "2026-02-06"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "EMB": {
+    "form": "497K",
+    "as_of": "2026-02-27"
   },
   "EME": {
     "form": "10-K",
     "as_of": "2026-02-26"
   },
   "EMR": {
-    "form": "10-K",
-    "as_of": "2026-11-09"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "EMXC": {
+    "form": "497K",
+    "as_of": "2025-12-30"
   },
   "ENB": {
-    "form": "10-K",
-    "as_of": "2026-02-13"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "EOG": {
-    "form": "10-K",
-    "as_of": "2026-02-24"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "EPD": {
-    "form": "10-K",
-    "as_of": "2026-02-27"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "EQIX": {
-    "form": "10-K",
-    "as_of": "2026-02-11"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "EQNR": {
-    "form": "20-F",
-    "as_of": "2026-03-19"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "EQT": {
-    "form": "10-K",
-    "as_of": "2026-02-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ERIE": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-23"
   },
   "ES": {
-    "form": "10-K",
-    "as_of": "2026-02-17"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "ESGU": {
+    "form": "497K",
+    "as_of": "2025-12-30"
   },
   "ESS": {
     "form": "10-K",
@@ -796,104 +1016,152 @@
     "as_of": "2026-02-26"
   },
   "ETR": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-19"
   },
   "EVRG": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-19"
   },
   "EW": {
     "form": "10-K",
     "as_of": "2026-02-25"
   },
+  "EWJ": {
+    "form": "497K",
+    "as_of": "2025-12-30"
+  },
+  "EWY": {
+    "form": "497K",
+    "as_of": "2025-12-30"
+  },
   "EXC": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-12"
   },
   "EXE": {
-    "form": "10-K",
-    "as_of": "2026-02-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "EXPD": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "EXPE": {
     "form": "10-K",
     "as_of": "2026-02-13"
   },
   "EXR": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "F": {
     "form": "10-K",
     "as_of": "2026-02-11"
   },
   "FANG": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-25"
   },
   "FAST": {
-    "form": "10-K",
-    "as_of": "2026-02-05"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "FBAL": {
+    "form": "Prospectus",
+    "as_of": "2025-08-25"
+  },
+  "FBND": {
+    "form": "497K",
+    "as_of": "2026-10-30"
+  },
+  "FCCB": {
+    "form": "ETF Facts",
+    "as_of": "2026-11-09"
+  },
+  "FCIV": {
+    "form": "ETF Facts",
+    "as_of": "2026-11-09"
+  },
+  "FCNS": {
+    "form": "Prospectus",
+    "as_of": "2025-08-25"
+  },
+  "FCUQ": {
+    "form": "ETF Facts",
+    "as_of": "2026-11-09"
   },
   "FCUV": {
-    "form": "10-K",
+    "form": "MRFP",
     "as_of": "2026-03-31"
   },
   "FCX": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-13"
   },
   "FDS": {
     "form": "10-K",
     "as_of": "2026-10-20"
   },
   "FDX": {
-    "form": "10-K",
-    "as_of": "2026-07-20"
+    "form": "10-Q",
+    "as_of": "2026-10-28"
   },
   "FDXF": {
-    "form": "10-K",
-    "as_of": "2026-08-05"
+    "form": "10-Q",
+    "as_of": "2026-10-29"
   },
   "FE": {
-    "form": "10-K",
-    "as_of": "2026-02-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "FEQT": {
+    "form": "Prospectus",
+    "as_of": "2025-08-25"
   },
   "FER": {
-    "form": "20-F",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "FERG": {
-    "form": "10-K",
-    "as_of": "2025-09-26"
+    "form": "10-KT",
+    "as_of": "2026-02-27"
   },
   "FFH": {
-    "form": "40-F",
-    "as_of": "2026-03-06"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "FFIV": {
     "form": "10-K",
     "as_of": "2026-11-17"
   },
+  "FGRO": {
+    "form": "Prospectus",
+    "as_of": "2025-08-25"
+  },
   "FICO": {
     "form": "10-K",
     "as_of": "2026-11-06"
   },
+  "FINN": {
+    "form": "ETF Facts",
+    "as_of": "2026-11-09"
+  },
+  "FINN.U": {
+    "form": "ETF Facts",
+    "as_of": "2026-11-09"
+  },
   "FIS": {
-    "form": "10-K",
-    "as_of": "2026-02-24"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "FISV": {
     "form": "10-K",
     "as_of": "2026-02-19"
   },
   "FITB": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-24"
   },
   "FIX": {
     "form": "10-K",
@@ -902,6 +1170,14 @@
   "FLEX": {
     "form": "10-K",
     "as_of": "2026-05-20"
+  },
+  "FNDF": {
+    "form": "497K",
+    "as_of": "2026-06-26"
+  },
+  "FNDX": {
+    "form": "497K",
+    "as_of": "2026-06-26"
   },
   "FOX": {
     "form": "10-K",
@@ -919,13 +1195,17 @@
     "form": "10-K",
     "as_of": "2026-02-24"
   },
+  "FTEC": {
+    "form": "497K",
+    "as_of": "2026-11-28"
+  },
   "FTNT": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "FTV": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-Q",
+    "as_of": "2026-10-28"
   },
   "GD": {
     "form": "10-K",
@@ -935,49 +1215,53 @@
     "form": "10-K",
     "as_of": "2026-02-25"
   },
+  "GDX": {
+    "form": "Summary prospectus",
+    "as_of": "2026-05-01"
+  },
   "GE": {
-    "form": "10-K",
-    "as_of": "2026-01-29"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "GEHC": {
-    "form": "10-K",
-    "as_of": "2026-02-04"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "GEN": {
     "form": "10-K",
     "as_of": "2026-05-21"
   },
   "GEV": {
-    "form": "10-K",
-    "as_of": "2026-01-29"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "GILD": {
-    "form": "10-K",
-    "as_of": "2026-02-24"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "GIS": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "GL": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-25"
   },
   "GLD": {
-    "form": "10-K",
-    "as_of": "2026-11-24"
+    "form": "Fund page",
+    "as_of": "2026-12-18"
   },
   "GLDM": {
-    "form": "10-K",
-    "as_of": "2026-11-24"
+    "form": "Fund page",
+    "as_of": "2026-12-19"
   },
   "GLW": {
     "form": "10-K",
     "as_of": "2026-02-12"
   },
   "GM": {
-    "form": "10-K",
-    "as_of": "2026-01-27"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "GNRC": {
     "form": "10-K",
@@ -991,97 +1275,113 @@
     "form": "10-K",
     "as_of": "2026-02-05"
   },
+  "GOVT": {
+    "form": "497K",
+    "as_of": "2026-02-27"
+  },
   "GPC": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "GPN": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "GRMN": {
-    "form": "10-K",
-    "as_of": "2026-02-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "GS": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "GSK": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "20-F",
+    "as_of": "2026-03-06"
+  },
+  "GSLC": {
+    "form": "497K",
+    "as_of": "2025-12-29"
   },
   "GWW": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "HAL": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-06"
   },
   "HAS": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "HBAN": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "HBB": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Fund page",
+    "as_of": "2026-12-19"
   },
   "HCA": {
     "form": "10-K",
     "as_of": "2026-02-10"
   },
   "HD": {
-    "form": "10-K",
-    "as_of": "2026-03-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "HDB": {
     "form": "20-F",
     "as_of": "2026-07-29"
   },
+  "HDV": {
+    "form": "497K",
+    "as_of": "2026-08-31"
+  },
   "HIG": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "HII": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "HLT": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "HMAX": {
+    "form": "Prospectus",
+    "as_of": "2026-01-08"
   },
   "HON": {
-    "form": "10-K",
-    "as_of": "2026-02-17"
+    "form": "10-Q",
+    "as_of": "2026-10-22"
   },
   "HONA": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-Q",
+    "as_of": "2026-10-28"
   },
   "HOOD": {
-    "form": "10-K",
-    "as_of": "2026-02-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "HPE": {
     "form": "10-K",
-    "as_of": "2025-12-18"
+    "as_of": "2026-12-14"
   },
   "HPQ": {
     "form": "10-K",
-    "as_of": "2025-12-10"
+    "as_of": "2026-12-04"
   },
   "HRL": {
     "form": "10-K",
-    "as_of": "2025-12-05"
+    "as_of": "2026-12-03"
   },
   "HSBC": {
-    "form": "20-F",
-    "as_of": "2026-02-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "HSIC": {
     "form": "10-K",
@@ -1092,60 +1392,124 @@
     "as_of": "2026-02-25"
   },
   "HSY": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "HUBB": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "HUM": {
     "form": "10-K",
     "as_of": "2026-02-19"
   },
   "HWM": {
-    "form": "10-K",
-    "as_of": "2026-02-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "HXCN": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "HXS": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "HXS.U": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "HXT": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "HXT.U": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "HYG": {
+    "form": "497K",
+    "as_of": "2026-06-29"
+  },
+  "IAGG": {
+    "form": "497K",
+    "as_of": "2026-02-27"
   },
   "IAU": {
-    "form": "10-K",
-    "as_of": "2026-02-27"
+    "form": "Fund page",
+    "as_of": "2026-12-18"
   },
   "IBIT": {
-    "form": "10-K",
-    "as_of": "2026-02-27"
+    "form": "Fund page",
+    "as_of": "2026-12-18"
   },
   "IBKR": {
     "form": "10-K",
     "as_of": "2026-02-27"
   },
   "IBM": {
-    "form": "10-K",
-    "as_of": "2026-02-24"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "IBN": {
-    "form": "20-F",
-    "as_of": "2026-07-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ICE": {
-    "form": "10-K",
-    "as_of": "2026-02-05"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "IDEV": {
+    "form": "497K",
+    "as_of": "2026-11-30"
   },
   "IDXX": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "IEF": {
+    "form": "497K",
+    "as_of": "2026-06-29"
+  },
+  "IEFA": {
+    "form": "497K",
+    "as_of": "2026-11-30"
+  },
+  "IEI": {
+    "form": "497K",
+    "as_of": "2026-06-29"
+  },
+  "IEMG": {
+    "form": "497K",
+    "as_of": "2025-12-30"
   },
   "IEX": {
-    "form": "10-K",
-    "as_of": "2026-02-19"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "IFF": {
-    "form": "10-K",
-    "as_of": "2026-02-27"
+    "form": "10-Q",
+    "as_of": "2026-11-03"
+  },
+  "IGIB": {
+    "form": "497K",
+    "as_of": "2026-06-29"
+  },
+  "IGSB": {
+    "form": "497K",
+    "as_of": "2026-06-29"
+  },
+  "IJH": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IJR": {
+    "form": "497K",
+    "as_of": "2026-07-31"
   },
   "ILMN": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "INCY": {
     "form": "10-K",
@@ -1156,32 +1520,48 @@
     "as_of": "2026-02-26"
   },
   "INTC": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-01-23"
   },
   "INTU": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-09-09"
   },
   "INVH": {
     "form": "10-K",
     "as_of": "2026-02-19"
   },
+  "IONQ": {
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
   "IP": {
     "form": "10-K",
     "as_of": "2026-02-27"
   },
+  "IQLT": {
+    "form": "497K",
+    "as_of": "2026-11-30"
+  },
+  "IQMM": {
+    "form": "497K",
+    "as_of": "2026-09-28"
+  },
   "IQV": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "IR": {
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "IREN": {
     "form": "10-K",
-    "as_of": "2026-02-17"
+    "as_of": "2026-08-27"
   },
   "IRM": {
-    "form": "10-K",
-    "as_of": "2026-02-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ISRG": {
     "form": "10-K",
@@ -1191,21 +1571,109 @@
     "form": "10-K",
     "as_of": "2026-02-12"
   },
+  "ITOT": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
   "ITUB": {
-    "form": "20-F",
-    "as_of": "2026-04-30"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ITW": {
-    "form": "10-K",
-    "as_of": "2026-02-13"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "IUSB": {
+    "form": "497K",
+    "as_of": "2026-02-27"
+  },
+  "IUSG": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IUSV": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IVE": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IVV": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IVW": {
+    "form": "497K",
+    "as_of": "2026-07-31"
   },
   "IVZ": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "IWB": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IWD": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IWF": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IWM": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IWN": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IWO": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IWP": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IWR": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IWS": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IWV": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IWY": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
+  "IXUS": {
+    "form": "497K",
+    "as_of": "2026-11-30"
+  },
+  "IYW": {
+    "form": "497K",
+    "as_of": "2026-08-31"
   },
   "J": {
     "form": "10-K",
     "as_of": "2026-11-23"
+  },
+  "JAAA": {
+    "form": "Fund brochure",
+    "as_of": "2026-09-30"
+  },
+  "JAKK": {
+    "form": "10-K",
+    "as_of": "2026-03-02"
   },
   "JBHT": {
     "form": "10-K",
@@ -1216,24 +1684,44 @@
     "as_of": "2026-10-23"
   },
   "JCI": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "JCPB": {
+    "form": "497K",
+    "as_of": "2026-07-01"
+  },
+  "JEPI": {
+    "form": "497K",
+    "as_of": "2026-10-20"
+  },
+  "JEPQ": {
+    "form": "497K",
+    "as_of": "2026-10-20"
   },
   "JKHY": {
-    "form": "10-K",
-    "as_of": "2026-08-28"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "JNJ": {
     "form": "10-K",
     "as_of": "2026-02-11"
   },
-  "JPM": {
+  "JOUT": {
     "form": "10-K",
-    "as_of": "2026-02-13"
+    "as_of": "2026-12-11"
+  },
+  "JPM": {
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "JPST": {
+    "form": "497K",
+    "as_of": "2026-07-01"
   },
   "KDP": {
-    "form": "10-K",
-    "as_of": "2026-02-24"
+    "form": "10-Q",
+    "as_of": "2026-11-09"
   },
   "KEY": {
     "form": "10-K",
@@ -1241,123 +1729,127 @@
   },
   "KEYS": {
     "form": "10-K",
-    "as_of": "2025-12-17"
+    "as_of": "2026-12-17"
   },
   "KHC": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "KIM": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-20"
   },
   "KKR": {
     "form": "10-K",
     "as_of": "2026-02-27"
   },
   "KLAC": {
-    "form": "10-K",
-    "as_of": "2026-08-06"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "KMB": {
-    "form": "10-K",
-    "as_of": "2026-02-12"
+    "form": "10-Q",
+    "as_of": "2026-11-05"
   },
   "KMI": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "KO": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "KR": {
     "form": "10-K",
     "as_of": "2026-03-31"
   },
   "L": {
-    "form": "10-K",
-    "as_of": "2026-02-10"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "LDOS": {
-    "form": "10-K",
-    "as_of": "2026-02-17"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "LEN": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "LH": {
     "form": "10-K",
     "as_of": "2026-02-24"
   },
   "LHX": {
-    "form": "10-K",
-    "as_of": "2026-02-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "LII": {
     "form": "10-K",
     "as_of": "2026-02-17"
   },
   "LIN": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-25"
   },
   "LITE": {
-    "form": "10-K",
-    "as_of": "2026-08-17"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "LLY": {
     "form": "10-K",
     "as_of": "2026-02-12"
   },
   "LMT": {
-    "form": "10-K",
-    "as_of": "2026-01-29"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "LNT": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "LOW": {
-    "form": "10-K",
-    "as_of": "2026-03-23"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "LQD": {
+    "form": "497K",
+    "as_of": "2026-06-29"
   },
   "LRCX": {
     "form": "10-K",
     "as_of": "2026-08-07"
   },
   "LULU": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "LUV": {
     "form": "10-K",
     "as_of": "2026-02-05"
   },
   "LVS": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "LYB": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "LYG": {
     "form": "20-F",
     "as_of": "2026-02-13"
   },
   "LYV": {
-    "form": "10-K",
-    "as_of": "2026-02-19"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MA": {
-    "form": "10-K",
-    "as_of": "2026-02-11"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MAA": {
-    "form": "10-K",
-    "as_of": "2026-02-06"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MAR": {
     "form": "10-K",
@@ -1367,17 +1859,21 @@
     "form": "10-K",
     "as_of": "2026-02-10"
   },
+  "MBB": {
+    "form": "497K",
+    "as_of": "2026-06-29"
+  },
   "MCD": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MCHP": {
     "form": "10-K",
     "as_of": "2026-05-21"
   },
   "MCK": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MCO": {
     "form": "10-K",
@@ -1388,11 +1884,11 @@
     "as_of": "2026-02-04"
   },
   "MDT": {
-    "form": "10-K",
-    "as_of": "2026-06-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MDY": {
-    "form": "485BPOS",
+    "form": "Prospectus",
     "as_of": "2026-01-28"
   },
   "MELI": {
@@ -1404,44 +1900,56 @@
     "as_of": "2026-02-19"
   },
   "META": {
-    "form": "10-K",
-    "as_of": "2026-01-29"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MFC": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "40-F",
+    "as_of": "2026-02-11"
   },
   "MFG": {
     "form": "20-F",
     "as_of": "2026-06-26"
   },
+  "MGK": {
+    "form": "497K",
+    "as_of": "2026-01-28"
+  },
   "MGM": {
-    "form": "10-K",
-    "as_of": "2026-02-11"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "MGV": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
+  "MINT": {
+    "form": "497K",
+    "as_of": "2026-03-06"
   },
   "MKC": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MKL": {
     "form": "10-K",
     "as_of": "2026-02-26"
   },
   "MLM": {
-    "form": "10-K",
-    "as_of": "2026-02-19"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MMM": {
-    "form": "10-K",
-    "as_of": "2026-02-03"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MNST": {
-    "form": "10-K",
-    "as_of": "2026-02-27"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MO": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MOS": {
     "form": "10-K",
@@ -1452,8 +1960,8 @@
     "as_of": "2026-02-26"
   },
   "MPWR": {
-    "form": "10-K",
-    "as_of": "2026-02-27"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MRK": {
     "form": "10-K",
@@ -1464,28 +1972,28 @@
     "as_of": "2026-02-20"
   },
   "MRSH": {
-    "form": "10-K",
-    "as_of": "2026-02-09"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MRVL": {
-    "form": "10-K",
-    "as_of": "2026-03-11"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MS": {
-    "form": "10-K",
-    "as_of": "2026-02-19"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MSCI": {
     "form": "10-K",
     "as_of": "2026-02-06"
   },
   "MSFT": {
-    "form": "10-K",
-    "as_of": "2026-07-29"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MSI": {
-    "form": "10-K",
-    "as_of": "2026-02-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "MSTR": {
     "form": "10-K",
@@ -1499,9 +2007,17 @@
     "form": "10-K",
     "as_of": "2026-02-06"
   },
+  "MTUM": {
+    "form": "497K",
+    "as_of": "2026-11-30"
+  },
   "MU": {
     "form": "10-K",
     "as_of": "2026-10-09"
+  },
+  "MUB": {
+    "form": "497K",
+    "as_of": "2026-06-29"
   },
   "MUFG": {
     "form": "20-F",
@@ -1521,9 +2037,13 @@
   },
   "NDSN": {
     "form": "10-K",
-    "as_of": "2025-12-17"
+    "as_of": "2026-12-16"
   },
   "NEE": {
+    "form": "10-K",
+    "as_of": "2026-02-13"
+  },
+  "NEE-PN": {
     "form": "10-K",
     "as_of": "2026-02-13"
   },
@@ -1532,56 +2052,72 @@
     "as_of": "2026-02-19"
   },
   "NET": {
-    "form": "10-K",
-    "as_of": "2026-02-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "NFLX": {
     "form": "10-K",
     "as_of": "2026-01-23"
   },
   "NGG": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "NI": {
-    "form": "10-K",
-    "as_of": "2026-02-11"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "NKE": {
     "form": "10-K",
     "as_of": "2026-07-15"
   },
   "NOC": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "NOK": {
+    "form": "20-F",
+    "as_of": "2026-03-05"
   },
   "NOW": {
     "form": "10-K",
     "as_of": "2026-01-29"
   },
   "NRG": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-24"
   },
   "NSC": {
-    "form": "10-K",
-    "as_of": "2026-02-09"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "NSCB": {
+    "form": "ETF Facts",
+    "as_of": "2026-05-14"
+  },
+  "NSCE": {
+    "form": "ETF Facts",
+    "as_of": "2026-05-14"
   },
   "NTAP": {
     "form": "10-K",
     "as_of": "2026-06-05"
   },
   "NTES": {
-    "form": "20-F",
-    "as_of": "2026-04-15"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "NTRS": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-24"
+  },
+  "NUBF": {
+    "form": "ETF Facts",
+    "as_of": "2026-05-14"
   },
   "NUE": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "NVDA": {
     "form": "10-K",
@@ -1592,44 +2128,48 @@
     "as_of": "2026-02-04"
   },
   "NVR": {
-    "form": "10-K",
-    "as_of": "2026-02-11"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "NVS": {
     "form": "20-F",
     "as_of": "2026-02-04"
   },
   "NWS": {
-    "form": "10-K",
-    "as_of": "2026-08-07"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "NWSA": {
-    "form": "10-K",
-    "as_of": "2026-08-07"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "NXPI": {
     "form": "10-K",
     "as_of": "2026-02-19"
   },
   "O": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-25"
   },
   "ODFL": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "OEF": {
+    "form": "497K",
+    "as_of": "2026-07-31"
   },
   "OKE": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "OKTA": {
     "form": "10-K",
     "as_of": "2026-03-05"
   },
   "OMC": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ON": {
     "form": "10-K",
@@ -1648,32 +2188,40 @@
     "as_of": "2026-02-05"
   },
   "OXY": {
-    "form": "10-K",
-    "as_of": "2026-02-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "P": {
     "form": "10-K",
     "as_of": "2026-03-25"
   },
+  "PAAA": {
+    "form": "497K",
+    "as_of": "2026-10-30"
+  },
   "PANW": {
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "PAYD": {
     "form": "10-K",
-    "as_of": "2026-09-10"
+    "as_of": "2026-03-31"
   },
   "PAYX": {
     "form": "10-K",
     "as_of": "2026-07-17"
   },
   "PBR": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "20-F",
+    "as_of": "2026-04-09"
   },
   "PBR.A": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "20-F",
+    "as_of": "2026-04-09"
   },
   "PCAR": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "PCG": {
     "form": "10-K",
@@ -1684,24 +2232,24 @@
     "as_of": "2026-04-29"
   },
   "PEG": {
-    "form": "10-K",
-    "as_of": "2026-02-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "PEP": {
-    "form": "10-K",
-    "as_of": "2026-02-03"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "PFE": {
-    "form": "10-K",
-    "as_of": "2026-02-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "PFG": {
-    "form": "10-K",
-    "as_of": "2026-02-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "PG": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "PGR": {
     "form": "10-K",
@@ -1712,36 +2260,40 @@
     "as_of": "2026-08-21"
   },
   "PHM": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "PKG": {
-    "form": "10-K",
-    "as_of": "2026-02-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "PLD": {
-    "form": "10-K",
-    "as_of": "2026-02-13"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "PLTR": {
     "form": "10-K",
     "as_of": "2026-02-17"
   },
   "PM": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "PMIF": {
+    "form": "Prospectus",
+    "as_of": "2025-09-23"
   },
   "PNC": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "PNR": {
     "form": "10-K",
     "as_of": "2026-02-24"
   },
   "PNW": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "PODD": {
     "form": "10-K",
@@ -1752,88 +2304,144 @@
     "as_of": "2026-02-19"
   },
   "PPL": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "PRU": {
-    "form": "SEC company classification",
-    "as_of": null
-  },
-  "PS": {
-    "form": "SEC company classification",
-    "as_of": null
-  },
-  "PSA": {
     "form": "10-K",
     "as_of": "2026-02-12"
   },
+  "PS": {
+    "form": "10-Q",
+    "as_of": "2026-11-05"
+  },
+  "PSA": {
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "PSH": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
   "PSX": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-20"
   },
   "PTC": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-11-20"
+  },
+  "PULS": {
+    "form": "497K",
+    "as_of": "2026-10-30"
+  },
+  "PVAL": {
+    "form": "497K",
+    "as_of": "2026-01-01"
   },
   "PWR": {
-    "form": "10-K",
-    "as_of": "2026-02-19"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "PYLD": {
+    "form": "497K",
+    "as_of": "2026-10-30"
   },
   "PYPL": {
-    "form": "10-K",
-    "as_of": "2026-02-03"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "Q": {
     "form": "10-K",
     "as_of": "2026-02-26"
   },
-  "QCOM": {
+  "QBTS": {
     "form": "10-K",
-    "as_of": "2026-11-04"
+    "as_of": "2026-02-26"
+  },
+  "QCN": {
+    "form": "MRFP",
+    "as_of": "2026-06-04"
+  },
+  "QCOM": {
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "QQQ": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
+  "QQQI": {
+    "form": "Prospectus",
+    "as_of": "2026-05-01"
+  },
+  "QQQM": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
+  "QQQX": {
+    "form": "ETF Facts",
+    "as_of": "2026-08-12"
+  },
+  "QUAL": {
+    "form": "497K",
+    "as_of": "2026-11-30"
+  },
+  "QUU": {
+    "form": "MRFP",
+    "as_of": "2026-03-31"
   },
   "RACE": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "RCL": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "RDDT": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "RDVY": {
+    "form": "497K",
+    "as_of": "2026-02-02"
   },
   "REG": {
-    "form": "10-K",
-    "as_of": "2026-02-13"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "REGN": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-04"
   },
   "RELX": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "20-F",
+    "as_of": "2026-02-19"
   },
   "RF": {
     "form": "10-K",
     "as_of": "2026-02-24"
   },
+  "RGTI": {
+    "form": "10-K",
+    "as_of": "2026-03-04"
+  },
   "RIO": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "20-F",
+    "as_of": "2026-02-19"
   },
   "RJF": {
-    "form": "10-K",
-    "as_of": "2026-11-24"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "RKLB": {
-    "form": "10-K",
-    "as_of": "2026-02-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "RL": {
-    "form": "10-K",
-    "as_of": "2026-05-21"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "RMD": {
     "form": "10-K",
@@ -1868,76 +2476,152 @@
     "as_of": "2026-02-24"
   },
   "RY": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "40-F",
+    "as_of": "2026-12-03"
   },
   "SAN": {
     "form": "20-F",
     "as_of": "2026-02-27"
   },
   "SAP": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "20-F",
+    "as_of": "2026-02-26"
   },
   "SBAC": {
-    "form": "10-K",
-    "as_of": "2026-02-27"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "SBUX": {
-    "form": "10-K",
-    "as_of": "2026-11-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "SCCO": {
     "form": "10-K",
+    "as_of": "2026-02-27"
+  },
+  "SCHA": {
+    "form": "497K",
+    "as_of": "2026-06-11"
+  },
+  "SCHB": {
+    "form": "497K",
+    "as_of": "2026-02-27"
+  },
+  "SCHD": {
+    "form": "497K",
+    "as_of": "2026-02-27"
+  },
+  "SCHF": {
+    "form": "497K",
+    "as_of": "2026-02-27"
+  },
+  "SCHG": {
+    "form": "497K",
+    "as_of": "2026-02-27"
+  },
+  "SCHM": {
+    "form": "497K",
+    "as_of": "2026-06-11"
+  },
+  "SCHO": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "SCHP": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "SCHR": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "SCHV": {
+    "form": "497K",
     "as_of": "2026-02-27"
   },
   "SCHW": {
     "form": "10-K",
     "as_of": "2026-02-25"
   },
+  "SCHX": {
+    "form": "497K",
+    "as_of": "2026-02-27"
+  },
+  "SDY": {
+    "form": "497K",
+    "as_of": "2026-10-30"
+  },
+  "SGOV": {
+    "form": "497K",
+    "as_of": "2026-06-29"
+  },
   "SHEL": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "SHOP": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-11"
+  },
+  "SHV": {
+    "form": "497K",
+    "as_of": "2026-06-29"
   },
   "SHW": {
     "form": "10-K",
     "as_of": "2026-02-19"
+  },
+  "SHY": {
+    "form": "497K",
+    "as_of": "2026-06-29"
+  },
+  "SITB": {
+    "form": "ETF Facts",
+    "as_of": "2026-03-31"
+  },
+  "SITU": {
+    "form": "ETF Facts",
+    "as_of": "2026-03-31"
   },
   "SJM": {
     "form": "10-K",
     "as_of": "2026-06-09"
   },
   "SKHY": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "6-K",
+    "as_of": "2026-11-16"
   },
   "SKYD": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "10-Q",
+    "as_of": "2026-11-09"
   },
   "SLB": {
-    "form": "10-K",
-    "as_of": "2026-01-23"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "SLV": {
-    "form": "10-K",
-    "as_of": "2026-02-27"
+    "form": "Fund page",
+    "as_of": "2026-12-18"
   },
   "SMCI": {
     "form": "10-K",
     "as_of": "2026-08-31"
   },
   "SMFG": {
-    "form": "20-F",
-    "as_of": "2026-06-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "SMH": {
+    "form": "497K",
+    "as_of": "2026-02-01"
   },
   "SNA": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "SNAP": {
+    "form": "10-K",
+    "as_of": "2026-02-05"
   },
   "SNDK": {
     "form": "10-K",
@@ -1948,56 +2632,104 @@
     "as_of": "2026-03-20"
   },
   "SNPS": {
-    "form": "10-K",
-    "as_of": "2025-12-22"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "SNY": {
-    "form": "20-F",
-    "as_of": "2026-02-17"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "SO": {
     "form": "10-K",
     "as_of": "2026-02-19"
   },
   "SOFI": {
-    "form": "10-K",
-    "as_of": "2026-02-17"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "SOLV": {
-    "form": "10-K",
-    "as_of": "2026-02-27"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "SONY": {
     "form": "20-F",
     "as_of": "2026-06-18"
   },
+  "SOXX": {
+    "form": "497K",
+    "as_of": "2026-07-31"
+  },
   "SPCX": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-Q",
+    "as_of": "2026-10-22"
+  },
+  "SPDW": {
+    "form": "Fund page",
+    "as_of": "2026-12-17"
+  },
+  "SPEM": {
+    "form": "497K",
+    "as_of": "2026-01-31"
   },
   "SPG": {
     "form": "10-K",
     "as_of": "2026-02-25"
   },
   "SPGI": {
-    "form": "10-K",
-    "as_of": "2026-02-11"
+    "form": "10-Q",
+    "as_of": "2026-10-27"
+  },
+  "SPHQ": {
+    "form": "497K",
+    "as_of": "2026-08-28"
+  },
+  "SPMD": {
+    "form": "497K",
+    "as_of": "2026-10-30"
+  },
+  "SPMO": {
+    "form": "497K",
+    "as_of": "2026-12-18"
   },
   "SPOT": {
     "form": "20-F",
     "as_of": "2026-02-10"
   },
+  "SPSM": {
+    "form": "497K",
+    "as_of": "2026-10-30"
+  },
+  "SPTM": {
+    "form": "497K",
+    "as_of": "2026-10-30"
+  },
   "SPY": {
-    "form": "485BPOS",
+    "form": "Prospectus",
     "as_of": "2026-01-26"
+  },
+  "SPYG": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
+  "SPYM": {
+    "form": "497K",
+    "as_of": "2026-10-30"
+  },
+  "SPYV": {
+    "form": "497K",
+    "as_of": "2026-12-18"
   },
   "SRE": {
     "form": "10-K",
     "as_of": "2026-02-26"
   },
   "STE": {
-    "form": "10-K",
-    "as_of": "2026-05-29"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "STIP": {
+    "form": "497K",
+    "as_of": "2026-02-27"
   },
   "STLD": {
     "form": "10-K",
@@ -2012,28 +2744,32 @@
     "as_of": "2026-08-04"
   },
   "STZ": {
-    "form": "10-K",
-    "as_of": "2026-04-22"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "SU": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "SUB": {
+    "form": "497K",
+    "as_of": "2026-06-29"
   },
   "SW": {
-    "form": "10-K",
-    "as_of": "2026-02-27"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "SWK": {
-    "form": "10-K",
-    "as_of": "2026-02-24"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "SWKS": {
     "form": "10-K",
     "as_of": "2026-11-10"
   },
   "SYF": {
-    "form": "10-K",
-    "as_of": "2026-02-06"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "SYK": {
     "form": "10-K",
@@ -2044,20 +2780,28 @@
     "as_of": "2026-08-21"
   },
   "T": {
-    "form": "10-K",
-    "as_of": "2026-02-09"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "T.TO": {
+    "form": "40-F",
+    "as_of": "2026-02-12"
   },
   "TAK": {
-    "form": "20-F",
-    "as_of": "2026-06-17"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "TD": {
-    "form": "SEC company classification",
+    "form": "40-F",
+    "as_of": "2026-12-03"
+  },
+  "TDB": {
+    "form": "ETF Facts",
     "as_of": null
   },
   "TDG": {
-    "form": "10-K",
-    "as_of": "2026-11-10"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "TDY": {
     "form": "10-K",
@@ -2067,45 +2811,69 @@
     "form": "10-K",
     "as_of": "2026-03-31"
   },
+  "TEC": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
   "TECH": {
-    "form": "10-K",
-    "as_of": "2026-08-24"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "TEL": {
     "form": "10-K",
     "as_of": "2026-11-09"
   },
   "TER": {
-    "form": "10-K",
-    "as_of": "2026-02-19"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "TEST": {
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "TFC": {
-    "form": "10-K",
-    "as_of": "2026-02-24"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "TGT": {
     "form": "10-K",
     "as_of": "2026-03-11"
+  },
+  "TIP": {
+    "form": "497K",
+    "as_of": "2026-02-27"
   },
   "TJX": {
     "form": "10-K",
     "as_of": "2026-03-31"
   },
   "TKO": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "TLH": {
+    "form": "497K",
+    "as_of": "2026-06-29"
+  },
+  "TLT": {
+    "form": "497K",
+    "as_of": "2026-06-29"
   },
   "TM": {
     "form": "20-F",
     "as_of": "2026-06-10"
   },
   "TMO": {
-    "form": "10-K",
-    "as_of": "2026-02-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "TMUS": {
     "form": "10-K",
     "as_of": "2026-02-11"
+  },
+  "TPE": {
+    "form": "ETF Facts",
+    "as_of": "2026-10-29"
   },
   "TPL": {
     "form": "10-K",
@@ -2115,33 +2883,45 @@
     "form": "10-K",
     "as_of": "2026-08-13"
   },
+  "TPU": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
+  "TQCD": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
+  "TQQQ": {
+    "form": "497K",
+    "as_of": "2026-09-28"
+  },
   "TRGP": {
     "form": "10-K",
     "as_of": "2026-02-19"
   },
   "TRI": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "TRMB": {
     "form": "10-K",
     "as_of": "2026-02-25"
   },
   "TROW": {
-    "form": "10-K",
-    "as_of": "2026-02-13"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "TRV": {
-    "form": "10-K",
-    "as_of": "2026-02-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "TSCO": {
     "form": "10-K",
     "as_of": "2026-02-19"
   },
   "TSLA": {
-    "form": "10-K",
-    "as_of": "2026-01-29"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "TSM": {
     "form": "20-F",
@@ -2152,16 +2932,24 @@
     "as_of": "2026-11-16"
   },
   "TT": {
-    "form": "10-K",
-    "as_of": "2026-02-05"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "TTE": {
-    "form": "20-F",
-    "as_of": "2026-03-27"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "TTP": {
+    "form": "ETF Facts",
+    "as_of": null
   },
   "TTWO": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-05-22"
+  },
+  "TU": {
+    "form": "40-F",
+    "as_of": "2026-02-12"
   },
   "TWLO": {
     "form": "10-K",
@@ -2172,48 +2960,48 @@
     "as_of": "2026-02-06"
   },
   "TXRH": {
-    "form": "10-K",
-    "as_of": "2026-02-27"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "TXT": {
     "form": "10-K",
     "as_of": "2026-02-11"
   },
   "TYL": {
-    "form": "10-K",
-    "as_of": "2026-02-18"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "UAL": {
-    "form": "10-K",
-    "as_of": "2026-02-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "UBER": {
-    "form": "10-K",
-    "as_of": "2026-02-13"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "UBS": {
-    "form": "20-F",
-    "as_of": "2026-03-09"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "UDR": {
     "form": "10-K",
     "as_of": "2026-02-17"
   },
   "UHS": {
-    "form": "10-K",
-    "as_of": "2026-02-25"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "UL": {
     "form": "20-F",
     "as_of": "2026-03-12"
   },
   "ULTA": {
-    "form": "10-K",
-    "as_of": "2026-03-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "UNH": {
-    "form": "10-K",
-    "as_of": "2026-03-02"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "UNP": {
     "form": "10-K",
@@ -2228,36 +3016,192 @@
     "as_of": "2026-01-28"
   },
   "USB": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-23"
+  },
+  "USFR": {
+    "form": "497K",
+    "as_of": "2026-01-01"
+  },
+  "USHY": {
+    "form": "497K",
+    "as_of": "2026-02-27"
+  },
+  "USIG": {
+    "form": "497K",
+    "as_of": "2026-06-29"
+  },
+  "USMV": {
+    "form": "497K",
+    "as_of": "2026-11-30"
   },
   "V": {
-    "form": "10-K",
-    "as_of": "2026-11-05"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "VAB": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "VB": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "VBAL": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "VBIL": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "VBK": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "VBR": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "VCE": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "VCIT": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
+  "VCN": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "VCSH": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
+  "VDY": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "VEA": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "VEE": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
   },
   "VEEV": {
     "form": "10-K",
     "as_of": "2026-03-20"
   },
+  "VEQT": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "VEU": {
+    "form": "Fund page",
+    "as_of": "2026-12-18"
+  },
+  "VFH": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
+  "VFV": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "VGG": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "VGIT": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
+  "VGK": {
+    "form": "497K",
+    "as_of": "2026-02-27"
+  },
+  "VGRO": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "VGSH": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
+  "VGT": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
+  "VHT": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
   "VICI": {
     "form": "10-K",
     "as_of": "2026-02-25"
   },
+  "VIG": {
+    "form": "497K",
+    "as_of": "2026-05-28"
+  },
+  "VIU": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
   "VLO": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-25"
   },
   "VLTO": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "VMBS": {
+    "form": "497K",
+    "as_of": "2025-12-19"
   },
   "VMC": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-19"
   },
   "VMRK": {
-    "form": "10-K",
-    "as_of": "2026-02-13"
+    "form": "10-Q",
+    "as_of": "2026-11-09"
+  },
+  "VNQ": {
+    "form": "497K",
+    "as_of": "2026-05-28"
+  },
+  "VO": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "VOE": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "VONG": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
+  "VONV": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
+  "VOO": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "VOOG": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
+  "VOT": {
+    "form": "497K",
+    "as_of": "2026-04-28"
   },
   "VRSK": {
     "form": "10-K",
@@ -2275,33 +3219,97 @@
     "form": "10-K",
     "as_of": "2026-02-13"
   },
+  "VSP": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
   "VST": {
-    "form": "10-K",
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "VT": {
+    "form": "497K",
     "as_of": "2026-02-27"
+  },
+  "VTEB": {
+    "form": "497K",
+    "as_of": "2026-02-27"
+  },
+  "VTI": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "VTIP": {
+    "form": "497K",
+    "as_of": "2026-01-28"
   },
   "VTR": {
     "form": "10-K",
     "as_of": "2026-02-06"
   },
   "VTRS": {
-    "form": "10-K",
-    "as_of": "2026-02-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "VTV": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "VTWO": {
+    "form": "497K",
+    "as_of": "2026-12-18"
+  },
+  "VUG": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "VUN": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "VV": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "VWO": {
+    "form": "497K",
+    "as_of": "2026-02-27"
+  },
+  "VXC": {
+    "form": "Fund page",
+    "as_of": "2026-12-19"
+  },
+  "VXF": {
+    "form": "497K",
+    "as_of": "2026-04-28"
+  },
+  "VXUS": {
+    "form": "497K",
+    "as_of": "2026-02-27"
   },
   "VYLR": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-Q",
+    "as_of": "2026-11-12"
+  },
+  "VYM": {
+    "form": "497K",
+    "as_of": "2026-02-27"
+  },
+  "VYMI": {
+    "form": "497K",
+    "as_of": "2026-02-27"
   },
   "VZ": {
-    "form": "10-K",
-    "as_of": "2026-02-17"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "WAB": {
     "form": "10-K",
     "as_of": "2026-02-13"
   },
   "WAT": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-Q",
+    "as_of": "2026-11-10"
   },
   "WDAY": {
     "form": "10-K",
@@ -2312,87 +3320,299 @@
     "as_of": "2026-08-14"
   },
   "WEC": {
-    "form": "10-K",
-    "as_of": "2026-02-20"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "WELL": {
-    "form": "10-K",
-    "as_of": "2026-02-12"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "WFC": {
     "form": "10-K",
     "as_of": "2026-02-24"
   },
   "WM": {
-    "form": "10-K",
-    "as_of": "2026-02-09"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "WMB": {
-    "form": "10-K",
-    "as_of": "2026-02-24"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "WMT": {
-    "form": "10-K",
-    "as_of": "2026-03-13"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "WRB": {
-    "form": "10-K",
-    "as_of": "2026-02-27"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "WSM": {
-    "form": "10-K",
-    "as_of": "2026-03-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "WST": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-17"
   },
   "WTW": {
     "form": "10-K",
     "as_of": "2026-02-25"
   },
   "WY": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "WYNN": {
-    "form": "10-K",
-    "as_of": "2026-03-02"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "XAW": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XBAL": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XBB": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XCB": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XDIV": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XDV": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XEC": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XEF": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XEI": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
   },
   "XEL": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "10-K",
+    "as_of": "2026-02-25"
+  },
+  "XEQT": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XFH": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XGD": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XGRO": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XIC": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XIU": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XLC": {
+    "form": "497K",
+    "as_of": "2026-01-31"
+  },
+  "XLE": {
+    "form": "497K",
+    "as_of": "2026-01-31"
+  },
+  "XLF": {
+    "form": "497K",
+    "as_of": "2026-01-31"
+  },
+  "XLI": {
+    "form": "497K",
+    "as_of": "2026-01-31"
+  },
+  "XLK": {
+    "form": "497K",
+    "as_of": "2026-01-31"
+  },
+  "XLP": {
+    "form": "497K",
+    "as_of": "2026-01-31"
+  },
+  "XLU": {
+    "form": "497K",
+    "as_of": "2026-01-31"
+  },
+  "XLV": {
+    "form": "497K",
+    "as_of": "2026-01-31"
+  },
+  "XLY": {
+    "form": "497K",
+    "as_of": "2026-01-31"
   },
   "XOM": {
-    "form": "SEC company classification",
-    "as_of": null
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
+  },
+  "XQQ": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XSB": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XSEM": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XSH": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XSP": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XSTH": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XTOT": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XUS": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
+  },
+  "XUU": {
+    "form": "ETF Facts",
+    "as_of": "2026-06-19"
   },
   "XYL": {
     "form": "10-K",
     "as_of": "2026-02-25"
   },
   "XYZ": {
-    "form": "10-K",
-    "as_of": "2026-02-26"
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "YUM": {
-    "form": "SEC company classification",
-    "as_of": null
-  },
-  "ZBH": {
     "form": "10-K",
     "as_of": "2026-02-20"
+  },
+  "ZAG": {
+    "form": "ETF Facts",
+    "as_of": "2026-01-23"
+  },
+  "ZBH": {
+    "form": "Generated business summary",
+    "as_of": "2026-12-02"
   },
   "ZBRA": {
     "form": "10-K",
     "as_of": "2026-02-12"
   },
+  "ZCN": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
+  "ZCPB": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
+  "ZCS": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
+  "ZEA": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
+  "ZEB": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
+  "ZEM": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
+  "ZGEQ": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
+  "ZIC": {
+    "form": "ETF Facts",
+    "as_of": "2026-01-23"
+  },
+  "ZLB": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
+  "ZLU": {
+    "form": "ETF Facts",
+    "as_of": "2026-01-23"
+  },
   "ZM": {
     "form": "10-K",
     "as_of": "2026-02-27"
   },
+  "ZMMK": {
+    "form": "ETF Facts",
+    "as_of": "2026-05-26"
+  },
+  "ZMU": {
+    "form": "ETF Facts",
+    "as_of": "2026-01-23"
+  },
+  "ZQQ": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
+  "ZS": {
+    "form": "10-K",
+    "as_of": "2026-09-03"
+  },
+  "ZSP": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
+  "ZSP.U": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
+  "ZST": {
+    "form": "ETF Facts",
+    "as_of": null
+  },
   "ZTS": {
     "form": "10-K",
     "as_of": "2026-02-12"
+  },
+  "ZUE": {
+    "form": "ETF Facts",
+    "as_of": "2026-01-23"
+  },
+  "ZWB": {
+    "form": "ETF Facts",
+    "as_of": "2026-01-23"
   }
 }

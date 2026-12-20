@@ -1,5 +1,5 @@
 /** Current published Terms version recorded at account creation. */
-export const TERMS_VERSION = "2026-12-05";
+export const TERMS_VERSION = "2026-12-19";
 
 export const LEGAL_CONTACT_EMAIL = "contact@intrisal.com";
 export const LEGAL_SITE = "https://www.intrisal.com";

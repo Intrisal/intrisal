@@ -385,7 +385,7 @@ export function Dashboard() {
           let dirty = false;
           const digest = params.get("digest");
           if (digest === "unsubscribed") {
-            toast("Weekly watchlist emails turned off");
+            toast("Watchlist signal emails turned off");
             params.delete("digest");
             dirty = true;
           } else if (digest === "invalid" || digest === "error") {

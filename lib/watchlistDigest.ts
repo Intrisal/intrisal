@@ -1,5 +1,6 @@
 /**
- * Assemble a 7-day watchlist signal digest from cached signal_history rows.
+ * Assemble watchlist signal changes from cached signal_history rows.
+ * The in-app digest covers 7 days. Signal emails use one New York market date.
  */
 
 import { createHmac, timingSafeEqual } from "crypto";
@@ -16,7 +17,7 @@ import {
 
 export const DIGEST_WINDOW_DAYS = 7;
 export const DIGEST_MAX_CHANGES = 20;
-export const DIGEST_SEND_COOLDOWN_DAYS = 5;
+export const SIGNAL_EMAIL_LOOKBACK_DAYS = 4;
 
 export type DigestChangeRow = {
   ticker: string;
@@ -31,6 +32,11 @@ export type DigestCurrentRow = {
   ticker: string;
   name: string;
   signal: StockSignal;
+};
+
+export type SignalEmailStock = {
+  ticker: string;
+  name: string;
 };
 
 export type WatchlistDigest = {
@@ -53,6 +59,16 @@ function toDateOnly(d: Date) {
 
 function daysAgoDateOnly(days: number) {
   return toDateOnly(new Date(Date.now() - days * 86_400_000));
+}
+
+/** Market date used for same-day signal emails. */
+export function watchlistSignalReportDate(now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
 }
 
 function digestReasons(change: SignalChange): string[] {
@@ -124,6 +140,7 @@ const replayDigestHistory = unstable_cache(
 export async function buildWatchlistDigest(
   tickers: string[],
   windowDays = DIGEST_WINDOW_DAYS,
+  onDate?: string,
 ): Promise<WatchlistDigest> {
   const unique = [...new Set(tickers.map((t) => t.trim().toUpperCase()).filter(Boolean))];
   const untilDate = toDateOnly(new Date());
@@ -189,6 +206,7 @@ export async function buildWatchlistDigest(
 
     for (const change of rows) {
       if (!change?.date || change.date < sinceDate) continue;
+      if (onDate && change.date !== onDate) continue;
       changes.push({
         ticker,
         name: label,
@@ -208,7 +226,7 @@ export async function buildWatchlistDigest(
   }
 
   changes.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.ticker.localeCompare(b.ticker)));
-  const capped = changes.slice(0, DIGEST_MAX_CHANGES);
+  const capped = onDate ? changes : changes.slice(0, DIGEST_MAX_CHANGES);
   const quietWeek = capped.length === 0;
 
   return {
@@ -219,6 +237,19 @@ export async function buildWatchlistDigest(
     currentSignals: quietWeek ? currentSignals.slice(0, 12) : [],
     quietWeek,
   };
+}
+
+/** Stocks on a watchlist whose signal changed on one market date. */
+export async function stocksWithSignalChangesOn(tickers: string[], reportDate: string): Promise<SignalEmailStock[]> {
+  const digest = await buildWatchlistDigest(tickers, SIGNAL_EMAIL_LOOKBACK_DAYS, reportDate);
+  const seen = new Set<string>();
+  const stocks: SignalEmailStock[] = [];
+  for (const change of digest.changes) {
+    if (seen.has(change.ticker)) continue;
+    seen.add(change.ticker);
+    stocks.push({ ticker: change.ticker, name: change.name });
+  }
+  return stocks.sort((a, b) => a.name.localeCompare(b.name) || a.ticker.localeCompare(b.ticker));
 }
 
 export function createDigestUnsubscribeToken(userId: string) {

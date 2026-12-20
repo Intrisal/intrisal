@@ -856,7 +856,7 @@ def main():
     # Saved-description coverage straight from tickers (Dec 2-3, 2026 sections
     # in the repo DB_STATE.md; the per-ticker source-form column above still
     # comes from the coverage progress file).
-    desc_saved = desc_generated = None
+    desc_saved = desc_generated = desc_sourced = None
     try:
         desc_rows = page_all(
             "/tickers",
@@ -867,6 +867,10 @@ def main():
         desc_generated = sum(
             1 for r in desc_rows
             if r.get("company_description_form") == "Generated business summary")
+        desc_sourced = sum(
+            1 for r in desc_rows
+            if r.get("company_description_form")
+            and r.get("company_description_form") != "Generated business summary")
     except Exception as e:
         unverified.append(f"company description coverage ({e})")
 
@@ -1027,10 +1031,8 @@ def main():
     if desc_saved is not None:
         lines.append(f"- **{desc_saved} of {len(tick_rows)} ticker records** "
                      f"have a saved description. Supabase records "
-                     f"{desc_generated} as generated business summaries. ISRG "
-                     f"has a plain-language business overview based on "
-                     f"Intuitive Surgical's 2025 Form 10-K, filed February 3, "
-                     f"2026.")
+                     f"{desc_generated} as generated business summaries. "
+                     f"{desc_sourced} have descriptions based on filings or fund documents.")
     lines.append(f"- The historic coverage file includes company or fund source "
                  f"references for **{len(described)} of {len(tick_rows)} tickers**. "
                  f"It records earlier extraction work. See the live summary above "

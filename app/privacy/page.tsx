@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPageShell title="Privacy Policy" updated="December 5, 2026">
+    <LegalPageShell title="Privacy Policy" updated="December 19, 2026">
       <p>
         This Privacy Policy explains how Intrisal (“Intrisal,” “we,” “us,” or “our”) collects, uses,
         discloses, and protects information when you visit{" "}
@@ -27,7 +27,8 @@ export default function PrivacyPage() {
       <p>
         Intrisal provides informational tools that help users explore market data, company
         fundamentals, valuation context, filing-derived information, and related research signals.
-        Intrisal is not a broker, dealer, investment adviser, or fiduciary.
+        Intrisal does not execute trades or hold customer cash or securities. Use of the Service
+        does not make Intrisal your broker, investment adviser, or fiduciary.
       </p>
       <p>
         Privacy contact: <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>.
@@ -78,6 +79,12 @@ export default function PrivacyPage() {
           preference when you enable encrypted sync (Intrisal does not hold your holdings decryption
           password or recovery key)
         </li>
+        <li>
+          Holdings import records, if you import holdings: the source type, any broker label you
+          choose, row counts, and whether the import merged or replaced existing holdings. CSV
+          files, pasted text, and screenshots are processed in your browser. Screenshot text
+          recognition runs on your device, and the image is not uploaded.
+        </li>
         <li>Tickers and research queries you submit while using the Service</li>
       </ul>
 
@@ -105,8 +112,9 @@ export default function PrivacyPage() {
         <li>Secure the Service, prevent fraud and abuse, and enforce our Terms</li>
         <li>Send transactional messages (for example password reset and security notices)</li>
         <li>
-          Send optional weekly watchlist digest emails summarizing signal changes on tickers you
-          watch (you can unsubscribe from the email or turn this off in Billing &amp; Referrals)
+          Send optional watchlist emails on days a watched ticker changes signal. The email names
+          those stocks and links back to Intrisal, where you can open the platform to see the change
+          (you can unsubscribe from the email or turn this off in Billing &amp; Referrals)
         </li>
         <li>Communicate about the Service and material policy or billing changes</li>
         <li>Understand product usage and improve reliability and performance</li>

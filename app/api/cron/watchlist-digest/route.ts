@@ -7,11 +7,11 @@ import {
 import { monitoredCron, pruneWorkflowLedger } from "@/lib/monitoredCron";
 import { claimDelivery } from "@/lib/workflowDelivery";
 import { appOrigin } from "@/lib/googleOAuth";
-import { mailConfigured, sendEmail, watchlistDigestEmail } from "@/lib/mail";
+import { mailConfigured, sendEmail, watchlistSignalEmail } from "@/lib/mail";
 import {
-  buildWatchlistDigest,
   createDigestUnsubscribeToken,
-  DIGEST_SEND_COOLDOWN_DAYS,
+  stocksWithSignalChangesOn,
+  watchlistSignalReportDate,
 } from "@/lib/watchlistDigest";
 import { streamNonEmptyWatchlists } from "@/lib/watchlistStore";
 
@@ -37,7 +37,7 @@ async function run(request: Request) {
   }
 
   const origin = appOrigin() || "https://www.intrisal.com";
-  const cooldownMs = DIGEST_SEND_COOLDOWN_DAYS * 86_400_000;
+  const reportDate = watchlistSignalReportDate();
   const now = Date.now();
 
   let considered = 0;
@@ -48,9 +48,6 @@ async function run(request: Request) {
 
   try {
     await pruneWorkflowLedger().catch(() => console.warn("workflow_ledger_prune_failed"));
-    const edition = new Date(now);
-    edition.setUTCDate(edition.getUTCDate() - edition.getUTCDay());
-    const week = edition.toISOString().slice(0, 10);
     for await (const row of streamNonEmptyWatchlists()) {
       if (Date.now() - now > 250_000) {
         deferred = 1; // Marker that additional recipients remain.
@@ -72,29 +69,27 @@ async function run(request: Request) {
           skipped += 1;
           continue;
         }
-        const lastSent = user.digest_email_last_sent_at
-          ? Date.parse(user.digest_email_last_sent_at)
-          : NaN;
-        if (Number.isFinite(lastSent) && now - lastSent < cooldownMs) {
+
+        const stocks = await stocksWithSignalChangesOn(row.tickers, reportDate);
+        if (!stocks.length) {
           skipped += 1;
           continue;
         }
 
-        const digest = await buildWatchlistDigest(row.tickers);
         const unsubToken = createDigestUnsubscribeToken(user.id);
-        const content = watchlistDigestEmail({
+        const content = watchlistSignalEmail({
           name: user.name || "there",
-          homeUrl: `${origin}/home`,
+          watchlistUrl: `${origin}/mystocks/watchlist`,
           unsubscribeUrl: `${origin}/api/digest/unsubscribe?token=${encodeURIComponent(unsubToken)}`,
-          digest,
+          stocks,
         });
-        const delivery = await claimDelivery("watchlist-digest", week + ":" + user.id);
+        const delivery = await claimDelivery("watchlist-digest", reportDate + ":" + user.id);
         if (delivery.state !== "claimed") {
           skipped += 1;
           continue;
         }
         // Preserve the lease on ambiguous provider failures and reuse the same provider key.
-        await sendEmail({ to: user.email, ...content, idempotencyKey: "digest-" + week + "-" + user.id });
+        await sendEmail({ to: user.email, ...content, idempotencyKey: "digest-" + reportDate + "-" + user.id });
         await delivery.complete();
         sent += 1;
         await updateUserBillingFields(user.id, {
@@ -103,18 +98,18 @@ async function run(request: Request) {
         await sleep(SEND_GAP_MS);
       } catch {
         failed += 1;
-        console.error("Watchlist digest send failed");
+        console.error("Watchlist signal email send failed");
       }
     }
   } catch {
-    console.error("Watchlist digest cron failed");
+    console.error("Watchlist signal email cron failed");
     return NextResponse.json(
-      { error: "Watchlist digest cron failed", considered, sent, skipped, failed },
+      { error: "Watchlist signal email cron failed", considered, sent, skipped, failed },
       { status: 502 },
     );
   }
 
-  return NextResponse.json({ considered, sent, skipped, failed, deferred });
+  return NextResponse.json({ considered, sent, skipped, failed, deferred, reportDate });
 }
 
 export const GET = monitoredCron("watchlist-digest", run);

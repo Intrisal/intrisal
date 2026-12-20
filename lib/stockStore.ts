@@ -560,7 +560,7 @@ export async function readCompanyDescription(ticker: string): Promise<CompanyDes
   if (reviewed) return { name: displayCompanyName(ticker, row.name), ...reviewed };
 
   const formatted = formatCompanyDescription(ticker, row.name, row.company_description);
-  const source = formatted.description && row.company_description_source?.startsWith("https://www.sec.gov/")
+  const source = formatted.description && row.company_description_source?.startsWith("https://")
     ? row.company_description_source : null;
   return {
     ...formatted,

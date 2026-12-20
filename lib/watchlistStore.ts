@@ -81,7 +81,7 @@ export async function writeUserWatchlist(userId: string, tickers: string[], vers
   return rows.length ? { tickers: rows[0].tickers, version: rows[0].updated_at } : null;
 }
 
-/** Page all account watchlists that have at least one ticker (for weekly digest cron). */
+/** Page all account watchlists that have at least one ticker (for signal email cron). */
 export async function* streamNonEmptyWatchlists(pageSize = 200) {
   let cursor: string | undefined;
   for (;;) {

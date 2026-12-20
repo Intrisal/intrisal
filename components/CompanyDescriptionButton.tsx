@@ -12,6 +12,12 @@ type DescriptionResult = {
   asOf: string | null;
 };
 
+function sourceFormLabel(form: string, source: string | null) {
+  if (form === "SEC company classification") return "SEC industry classification";
+  if (source?.startsWith("https://www.sec.gov/")) return `SEC ${form}`;
+  return form;
+}
+
 export function CompanyDescriptionButton({ ticker }: { ticker: string }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -86,7 +92,7 @@ export function CompanyDescriptionButton({ ticker }: { ticker: string }) {
                 : <p className="company-description-status">Company description unavailable.</p>}
           {profile?.source && (
             <a href={profile.source} target="_blank" rel="noreferrer">
-              Source{profile.form ? ` · ${profile.form === "SEC company classification" ? "SEC industry classification" : `SEC ${profile.form}`}` : ""}{profile.asOf ? ` · ${new Date(profile.asOf + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })}` : ""}
+              Source{profile.form ? ` · ${sourceFormLabel(profile.form, profile.source)}` : ""}{profile.asOf ? ` · ${new Date(profile.asOf + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })}` : ""}
             </a>
           )}
         </section>

@@ -4,15 +4,16 @@ import { LEGAL_CONTACT_EMAIL, LEGAL_SITE, TERMS_VERSION } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Terms of Service · Intrisal",
-  description: "Terms governing use of the Intrisal website and research platform.",
+  description: "End-user agreement governing use of the Intrisal website and research platform.",
 };
 
 export default function TermsPage() {
   return (
-    <LegalPageShell title="Terms of Service" updated="December 5, 2026">
+    <LegalPageShell title="Terms of Service" updated="December 19, 2026">
       <p>
-        These Terms of Service (“Terms”) govern your access to and use of Intrisal’s website,
-        applications, and research tools available at{" "}
+        These Terms of Service (“Terms”) are the end-user agreement between you and the operator of
+        Intrisal. They govern your access to and use of the Intrisal website, applications, and
+        research tools available at{" "}
         <a href={LEGAL_SITE}>{LEGAL_SITE.replace("https://", "")}</a> (the “Service”). By creating an
         account, starting a free trial, subscribing, signing in, or using the Service, you agree to
         these Terms and our <a href="/privacy">Privacy Policy</a>.
@@ -22,42 +23,76 @@ export default function TermsPage() {
         The contracting party is the operator of the Service under the Intrisal brand, reachable at{" "}
         <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>. Where Intrisal is
         operated through a registered legal entity, that entity is the contracting party. These Terms
-        reference Terms version {TERMS_VERSION}.
+        are version {TERMS_VERSION}.
       </p>
 
       <h2>1. The Service</h2>
       <p>
-        Intrisal provides informational software for exploring securities-related data such as
-        price history, fundamentals, valuation context, filing-derived summaries, and related
-        research signals. Features may change. Some landing-page demos use sample or illustrative
-        data. Coverage of fundamentals, KPIs, filings, and prices varies by issuer and may be
-        incomplete.
+        Intrisal provides informational software for exploring securities-related data, including
+        price history, fundamentals, valuation context, filing-derived summaries, Risk Outlook
+        labels, research signals, screeners, watchlists, holdings tools, simulations, investor
+        portfolio filings, and educational material. Features may change. Some landing-page demos
+        use sample or illustrative data. Coverage of fundamentals, KPIs, filings, and prices varies
+        by issuer and may be incomplete.
+      </p>
+      <p>
+        Intrisal does not execute securities transactions, open brokerage accounts, custody cash or
+        securities, or move money on your behalf. Any buy, sell, deposit, or rebalance figures shown
+        in the Service are calculations for you to review. You decide whether to act, and any trade
+        happens outside Intrisal.
       </p>
 
       <h2>2. Not investment advice</h2>
       <p>
         <strong>
-          Intrisal is for informational and educational purposes only. Nothing on the Service,
-          including any Strong Buy, Buy, Hold, Sell, or similar label, ranking, screener result,
-          chart, filing summary, valuation metric, simulation outcome, or walkthrough, is investment
-          advice, a personalized recommendation, an offer, or a solicitation to buy or sell any
-          security, strategy, or product.
+          Intrisal is for informational and educational purposes only. Nothing on the Service is
+          investment, tax, legal, or accounting advice, a personalized recommendation, a research
+          report prepared for you, an offer, or a solicitation to buy, sell, or hold any security,
+          strategy, or product.
         </strong>
       </p>
       <p>
-        Signals are rule-based research outputs generated from available data. They may be delayed,
-        incomplete, restated, or incorrect. We do not provide tax, legal, or accounting advice.
-        Markets involve risk, including loss of principal. Past performance is not indicative of
-        future results. You are solely responsible for your investment decisions. Before acting,
-        consult a qualified professional and do your own due diligence, including review of primary
-        filings and official market sources.
+        That limit applies to every output of the Service, including Strong Buy, Buy, Hold, Sell, or
+        similar labels; screener and Research results; stock ideas shown after you choose a risk
+        setting; valuation metrics; Risk Outlook text; filing summaries; investor-portfolio data;
+        charts; alerts; watchlist signal emails; simulation results; and holdings or deposit plans.
       </p>
       <p>
-        Intrisal is not a registered investment adviser, broker-dealer, exchange, clearing house, or
-        fiduciary. No client–adviser relationship is created by your use of the Service.
+        Signals and related labels are rule-based research outputs generated from available data.
+        The same general rules are applied to covered securities. The Service does not review your
+        income, debts, goals, time horizon, tax situation, liquidity needs, or overall financial
+        circumstances, and it does not determine whether any security or strategy is suitable for
+        you. A risk setting, watchlist, or holdings entry you provide is an input to a calculation.
+        It is not a suitability assessment.
+      </p>
+      <p>
+        Using the Service does not create an adviser-client, broker-customer, or fiduciary
+        relationship. Intrisal does not undertake to act in your interest when you view a signal,
+        idea, or plan. You should not treat any output as a recommendation to trade.
+      </p>
+      <p>
+        Markets involve risk, including loss of principal. Past performance, including any
+        historical signal result or simulation, is not indicative of future results. A signal can
+        be wrong, late, or based on incomplete data. Following signals will not necessarily match
+        or beat buying and holding, and it can produce losses.
       </p>
 
-      <h2>3. Eligibility and accounts</h2>
+      <h2>3. Your decisions</h2>
+      <p>
+        You are solely responsible for your investment decisions and for any profit or loss that
+        results from them. Before acting, review primary filings and official market sources, and
+        consult a qualified professional who can consider your circumstances. Do not rely on the
+        Service as the basis for a trade.
+      </p>
+      <p>
+        Holdings imports, including CSV files, pasted rows, and screenshots, can be misread or
+        incomplete. Screenshot text recognition runs on your device. You must review imported rows
+        before relying on any holdings figure or plan. Action plans use the targets you set and the
+        latest prices available to the Service. Those prices can be delayed or wrong, and the plan
+        does not place an order.
+      </p>
+
+      <h2>4. Eligibility and accounts</h2>
       <p>
         You must be at least 18 years old (or the age of majority in your jurisdiction, if higher)
         and legally able to enter a binding contract. The Service is not directed to minors. You
@@ -79,7 +114,7 @@ export default function TermsPage() {
         users.
       </p>
 
-      <h2>4. Free trials</h2>
+      <h2>5. Free trials</h2>
       <p>
         New accounts may be offered one free trial after you explicitly start it from the pricing
         page or another Intrisal trial control. Standard trials last seven (7) days. Accounts that
@@ -91,7 +126,7 @@ export default function TermsPage() {
         features become unavailable until you purchase a subscription.
       </p>
 
-      <h2>5. Subscriptions, billing, and auto-renewal</h2>
+      <h2>6. Subscriptions, billing, and auto-renewal</h2>
       <p>
         Paid plans currently include Monthly at US $5.99 per month and Yearly at US $49.99 per year,
         plus any applicable taxes. Prices are shown in USD and may change; the price presented at
@@ -121,7 +156,7 @@ export default function TermsPage() {
         status until payment succeeds or the subscription ends.
       </p>
 
-      <h2>6. Cancellation and refunds</h2>
+      <h2>7. Cancellation and refunds</h2>
       <p>
         You may cancel a subscription through the Stripe billing portal linked from Intrisal
         (Billing &amp; Referrals or similar account controls). Cancellation stops future renewals.
@@ -135,7 +170,7 @@ export default function TermsPage() {
         will review in good faith.
       </p>
 
-      <h2>7. Referral program</h2>
+      <h2>8. Referral program</h2>
       <p>
         Intrisal may offer a referral program. When a referred friend creates an account with your
         valid referral code, they may receive an extended free trial as described above. After that
@@ -156,7 +191,25 @@ export default function TermsPage() {
         user may receive value if the invitee later becomes a paying Intrisal subscriber.
       </p>
 
-      <h2>8. Acceptable use</h2>
+      <h2>9. Alerts, digests, simulations, and filings</h2>
+      <p>
+        Signal alerts and watchlist signal emails are informational notices. They may be delayed,
+        incomplete, or fail to send. They are not instructions to trade, and you should not treat a
+        missed or late notice as a promise that a signal did not change.
+      </p>
+      <p>
+        Simulations and historical signal comparisons are hypothetical. They can omit taxes, trading
+        costs, slippage, liquidity, and later data revisions, and they do not predict future
+        results.
+      </p>
+      <p>
+        Investor portfolio views are based on public filings, including Form 13F, which can be
+        delayed and incomplete. They are not a recommendation to copy another person’s holdings.
+        Automatically generated company descriptions and filing summaries are not prepared,
+        verified, or endorsed by the SEC or any other regulator.
+      </p>
+
+      <h2>10. Acceptable use</h2>
       <p>You agree not to:</p>
       <ul>
         <li>Use the Service for unlawful, deceptive, or harmful purposes</li>
@@ -164,7 +217,7 @@ export default function TermsPage() {
         <li>Scrape, harvest, or bulk-export data except as the product interface expressly allows</li>
         <li>Reverse engineer, interfere with, or disrupt the Service or its infrastructure</li>
         <li>Misrepresent your identity or affiliation</li>
-        <li>Use the Service to provide regulated investment advice to others without required licenses</li>
+        <li>Present Service output as personalized investment advice, or use the Service to provide regulated investment advice to others without any license the law requires</li>
         <li>Upload malware or engage in abusive automated traffic</li>
         <li>Abuse trials, referrals, or billing systems</li>
       </ul>
@@ -173,21 +226,20 @@ export default function TermsPage() {
         reporting to authorities where appropriate.
       </p>
 
-      <h2>9. Data sources, filings, and accuracy</h2>
+      <h2>11. Data sources and accuracy</h2>
       <p>
         Market prices, fundamentals, filings-derived metrics, automatically generated filing
         summaries, and other figures may come from third-party providers, public sources (including
-        SEC EDGAR), or derived calculations. Summaries and extracted fields are not prepared,
-        verified, or endorsed by the SEC or any regulator. Data may be delayed, incomplete,
-        estimated, restated, or incorrect. We do not warrant that any figure, signal, chart,
-        summary, or ranking is accurate, complete, current, or suitable for any purpose.
+        SEC EDGAR), or derived calculations. Data may be delayed, incomplete, estimated, restated,
+        or incorrect. We do not warrant that any figure, signal, chart, summary, ranking, alert, or
+        plan is accurate, complete, current, or suitable for any purpose.
       </p>
       <p>
         You should verify material information independently, including from primary filings and
         official market sources, before making decisions.
       </p>
 
-      <h2>10. Intellectual property</h2>
+      <h2>12. Intellectual property</h2>
       <p>
         The Service, including software, design, branding, text, and original compilations, is owned
         by Intrisal or its licensors and is protected by intellectual property laws. We grant you a
@@ -200,8 +252,13 @@ export default function TermsPage() {
         except as expressly permitted in writing. Third-party market data may be subject to
         additional license restrictions; you may not redistribute vendor data outside the Service.
       </p>
+      <p>
+        You keep ownership of holdings, watchlists, and other content you enter. You give Intrisal
+        permission to host, process, and display that content only as needed to operate the Service
+        for you, as described in the Privacy Policy.
+      </p>
 
-      <h2>11. Third-party services</h2>
+      <h2>13. Third-party services</h2>
       <p>
         The Service may integrate third parties (for example Google authentication, Stripe payment
         processing, hosting and database providers, email delivery, and market-data vendors). Your
@@ -209,20 +266,22 @@ export default function TermsPage() {
         third-party services outside our reasonable control.
       </p>
 
-      <h2>12. Disclaimers</h2>
+      <h2>14. Disclaimers</h2>
       <p>
         THE SERVICE IS PROVIDED “AS IS” AND “AS AVAILABLE.” TO THE MAXIMUM EXTENT PERMITTED BY LAW,
         INTRISAL DISCLAIMS ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS
         FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. WE DO NOT WARRANT UNINTERRUPTED OR
-        ERROR-FREE OPERATION, OR THAT DEFECTS WILL BE CORRECTED.
+        ERROR-FREE OPERATION, THAT DEFECTS WILL BE CORRECTED, OR THAT ANY SIGNAL, SCREEN, ALERT,
+        SIMULATION, OR PLAN WILL BE PROFITABLE OR SUITABLE FOR YOU.
       </p>
 
-      <h2>13. Limitation of liability</h2>
+      <h2>15. Limitation of liability</h2>
       <p>
         TO THE MAXIMUM EXTENT PERMITTED BY LAW, INTRISAL AND ITS AFFILIATES, OFFICERS, EMPLOYEES,
         AND PROVIDERS WILL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL,
-        EXEMPLARY, OR PUNITIVE DAMAGES, OR ANY LOSS OF PROFITS, DATA, GOODWILL, OR TRADING LOSSES,
-        ARISING FROM OR RELATED TO YOUR USE OF THE SERVICE, EVEN IF ADVISED OF THE POSSIBILITY.
+        EXEMPLARY, OR PUNITIVE DAMAGES, OR ANY LOSS OF PROFITS, DATA, GOODWILL, OR TRADING OR
+        INVESTMENT LOSSES, ARISING FROM OR RELATED TO YOUR USE OF THE SERVICE OR ANY DECISION MADE
+        AFTER USING THE SERVICE, EVEN IF ADVISED OF THE POSSIBILITY.
       </p>
       <p>
         OUR TOTAL LIABILITY FOR ANY CLAIM ARISING OUT OF THESE TERMS OR THE SERVICE WILL NOT EXCEED
@@ -230,20 +289,23 @@ export default function TermsPage() {
         MONTHS BEFORE THE CLAIM OR (B) ONE HUNDRED U.S. DOLLARS (US $100), IF YOU HAVE NOT PAID.
       </p>
       <p>
-        Some jurisdictions do not allow certain limitations; in those cases, our liability is
-        limited to the fullest extent permitted. Mandatory consumer protections in your place of
-        residence may apply notwithstanding a venue or governing-law clause.
+        Some jurisdictions do not allow certain limitations. In those cases, our liability is
+        limited to the fullest extent permitted. Nothing in these Terms excludes or limits liability
+        that cannot be excluded or limited under applicable law, including liability for fraud or
+        fraudulent misrepresentation where that exclusion is prohibited. Mandatory consumer
+        protections in your place of residence may apply notwithstanding a venue or governing-law
+        clause.
       </p>
 
-      <h2>14. Indemnity</h2>
+      <h2>16. Indemnity</h2>
       <p>
-        You agree to defend, indemnify, and hold harmless Intrisal and its affiliates, officers,
-        and employees from claims, damages, losses, and expenses (including reasonable attorneys’
-        fees) arising out of your use of the Service, your content or decisions, or your violation
-        of these Terms or applicable law.
+        To the extent permitted by law, you agree to defend, indemnify, and hold harmless Intrisal
+        and its affiliates, officers, and employees from claims, damages, losses, and expenses
+        (including reasonable attorneys’ fees) arising out of your use of the Service, your content
+        or investment decisions, or your violation of these Terms or applicable law.
       </p>
 
-      <h2>15. Suspension and termination</h2>
+      <h2>17. Suspension and termination</h2>
       <p>
         You may stop using the Service at any time and may cancel paid subscriptions as described
         above. We may suspend or terminate access immediately if you breach these Terms, if
@@ -252,16 +314,18 @@ export default function TermsPage() {
         limitations, and indemnity) will survive termination.
       </p>
 
-      <h2>16. Changes to the Service or Terms</h2>
+      <h2>18. Changes to the Service or Terms</h2>
       <p>
         We may modify or discontinue features at any time. We may update these Terms by posting a
         revised version with an updated date. For material changes to billing terms, we will provide
-        reasonable notice through the Service or by email where appropriate. Continued use after
-        changes become effective constitutes acceptance, except where applicable law requires a
-        different process. If you do not agree, stop using the Service and cancel any subscription.
+        reasonable notice through the Service or by email where appropriate. If we require you to
+        accept updated Terms before continued use, we will ask you to do so. Otherwise, continued
+        use after changes become effective constitutes acceptance, except where applicable law
+        requires a different process. If you do not agree, stop using the Service and cancel any
+        subscription.
       </p>
 
-      <h2>17. Governing law</h2>
+      <h2>19. Governing law</h2>
       <p>
         These Terms are governed by the laws of the State of Delaware, excluding conflict-of-law
         rules, unless mandatory consumer protections in your place of residence provide otherwise.
@@ -270,16 +334,17 @@ export default function TermsPage() {
         there.
       </p>
 
-      <h2>18. Miscellaneous</h2>
+      <h2>20. Miscellaneous</h2>
       <p>
         These Terms and the Privacy Policy are the entire agreement between you and Intrisal
         regarding the Service. If any provision is unenforceable, the remainder stays in effect.
         Failure to enforce a provision is not a waiver. You may not assign these Terms without our
         consent; we may assign them in connection with a corporate transaction. Headings are for
-        convenience only.
+        convenience only. You may not use the Service if you are prohibited from doing so under
+        applicable sanctions or export-control laws.
       </p>
 
-      <h2>19. Contact</h2>
+      <h2>21. Contact</h2>
       <p>
         Intrisal
         <br />

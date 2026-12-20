@@ -219,8 +219,8 @@ export function BillingModal({
               onChange={(ev) => void setDigestOptIn(ev.target.checked)}
             />
             <span>
-              Weekly watchlist email
-              <small>Sunday summary of signal changes on names you watch. Turn off anytime.</small>
+              Watchlist signal emails
+              <small>Sent on days a stock you watch changes signal. Open Intrisal to see what changed. Turn off anytime.</small>
             </span>
           </label>
         </section>

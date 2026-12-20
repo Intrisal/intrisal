@@ -535,33 +535,35 @@ export function StrongBuysPanel({
                     <strong>{row.ticker}</strong>
                     <small title={row.sector && row.industry ? `${row.sector} · ${row.industry}` : undefined}>{row.name}</small>
                   </span>
-                  <span className={"strong-buys-signal " + (stockSignalClass(row.signal) ?? "")}>
-                    <span className="stock-signal-row">
-                      {row.signal}
-                      {row.caution ? <SignalDataWarning /> : null}
+                  <span className="research-metrics">
+                    <span className={"strong-buys-signal " + (stockSignalClass(row.signal) ?? "")}>
+                      <span className="stock-signal-row">
+                        {row.signal}
+                        {row.caution ? <SignalDataWarning /> : null}
+                      </span>
                     </span>
-                  </span>
-                  <span className="strong-buys-value" data-side={row.gap == null ? undefined : row.gap < -10 ? "below" : row.gap > 10 ? "above" : "fair"}>
-                    {row.label && row.gap != null ? <>
-                      <strong>{row.label} <GapPercent value={row.gap} /></strong>
-                      <i className="research-meter" aria-hidden="true">
-                        <i style={{ left: Math.max(0, Math.min(100, 50 + row.gap / 2)) + "%" }} />
-                      </i>
-                    </> : <small className="strong-buys-muted">No valuation</small>}
-                  </span>
-                  <span className="strong-buys-risk">
-                    <span className="context-trigger context-rating" data-risk={row.businessRisk ?? "insufficient-data"}>
-                      {businessRiskLabels[row.businessRisk ?? "insufficient-data"]}
+                    <span className="strong-buys-value" data-side={row.gap == null ? undefined : row.gap < -10 ? "below" : row.gap > 10 ? "above" : "fair"}>
+                      {row.label && row.gap != null ? <>
+                        <strong><span className="research-val-label">{row.label}</span> <GapPercent value={row.gap} /></strong>
+                        <i className="research-meter" aria-hidden="true">
+                          <i style={{ left: Math.max(0, Math.min(100, 50 + row.gap / 2)) + "%" }} />
+                        </i>
+                      </> : <small className="strong-buys-muted">No valuation</small>}
                     </span>
-                    <small>Risk Outlook</small>
-                  </span>
-                  <span className="strong-buys-growth" data-growth={row.revenueGrowth == null ? "unavailable" : row.revenueGrowth >= 0 ? "positive" : "negative"}>
-                    <strong>{row.revenueGrowth == null ? "Unavailable" : <GapPercent value={row.revenueGrowth} />}</strong>
-                    <small>TTM revenue growth</small>
-                  </span>
-                  <span className="research-cap">
-                    <strong>{row.marketCapBillions != null ? formatMarketCap(row.marketCapBillions) : "—"}</strong>
-                    <small>Market cap</small>
+                    <span className="strong-buys-risk">
+                      <span className="context-trigger context-rating" data-risk={row.businessRisk ?? "insufficient-data"}>
+                        {businessRiskLabels[row.businessRisk ?? "insufficient-data"]}
+                      </span>
+                      <small><span className="research-label-full">Risk Outlook</span><span className="research-label-short">Risk</span></small>
+                    </span>
+                    <span className="strong-buys-growth" data-growth={row.revenueGrowth == null ? "unavailable" : row.revenueGrowth >= 0 ? "positive" : "negative"}>
+                      <strong>{row.revenueGrowth == null ? "Unavailable" : <GapPercent value={row.revenueGrowth} />}</strong>
+                      <small><span className="research-label-full">TTM revenue growth</span><span className="research-label-short">Growth</span></small>
+                    </span>
+                    <span className="research-cap">
+                      <strong>{row.marketCapBillions != null ? formatMarketCap(row.marketCapBillions) : "—"}</strong>
+                      <small><span className="research-label-full">Market cap</span><span className="research-label-short">Mkt cap</span></small>
+                    </span>
                   </span>
                   <span className="strong-buys-price">
                     {row.price != null ? (

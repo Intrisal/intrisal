@@ -11,6 +11,8 @@ export function StockWatchlistButton({ added, disabled, addLabel = "Add to Watch
 }) {
   const [previewRemoval, setPreviewRemoval] = useState(false);
   const removing = added && previewRemoval;
+  const label = removing ? "Remove from Watchlist" : added ? "Added to Watchlist" : addLabel;
+  const shortLabel = removing ? "Remove" : added ? "Added" : addLabel === "Add to Watchlist" ? "Add" : addLabel;
 
   return (
     <button
@@ -44,7 +46,8 @@ export function StockWatchlistButton({ added, disabled, addLabel = "Add to Watch
         <path className="stock-watchlist-check" pathLength={1} d="m5 10 3.2 3.2L15 6.6" />
         <path className="stock-watchlist-remove" d="m6 6 8 8m0-8-8 8" />
       </svg>
-      <span>{removing ? "Remove from Watchlist" : added ? "Added to Watchlist" : addLabel}</span>
+      <span className="stock-watchlist-label-full">{label}</span>
+      <span className="stock-watchlist-label-short" aria-hidden="true">{shortLabel}</span>
     </button>
   );
 }
