@@ -13,7 +13,7 @@ export type InvestActions = {
   onHoldings: (draft?: InvestDraft) => void;
 };
 
-export function InvestLauncher({ resume, ...actions }: InvestActions & { resume: RefObject<boolean> }) {
+export function InvestLauncher({ resume, reveal = true, ...actions }: InvestActions & { resume: RefObject<boolean>; reveal?: boolean }) {
   const [open, setOpen] = useState(false);
   const [due, setDue] = useState(false);
   const preferenceKey = `intrisal.invest.v1.${actions.ownerId}`;
@@ -33,7 +33,9 @@ export function InvestLauncher({ resume, ...actions }: InvestActions & { resume:
       className="home-invest-start"
       aria-haspopup="dialog"
       aria-expanded={open}
+      data-pending={reveal ? undefined : "true"}
       data-reminder={due || undefined}
+      disabled={!reveal}
       onClick={() => setOpen(true)}
     >
       {due ? "Review risk" : "Invest"}

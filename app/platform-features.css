@@ -1003,6 +1003,11 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
+.home-invest-start[data-pending="true"] {
+  opacity: 0;
+  animation: none;
+  pointer-events: none;
+}
 .home-invest-start[data-reminder]::after {
   content: "";
   width: 6px;
@@ -1310,6 +1315,9 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   .home-invest-start,
   .watchlist-digest-launch {
     opacity: 1;
+  }
+  .home-invest-start[data-pending="true"] {
+    opacity: 0;
   }
 }
 @media (max-width: 640px) {

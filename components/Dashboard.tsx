@@ -183,6 +183,8 @@ export function Dashboard() {
   const [selected, setSelected] = useState("");
   const [stockOpen, setStockOpen] = useState(false);
   const [revealHomeWordmark, setRevealHomeWordmark] = useState(false);
+  const [homeDigestSettled, setHomeDigestSettled] = useState(false);
+  const markHomeDigestSettled = () => setHomeDigestSettled(true);
   const [analysis, setAnalysis] = useState<StockView>("graph");
   const [kpisByTicker, setKpisByTicker] = useState<Record<string, { metrics: CompanyKpiHistory[]; earningsDates?: Record<string, string> }>>({});
   const [quarterlyTicker, setQuarterlyTicker] = useState<string | null>(null);
@@ -269,6 +271,14 @@ export function Dashboard() {
   const navIndex = Math.max(0, navItems.findIndex((item) => item.id === routeSection));
   const isStock = section === "stock";
   const isHomeHub = routeSection === "home" && !isStock;
+  useEffect(() => {
+    if (!isHomeHub) setHomeDigestSettled(false);
+  }, [isHomeHub]);
+  useEffect(() => {
+    if (!isHomeHub || homeDigestSettled || !watchlistReady || watchlist.length === 0) return;
+    const timer = window.setTimeout(() => setHomeDigestSettled(true), 2500);
+    return () => window.clearTimeout(timer);
+  }, [isHomeHub, homeDigestSettled, watchlistReady, watchlist.length]);
   const compactSectionHeader = usesCompactHeader(section);
   const watchShortcutKey = watchlistReady ? "intrisal:watch-shortcuts:" + user?.id : null;
   const [watchShortcutHistory, setWatchShortcutHistory] = useState<{ key: string; tickers: string[] } | null>(null);
@@ -1495,6 +1505,7 @@ export function Dashboard() {
                       key={user.id}
                       ownerId={user.id}
                       resume={resumeInvest}
+                      reveal={watchlistReady && (watchlist.length === 0 || homeDigestSettled)}
                       onOpenTicker={openStock}
                       onHoldings={openHoldings}
                     />
@@ -1502,6 +1513,7 @@ export function Dashboard() {
                   {watchlist.length > 0 && (
                     <WatchlistDigestCard
                       sandbox={walkthrough.open}
+                      onSettled={markHomeDigestSettled}
                       onOpenTicker={(tk) => openStock(tk)}
                       onOpenWatchlist={() => goToSection(NAV_ITEMS.find((item) => item.id === "watchlist")!)}
                     />

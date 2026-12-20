@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type AnimationEvent, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type AnimationEvent, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { WatchlistDigest } from "@/lib/watchlistDigest";
 import { stockSignalClass } from "@/lib/stockSignal";
@@ -35,16 +35,20 @@ const DEMO_DIGEST: WatchlistDigest = {
 export function WatchlistDigestCard({
   onOpenTicker,
   onOpenWatchlist,
+  onSettled,
   sandbox = false,
 }: {
   onOpenTicker: (ticker: string) => void;
   onOpenWatchlist: () => void;
+  onSettled?: () => void;
   sandbox?: boolean;
 }) {
   const [digest, setDigest] = useState<WatchlistDigest | null>(sandbox ? DEMO_DIGEST : null);
   const [loading, setLoading] = useState(!sandbox);
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
+  const onSettledRef = useRef(onSettled);
+  onSettledRef.current = onSettled;
 
   function loadDigest(showSpinner: boolean) {
     if (sandbox) {
@@ -70,6 +74,7 @@ export function WatchlistDigestCard({
     if (sandbox) {
       setDigest(DEMO_DIGEST);
       setLoading(false);
+      onSettledRef.current?.();
       return;
     }
     let cancelled = false;
@@ -83,7 +88,10 @@ export function WatchlistDigestCard({
         if (!cancelled) setDigest(null);
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+          onSettledRef.current?.();
+        }
       });
     return () => {
       cancelled = true;
