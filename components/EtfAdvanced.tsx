@@ -112,7 +112,10 @@ export function EtfAdvanced({ ticker, overview }: { ticker: string; overview: Pa
           </table>
         </div>
         {data.grossWeights && <p>Reported position weights include swaps and collateral. Gross weights can exceed 100%.</p>}
-        <footer><a href={data.source} target="_blank" rel="noreferrer">{data.sourceLabel} ↗</a>{formatDate(data.asOf)}</footer>
+        <footer>
+          {data.sourceLabel !== "Marketstack" && <a href={data.source} target="_blank" rel="noreferrer">{data.sourceLabel} ↗</a>}
+          {formatDate(data.asOf)}
+        </footer>
       </> : <p role="status">{data === undefined ? "Loading holdings…" : overview?.holdingsError ? "Holdings couldn’t be loaded." : "Holdings unavailable for this ETF."}</p>}
     </section>
     <section aria-busy={!result}>

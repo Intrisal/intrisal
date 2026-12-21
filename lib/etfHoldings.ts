@@ -3,6 +3,9 @@ import { displayCompanyName, isCanadianFund } from "@/lib/market";
 import { readStoredEtfHoldings, saveStoredEtfHoldings } from "@/lib/stockStore";
 import { requestMarketstackEtfHoldings } from "@/lib/marketstack";
 import type { EtfAllocation, EtfExposure, EtfFacts, EtfHolding, EtfHoldings, EtfOverview } from "@/lib/etfHoldingsTypes";
+import identifiers from "@/lib/thirteenF/identifiers.json";
+
+const cusipToTicker: Readonly<Record<string, string>> = identifiers.map;
 
 const blackRockPages: Partial<Record<string, string>> = {
   XEQT: "https://www.blackrock.com/ca/investors/en/products/309480/ishares-core-equity-etf-portfolio-fund",
@@ -52,12 +55,39 @@ const namesToSymbols: Readonly<Record<string, string>> = {
   "BERKSHIRE HATHAWAY INC CL B": "BRK.B",
   "ROYAL BANK OF CANADA": "RY",
   "THE TORONTO-DOMINION BANK": "TD",
+  "TORONTO-DOMINION BANK/THE": "TD",
   "SHOPIFY INC": "SHOP",
   "ENBRIDGE INC": "ENB",
   "CANADIAN PACIFIC KANSAS CITY LTD": "CP",
   "BANK OF MONTREAL": "BMO",
   "THE BANK OF NOVA SCOTIA": "BNS",
+  "BANK OF NOVA SCOTIA/THE": "BNS",
+  "CANADIAN NATURAL RESOURCES LTD": "CNQ",
+  "SUNCOR ENERGY INC": "SU",
+  "AGNICO EAGLE MINES LTD": "AEM",
+  "ALPHABET INC CLASS A": "GOOGL",
+  "ALPHABET INC CLASS C": "GOOG",
   "CANADIAN IMPERIAL BANK OF COMMERCE": "CM",
+  "CISCO SYSTEMS INC": "CSCO",
+  "CROWDSTRIKE HOLDINGS INC": "CRWD",
+  "CROWDSTRIKE HOLDINGS INC CLASS A": "CRWD",
+  "CROWDSTRIKE HOLDINGS INC CL A": "CRWD",
+  "PALO ALTO NETWORKS INC": "PANW",
+  "CLOUDFLARE INC": "NET",
+  "CLOUDFLARE INC CLASS A": "NET",
+  "CLOUDFLARE INC CL A": "NET",
+  "ZSCALER INC": "ZS",
+  "CYBERARK SOFTWARE LTD": "CYBR",
+  "LEIDOS HOLDINGS INC": "LDOS",
+  "FORTINET INC": "FTNT",
+};
+
+// The CIBR filing specifies the U.S. ADR even when the provider omits that qualifier.
+const cibrAliases: Readonly<Record<string, string>> = {
+  "INFOSYS LTD": "INFY",
+  "INFOSYS LIMITED": "INFY",
+  "INFOSYS LTD ADR": "INFY",
+  "INFOSYS LIMITED ADR": "INFY",
 };
 
 const isinToSymbol: Readonly<Record<string, string>> = {
@@ -127,8 +157,25 @@ async function issuerFetch(url: string) {
   return response;
 }
 
-function symbolForIssuerName(name: string) {
-  return namesToSymbols[name.toUpperCase()] ?? null;
+function symbolForIssuerName(name: string, ticker?: string) {
+  const key = name.toUpperCase().replace(/[(),]/g, " ").replace(/\.(?=\s|$)/g, "").replace(/\s+/g, " ").trim();
+  return namesToSymbols[key] ?? (ticker === "CIBR" ? cibrAliases[key] : undefined) ?? null;
+}
+
+function fillReportedSymbols(data: EtfHoldings | null, ticker: string): EtfHoldings | null {
+  if (!data || data.holdings.every(row => row.symbol || row.ounces !== undefined)) return data;
+  return {
+    ...data,
+    holdings: data.holdings.map(row => {
+      if (row.symbol || row.ounces !== undefined) return row;
+      // This Canadian fund holds the Taiwan-listed ordinary shares, not the U.S. ADR.
+      if (ticker === "VEQT" && row.name === "Taiwan Semiconductor Manufacturing Co Ltd") {
+        return { ...row, symbol: "2330" };
+      }
+      const symbol = symbolForIssuerName(row.name, ticker);
+      return symbol ? { ...row, symbol, name: displayCompanyName(symbol, row.name) } : row;
+    }),
+  };
 }
 
 async function issuerTable(url: string, vanguard: boolean) {
@@ -365,6 +412,15 @@ async function loadIssuerHoldings(ticker: string) {
   if (bmoFunds.has(ticker)) return bmoHoldings(ticker);
   if (ticker === "GLD") return goldTrustHoldings();
   if (ticker === "DRAM") return roundhillDramHoldings();
+  if (ticker === "CIBR") {
+    const source = "https://www.ftportfolios.com/Retail/Etf/EtfHoldings.aspx?Print=Y&Ticker=CIBR";
+    const html = await (await issuerFetch(source)).text();
+    const date = /Holdings of the Fund as of (\d{2}\/\d{2}\/\d{4})/.exec(html)?.[1];
+    const rows = tableRows(html).flatMap(([name, symbol, cusip, , , , weight]) =>
+      /^[A-Z0-9*@#]{9}$/.test(cusip ?? "") && /^[A-Z0-9][A-Z0-9.-]*$/.test(symbol ?? "") && weight?.endsWith("%")
+        ? [holding(name, symbol, Number.parseFloat(weight))] : []);
+    return { data: pack(rows, issuerDate(date), source, "First Trust"), facts: noFacts };
+  }
   const overview = blackRock ? await blackRockHoldings(blackRock)
     : vanguard ? await issuerTable(vanguard, true)
       : ticker === "QQQ" ? await invescoHoldings()
@@ -383,12 +439,14 @@ const marketstackHoldings = unstable_cache(async (ticker: string) => {
   const rows = (holdings ?? []).map(({ investment_security: entry }) => {
     if (!entry?.name) return null;
     const name = cleanHtml(entry.name);
-    const symbol = (entry.isin && isinToSymbol[entry.isin]) || symbolForIssuerName(name);
+    const isin = entry.isin?.trim().toUpperCase() ?? "";
+    const symbol = isinToSymbol[isin] ?? (/^US[A-Z0-9]{9}\d$/.test(isin) ? cusipToTicker[isin.slice(2, 11)] : undefined)
+      ?? symbolForIssuerName(name, ticker);
     return holding(name, symbol, Number(entry.percent_value));
   });
   return pack(rows, asIsoDate(attributes?.end_report_period ?? attributes?.date_report_period),
     "https://blog.apilayer.com/introducing-marketstack-v2-api/#etf-holdings", "Marketstack");
-}, ["etf-reported-holdings-v1"], { revalidate: 604_800 });
+}, ["etf-reported-holdings-v2"], { revalidate: 604_800 });
 
 const rankedFacts = unstable_cache(async (canadian: boolean) => {
   const url = canadian ? "https://www.cfraresearch.com/solutions/etf-data-and-analytics/canada-listed-etfs/"
@@ -414,7 +472,7 @@ const bmoMer: Partial<Record<string, number>> = { ZSP: 0.09, ZCN: 0.06 };
 
 function startIssuerOverview(ticker: string, refresh = false) {
   const supported = blackRockPages[ticker] || vanguardPages[ticker] || iSharesUsPages[ticker]
-    || usVanguardFunds.has(ticker) || bmoFunds.has(ticker) || ["SPY", "SPYM", "QQQ", "SCHD", "SPMO", "GLD", "DRAM"].includes(ticker);
+    || usVanguardFunds.has(ticker) || bmoFunds.has(ticker) || ["SPY", "SPYM", "QQQ", "SCHD", "SPMO", "GLD", "DRAM", "CIBR"].includes(ticker);
   const load = refresh ? loadIssuerHoldings : issuerHoldings;
   return supported ? load(ticker).catch(() => null) : Promise.resolve(null);
 }
@@ -425,12 +483,20 @@ async function fetchEtfHoldings(ticker: string, issuer: ReturnType<typeof startI
 
 export function startEtfOverview(ticker: string) {
   const issuer = startIssuerOverview(ticker);
-  const holdings = readStoredEtfHoldings(ticker).catch(() => null).then(async saved => {
+  const holdings = readStoredEtfHoldings(ticker).catch(() => null).then(async stored => {
+    const saved = fillReportedSymbols(stored, ticker);
+    if (ticker === "CIBR" && saved) {
+      const direct = (await issuer)?.data;
+      if (direct && (direct.asOf > saved.asOf || (direct.asOf === saved.asOf && saved.sourceLabel !== direct.sourceLabel))) {
+        await saveStoredEtfHoldings(ticker, direct).catch(() => undefined);
+        return { data: direct, holdingsError: false };
+      }
+    }
     if (saved && (ticker !== "DRAM" || saved.grossWeights)) return { data: saved, holdingsError: false };
     try {
       const data = await fetchEtfHoldings(ticker, issuer);
       if (data) await saveStoredEtfHoldings(ticker, data).catch(() => undefined);
-      return { data: data ?? saved, holdingsError: false };
+      return { data: fillReportedSymbols(data, ticker) ?? saved, holdingsError: false };
     } catch {
       return { data: saved, holdingsError: !saved };
     }

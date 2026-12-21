@@ -16,7 +16,6 @@ const VALUATION_MONTH_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short"
 const VALUATION_DAY_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const VALUATION_CLOSE_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const FAIR_VALUE_PERCENT = 10;
-const VALUATION_STATUS = { below: "Undervalued", fair: "Fair Value", above: "Overvalued" } as const;
 const MEDIAN_WINDOWS = [5, 10] as const;
 type MedianYears = typeof MEDIAN_WINDOWS[number];
 const DEFAULT_CHART_RANGE: ChartRange = "5Y";
@@ -143,17 +142,13 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   const currentCannotCalculate = currentUnavailable?.kind === "nonpositive-nopat";
   const currentMultiple = !loading && snapshot && (review || snapshot.evNopat == null) && (
     <p className="valuation-caption">
-      Current EV/NOPAT{" "}
-      <strong>{snapshot.evNopat == null
-        ? currentCannotCalculate ? "Can’t calculate" : "Data unavailable"
-        : multiple(snapshot.evNopat)}</strong>
-      {currentUnavailable && ` · ${currentUnavailable.detail}`}
       {snapshot.valuationPriceAsOf && <>
-        {" · Close as of "}
+        {"Close as of "}
         <time dateTime={snapshot.valuationPriceAsOf}>
           {VALUATION_CLOSE_FORMAT.format(new Date(snapshot.valuationPriceAsOf + "T00:00:00Z"))}
         </time>
       </>}
+      {currentUnavailable && `${snapshot.valuationPriceAsOf ? " · " : ""}${currentUnavailable.detail}`}
       {snapshot.valuationEarningsRelease && " · Earnings release · Estimated shares"}
       {snapshot.valuationDebtEstimate && " · Estimated debt"}
     </p>
@@ -189,6 +184,10 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   const valuationSide = comparisonPercent < -FAIR_VALUE_PERCENT ? "below"
     : comparisonPercent > FAIR_VALUE_PERCENT ? "above" : "fair";
   const showsBadge = adjustedPe ? currentComparison != null : dailyAvailable || !currentCannotCalculate;
+  const hasComparison = showsBadge && comparison != null;
+  const headline = hasComparison ? multiple(comparison)
+    : adjustedPe ? multiple(latest.value)
+      : currentCannotCalculate ? "Can’t calculate" : "Data unavailable";
   const tickIndexes = [...new Set(Array.from({ length: 5 }, (_, i) => Math.round(i * (count - 1) / 4)))];
 
   const { min, max, step: tickStep } = fittedChartAxis(Math.min(median, ...values), Math.max(median, ...values), 7);
@@ -220,7 +219,6 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
     return date >= firstDate && date <= chartEnd;
   }) : [];
   const activeGap = visibleGaps.find(({ quarter }) => quarter === hovered);
-  const activeDate = activeGap?.quarter ?? current.quarter;
   const detailNotes = activeGap ? [activeGap.detail] : [
     current.earningsRelease && "Earnings release",
     current.sharesEstimated && "Estimated shares",
@@ -259,7 +257,6 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
     currentComparison == null && !currentCannotCalculate && "Badge uses latest quarter-end EV/NOPAT",
     medianFrequency === "quarterly" && benchmarkValues.length > 0 && benchmarkValues.length < medianYears * 4 &&
       `${medianLabel} uses ${benchmarkValues.length} available quarters`,
-    quarters.some(({ debtEstimate }) => debtEstimate) && "Includes estimated debt",
   ].filter(Boolean);
 
   return (
@@ -269,13 +266,13 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
         <div className="valuation-header">
           <div>
             <h3 id={id + "-title"}>{metric}</h3>
-            {showsBadge && <div className="valuation-status-row" data-side={valuationSide}>
-              <div className="valuation-status">{VALUATION_STATUS[valuationSide]}</div>
-              <span className="valuation-badge">
+            <div className="valuation-status-row" data-side={hasComparison ? valuationSide : "fair"}>
+              <strong className="valuation-status">{headline}</strong>
+              {hasComparison && <span className="valuation-badge">
                 {difference > 0 ? "+" : ""}
                 {fmt(difference, 1)}% vs {medianLabel}
-              </span>
-            </div>}
+              </span>}
+            </div>
           </div>
           <ChartRangeControl range={range} options={ranges.map(({ range }) => range)} label={metric + " chart range"} onChange={(item) => {
             setHovered(null);
@@ -288,8 +285,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
             {" "}Last available close: {VALUATION_CLOSE_FORMAT.format(Date.parse(latest.quarter))}.
           </p> : dailyAvailable ? (
             <p className={adjustedPe ? "valuation-caption" : "valuation-caption valuation-latest-close"}>
-              Latest {metric} <strong>{multiple(latest.value)}</strong>
-              {" · Close as of "}
+              {"Close as of "}
               <time dateTime={latest.quarter}>{VALUATION_CLOSE_FORMAT.format(Date.parse(latest.quarter))}</time>
             </p>
           ) : currentMultiple}
@@ -397,49 +393,33 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
       <div className="valuation-legend">
         <span>{metric} by {dailyAvailable ? "trading day" : "quarter"}</span>
         <span>{medianYears}Y {medianFrequency} median · {multiple(median)}</span>
+        {hovered && <strong className="valuation-hover-value">
+          {activeGap ? activeGap.kind === "nonpositive-nopat" ? "Can’t calculate" : "Data unavailable" : multiple(current.value)}
+        </strong>}
       </div>
-      <dl className="valuation-summary valuation-details" data-adjusted-pe={adjustedPe || undefined}>
-        <div>
-          <dt>{adjustedPe && currentComparison == null && !hovered ? "Last available date" : dailyAvailable ? "Date" : "Quarter"}</dt>
-          <dd>{dailyAvailable ? VALUATION_CLOSE_FORMAT.format(Date.parse(activeDate)) : quarterLabelFromEnd(activeDate)}</dd>
-        </div>
-        <div>
-          <dt>{adjustedPe && currentComparison == null && !hovered ? "Last available P/E" : metric}</dt>
-          <dd>{activeGap ? activeGap.kind === "nonpositive-nopat" ? "Can’t calculate" : "Data unavailable" : multiple(current.value)}</dd>
-        </div>
-        {!adjustedPe && <div>
-          <dt>Price</dt>
-          <dd>{activeGap ? "—" : "$" + fmt(current.price, 2)}</dd>
-        </div>}
-        <div>
-          <dt>{adjustedPe ? "Adjusted TTM EPS" : "TTM NOPAT"}</dt>
-          <dd>{activeGap ? "—" : adjustedPe
-            ? current.adjustedEps == null ? "—" : "$" + fmt(current.adjustedEps, 2)
-            : current.nopat == null ? "—" : "$" + fmt(current.nopat, 1) + "B"}</dd>
-        </div>
-      </dl>
-      {detailNotes.length > 0 && <p className="valuation-caption">{detailNotes.join(" · ")}</p>}
-
-      <dl className="valuation-summary">
-        <div>
-          <dt>History low</dt>
-          <dd>{multiple(low)}</dd>
-        </div>
-        <div>
-          <dt>History high</dt>
-          <dd>{multiple(high)}</dd>
-        </div>
-        <div>
-          <dt>Current vs {medianLabel}</dt>
-          <dd>
-            {currentComparison == null ? "Data unavailable" : `${multiple(currentComparison)} vs ${multiple(median)}`}
-          </dd>
-        </div>
-        <div>
-          <dt>{adjustedPe && currentComparison == null ? "Last usable quarter" : "Latest quarter"}</dt>
-          <dd>{quarterLabelFromEnd(latestQuarter?.quarter ?? latest.financialQuarter)}</dd>
-        </div>
-      </dl>
+      <div className="valuation-footer">
+        <dl className="valuation-context">
+          <div>
+            <dt>{medianLabel}</dt>
+            <dd>{multiple(median)}</dd>
+          </div>
+          <div>
+            <dt>Historical range</dt>
+            <dd>{multiple(low)} – {multiple(high)}</dd>
+          </div>
+          <div>
+            <dt>{adjustedPe ? "Adjusted TTM EPS" : "TTM NOPAT"}</dt>
+            <dd>{activeGap ? "—" : adjustedPe
+              ? current.adjustedEps == null ? "—" : "$" + fmt(current.adjustedEps, 2)
+              : current.nopat == null ? "—" : "$" + fmt(current.nopat, 1) + "B"}</dd>
+          </div>
+          <div>
+            <dt>{adjustedPe && currentComparison == null ? "Last usable quarter" : "Latest quarter"}</dt>
+            <dd>{quarterLabelFromEnd(latestQuarter?.quarter ?? latest.financialQuarter)}</dd>
+          </div>
+        </dl>
+        {detailNotes.length > 0 && <p className="valuation-caption">{detailNotes.join(" · ")}</p>}
+      </div>
     </article>
   );
 }

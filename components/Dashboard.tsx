@@ -1526,7 +1526,7 @@ export function Dashboard() {
               <div className="stock-overview">
                 <div className="stock-overview-identity">
                   <div className="stock-overview-side stock-overview-info">
-                    <CompanyDescriptionButton key={selected} ticker={selected} />
+                    <CompanyDescriptionButton key={selected} ticker={selected} isFund={isFund} />
                   </div>
                   <h2 className="stock-identity">
                     <span className="stock-identity-logo" aria-hidden="true"><BrandLogo tk={selected} /></span>

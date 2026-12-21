@@ -37,7 +37,7 @@ export function EtfHoldingsPanel({ overview }: { overview: Partial<EtfOverview> 
           </table>
           <footer className="etf-holdings-footer">
             <time dateTime={data.asOf}>As of {dateFormat.format(new Date(data.asOf + "T00:00:00Z"))}</time>
-            <a href={data.source} target="_blank" rel="noreferrer">{data.sourceLabel} <span aria-hidden="true">↗</span></a>
+            {data.sourceLabel !== "Marketstack" && <a href={data.source} target="_blank" rel="noreferrer">{data.sourceLabel} <span aria-hidden="true">↗</span></a>}
           </footer>
         </>
       ) : (
