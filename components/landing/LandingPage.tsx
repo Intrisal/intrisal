@@ -14,6 +14,7 @@ import { headline, sans } from "./publicFonts";
 import "./market.css";
 import "./home.css";
 import "./research.css";
+import "./signalReel.css";
 
 export function LandingPage() {
   const page = useRef<HTMLDivElement>(null);
@@ -67,35 +68,25 @@ export function LandingPage() {
   }, [intro, user, billing]);
 
   useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (motion.matches || !("IntersectionObserver" in window)) return;
-
-    // Keep the server-rendered page visible even if scripts load late or a visitor jumps to an anchor.
-    const observer = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        observer.unobserve(entry.target);
-        if (entry.boundingClientRect.top > 0) entry.target.classList.add("landing-arrival");
-      }
-    });
-    const sections = [
-      ".research-kicker", ".research-inner h2", ".research-lead", ".kpi-lab", ".company-financials article",
-      ".profile-picker", ".risk-report", ".market-features h2", ".tool-index", ".screener .feature-sheet",
-      ".replay-controls", ".replay-totals", ".replay-plot", ".replay-disclosure",
-      ".learn-preview > div", ".market-close", ".market-footer",
-    ];
-    page.current?.querySelectorAll(sections.join(",")).forEach(element => observer.observe(element));
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const root = page.current;
+    if (!root || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const lenis = new Lenis({
       autoRaf: true,
       stopInertiaOnNavigate: true,
     });
 
-    return () => lenis.destroy();
+    let cancelled = false;
+    let stopMotion: (() => void) | undefined;
+    void import("./landingMotion").then(({ startLandingMotion }) => {
+      if (!cancelled) stopMotion = startLandingMotion(root, lenis);
+    }).catch(() => {
+      // The full page remains visible if the optional animation chunk fails.
+    });
+    return () => {
+      cancelled = true;
+      stopMotion?.();
+      lenis.destroy();
+    };
   }, []);
 
   useEffect(() => {
@@ -127,6 +118,12 @@ export function LandingPage() {
         <SignalReplay />
         <LearnDemo />
         <section id="get-started" className="market-close">
+          <svg className="closing-trace" aria-hidden="true" viewBox="0 0 1440 360" preserveAspectRatio="none">
+            {Array.from({ length: 9 }, (_, i) => (
+              <path key={i} pathLength="1" strokeDasharray="1"
+                d={`M-10 ${265 + i * 9} C230 ${80 - i * 12} 300 ${335 + i * 6} 580 260 S980 ${350 - i * 22} 1130 178 S1340 ${149 + i * 16} 1450 20`} />
+            ))}
+          </svg>
           <h2>What will you research first?</h2>
           <LandingHeroActions action={action} closing />
         </section>

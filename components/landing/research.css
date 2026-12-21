@@ -97,8 +97,16 @@
 .metric-explanation { display: grid; }
 .metric-explanation p { grid-area: 1/1; }
 .metric-explanation p[aria-hidden=true] { opacity: 0; transform: translateY(5px); pointer-events: none; }
-.example-kpi-plot i[data-visible=false] { flex-grow: 0; opacity: 0; margin: 0; }
-.example-kpi-plot i { flex: 1; margin-inline: clamp(.45px,.075vw,1px); max-width: 25px; border-radius: 3px 3px 0 0; }
+.example-kpi-plot i {
+  position: absolute;
+  bottom: 0;
+  width: min(76%, 54px);
+  height: 100%;
+  transform-origin: center bottom;
+  border-radius: 6px 6px 0 0;
+  pointer-events: none;
+}
+.example-kpi-plot[data-single=true] i { max-width: 27px; }
 .example-kpi-plot button span { position: absolute; top: calc(100% + 12px); font-size: 12px; color: var(--muted); white-space: nowrap; }
 .example-kpi-plot button:last-child span { right: 0; }
 .example-kpi-plot button:first-of-type span { left: 0; }
@@ -239,13 +247,9 @@
 .replay-disclosure { margin-top: 32px; font-size: 14px; line-height: 1.65; color: var(--muted); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .example-kpi-plot i { transition: height .35s ease, flex-grow .35s ease, opacity .22s, margin .35s; transform-origin: bottom; }
-  .kpi-lab.landing-arrival .example-kpi-plot i { animation: kpi-enter .8s var(--arrival-ease) .1s backwards; }
+  .example-kpi-plot i { transition: transform .32s cubic-bezier(.22,1,.36,1), opacity .18s; }
   .risk-report > div, .company-financials svg { animation: enter-market .36s ease; }
-  .replay-plot.landing-arrival svg { animation: replay-enter .55s ease-out; }
   .metric-explanation p { transition: opacity .24s, transform .32s; }
-  @keyframes kpi-enter { from { transform: scaleY(0); } }
-  @keyframes replay-enter { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 }
 @media (max-width: 960px) {
   .kpi-lab { grid-template-columns: 40% 56%; gap: 4%; }

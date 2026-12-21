@@ -114,6 +114,62 @@ function PricePlot({ values, comparison, label, longAverage }: {
   );
 }
 
+function SignalReel({ onSelect }: { onSelect: (symbol: string) => void }) {
+  const gradient = useId();
+  return (
+    <section id="stock-signals" className="signal-reel" aria-label="Stock signal examples" data-nosnippet="">
+      <div className="reel-stage">
+        <div className="reel-type" aria-hidden="true">
+          Stock signals <i>&middot;</i> Stock signals <i>&middot;</i> Stock signals
+        </div>
+        <p className="reel-caption">Intrisal signals <span>&middot;</span> Sample data</p>
+        <div className="reel-view">
+          <div className="reel-wheel">
+            {DEMO_STOCKS.map((stock, index) => {
+              const { ticker, name, closes, yearReturn, price, signal } = stock;
+              const line = points(closes, Math.min(...closes), Math.max(...closes));
+              return (
+                <a className="reel-stock" key={ticker} href="#graph-analysis"
+                  onClick={() => onSelect(ticker)} data-symbol={ticker}
+                  aria-label={`Explore ${name}, ${signal}, ${formatPercent(yearReturn)} over one year in the demo`}>
+                  <div className="reel-head">
+                    <span><Logo ticker={ticker} />{ticker}</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                      <path d="M5 12h14m-6-6 6 6-6 6" />
+                    </svg>
+                  </div>
+                  <svg className="reel-graph" data-negative={yearReturn < 0} viewBox="0 0 800 240"
+                    preserveAspectRatio="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id={gradient + index} x1="0" y1="0" x2="0" y2="1">
+                        <stop stopColor="currentColor" stopOpacity=".32" />
+                        <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <polygon fill={`url(#${gradient + index})`} points={`0,240 ${line} 800,240`} />
+                    <polyline className="reel-base" points={line} />
+                    <polyline className="reel-line" points={line} />
+                  </svg>
+                  <div className="reel-detail">
+                    <span data-hold={signal === "Hold"}>{signal}</span>
+                    <h3>{name}</h3>
+                    <p>${formatPrice(price)} <Change value={yearReturn} /> 1Y</p>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+        <div className="reel-picker" role="group" aria-label="Choose a stock example">
+          {DEMO_STOCKS.map(({ ticker, name }) => (
+            <button type="button" key={ticker} aria-label={name}>{ticker}</button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function ResearchDemo({ children }: { children: React.ReactNode }) {
   const [ticker, setTicker] = useState("MSFT");
   const [range, setRange] = useState<keyof typeof ranges>("1Y");
@@ -122,60 +178,67 @@ export function ResearchDemo({ children }: { children: React.ReactNode }) {
   const prices = stock.closes.slice(-ranges[range]);
   const bullish = stock.shortSma.at(-1)! > stock.longSma.at(-1)!;
   return (
-    <div className="market-stage">
-      <section className="market-intro">
-        <h1><span>Invest</span> <span>with</span> <span>perspective.</span></h1>
-        <p>Research stocks, see what drives each signal, and test your portfolio ideas in one place.</p>
-        {children}
-      </section>
-      <section className="research-window" id="graph-analysis" aria-label="Interactive stock research demo" data-nosnippet="">
-        <article className="research-chart">
-          <div className="quote-head">
-            <Logo ticker={ticker} />
-            <div><h2>{stock.name}</h2><small>{ticker} · {stock.exchange}</small></div>
-            <button type="button" className="quote-signal" aria-expanded={showGuide}
-              aria-controls="sample-guide" onClick={() => setShowGuide(!showGuide)}>
-              <small>Current signal</small>
-              <Signal signal={stock.signal} />
-            </button>
-          </div>
-          <p id="sample-guide" hidden={!showGuide}>
-            In this demo, {ticker} trades {stock.price < stock.shortSma.at(-1)! ? "below" : "at or above"} its
-            50-day average of ${formatPrice(stock.shortSma.at(-1)!)} and {stock.price < stock.longSma.at(-1)! ? "below" : "at or above"} its
-            200-day average of ${formatPrice(stock.longSma.at(-1)!)}. The full Signal Guide shows which other factors went into a stock’s rating.
-          </p>
-          <div className="price-row">
-            <strong>${formatPrice(stock.price)}</strong>
-            <Change value={(stock.price / prices[0] - 1) * 100} />
-            <div className="market-options" role="group" aria-label="Chart range">
-              {(Object.keys(ranges) as (keyof typeof ranges)[]).map(key => (
-                <button key={key} aria-pressed={range === key} onClick={() => setRange(key)}>{key}</button>
-              ))}
+    <>
+      <div className="market-stage">
+        <section className="market-intro">
+          <h1><span>Invest</span> <span>with</span> <span>perspective.</span></h1>
+          <p>Research stocks, see what drives each signal, and test your portfolio ideas in one place.</p>
+          {children}
+        </section>
+        <section className="research-window" id="graph-analysis" aria-label="Interactive stock research demo" data-nosnippet="">
+          <article className="research-chart">
+            <div className="quote-head">
+              <Logo ticker={ticker} />
+              <div><h2>{stock.name}</h2><small>{ticker} · {stock.exchange}</small></div>
+              <button type="button" className="quote-signal" aria-expanded={showGuide}
+                aria-controls="sample-guide" onClick={() => setShowGuide(!showGuide)}>
+                <small>Current signal</small>
+                <Signal signal={stock.signal} />
+              </button>
             </div>
-          </div>
-          <PricePlot key={ticker + range} values={prices} comparison={stock.shortSma.slice(-ranges[range])}
-            longAverage={stock.longSma.slice(-ranges[range])}
-            label={`${stock.name} closing price and moving averages over ${range}`} />
-          <div className="plot-legend"><span>Price</span><span>50-day SMA</span><span>200-day SMA</span></div>
-          <dl className="quote-stats">
-            <div><dt>Market trend</dt><dd>{bullish ? "Bullish" : "Bearish"}</dd></div>
-            <div><dt>1Y return</dt><dd><Change value={stock.yearReturn} /></dd></div>
-            <div><dt>52-week range</dt><dd>${formatPrice(Math.min(...stock.closes))} – ${formatPrice(Math.max(...stock.closes))}</dd></div>
-          </dl>
-        </article>
-        <aside className="sample-list" aria-label="Sample watchlist">
-          <div className="watch-title"><h3><WatchlistIcon />Watchlist</h3><small>Sample data</small></div>
-          {DEMO_STOCKS.map(item => (
-            <button key={item.ticker} aria-pressed={ticker === item.ticker} onClick={() => setTicker(item.ticker)}>
-              <Logo ticker={item.ticker} />
-              <span><strong>{item.ticker}</strong><small>{item.name}</small></span>
-              <Sparkline stock={item} />
-              <span><strong>${formatPrice(item.price)}</strong><Change value={item.yearReturn} /></span>
-            </button>
-          ))}
-        </aside>
-      </section>
-    </div>
+            <p id="sample-guide" hidden={!showGuide}>
+              In this demo, {ticker} trades {stock.price < stock.shortSma.at(-1)! ? "below" : "at or above"} its
+              50-day average of ${formatPrice(stock.shortSma.at(-1)!)} and {stock.price < stock.longSma.at(-1)! ? "below" : "at or above"} its
+              200-day average of ${formatPrice(stock.longSma.at(-1)!)}. The full Signal Guide shows which other factors went into a stock’s rating.
+            </p>
+            <div className="price-row">
+              <strong>${formatPrice(stock.price)}</strong>
+              <Change value={(stock.price / prices[0] - 1) * 100} />
+              <div className="market-options" role="group" aria-label="Chart range">
+                {(Object.keys(ranges) as (keyof typeof ranges)[]).map(key => (
+                  <button key={key} aria-pressed={range === key} onClick={() => setRange(key)}>{key}</button>
+                ))}
+              </div>
+            </div>
+            <PricePlot key={ticker + range} values={prices} comparison={stock.shortSma.slice(-ranges[range])}
+              longAverage={stock.longSma.slice(-ranges[range])}
+              label={`${stock.name} closing price and moving averages over ${range}`} />
+            <div className="plot-legend"><span>Price</span><span>50-day SMA</span><span>200-day SMA</span></div>
+            <dl className="quote-stats">
+              <div><dt>Market trend</dt><dd>{bullish ? "Bullish" : "Bearish"}</dd></div>
+              <div><dt>1Y return</dt><dd><Change value={stock.yearReturn} /></dd></div>
+              <div><dt>52-week range</dt><dd>${formatPrice(Math.min(...stock.closes))} – ${formatPrice(Math.max(...stock.closes))}</dd></div>
+            </dl>
+          </article>
+          <aside className="sample-list" aria-label="Sample watchlist">
+            <div className="watch-title"><h3><WatchlistIcon />Watchlist</h3><small>Sample data</small></div>
+            {DEMO_STOCKS.map(item => (
+              <button key={item.ticker} aria-pressed={ticker === item.ticker} onClick={() => setTicker(item.ticker)}>
+                <Logo ticker={item.ticker} />
+                <span><strong>{item.ticker}</strong><small>{item.name}</small></span>
+                <Sparkline stock={item} />
+                <span><strong>${formatPrice(item.price)}</strong><Change value={item.yearReturn} /></span>
+              </button>
+            ))}
+          </aside>
+        </section>
+      </div>
+      <SignalReel onSelect={symbol => {
+        setTicker(symbol);
+        setRange("1Y");
+        setShowGuide(false);
+      }} />
+    </>
   );
 }
 
@@ -203,11 +266,13 @@ export function ToolExplorer() {
         ))}
       </div>
       <p className="tool-summary">{tools[active].detail}</p>
-      {tools.map(({ name, demo: Demo }, i) => (
-        <div className="tool-demo" id={`preview-${i}`} hidden={active !== i} key={name} aria-label={name} role="region">
-          <Demo />
-        </div>
-      ))}
+      <div className="tool-stage">
+        {tools.map(({ name, demo: Demo }, i) => (
+          <div className="tool-demo" id={`preview-${i}`} hidden={active !== i} key={name} aria-label={name} role="region">
+            <Demo />
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

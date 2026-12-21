@@ -80,10 +80,9 @@ function FinancialSeries({ valuation = false }: { valuation?: boolean }) {
           aria-valuetext={quarter(period) + ", " + amount(value)} onChange={e => setPeriod(Number(e.target.value))}
           onPointerMove={e => {
             if (e.pointerType !== "mouse" || e.buttons) return;
-            const box = e.currentTarget.getBoundingClientRect();
-            const ratio = (e.clientX - box.left) / box.width;
+            const ratio = e.nativeEvent.offsetX / e.currentTarget.clientWidth;
             const next = valuation ? Math.round(ratio * latest) : Math.floor(ratio * values.length);
-            setPeriod(Math.max(0, Math.min(next, latest)));
+            if (next !== period) setPeriod(Math.max(0, Math.min(next, latest)));
           }} />
       </div>
       <div className="research-axis"><span>{quarter(0)}</span><span>{quarter(latest)}</span></div>
@@ -101,48 +100,63 @@ function FinancialSeries({ valuation = false }: { valuation?: boolean }) {
   );
 }
 
-export function CompanyResearch() {
+function KpiLab() {
   const [selected, setSelected] = useState([0,1]);
   const [period, setPeriod] = useState(latest);
   const visible = metrics.filter((_, i) => selected.includes(i));
   const max = Math.ceil(Math.max(...visible.flatMap(m => m.values)) / 10) * 10;
+  return (
+    <div className="kpi-lab">
+      <div>
+        <div className="kpi-company"><Logo ticker="AMZN" />Amazon <small>{quarter(period)}</small></div>
+        <div role="group" aria-label="Choose Amazon metrics">
+          {metrics.map(({label,color,values}, i) => {
+            const active = selected.includes(i);
+            return <button className="kpi-choice" key={label} aria-pressed={active} aria-disabled={active && selected.length === 1}
+              onClick={() => {
+                if (!active) setSelected([...selected,i]);
+                else if (selected.length > 1) setSelected(selected.filter(n => n !== i));
+              }}>
+              <i aria-hidden="true" style={active ? {background:color,borderColor:color} : undefined}>{active && "✓"}</i>
+              {label}<strong>{billions(values[period])}</strong>
+            </button>;
+          })}
+        </div>
+        <small>Select metrics to compare. Choose a quarter on the chart to see its figures.</small>
+      </div>
+      <div className="example-kpi-plot" data-single={visible.length === 1}>
+        {[1,.75,.5,.25,0].map(step => <span key={step} className="example-kpi-grid" style={{bottom:step * 100 + "%"}}>${max * step}B</span>)}
+        {metrics[0].values.map((_, i) => (
+          <button key={i} aria-label={quarter(i) + ", " + visible.map(m => m.label + " " + billions(m.values[i])).join(", ")}
+            onPointerEnter={e => { if (e.pointerType === "mouse") setPeriod(i); }}
+            onFocus={() => setPeriod(i)} onClick={() => setPeriod(i)} aria-pressed={period === i}>
+            {metrics.map(m => {
+              const slot = visible.indexOf(m);
+              const offset = ((slot + .5) / visible.length - .5) * 100;
+              const width = .92 / visible.length;
+              return <i key={m.label} style={{
+                background: m.color,
+                opacity: slot < 0 ? 0 : 1,
+                transform: slot < 0 ? "translateX(0%) scale(0,0)"
+                  : `translateX(${offset}%) scale(${width},${m.values[i] / max})`,
+              }} />;
+            })}
+            {[0,4,8,latest].includes(i) && <span>{quarter(i).replace("20","’")}</span>}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function CompanyResearch() {
   return (
     <section className="company-research" id="features">
       <div className="research-inner">
         <div className="research-kicker">Advanced KPIs</div>
         <h2>What drives the business?</h2>
         <p className="research-lead">Look inside Amazon’s quarterly results. Compare AWS sales with cloud profits, or bring its retail and subscription businesses into the picture.</p>
-        <div className="kpi-lab">
-          <div>
-            <div className="kpi-company"><Logo ticker="AMZN" />Amazon <small>{quarter(period)}</small></div>
-            <div role="group" aria-label="Choose Amazon metrics">
-              {metrics.map(({label,color,values}, i) => {
-                const active = selected.includes(i);
-                return <button className="kpi-choice" key={label} aria-pressed={active} aria-disabled={active && selected.length === 1}
-                  onClick={() => {
-                    if (!active) setSelected([...selected,i]);
-                    else if (selected.length > 1) setSelected(selected.filter(n => n !== i));
-                  }}>
-                  <i aria-hidden="true" style={active ? {background:color,borderColor:color} : undefined}>{active && "✓"}</i>
-                  {label}<strong>{billions(values[period])}</strong>
-                </button>;
-              })}
-            </div>
-            <small>Select metrics to compare. Choose a quarter on the chart to see its figures.</small>
-          </div>
-          <div className="example-kpi-plot">
-            {[1,.75,.5,.25,0].map(step => <span key={step} className="example-kpi-grid" style={{bottom:step * 100 + "%"}}>${max * step}B</span>)}
-            {metrics[0].values.map((_, i) => (
-              <button key={i} aria-label={quarter(i) + ", " + visible.map(m => m.label + " " + billions(m.values[i])).join(", ")}
-                onPointerEnter={e => { if (e.pointerType === "mouse") setPeriod(i); }}
-                onFocus={() => setPeriod(i)} onClick={() => setPeriod(i)} aria-pressed={period === i}>
-                {metrics.map(m => <i key={m.label} data-visible={visible.includes(m)}
-                  style={{height: visible.includes(m) ? m.values[i] / max * 100 + "%" : "0%", background: m.color}} />)}
-                {[0,4,8,latest].includes(i) && <span>{quarter(i).replace("20","’")}</span>}
-              </button>
-            ))}
-          </div>
-        </div>
+        <KpiLab />
         <div id="financials" className="company-financials">
           <FinancialSeries />
           <FinancialSeries valuation />

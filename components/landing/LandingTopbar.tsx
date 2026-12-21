@@ -10,6 +10,7 @@ import { signOutAndReload, type SessionUser } from "@/lib/useSessionUser";
 
 const features = [
   { id: "graph-analysis", label: "Stock analysis", short: "Analysis" },
+  { id: "stock-signals", label: "Stock signals", short: "Signals" },
   { id: "features", label: "Advanced KPIs", short: "Advanced" },
   { id: "financials", label: "Fundamentals & valuation", short: "Financials" },
   { id: "risk-outlook", label: "Risk Outlook" },
