@@ -328,7 +328,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   sandbox?: boolean;
   onBacktest?: (state: SimState) => void;
 }) {
-  const { portfolio, setPortfolio, generation } = useHoldingsSession();
+  const { portfolio, setPortfolio, generation, setStorage } = useHoldingsSession();
   const savedView = useSyncExternalStore(subscribeHoldingsView, () => readHoldingsView(ownerId), () => "detailed");
   const [demoView, setDemoView] = useState<"simple" | "detailed">("detailed");
   const view = sandbox ? demoView : savedView;
@@ -340,8 +340,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [mode, setMode] = useState<StorageMode | null>(sandbox ? "local" : unlocked ? "encrypted" : null);
   const [storageAction, setStorageAction] = useState<StorageAction | null>(null);
   const [showLockMotion, setShowLockMotion] = useState(false);
-  const [savingLocal, setSavingLocal] = useState(false);
-  const saving = savingLocal || !!unlocked?.saving;
+  const saving = !!unlocked?.saving;
   const saveInFlight = useRef(false);
   const localUpdatesAllowed = useRef(false);
   const [ready, setReady] = useState(sandbox || !!unlocked);
@@ -381,6 +380,11 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       onInvestDraftClose?.();
     }
   }
+  useEffect(() => {
+    if (sandbox || !ready) return;
+    setStorage({ ownerId, encrypted: mode === "encrypted" });
+  }, [mode, ownerId, ready, sandbox, setStorage]);
+
   const locked = !sandbox && mode === "encrypted" && !unlocked;
   useEffect(() => {
     if (!showLockMotion) return;
@@ -403,7 +407,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     if (sandbox) return;
     try { setSkipped(localStorage.getItem(skipKey) === "1"); } catch {}
   }, [skipKey, sandbox]);
-  const canEdit = ready && !locked && !saving;
+  const canEdit = ready && (sandbox || !!unlocked) && !saving;
   const needsFx = positions.some(p => p.shares > 0 && listingCurrency(p.ticker) !== currency);
   useEffect(() => () => {
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
@@ -421,29 +425,22 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       setReady(false);
       setLoadError("");
       localUpdatesAllowed.current = false;
-      let preference: string | null = null;
       try {
-        preference = localStorage.getItem(modeKey);
-      } catch { /* An existing encrypted portfolio can still be opened. */ }
-      if (preference === "encrypted") setMode("encrypted");
-      try {
-        if (preference !== "local") {
-          const vault = await requestVault(undefined, controller.signal);
-          if (controller.signal.aborted) return;
-          if (vault) {
-            setMode("encrypted");
-            setLocalPositions([]);
-            const restored = await restoreHoldingsUnlock(ownerId, controller.signal);
-            if (controller.signal.aborted || generation.current !== openedAt) return;
-            if (restored) setPortfolio(restored);
-            if (unlockRequested.current) {
-              unlockRequested.current = false;
-              setPromptVault(vault);
-              setStorageAction("settings");
-            }
-            setReady(true);
-            return;
+        const vault = await requestVault(undefined, controller.signal);
+        if (controller.signal.aborted) return;
+        if (vault) {
+          setMode("encrypted");
+          setLocalPositions([]);
+          const restored = await restoreHoldingsUnlock(ownerId, controller.signal);
+          if (controller.signal.aborted || generation.current !== openedAt) return;
+          if (restored) setPortfolio(restored);
+          if (unlockRequested.current) {
+            unlockRequested.current = false;
+            setPromptVault(vault);
+            setStorageAction("settings");
           }
+          setReady(true);
+          return;
         }
       } catch {
         if (!controller.signal.aborted) setLoadError("Could not check for encrypted holdings. Please try again.");
@@ -451,7 +448,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       }
       try {
         readLocal();
-        setMode(preference === "local" ? "local" : null);
+        setMode(null);
         setReady(true);
       } catch {
         setLoadError("Holdings could not be read from this browser.");
@@ -636,37 +633,24 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       setMessage(successMessage);
       return true;
     }
-    if (saveInFlight.current || active?.saving) return false;
+    if (!active || saveInFlight.current || active.saving) return false;
     saveInFlight.current = true;
-    if (active) {
-      setPortfolio(current => current?.key === active.key ? { ...current, saving: true } : current);
-    } else {
-      setSavingLocal(true);
-    }
+    setPortfolio(current => current?.key === active.key ? { ...current, saving: true } : current);
     try {
-      if (active) {
-        const envelope = { ...active.vault.envelope,
-          portfolio: await encryptHoldings(active.key, ownerId, serializePortfolio(next)) };
-        const vault = await requestVault({ revision: active.vault.revision, envelope });
-        if (!vault) throw new Error("Encrypted holdings could not be saved.");
-        setPortfolio(current => current?.key === active.key ? { ...current, vault, positions: next, saving: false } : current);
-      } else {
-        localStorage.setItem(storageKey, serializePortfolio(next));
-        setLocalPositions(next);
-      }
+      const envelope = { ...active.vault.envelope,
+        portfolio: await encryptHoldings(active.key, ownerId, serializePortfolio(next)) };
+      const vault = await requestVault({ revision: active.vault.revision, envelope });
+      if (!vault) throw new Error("Encrypted holdings could not be saved.");
+      setPortfolio(current => current?.key === active.key ? { ...current, vault, positions: next, saving: false } : current);
       closeEditor();
       setMessage(successMessage);
       return true;
     } catch (error) {
-      setMessage(active && error instanceof Error ? error.message : "Your browser could not save these changes.");
+      setMessage(error instanceof Error ? error.message : "Encrypted holdings could not be saved.");
       return false;
     } finally {
       saveInFlight.current = false;
-      if (active) {
-        setPortfolio(current => current?.key === active.key && current.saving ? { ...current, saving: false } : current);
-      } else {
-        setSavingLocal(false);
-      }
+      setPortfolio(current => current?.key === active.key && current.saving ? { ...current, saving: false } : current);
     }
   }
   async function applyDepositPicks(picks: { ticker: string; target: number }[]) {
@@ -894,7 +878,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
                 value={target} onChange={e => setTarget(e.target.value)} /></label>
             </>}
           </div>
-          {message && <p className="hold-form-message" role="alert">{message}</p>}
+          {message && !editorClosing && <p className="hold-form-message" role="alert">{message}</p>}
           <footer className="hold-form-footer">
             {editing && !editingCash && <button className="hold-remove" type="button"
               onClick={() => removeDialog.current?.showModal()}>Remove</button>}
@@ -918,8 +902,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       const balance = positions.find(p => p.ticker === id);
       const amount = Number(shares);
       const nextAmount = Number((amount + (existingCash ? 0 : balance?.shares ?? 0)).toFixed(2));
-      if (!Number.isFinite(nextAmount) || !Number.isFinite(amount) || amount < 0.01) {
-        setMessage("Enter a valid cash amount.");
+      if (!Number.isFinite(nextAmount) || !Number.isFinite(amount) || amount < 0.01 || Number(amount.toFixed(2)) !== amount) {
+        setMessage("Enter a positive cash amount with at most two decimal places.");
         return;
       }
       void save([...positions.filter(p => p.ticker !== id), { ticker: id, shares: nextAmount, target: 0, account: DEFAULT_ACCOUNT }]);
@@ -956,23 +940,23 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     setTicker(""); setShares(""); setAveragePrice(""); setTarget(""); setMessage("");
   }
   const empty = !sandbox && ready && !locked && !positions.length;
-  const needsChoice = empty && !mode && (!skipped || !!pendingDraft);
+  const needsChoice = !sandbox && ready && !locked && !unlocked && (!skipped || !!pendingDraft);
   // Never preview an empty substitute for a locked or still-loading book.
   // The handoff does not require existing positions, target weights or quotes.
-  const deposit = pendingDraft && ready && !locked && !needsChoice && !storageAction
+  const deposit = pendingDraft && ready && (sandbox || !!unlocked) && !needsChoice && !storageAction
     ? depositSnapshot(pendingDraft, visiblePositions, quotes, names, fx?.cadPerUsd)
     : null;
-  const showEntry = !sandbox && (!ready || locked || (empty && editor !== newCash));
+  const showEntry = !sandbox && (!ready || !unlocked || empty);
   const entryClass = showEntry ? "hold-entry" : "panel holdings-panel";
   return <article className={entryClass} data-setup-complete={addedDuringSetup.current && positions.length > 0 || undefined}>
     {showEntry ? <>
       {!ready ? <div role="status">{loadError || "Loading holdings…"}
         {loadError && <button onClick={() => setVaultCheck(n => n + 1)}>Retry</button>}</div>
-        : !needsChoice && <HoldingsSetup key={locked ? "locked" : skipped ? "skipped" : "picker"} locked={locked} skipped={skipped} saving={saving}
+        : !needsChoice && <HoldingsSetup key={locked ? "locked" : skipped ? "skipped" : "picker"} locked={locked} skipped={skipped && !unlocked} saving={saving}
           onCancelDeposit={pendingDraft ? closePlan : undefined}
           watchlist={watchlistReady ? missingWatchlistTickers([]) : []}
           onBegin={() => locked ? start("settings") : skipSetup(false)}
-          onCash={() => start("cash")}
+          onImport={() => start("csv")}
           onLock={unlocked ? lockPortfolio : undefined}
           onSkip={() => { setMessage(""); skipSetup(true); }}
           onSave={tickers => {
@@ -1084,7 +1068,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       </div>
       <div className="hold-position-actions">
         {!unlocked && !locked && <button type="button" className="hold-storage-trigger" disabled={!ready} onClick={() => start("settings")}>
-          Storage options
+          Set up encrypted holdings
         </button>}
         {ready && !locked && watchlistReady && missingWatchlistTickers(positions).length > 0 &&
           <StockWatchlistButton addLabel="Add Watchlist" added={false}
@@ -1258,23 +1242,6 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       }}
     />}
     {!sandbox && (storageAction || needsChoice) && <HoldingsStorageDialog ownerId={ownerId} initialVault={promptVault}
-      onLocal={() => {
-        try {
-          const current = readLocalHoldings(storageKey);
-          localStorage.setItem(modeKey, "local");
-          localUpdatesAllowed.current = true;
-          setMode("local");
-          setLocalPositions(current);
-          setPortfolio(null);
-          void forgetHoldingsUnlock(ownerId);
-          continueAction(current, null);
-        } catch {
-          if (needsChoice) skipSetup(true);
-          if (pendingDraft) closePlan();
-          setMessage("Your browser could not open local holdings.");
-          setStorageAction(null);
-        }
-      }}
       onFindVault={() => requestVault()} onCreate={createVault} onUnlock={unlockVault}
       onClose={() => {
         if (needsChoice) skipSetup(true);

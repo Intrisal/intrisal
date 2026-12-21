@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
-import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import { HoldingsSessionProvider } from "@/components/HoldingsSession";
 import { PerformanceInsights } from "@/components/PerformanceInsights";
@@ -36,14 +35,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" data-theme="dark" data-scroll-behavior="smooth" className={outfit.variable} suppressHydrationWarning>
       <body>
-        {/* beforeInteractive must live in the root layout; keeps Open-platform chrome hidden before hydrate. */}
-        <Script
-          id="intrisal-platform-enter"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{if(sessionStorage.getItem("intrisal-from-landing")==="1"){document.documentElement.dataset.platformEnter="1";}}catch(e){}})();`,
-          }}
-        />
         <HoldingsSessionProvider>{children}</HoldingsSessionProvider>
         <Analytics />
         {process.env.VERCEL_ENV === "production" && <PerformanceInsights />}

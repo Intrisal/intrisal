@@ -6,14 +6,13 @@ import { HoldingsLockIcon } from "./HoldingsVaultMotion";
 import { prepareHoldingsKey } from "@/lib/holdingsCrypto";
 import type { HoldingsVault } from "@/lib/holdingsEnvelope";
 
-type StorageStep = "choice" | "setup" | "recovery" | "unlock";
+type StorageStep = "setup" | "recovery" | "unlock";
 
 export type PreparedHoldingsKey = Awaited<ReturnType<typeof prepareHoldingsKey>>;
 
-export function HoldingsStorageDialog({ ownerId, initialVault, onLocal, onFindVault, onCreate, onUnlock, onClose }: {
+export function HoldingsStorageDialog({ ownerId, initialVault, onFindVault, onCreate, onUnlock, onClose }: {
   ownerId: string;
   initialVault: HoldingsVault | null;
-  onLocal: () => void;
   onFindVault: () => Promise<HoldingsVault | null>;
   onCreate: (prepared: PreparedHoldingsKey) => Promise<(() => void) | undefined>;
   onUnlock: (vault: HoldingsVault, secret: string, recovery: boolean) => Promise<(() => void) | undefined>;
@@ -28,7 +27,7 @@ export function HoldingsStorageDialog({ ownerId, initialVault, onLocal, onFindVa
   const stepFrame = useRef<HTMLDivElement>(null);
   const previousHeight = useRef<number | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [step, setStep] = useState<StorageStep>(initialVault ? "unlock" : "choice");
+  const [step, setStep] = useState<StorageStep>(initialVault ? "unlock" : "setup");
   const [secret, setSecret] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
@@ -111,14 +110,6 @@ export function HoldingsStorageDialog({ ownerId, initialVault, onLocal, onFindVa
     }
   }
 
-  function chooseSync() {
-    void run(async () => {
-      const existing = await onFindVault();
-      setVault(existing);
-      goToStep(existing ? "unlock" : "setup");
-    }, "Encrypted sync could not be opened.");
-  }
-
   async function copyRecoveryKey() {
     if (!prepared || busy || closing) return;
     try {
@@ -144,6 +135,14 @@ export function HoldingsStorageDialog({ ownerId, initialVault, onLocal, onFindVa
         return;
       }
       void run(async () => {
+        const existing = await onFindVault();
+        if (existing) {
+          setVault(existing);
+          setSecret("");
+          setConfirmation("");
+          goToStep("unlock");
+          return;
+        }
         setPrepared(await prepareHoldingsKey(password, ownerId));
         setSecret("");
         setConfirmation("");
@@ -189,21 +188,12 @@ export function HoldingsStorageDialog({ ownerId, initialVault, onLocal, onFindVa
     <div key={step} className="hold-setup-step" data-storage-step={step}>
     <header className="hold-vault-heading">
       {step === "unlock" && <span className="hold-vault-emblem"><HoldingsLockIcon /></span>}
-      <h3 id={title} ref={heading} tabIndex={-1}>{step === "choice" ? <>Store your <em>holdings.</em></>
-        : step === "setup" ? "Create a holdings password"
+      <h3 id={title} ref={heading} tabIndex={-1}>{step === "setup" ? "Create a holdings password"
         : step === "recovery" ? "Save your recovery key" : unlockSucceeded ? "Holdings unlocked" : "Unlock encrypted holdings"}</h3>
+      {step === "setup" && <p>Set a separate password to protect your holdings and access them across devices.</p>}
       {step === "unlock" && <p id={description}>Enter your portfolio password or recovery key to open your holdings.</p>}
     </header>
-    {step === "choice" ? <div className="hold-storage-choices">
-      <button type="button" disabled={busy || closing} onClick={chooseSync}>
-        <strong>Encrypted sync <span>Recommended</span></strong>
-        <small>Access your portfolio across devices with a separate password and recovery key.</small>
-      </button>
-      <button type="button" disabled={busy || closing} onClick={() => fadeOut(onLocal)}>
-        <strong>Local only</strong><small>Save on this browser without a password. Clearing browser data can erase your holdings.</small>
-      </button>
-      <button type="button" disabled={busy || closing} onClick={cancel}>Skip for now</button>
-    </div> : <form onSubmit={submit} className="hold-storage-choices" inert={unlockSucceeded}>
+    <form onSubmit={submit} className="hold-storage-choices" inert={unlockSucceeded}>
       {step === "setup" && <>
         <label>Password
           <span className="hold-password-field">
@@ -259,7 +249,7 @@ export function HoldingsStorageDialog({ ownerId, initialVault, onLocal, onFindVa
           {busy ? (step === "unlock" ? "Unlocking…" : "Working…") : step === "unlock" ? "Unlock holdings" : step === "setup" ? "Continue" : "Start encrypted sync"}
         </button>
       </div>
-    </form>}
+    </form>
     {error && <p role="alert">{error}</p>}
     </div>
     </div>

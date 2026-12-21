@@ -212,7 +212,7 @@ export function OnboardingModal({
               <path d="m18 32 10 10 18-20" stroke="white" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <h2 id="onboarding-title-welcome" tabIndex={-1}>You’re <em>all set.</em></h2>
-            <p>Search for a stock or ETF to start exploring, or build your watchlist in My Stocks.</p>
+            <p>Search for a stock or ETF to start exploring, or save companies to your Watchlist.</p>
             <button type="button" className={styles.start} onClick={finishSetup}>
               Get started <Arrow />
             </button>

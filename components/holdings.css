@@ -1896,7 +1896,15 @@ dialog.hold-import-dialog .hold-import-confirm:disabled { opacity: .55; }
   border-color: #dad8ce;
   box-shadow: 0 24px 70px #392c161c;
 }
-dialog.hold-storage-design { width: min(550px, 100% - 28px); text-align: left; }
+dialog.hold-storage-design {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(550px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  text-align: left;
+}
 dialog.hold-storage-design::backdrop { background: radial-gradient(ellipse at 50% 30%, #070f21ed, #02040bf5, #010205); }
 [data-theme="light"] dialog.hold-storage-design::backdrop { background: radial-gradient(ellipse at center, #eadbbdeb, #f9f6eff5); }
 .hold-storage-design .hold-vault-emblem { background: var(--setup-tint); color: var(--setup-accent); border: none; border-radius: 50%; }
@@ -1925,6 +1933,23 @@ dialog.hold-storage-design::backdrop { background: radial-gradient(ellipse at 50
   transition: background .2s, transform .2s, border-color .2s;
 }
 .portfolio-start button:disabled, .hold-storage-design button:disabled { opacity: .55; cursor: default; }
+.portfolio-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-block: 14px 8px;
+}
+.portfolio-start .portfolio-import-actions button {
+  background: var(--setup-card);
+  border: 1px solid var(--line);
+  padding: 9px 16px;
+}
+.portfolio-start .portfolio-import-actions button:hover:enabled,
+.portfolio-start .portfolio-import-actions button:focus-visible {
+  background: var(--setup-tint);
+  border-color: var(--setup-accent);
+}
 .portfolio-start .portfolio-primary, .hold-storage-design .hold-storage-actions .hold-add-button {
   background: #f6be4c; color: #21221f; padding: 14px 25px; font-weight: 600;
 }

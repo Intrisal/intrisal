@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SimState } from "@/lib/portfolioSim";
 import type { StockView } from "@/components/Dashboard";
 
-export type WalkthroughSection = "home" | "learn" | "simulation" | "watchlist" | "strong-buys";
-export type WalkthroughScope = "quick" | "full" | "home" | "stock" | "learn" | "simulation" | "watchlist" | "strong-buys";
+export type WalkthroughSection = "home" | "learn" | "simulation" | "watchlist" | "holdings" | "strong-buys";
+export type WalkthroughScope = "quick" | "full" | "home" | "stock" | "learn" | "simulation" | "watchlist" | "holdings" | "strong-buys";
 
 export type WalkthroughDriver = {
   goHome: () => void;
@@ -186,10 +186,10 @@ function buildQuickSteps(showLearn: boolean): WalkthroughStep[] {
     },
     {
       id: "quick-my-stocks",
-      chapter: "My Stocks",
+      chapter: "Watchlist and Holdings",
       title: "Track your watchlist and holdings",
-      body: "Review saved tickers and signal alerts in Watchlist. Use Holdings to track positions and choose local storage or encrypted sync. Home has the weekly signal digest.",
-      targets: ".watchlist-view-switch",
+      body: "Review saved tickers and signal alerts in Watchlist. Use Holdings to track positions and set up encrypted sync. Home has the weekly signal digest.",
+      targets: '#navList a[data-section="watchlist"], #navList a[data-section="holdings"]',
       show: (driver) => {
         driver.setWatchlist((prev) => prev.length ? prev : ["NVDA", "MSFT"]);
         driver.openMyStocks("watchlist");
@@ -437,7 +437,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Graph Analysis",
       scopes: ["stock"],
       title: "Get notified when a signal changes",
-      body: "Use Alert to follow a ticker’s signal changes. Manage individual alerts from My Stocks, and check the weekly digest on Home for a summary of changes and their reasons.",
+      body: "Use Alert to follow a ticker’s signal changes. Manage individual alerts from Watchlist, and check the weekly digest on Home for a summary of changes and their reasons.",
       targets: ".stock-alert-button",
       run: async (driver, cursor) => {
         driver.openStock("NVDA", "graph");
@@ -736,7 +736,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Navigation",
       scopes: ["full", "home"],
       title: "Switch sections from the navigation dock",
-      body: showLearn ? "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Learn, Simulation, Research, or My Stocks." : "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Simulation, Research, or My Stocks.",
+      body: showLearn ? "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Learn, Simulation, Research, or Watchlist." : "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Simulation, Research, or Watchlist.",
       targets: () => [
         document.querySelector("#navDock"),
         ...Array.from(document.querySelectorAll("#navList .nav-label")),
@@ -1058,12 +1058,12 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
     },
     {
       id: "watchlist-overview",
-      chapter: "My Stocks · Watchlist",
+      chapter: "Watchlist",
       scopes: ["full", "watchlist"],
-      title: "Compare all your stocks in My Stocks",
+      title: "Compare your saved stocks",
       body: "Compare your saved stocks by signal, valuation, P/E, and revenue growth. Use the Alert column to subscribe to signal changes for individual stocks.",
       targets: () => [
-        document.querySelector(".watchlist-view-switch"),
+        document.querySelector('#navList a[data-section="watchlist"]'),
         document.querySelector(".watch-alert-heading") ?? document.querySelector("table.watch-table thead"),
       ],
       padding: 12,
@@ -1078,7 +1078,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
     },
     {
       id: "watchlist-edit-remove",
-      chapter: "My Stocks · Watchlist",
+      chapter: "Watchlist",
       scopes: ["full", "watchlist"],
       title: "Edit & remove stocks anytime",
       body: "Click Edit at the top-left of the table, then tap the minus icon next to any company you want to remove.",
@@ -1109,22 +1109,16 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
     },
     {
       id: "mystocks-holdings",
-      chapter: "My Stocks · Holdings",
-      scopes: ["full", "watchlist"],
+      chapter: "Holdings",
+      scopes: ["full", "holdings"],
       title: "Choose a Simple or Detailed holdings view",
       body: "Simple shows positions and their values. Switch to Detailed for target weights, allocation drift, and planning tools. Both views use the same holdings.",
       targets: () => [
-        document.querySelector(".hold-view-switch") ?? document.querySelector(".watchlist-view-switch"),
+        document.querySelector(".hold-view-switch") ?? document.querySelector('#navList a[data-section="holdings"]'),
       ],
       padding: 12,
       run: async (driver, cursor) => {
-        driver.openMyStocks("watchlist");
-        const holdingsTab = () => findButtonByText(".watchlist-view-switch", "Holdings");
-        const tabBtn = await cursor.waitFor(holdingsTab, 1600);
-        await cursor.frameNow();
-        if (tabBtn && !cursor.isCancelled()) {
-          await cursor.click(holdingsTab, { triggerDomClick: false });
-        }
+        await cursor.click('#navList a[data-section="holdings"]', { triggerDomClick: false });
         driver.openMyStocks("holdings");
         await cursor.waitFor("article.holdings-panel", 2000);
         await cursor.click(holdingsViewButton("Simple"));
@@ -1134,10 +1128,10 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
     },
     {
       id: "holdings-storage",
-      chapter: "My Stocks · Holdings",
-      scopes: ["watchlist"],
-      title: "Keep holdings local or sync them encrypted",
-      body: "Storage options lets you keep holdings on this browser or enable encrypted sync. You can lock synced holdings and unlock them with your portfolio password or recovery key.",
+      chapter: "Holdings",
+      scopes: ["holdings"],
+      title: "Protect your holdings with encrypted sync",
+      body: "Set a portfolio password to enable encrypted sync. You can unlock Holdings with that password or your recovery key.",
       targets: ".hold-storage-trigger",
       run: async (driver, cursor) => {
         driver.openMyStocks("holdings");
@@ -1146,8 +1140,8 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
     },
     {
       id: "holdings-backtest",
-      chapter: "My Stocks · Holdings",
-      scopes: ["watchlist"],
+      chapter: "Holdings",
+      scopes: ["holdings"],
       title: "Backtest your holdings in Simulation",
       body: "In Detailed view, Backtest loads your portfolio value and stock weights into Simulation. Explore how that allocation would have performed historically.",
       targets: () => document.querySelector(".hold-backtest-trigger") ?? document.querySelector("#simCapital"),
@@ -1171,7 +1165,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Watchlist Shortcut",
       scopes: ["full"],
       title: "Quick-jump from the 8-stock side pill",
-      body: "On stock and tool pages, your 8 most recent stocks sit in a side pill. Click its Watchlist button to jump straight to My Stocks.",
+      body: "On stock and tool pages, your 8 most recent stocks sit in a side pill. Click its Watchlist button to jump straight to Watchlist.",
       targets: () => [
         document.querySelector(".watch-strip"),
       ],

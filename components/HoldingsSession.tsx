@@ -24,6 +24,7 @@ type UnlockedPortfolio = {
 
 function useHoldingsSessionState() {
   const [portfolio, setPortfolio] = useState<UnlockedPortfolio | null>(null);
+  const [storage, setStorage] = useState<{ ownerId: string; encrypted: boolean } | null>(null);
   const generation = useRef(0);
   useEffect(() => {
     const openedAt = generation.current;
@@ -37,7 +38,7 @@ function useHoldingsSessionState() {
     })();
     return () => controller.abort();
   }, []);
-  return { portfolio, setPortfolio, generation };
+  return { portfolio, setPortfolio, generation, storage, setStorage };
 }
 
 const HoldingsSession = createContext<ReturnType<typeof useHoldingsSessionState> | null>(null);

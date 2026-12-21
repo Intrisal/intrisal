@@ -7,7 +7,6 @@ import { AnimatedNumber, AnimatedPrice } from "@/components/AnimatedPrice";
 import { FundamentalLoading } from "@/components/FundamentalLoading";
 import { BrandLogo } from "@/components/BrandLogo";
 import dynamic from "next/dynamic";
-import { usePathname, useRouter } from "next/navigation";
 import { RemoveIcon } from "@/components/Icons";
 import { MuseDisruptionContext } from "@/components/MuseDisruptionContext";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
@@ -23,7 +22,7 @@ import type { WatchSort, WatchSortKey } from "@/lib/watchlistSort";
 import type { SignalAlertsApi } from "@/lib/useSignalAlerts";
 import { SignalAlertButton } from "@/components/SignalAlertButton";
 
-export type Section = "home" | "fundamental" | "learn" | "simulation" | "valuation" | "watchlist" | "strong-buys";
+export type Section = "home" | "fundamental" | "learn" | "simulation" | "valuation" | "watchlist" | "holdings" | "strong-buys";
 
 const Fundamentals = dynamic(() => import("@/components/Fundamentals").then((module) => module.Fundamentals), {
   loading: FundamentalLoading,
@@ -319,46 +318,36 @@ type InvestHandoff = {
   onInvestDraftClose?: () => void;
 };
 
-function WatchlistViews({ ownerId, watchlistReady, sandbox = false, onBacktest, investDraft, onInvestDraftClose, ...props }: Parameters<typeof WatchPanel>[0] & InvestHandoff & {
+function PortfolioPanel({ view, ownerId, watchlistReady, sandbox = false, onBacktest, investDraft, onInvestDraftClose, ...props }: Parameters<typeof WatchPanel>[0] & InvestHandoff & {
+  view: "watchlist" | "holdings";
   ownerId?: string;
   watchlistReady: boolean;
   sandbox?: boolean;
   onBacktest?: (state: SimState) => void;
 }) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const view = pathname === "/mystocks/holdings" ? "holdings" : "watchlist";
-
   return (
     <section className="panels watchlist-panels" id="panels">
-      <div className="stock-analysis-switch watchlist-view-switch" data-view={view} role="group" aria-label="Watchlist views">
-        <button type="button" aria-pressed={view === "watchlist"} aria-controls="watchlist-view"
-          onClick={() => {
-            if (view !== "watchlist") router.push("/mystocks/watchlist", { scroll: false });
-          }}>Watchlist</button>
-        <button type="button" aria-pressed={view === "holdings"} aria-controls="holdings-view"
-          onClick={() => {
-            if (view !== "holdings") router.push("/mystocks/holdings", { scroll: false });
-          }}>Holdings</button>
-      </div>
-      <div className="watchlist-view" id="watchlist-view" hidden={view !== "watchlist"} aria-live="polite">
-        <WatchPanel {...props} ownerId={ownerId} watchlistReady={watchlistReady || sandbox} />
-      </div>
-      <div className="watchlist-view" id="holdings-view" hidden={view !== "holdings"}>
-        {view === "holdings" && (ownerId || sandbox) && (
-          <Holdings
-            key={sandbox ? "holdings-sandbox" : ownerId}
-            investDraft={investDraft}
-            onInvestDraftClose={onInvestDraftClose}
-            ownerId={ownerId ?? "sandbox"}
-            watchlist={props.watchlist}
-            onSelect={props.onSelect}
-            watchlistReady={watchlistReady}
-            sandbox={sandbox}
-            onBacktest={onBacktest}
-          />
-        )}
-      </div>
+      {view === "watchlist" ? (
+        <div className="watchlist-view" id="watchlist-view" aria-live="polite">
+          <WatchPanel {...props} ownerId={ownerId} watchlistReady={watchlistReady || sandbox} />
+        </div>
+      ) : (
+        <div className="watchlist-view" id="holdings-view">
+          {(ownerId || sandbox) && (
+            <Holdings
+              key={sandbox ? "holdings-sandbox" : ownerId}
+              investDraft={investDraft}
+              onInvestDraftClose={onInvestDraftClose}
+              ownerId={ownerId ?? "sandbox"}
+              watchlist={props.watchlist}
+              onSelect={props.onSelect}
+              watchlistReady={watchlistReady}
+              sandbox={sandbox}
+              onBacktest={onBacktest}
+            />
+          )}
+        </div>
+      )}
     </section>
   );
 }
@@ -592,9 +581,10 @@ export function Panels({
   sandbox?: boolean;
 }) {
   let body: ReactNode = null;
-  if (section === "watchlist") {
+  if (section === "watchlist" || section === "holdings") {
     return (
-      <WatchlistViews
+      <PortfolioPanel
+        view={section}
         ownerId={ownerId}
         investDraft={investDraft}
         onInvestDraftClose={onInvestDraftClose}

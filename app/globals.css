@@ -199,11 +199,6 @@
       }
 
       .shell { position: relative; z-index: 1; padding: 0 var(--chrome-gutter, clamp(16px, 3vw, 28px)) 40px; }
-      /* Only hide when arriving from landing (beforeInteractive sets the flag). Direct loads must stay visible. */
-      html[data-platform-enter="1"] .shell:not(.is-enter-ready) {
-        opacity: 0;
-        pointer-events: none;
-      }
       .shell.is-enter-ready {
         opacity: 1;
         pointer-events: auto;
@@ -535,6 +530,9 @@
         height: 100%;
         display: block;
       }
+      .sidenav a[data-section="holdings"] .nav-icon svg { overflow: visible; }
+      .holdings-nav-lock { --holdings-badge: #71e3b5; }
+      .holdings-nav-lock[data-locked="true"] { --holdings-badge: #ffca62; }
       .sidenav a .nav-label {
         position: absolute;
         left: calc(100% + 14px);
@@ -4023,12 +4021,7 @@
           to { opacity: 1; transform: translateX(0); }
         }
       }
-      .panels.watchlist-panels { gap: 16px; margin-top: 16px; }
-      .stock-analysis-switch.watchlist-view-switch {
-        grid-column: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 280px);
-      }
-      .watchlist-view-switch::before { width: calc((100% - 8px) / 2); }
-      .watchlist-view-switch[data-view="holdings"]::before { transform: translateX(100%); }
+      .panels.watchlist-panels { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; }
       .watchlist-view { min-width: 0; }
       .stock-analysis-switch button {
         min-height: 38px; padding: 4px 8px; border: 0; border-radius: inherit; background: transparent;

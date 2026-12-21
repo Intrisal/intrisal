@@ -1,5 +1,7 @@
 "use client";
 
+import { useHoldingsSession } from "./HoldingsSession";
+
 import { StockHoldingBadge } from "@/components/StockHoldingBadge";
 import { InvestLauncher, type InvestDraft } from "@/components/InvestLauncher";
 import { StockUnavailable } from "@/components/StockUnavailable";
@@ -31,6 +33,7 @@ import {
   SignalHistoryIcon,
   SimulationIcon,
   WatchlistIcon,
+  HoldingsIcon,
 } from "@/components/Icons";
 import type { Section } from "@/components/Panels";
 import { StockWatchlistButton } from "@/components/StockWatchlistButton";
@@ -61,6 +64,8 @@ import "@/components/stock-comparison.css";
 const StockComparison = dynamic(() => import("./StockComparison"));
 
 const Panels = dynamic(() => import("@/components/Panels").then((module) => module.Panels));
+// Holdings is account-specific and loads its storage state in the browser.
+const HoldingsPanels = dynamic(() => import("@/components/Panels").then((module) => module.Panels), { ssr: false });
 const StockAnalysis = dynamic(() => import("@/components/Panels").then((module) => module.StockAnalysis));
 const StockDetail = dynamic(() => import("@/components/StockDetail").then((module) => module.StockDetail));
 const EdgarFilings = dynamic(() => import("@/components/EdgarFilings").then((module) => module.EdgarFilings));
@@ -98,12 +103,12 @@ const DEMO_NVDA_FALLBACK_KPIS: CompanyKpiHistory[] = [
 
 type ThemeChoice = "light" | "dark";
 type MenuId = "profile" | "help";
-type PlatformSection = "home" | "learn" | "simulation" | "watchlist" | "strong-buys";
+type PlatformSection = "home" | "learn" | "simulation" | "watchlist" | "holdings" | "strong-buys";
 
 type NavItem = { id: PlatformSection; href: string; label: string; icon: ReactNode };
 
 function usesCompactHeader(section: Section | "stock") {
-  return section === "simulation" || section === "learn" || section === "watchlist" || section === "strong-buys";
+  return section === "simulation" || section === "learn" || section === "watchlist" || section === "holdings" || section === "strong-buys";
 }
 
 function animateHeaderElement(element: HTMLElement | null, start: DOMRect | null) {
@@ -135,13 +140,15 @@ const NAV_ITEMS: NavItem[] = [
   { id: "learn", href: "/learn", label: "Learn", icon: <LearnIcon /> },
   { id: "simulation", href: "/simulation", label: "Simulation", icon: <SimulationIcon /> },
   { id: "strong-buys", href: RESEARCH_PATH, label: "Research", icon: <SignalHistoryIcon /> },
-  { id: "watchlist", href: "/mystocks/watchlist", label: "My Stocks", icon: <WatchlistIcon /> },
+  { id: "watchlist", href: "/mystocks/watchlist", label: "Watchlist", icon: <WatchlistIcon /> },
+  { id: "holdings", href: "/mystocks/holdings", label: "Holdings", icon: <HoldingsIcon /> },
 ];
 
 function sectionFromPath(pathname: string | null): PlatformSection {
   if (pathname === "/learn" || pathname?.startsWith("/learn/")) return "learn";
   if (pathname === "/simulation" || pathname?.startsWith("/simulation/")) return "simulation";
-  if (pathname === "/mystocks/watchlist" || pathname === "/mystocks/holdings") return "watchlist";
+  if (pathname === "/mystocks/holdings") return "holdings";
+  if (pathname === "/mystocks/watchlist") return "watchlist";
   if (pathname === RESEARCH_PATH) return "strong-buys";
   return "home";
 }
@@ -174,6 +181,7 @@ export function Dashboard() {
   const pathname = usePathname();
   const router = useRouter();
   const routeSection = sectionFromPath(pathname);
+  const SectionPanels = routeSection === "holdings" ? HoldingsPanels : Panels;
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>("dark");
   const [themeReady, setThemeReady] = useState(false);
   const [watchlist, setWatchlist] = useState<string[]>([]);
@@ -243,6 +251,27 @@ export function Dashboard() {
   const stockReturnScroll = useRef<{ path: string; top: number } | null>(null);
   const { names: watchlistNames } = useQuotes(watchlist);
   const { user, loading: sessionLoading } = useSessionUser();
+  const { portfolio, storage } = useHoldingsSession();
+  const [detectedStorage, setDetectedStorage] = useState<{ ownerId: string; encrypted: boolean } | null>(null);
+  const holdingsOwner = user?.id;
+  useEffect(() => {
+    if (!holdingsOwner || storage?.ownerId === holdingsOwner) return;
+    const controller = new AbortController();
+    async function checkHoldingsStorage(ownerId: string) {
+      try {
+        const response = await fetch("/api/holdings/vault", { signal: controller.signal, cache: "no-store" });
+        if (!response.ok) return;
+        const { vault } = await response.json();
+        if (!controller.signal.aborted) setDetectedStorage({ ownerId, encrypted: Boolean(vault) });
+      } catch { /* Leave the badge hidden until the storage mode is known. */ }
+    }
+    void checkHoldingsStorage(holdingsOwner);
+    return () => controller.abort();
+  }, [holdingsOwner, storage?.ownerId]);
+  const knownStorage = storage?.ownerId === holdingsOwner ? storage
+    : detectedStorage?.ownerId === holdingsOwner ? detectedStorage : null;
+  const holdingsLocked = holdingsOwner && portfolio?.ownerId === holdingsOwner ? false
+    : knownStorage?.encrypted ? true : undefined;
   const watchlistReady = Boolean(user?.id && user.id === loadedWatchlistOwner);
   const signalAlerts = useSignalAlerts(user?.id);
   const searchHistoryKey = sessionLoading ? null : "intrisal-recent-searches:" + (user?.id ?? "guest");
@@ -578,11 +607,6 @@ export function Dashboard() {
   useLayoutEffect(() => {
     const arrival = decidePlatformArrival();
     setSkyPhase(arrival === "pan" ? "panning" : "direct");
-    try {
-      delete document.documentElement.dataset.platformEnter;
-    } catch {
-      /* ignore */
-    }
   }, []);
 
   useEffect(() => {
@@ -766,7 +790,7 @@ export function Dashboard() {
   function openHoldings(draft?: InvestDraft) {
     if (!user) return;
     setInvestPlan(draft ? { owner: user.id, draft } : null);
-    captureSectionMotion("watchlist");
+    captureSectionMotion("holdings");
     setStockOpen(false);
     setResultsOpen(false);
     setQuery("");
@@ -856,7 +880,7 @@ export function Dashboard() {
     if (isStock) return "stock";
     if (routeSection === "learn") return "learn";
     if (routeSection === "simulation") return "simulation";
-    if (routeSection === "watchlist") return "watchlist";
+    if (routeSection === "watchlist" || routeSection === "holdings") return routeSection;
     if (routeSection === "strong-buys") return "strong-buys";
     return "home";
   }
@@ -947,7 +971,7 @@ export function Dashboard() {
       if (nav) goToSection(nav);
     },
     openMyStocks: (tab) => {
-      captureSectionMotion("watchlist");
+      captureSectionMotion(tab);
       setStockOpen(false);
       setResultsOpen(false);
       setActiveIdx(-1);
@@ -1248,7 +1272,7 @@ export function Dashboard() {
                     : stockReturnPath === RESEARCH_PATH
                       ? "Back to Research"
                       : stockReturnPath?.includes("watchlist") || stockReturnPath?.includes("mystocks")
-                        ? "Back to My Stocks"
+                        ? (stockReturnPath.endsWith("/holdings") ? "Back to Holdings" : "Back to Watchlist")
                         : stockReturnPath === "/learn"
                           ? "Back to Learn"
                           : "Back"
@@ -1390,13 +1414,14 @@ export function Dashboard() {
                       prefetch={false}
                       data-section={item.id}
                       aria-current={routeSection === item.id && !isStock ? "page" : undefined}
-                      aria-label={item.label}
+                      aria-label={item.id === "holdings" && holdingsLocked !== undefined
+                        ? `Holdings (${holdingsLocked ? "locked" : "unlocked"})` : item.label}
                       onClick={(event) => {
                         event.preventDefault();
                         goToSection(item);
                       }}
                     >
-                      <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+                      <span className="nav-icon" aria-hidden="true">{item.id === "holdings" ? <HoldingsIcon locked={holdingsLocked} /> : item.icon}</span>
                       <span className="nav-label" aria-hidden="true">{item.label}</span>
                     </Link>
                   </li>
@@ -1681,7 +1706,7 @@ export function Dashboard() {
                   )}
                 </>
               ) : (
-                <Panels
+                <SectionPanels
                   ownerId={user?.id}
                   investDraft={investPlan && investPlan.owner === user?.id && !walkthrough.open ? investPlan.draft : null}
                   onInvestDraftClose={() => setInvestPlan(null)}

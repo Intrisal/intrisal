@@ -5,9 +5,10 @@ import { BrandLogo } from "./BrandLogo";
 import { headline, sans } from "./landing/publicFonts";
 import { HoldingsLockIcon } from "./HoldingsVaultMotion";
 
-export function HoldingsSetup({ locked, skipped, saving, watchlist, onCash, onLock, onBegin, onSkip, onSave, onCancelDeposit }: {
+export function HoldingsSetup({ locked, skipped, saving, watchlist, onImport, onLock, onBegin, onSkip, onSave, onCancelDeposit }: {
   locked: boolean; skipped: boolean; saving: boolean; watchlist: string[];
-  onCash: () => void; onLock?: () => void;
+  onLock?: () => void;
+  onImport: () => void;
   onCancelDeposit?: () => void;
   onBegin: () => void; onSkip: () => void; onSave: (tickers: string[]) => void;
 }) {
@@ -62,14 +63,18 @@ export function HoldingsSetup({ locked, skipped, saving, watchlist, onCash, onLo
           <strong>{tk}</strong>{displayCompanyName(tk, name)}<b>{selected.includes(tk) ? "✓" : "+"}</b>
         </button>)}
       </div>}
-      {watchlist.length > 0 && <button disabled={saving || watchlist.every(t => selected.includes(t))}
-        onClick={() => setSelected([...new Set([...selected, ...watchlist])])}>+ Add watchlist ({watchlist.length})</button>}
+      <div className="portfolio-import-actions">
+        <button type="button" disabled={saving || watchlist.every(t => selected.includes(t))}
+          onClick={() => setSelected(prev => [...new Set([...prev, ...watchlist])])}>
+          + Add watchlist {watchlist.length > 0 && `(${watchlist.length})`}
+        </button>
+        <button type="button" disabled={saving} onClick={onImport}>Import CSV</button>
+      </div>
       {!!selected.length && <div className="portfolio-chips">{selected.map(tk =>
         <button key={tk} disabled={saving} aria-label={"Remove " + tk} onClick={() => toggle(tk)}>{tk} ×</button>)}</div>}
       <button className="portfolio-primary" disabled={saving || !selected.length} onClick={() => onSave(selected)}>
         {saving ? "Saving…" : selected.length ? "Add to holdings (" + selected.length + ")" : "Add to holdings"}</button>
       <div>
-        {!selected.length && <button disabled={saving} onClick={onCash}>Add cash</button>}
         <button disabled={saving} onClick={onSkip}>Skip for now</button>
       </div>
     </>}
