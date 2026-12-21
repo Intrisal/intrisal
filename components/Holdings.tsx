@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { readHoldingsView, saveHoldingsView, subscribeHoldingsView } from "@/lib/holdingsView";
+import { defaultHoldingColumns, holdingColumns, readHoldingColumns, saveHoldingColumns, subscribeHoldingsView } from "@/lib/holdingsView";
 import { BrandLogo } from "./BrandLogo";
 import { MuseDisruptionContext } from "@/components/MuseDisruptionContext";
 import { SignalDataWarning } from "./SignalDataWarning";
-import { StockWatchlistButton } from "./StockWatchlistButton";
 import { HoldingsStorageDialog, type PreparedHoldingsKey } from "./HoldingsStorageDialog";
 import { HoldingsVaultMotion } from "./HoldingsVaultMotion";
 import { HoldingsShareModal, type HoldingsShareData } from "./HoldingsShareCard";
@@ -329,10 +328,32 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   onBacktest?: (state: SimState) => void;
 }) {
   const { portfolio, setPortfolio, generation, setStorage } = useHoldingsSession();
-  const savedView = useSyncExternalStore(subscribeHoldingsView, () => readHoldingsView(ownerId), () => "detailed");
-  const [demoView, setDemoView] = useState<"simple" | "detailed">("detailed");
-  const view = sandbox ? demoView : savedView;
-  const simple = view === "simple";
+  const savedColumns = useSyncExternalStore(subscribeHoldingsView, () => readHoldingColumns(ownerId), () => defaultHoldingColumns);
+  const [demoColumns, setDemoColumns] = useState(defaultHoldingColumns);
+  const columns = sandbox ? demoColumns : savedColumns;
+  const shown = holdingColumns.map((_, index) => !!(columns & (1 << index)));
+  const columnTracks = ["minmax(85px, 1.15fr)", "minmax(72px, 1fr)", "minmax(85px, 1fr)", "minmax(48px, .65fr)"];
+  const [columnsOpen, setColumnsOpen] = useState(false);
+  const columnsId = useId();
+  const columnsPicker = useRef<HTMLDivElement>(null);
+  const columnButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!columnsOpen) return;
+    function closeOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !columnsPicker.current?.contains(event.target)) setColumnsOpen(false);
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setColumnsOpen(false);
+      columnButton.current?.focus();
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [columnsOpen]);
   const unlocked = !sandbox && portfolio?.ownerId === ownerId ? portfolio : null;
   const openedUnlocked = useRef(!!unlocked);
   const [localPositions, setLocalPositions] = useState<Position[]>(() => (sandbox ? SANDBOX_HOLDINGS : []));
@@ -350,6 +371,9 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [message, setMessage] = useState("");
   const [editor, setEditor] = useState<string | null>(null);
   const removeDialog = useRef<HTMLDialogElement>(null);
+  const watchlistImportDialog = useRef<HTMLDialogElement>(null);
+  const watchlistImportTitle = useId();
+  const watchlistImportDescription = useId();
   const removeTitle = useId();
   const removeDescription = useId();
   const editorTitle = useId();
@@ -1011,7 +1035,9 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         </button>
       </div></header>
     {currencyError && <p role="status">{currencyError}</p>}
-    <div className="hold-dashboard" data-view={view}>
+    <div className="hold-dashboard" style={{
+      "--hold-column-tracks": ["minmax(155px, 2.35fr)", ...columnTracks.filter((_, i) => shown[i]), "58px"].join(" "),
+    } as React.CSSProperties}>
     <aside className="hold-overview" aria-label="Portfolio overview">
     <div className="hold-summary">
       <div className="hold-summary-value">
@@ -1026,7 +1052,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           : missing ? (loading ? "Loading closing prices…" : "Closing price unavailable for one or more holdings")
           : null}</small></div>
       <div className="hold-summary-gain">
-        <small>{simple ? "Gain or loss on current holdings" : "Total unrealized gain"}</small>
+        <small>Total unrealized gain</small>
         {gainTotals.count > 0 ? <>
           <div className="hold-summary-gain-values" data-gain={gainTone(gainTotals.amount)}>
             <b>{signedMoney(gainTotals.amount, currency)}</b>
@@ -1039,7 +1065,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
             ? "Waiting for prices or exchange rate" : "Add average purchase prices"}</small>}
         </>}
       </div>
-      {!simple && <div className="hold-summary-allocation" data-outside-target={ready && !locked && displayedAssigned !== 100}>
+      {<div className="hold-summary-allocation" data-outside-target={ready && !locked && displayedAssigned !== 100}>
         <div className="hold-summary-line">
           <small>Target allocation</small>
           <b>{!ready || locked ? "—" : displayedAssigned > 100
@@ -1057,13 +1083,36 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     <div className="hold-head hold-positions-head">
       <div className="hold-view-heading">
         <h3>Positions</h3>
-        <div className="hold-view-switch" role="group" aria-label="Holdings view">
-          {(["simple", "detailed"] as const).map(option => (
-            <button key={option} type="button" aria-pressed={view === option}
-              onClick={() => sandbox ? setDemoView(option) : saveHoldingsView(ownerId, option)}>
-              {option === "simple" ? "Simple" : "Detailed"}
-            </button>
-          ))}
+        <div className="hold-columns" ref={columnsPicker}>
+          <button type="button" className="hold-columns-toggle hold-control" ref={columnButton}
+            aria-expanded={columnsOpen} aria-controls={columnsId} onClick={() => setColumnsOpen(open => !open)}>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+              <path d="M3 5h14M6 10h8m-6 5h4" />
+            </svg>
+            View
+          </button>
+          <div className="hold-columns-picker" id={columnsId}
+            role="group" aria-label="Visible position columns" data-open={columnsOpen} inert={!columnsOpen}>
+            <div className="hold-columns-header">
+              <strong>Visible columns</strong>
+              <button type="button" disabled={columns === defaultHoldingColumns} onClick={() => {
+                if (sandbox) setDemoColumns(defaultHoldingColumns);
+                else saveHoldingColumns(ownerId, defaultHoldingColumns);
+              }}>Show all</button>
+            </div>
+            <div className="hold-columns-options">
+              {holdingColumns.map((label, index) => (
+                <button type="button" role="switch" key={label} aria-checked={shown[index]} onClick={() => {
+                  const next = columns ^ (1 << index);
+                  if (sandbox) setDemoColumns(next);
+                  else saveHoldingColumns(ownerId, next);
+                }}>
+                  <span>{label}</span>
+                  <i aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
       <div className="hold-position-actions">
@@ -1071,8 +1120,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           Set up encrypted holdings
         </button>}
         {ready && !locked && watchlistReady && missingWatchlistTickers(positions).length > 0 &&
-          <StockWatchlistButton addLabel="Add Watchlist" added={false}
-            disabled={saving} onAdd={() => start("import")} onRemove={() => {}} />}
+          <button type="button" className="hold-control" disabled={!canEdit} aria-haspopup="dialog"
+            onClick={() => watchlistImportDialog.current?.showModal()}>Add Watchlist</button>}
         <button
           type="button"
           className="hold-plan-trigger"
@@ -1123,8 +1172,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     {ready && !locked && !rows.length && <div className="hold-empty"><h3>Add your first holding</h3>
       <p>Enter shares and a target weight to see how far each position drifts from your plan.</p></div>}
     {rows.length > 0 && <div className="hold-column-head" aria-hidden="true">
-      <span>Holding</span><span>Value</span><span>{simple ? "Gain or loss" : "Gain"}</span>
-      {!simple && <><span>Weight</span><span>Target</span></>}<span />
+      <span>Holding</span>{holdingColumns.map((label, i) => shown[i] && <span key={label}>{label}</span>)}<span />
     </div>}
     {rows.map(row => {
       const weight = !missing && total > 0 && row.value !== null ? row.value / total * 100 : null;
@@ -1168,17 +1216,17 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           <span className="watch-card-logo hold-cash-icon" aria-hidden="true">$</span>
           <span><b>{positionName}</b></span>
         </span>}
-        <div className="hold-position-value"><b>{row.value === null ? "—" : money(row.value, currency)}</b>
+        {shown[0] && <div className="hold-position-value"><small className="hold-mobile-label">Value</small><b>{row.value === null ? "—" : money(row.value, currency)}</b>
           {row.cash ? row.cash !== currency && <small>{money(row.shares, row.cash)} {row.cash}</small>
             : <small>{row.shares.toLocaleString("en-US", { maximumFractionDigits: 4 })} shares</small>}
-        </div>
-        <div className="hold-position-gain" aria-label="Unrealized gain">
+        </div>}
+        {shown[1] && <div className="hold-position-gain" aria-label="Unrealized gain"><small className="hold-mobile-label">Gain</small>
           {row.gain ? <>
             <b data-gain={gainTone(row.gain.amount)}>{signedMoney(row.gain.amount, currency)}</b>
             <small>{signedPercent(row.gain.amount / row.gain.cost * 100)} gain</small>
           </> : <small>{row.cash || row.shares === 0 ? "—" : row.averagePrice === undefined ? "No avg. price" : "Gain unavailable"}</small>}
-        </div>
-        {!simple && <><div className="hold-position-weight" aria-label="Weight">
+        </div>}
+        {shown[2] && <div className="hold-position-weight" aria-label="Weight">
           <small className="hold-mobile-label">Weight</small>
           <div className="hold-allocation-current">
             {displayedWeight === null ? <small>—</small> : <b>{percent(displayedWeight)}%</b>}
@@ -1186,11 +1234,11 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
               aria-label={`${outsideZone} rebalance range`}>{outsideZone}</span>}
           </div>
           {!row.cash && lower !== upper && <small>{zone} range</small>}
-        </div>
-        <div className="hold-position-target" aria-label="Target weight">
+        </div>}
+        {shown[3] && <div className="hold-position-target" aria-label="Target weight">
           <small className="hold-mobile-label">Target</small>
           {row.cash || (row.shares === 0 && row.target === 0) ? <small>—</small> : <b>{percent(row.target)}%</b>}
-        </div></>}
+        </div>}
         <button className="hold-control hold-position-edit" disabled={!canEdit} aria-label={(editor === rowKey && !editorClosing ? "Close edit for " : "Edit ") + positionName}
           aria-expanded={editor === rowKey && !editorClosing}
           aria-controls={editor === rowKey ? editorTitle + "-card" : undefined}
@@ -1202,6 +1250,18 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     </section>
     </div>
     </>}
+    <dialog ref={watchlistImportDialog} className="hold-storage-dialog hold-remove-dialog"
+      aria-labelledby={watchlistImportTitle} aria-describedby={watchlistImportDescription}>
+      <h3 id={watchlistImportTitle}>Add your watchlist?</h3>
+      <p id={watchlistImportDescription}>Stocks that aren’t already in Holdings will be added with zero shares.</p>
+      <div className="hold-remove-actions">
+        <button type="button" className="hold-control" autoFocus onClick={() => watchlistImportDialog.current?.close()}>Cancel</button>
+        <button type="button" className="hold-control hold-watchlist-confirm" disabled={!canEdit} onClick={() => {
+          watchlistImportDialog.current?.close();
+          start("import");
+        }}>Add stocks</button>
+      </div>
+    </dialog>
     <dialog ref={removeDialog} className="hold-storage-dialog hold-remove-dialog" aria-labelledby={removeTitle} aria-describedby={removeDescription}>
       <h3 id={removeTitle}>Remove holding?</h3>
       <p id={removeDescription}>{positions.find(position => holdingEditorKey(position) === editor)?.ticker || "This holding"} will be removed from your portfolio.</p>

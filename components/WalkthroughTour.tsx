@@ -152,7 +152,6 @@ function closeExpanded(selector: string) {
 
 const advancedPickerToggle = ".advanced-kpi-title .advanced-metric-toggle";
 const advancedPicker = '.advanced-kpi-picker[data-open="true"]';
-const holdingsViewButton = (label: string) => () => findButtonByText(".hold-view-switch", label);
 
 // Keep this tour to the essentials. When a feature or layout changes, update its full step and check the quick tour's copy and spotlights.
 function buildQuickSteps(showLearn: boolean): WalkthroughStep[] {
@@ -1111,19 +1110,17 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       id: "mystocks-holdings",
       chapter: "Holdings",
       scopes: ["full", "holdings"],
-      title: "Choose a Simple or Detailed holdings view",
-      body: "Simple shows positions and their values. Switch to Detailed for target weights, allocation drift, and planning tools. Both views use the same holdings.",
+      title: "Choose which holdings columns to show",
+      body: "Use View to show or hide Value, Gain, Weight, and Target.",
       targets: () => [
-        document.querySelector(".hold-view-switch") ?? document.querySelector('#navList a[data-section="holdings"]'),
+        document.querySelector(".hold-columns-toggle") ?? document.querySelector('#navList a[data-section="holdings"]'),
       ],
       padding: 12,
       run: async (driver, cursor) => {
         await cursor.click('#navList a[data-section="holdings"]', { triggerDomClick: false });
         driver.openMyStocks("holdings");
         await cursor.waitFor("article.holdings-panel", 2000);
-        await cursor.click(holdingsViewButton("Simple"));
-        await cursor.wait(500);
-        await cursor.click(holdingsViewButton("Detailed"));
+        await cursor.moveTo(".hold-columns-toggle");
       },
     },
     {
@@ -1143,14 +1140,10 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Holdings",
       scopes: ["holdings"],
       title: "Backtest your holdings in Simulation",
-      body: "In Detailed view, Backtest loads your portfolio value and stock weights into Simulation. Explore how that allocation would have performed historically.",
+      body: "Backtest loads your portfolio value and stock weights into Simulation. Explore how that allocation would have performed historically.",
       targets: () => document.querySelector(".hold-backtest-trigger") ?? document.querySelector("#simCapital"),
       run: async (driver, cursor) => {
         driver.openMyStocks("holdings");
-        if (await cursor.waitFor('.hold-view-switch button[aria-pressed="true"]')) {
-          const detailed = holdingsViewButton("Detailed");
-          if (detailed()?.getAttribute("aria-pressed") === "false") await cursor.click(detailed);
-        }
         const selector = ".hold-backtest-trigger:not(:disabled)";
         if (await cursor.waitFor(selector, 5000)) {
           await cursor.click(selector);

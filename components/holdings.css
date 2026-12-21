@@ -87,42 +87,57 @@
 }
 .hold-positions-head { flex-wrap: wrap; }
 .hold-view-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.hold-view-switch {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--panel-2);
-}
-.hold-view-switch::before {
-  content: "";
+.hold-columns { position: relative; }
+.holdings-panel .hold-columns-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding-inline: 14px; }
+.hold-columns-toggle svg { width: 16px; height: 16px; }
+.hold-columns-picker {
   position: absolute;
-  inset: 3px auto 3px 3px;
-  width: calc(50% - 3px);
-  border-radius: inherit;
-  background: var(--obsidian-selection, #2155bf);
-  transition: transform 360ms cubic-bezier(.22, 1, .36, 1);
+  inset-block-start: calc(100% + 8px);
+  inset-inline-start: 0;
+  z-index: 34;
+  width: min(248px, 72vw);
+  padding: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px #0004;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-5px);
+  transition: opacity .16s ease, transform .16s ease, visibility 0s linear .16s;
 }
-.hold-dashboard[data-view="detailed"] .hold-view-switch::before { transform: translateX(100%); }
-.holdings-panel .hold-view-switch button {
-  position: relative;
-  background: transparent;
-  border: none;
-  border-radius: inherit;
-  padding: 0 12px;
-  min-height: 26px;
-  font: 600 12px var(--font-display), system-ui, sans-serif;
-  color: var(--ink-2);
-  transition: color 180ms ease;
+.hold-columns-picker[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
 }
-.holdings-panel .hold-view-switch button[aria-pressed="true"] { color: white; }
-.hold-dashboard[data-view="simple"] :is(.hold-column-head, .hold-position) {
-  grid-template-columns: minmax(0, 1.6fr) 1fr 1fr 58px;
+.hold-columns-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 5px 10px; font-size: 14px; }
+.holdings-panel .hold-columns-header button {
+  background: transparent; border: 0; padding: 4px; color: var(--ink-2); font: inherit; font-size: 12px;
 }
+.hold-columns-header button:disabled { opacity: .45; }
+.hold-columns-options { display: grid; gap: 3px; border-top: 1px solid var(--line); padding-top: 7px; }
+.holdings-panel .hold-columns-options button {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 38px; padding: 6px 8px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--ink); font: inherit; font-size: 13px;
+}
+.holdings-panel .hold-columns-options button:hover { background: var(--panel-2); }
+.hold-columns-options i {
+  width: 32px; height: 18px; padding: 2px; border-radius: 99px;
+  background: var(--line); border: 1px solid var(--ink-3);
+  display: flex; align-items: center;
+}
+.hold-columns-options i::before {
+  content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--ink-2);
+  transition: transform .16s ease;
+}
+.hold-columns-options [aria-checked="true"] i { background: #2861bb; border-color: #2861bb; }
+.hold-columns-options [aria-checked="true"] i::before { background: white; transform: translateX(14px); }
 @media (prefers-reduced-motion: reduce) {
-  .hold-view-switch::before, .holdings-panel .hold-view-switch button { transition: none; }
+  .hold-columns-picker, .hold-columns-options i::before { transition: none; }
 }
 .hold-position-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-inline-start: auto; }
 .holdings-panel .hold-position-actions > button {
@@ -254,8 +269,7 @@
 .hold-empty p { margin: 8px auto 0; max-width: 44ch; color: var(--ink-2); }
 .hold-position, .hold-column-head {
   display: grid;
-  grid-template-columns: minmax(155px, 2.35fr) minmax(85px, 1.15fr) minmax(72px, 1fr)
-    minmax(85px, 1fr) minmax(48px, .65fr) 58px;
+  grid-template-columns: var(--hold-column-tracks);
   align-items: center;
   gap: 12px;
 }
@@ -313,6 +327,10 @@
   margin-top: 14px;
 }
 .holdings-panel .hold-remove-actions .hold-control { min-height: 40px; padding-inline: 14px; }
+.holdings-panel .hold-remove-actions .hold-watchlist-confirm:not(:disabled) {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+}
 .holdings-panel .hold-remove-dialog .hold-remove-actions .hold-remove-confirm {
   color: var(--stock-red, #dc8179);
   border-color: color-mix(in srgb, currentColor 48%, var(--line));
@@ -622,11 +640,7 @@
   .hold-breakdown li i { flex: 0 0 7px; height: 7px; }
   .hold-positions-head { align-items: stretch; flex-direction: column; }
   .hold-view-heading { justify-content: space-between; }
-  .holdings-panel .hold-view-switch button { min-height: 40px; }
-  .hold-dashboard[data-view="simple"] .hold-position {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    grid-template-areas: "company company company company edit edit" "value value value gain gain gain";
-  }
+  .hold-columns .hold-columns-picker { inset-inline: auto 0; transform-origin: top right; }
   .hold-position-actions {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
@@ -644,27 +658,21 @@
   .hold-column-head { display: none; }
   .hold-mobile-label { display: block; }
   .hold-position {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    grid-template-areas:
-      "company company company company edit edit"
-      "value value value gain gain gain"
-      "weight weight weight target target target";
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     padding: 12px 0;
     border: 0;
   }
   .hold-position .hold-company {
-    grid-area: company;
+    grid-area: 1 / 1;
     min-width: 0;
     min-height: 44px;
     overflow-wrap: anywhere;
   }
   .hold-company .watch-card-logo { flex: 0 0 34px; width: 34px; height: 34px; }
-  .hold-position-edit { grid-area: edit; justify-self: end; min-width: 48px; min-height: 44px; }
-  .hold-position-value { grid-area: value; overflow-wrap: anywhere; }
-  .hold-position-gain { grid-area: gain; text-align: end; overflow-wrap: anywhere; }
-  .hold-position-weight { grid-area: weight; }
-  .hold-position-target { grid-area: target; }
+  .hold-position-edit { grid-area: 1 / 2; justify-self: end; min-width: 48px; min-height: 44px; }
+  .hold-position-value { overflow-wrap: anywhere; }
+  .hold-position-gain { text-align: start; overflow-wrap: anywhere; }
   .hold-position :is(.hold-position-weight, .hold-position-target) {
     align-self: stretch;
     align-content: start;
