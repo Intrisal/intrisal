@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { defaultHoldingColumns, holdingColumns, readHoldingColumns, saveHoldingColumns, subscribeHoldingsView } from "@/lib/holdingsView";
+import { defaultHoldingColumns, holdingBadgeBits, holdingBadges, holdingColumns, readHoldingColumns, saveHoldingColumns, subscribeHoldingsView } from "@/lib/holdingsView";
 import { BrandLogo } from "./BrandLogo";
 import { MuseDisruptionContext } from "@/components/MuseDisruptionContext";
 import { SignalDataWarning } from "./SignalDataWarning";
@@ -332,8 +332,30 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [demoColumns, setDemoColumns] = useState(defaultHoldingColumns);
   const columns = sandbox ? demoColumns : savedColumns;
   const shown = holdingColumns.map((_, index) => !!(columns & (1 << index)));
+  const [showSignals, showBusinessRisk] = holdingBadgeBits.map(bit => !!(columns & bit));
   const columnTracks = ["minmax(85px, 1.15fr)", "minmax(72px, 1fr)", "minmax(85px, 1fr)", "minmax(48px, .65fr)"];
   const [columnsOpen, setColumnsOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const addOptionsId = useId();
+  const addPicker = useRef<HTMLDivElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!addOpen) return;
+    function closeOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !addPicker.current?.contains(event.target)) setAddOpen(false);
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setAddOpen(false);
+      addButton.current?.focus();
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [addOpen]);
   const columnsId = useId();
   const columnsPicker = useRef<HTMLDivElement>(null);
   const columnButton = useRef<HTMLButtonElement>(null);
@@ -432,6 +454,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     try { setSkipped(localStorage.getItem(skipKey) === "1"); } catch {}
   }, [skipKey, sandbox]);
   const canEdit = ready && (sandbox || !!unlocked) && !saving;
+  const canAddWatchlist = canEdit && !locked && watchlistReady && missingWatchlistTickers(positions).length > 0;
   const needsFx = positions.some(p => p.shares > 0 && listingCurrency(p.ticker) !== currency);
   useEffect(() => () => {
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
@@ -904,8 +927,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           </div>
           {message && !editorClosing && <p className="hold-form-message" role="alert">{message}</p>}
           <footer className="hold-form-footer">
-            {editing && !editingCash && <button className="hold-remove" type="button"
-              onClick={() => removeDialog.current?.showModal()}>Remove</button>}
+            {editing && <button className="hold-remove" type="button"
+              onClick={() => removeDialog.current?.showModal()}>{existingCash ? "Remove cash" : "Remove"}</button>}
             <div>
               <button type="button" onClick={() => { closeEditor(); setMessage(""); }}>Cancel</button>
               <button type="submit">{existingCash || (editing && !editingCash) ? "Save changes" : title}</button>
@@ -1092,17 +1115,17 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
             View
           </button>
           <div className="hold-columns-picker" id={columnsId}
-            role="group" aria-label="Visible position columns" data-open={columnsOpen} inert={!columnsOpen}>
+            role="group" aria-label="Position display options" data-open={columnsOpen} inert={!columnsOpen}>
             <div className="hold-columns-header">
-              <strong>Visible columns</strong>
+              <strong>Show in positions</strong>
               <button type="button" disabled={columns === defaultHoldingColumns} onClick={() => {
                 if (sandbox) setDemoColumns(defaultHoldingColumns);
                 else saveHoldingColumns(ownerId, defaultHoldingColumns);
               }}>Show all</button>
             </div>
             <div className="hold-columns-options">
-              {holdingColumns.map((label, index) => (
-                <button type="button" role="switch" key={label} aria-checked={shown[index]} onClick={() => {
+              {[...holdingColumns, ...holdingBadges].map((label, index) => (
+                <button type="button" role="switch" key={label} aria-checked={!!(columns & (1 << index))} onClick={() => {
                   const next = columns ^ (1 << index);
                   if (sandbox) setDemoColumns(next);
                   else saveHoldingColumns(ownerId, next);
@@ -1119,9 +1142,6 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         {!unlocked && !locked && <button type="button" className="hold-storage-trigger" disabled={!ready} onClick={() => start("settings")}>
           Set up encrypted holdings
         </button>}
-        {ready && !locked && watchlistReady && missingWatchlistTickers(positions).length > 0 &&
-          <button type="button" className="hold-control" disabled={!canEdit} aria-haspopup="dialog"
-            onClick={() => watchlistImportDialog.current?.showModal()}>Add Watchlist</button>}
         <button
           type="button"
           className="hold-plan-trigger"
@@ -1154,12 +1174,24 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           </button>
         )}
         <button className="hold-control" disabled={!canEdit} onClick={() => start("csv")}>Import holdings</button>
-        <button className="hold-control" disabled={!canEdit} aria-expanded={editor === newCash && !editorClosing}
-          aria-controls={editor === newCash ? editorTitle + "-card" : undefined}
-          onClick={() => start("cash")}>Add Cash</button>
-        <button className="hold-control" disabled={!canEdit} aria-expanded={editor === "" && !editorClosing}
-          aria-controls={editor === "" ? editorTitle + "-card" : undefined}
-          onClick={() => start("add")}>Add holding</button>
+        <div className="hold-add-picker" ref={addPicker}>
+          <button type="button" className="hold-control hold-add-trigger" ref={addButton}
+            disabled={!canEdit} aria-expanded={addOpen && canEdit} aria-controls={addOptionsId}
+            onClick={() => setAddOpen(open => !open)}>
+            Add <span aria-hidden="true">▾</span>
+          </button>
+          <div id={addOptionsId} className="hold-add-options" role="group" aria-label="Add to holdings"
+            data-open={addOpen && canEdit} inert={!addOpen || !canEdit}>
+            <button type="button" aria-haspopup="dialog" disabled={!canAddWatchlist}
+              onClick={() => {
+                setAddOpen(false);
+                addButton.current?.focus();
+                watchlistImportDialog.current?.showModal();
+              }}>Add Watchlist</button>
+            <button type="button" onClick={() => { setAddOpen(false); start("cash"); }}>Add Cash</button>
+            <button type="button" onClick={() => { setAddOpen(false); start("add"); }}>Add Holding</button>
+          </div>
+        </div>
       </div>
     </div>
     {(editor === "" || editor === newCash) && renderEditor()}
@@ -1200,16 +1232,18 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
                 <button className="hold-ticker-button" type="button" onClick={() => onSelect(row.ticker)}>
                   {row.ticker}{accountTag}
                 </button>
-                {signal && (
-                  <span className={`stock-signal-row hold-simple-signal ${stockSignalClass(signal.signal) ?? ""}`}>
-                    {signal.signal}{signal.caution && !isKnownFund(row.ticker) && <SignalDataWarning />}
-                  </span>
-                )}
-                <MuseDisruptionContext ticker={row.ticker} showRiskLabel />
               </span>
               <button className="hold-name-button" type="button" tabIndex={-1} onClick={() => onSelect(row.ticker)}>
                 <small>{displayCompanyName(row.ticker, names[row.ticker])}</small>
               </button>
+              <span className="hold-company-ticker hold-company-signals">
+                {showSignals && signal && (
+                  <span className={`stock-signal-row hold-simple-signal ${stockSignalClass(signal.signal) ?? ""}`}>
+                    {signal.signal}{signal.caution && !isKnownFund(row.ticker) && <SignalDataWarning />}
+                  </span>
+                )}
+                {showBusinessRisk && <MuseDisruptionContext ticker={row.ticker} showRiskLabel />}
+              </span>
             </span>
           </div>
         ) : <span className="hold-company">
@@ -1263,8 +1297,10 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       </div>
     </dialog>
     <dialog ref={removeDialog} className="hold-storage-dialog hold-remove-dialog" aria-labelledby={removeTitle} aria-describedby={removeDescription}>
-      <h3 id={removeTitle}>Remove holding?</h3>
-      <p id={removeDescription}>{positions.find(position => holdingEditorKey(position) === editor)?.ticker || "This holding"} will be removed from your portfolio.</p>
+      <h3 id={removeTitle}>{editor && cashCurrency(editor) ? "Remove cash balance?" : "Remove holding?"}</h3>
+      <p id={removeDescription}>{editor && cashCurrency(editor)
+        ? `Your ${cashCurrency(editor)} cash balance will be removed from your portfolio.`
+        : `${positions.find(position => holdingEditorKey(position) === editor)?.ticker || "This holding"} will be removed from your portfolio.`}</p>
       <div className="hold-remove-actions">
         <button type="button" className="hold-control" onClick={() => removeDialog.current?.close()}>Cancel</button>
         <button type="button" className="hold-control hold-remove-confirm" disabled={!canEdit} onClick={() => {
@@ -1272,7 +1308,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           if (!editor || editor === newCash || !canEdit) return;
           void save(positions.filter(position => holdingEditorKey(position) !== editor));
           if (sandbox) closeEditor();
-        }}>Remove holding</button>
+        }}>{editor && cashCurrency(editor) ? "Remove cash" : "Remove holding"}</button>
       </div>
     </dialog>
     {!sandbox && csvImportOpen && <HoldingsImportDialog

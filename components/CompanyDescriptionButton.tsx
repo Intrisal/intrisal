@@ -7,16 +7,9 @@ type DescriptionResult = {
   ticker: string;
   name: string;
   description: string | null;
-  source: string | null;
-  form: string | null;
-  asOf: string | null;
 };
 
-function isSecSource(source: string) {
-  return /^https:\/\/(?:[^./]+\.)*sec\.gov(?:[/:?#]|$)/i.test(source);
-}
-
-export function CompanyDescriptionButton({ ticker, isFund }: { ticker: string; isFund: boolean }) {
+export function CompanyDescriptionButton({ ticker }: { ticker: string }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [profile, setProfile] = useState<DescriptionResult | null>(null);
@@ -88,11 +81,6 @@ export function CompanyDescriptionButton({ ticker, isFund }: { ticker: string; i
             : failed ? <p className="company-description-status">Description couldn’t be loaded. Try again.</p>
               : profile?.description ? <p>{profile.description}</p>
                 : <p className="company-description-status">Company description unavailable.</p>}
-          {!isFund && profile?.source && !isSecSource(profile.source) && (
-            <a href={profile.source} target="_blank" rel="noreferrer">
-              Source{profile.form ? ` · ${profile.form}` : ""}{profile.asOf ? ` · ${new Date(profile.asOf + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })}` : ""}
-            </a>
-          )}
         </section>
     </div>
   );

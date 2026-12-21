@@ -140,7 +140,8 @@
   .hold-columns-picker, .hold-columns-options i::before { transition: none; }
 }
 .hold-position-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-inline-start: auto; }
-.holdings-panel .hold-position-actions > button {
+.holdings-panel .hold-position-actions > button,
+.holdings-panel .hold-position-actions .hold-add-trigger {
   min-height: 24px;
   min-width: 46px;
   padding: 0 10px;
@@ -148,6 +149,32 @@
   font-size: 11px;
   line-height: 1.2;
 }
+.hold-add-picker { position: relative; min-width: 0; }
+.hold-add-trigger { width: 100%; }
+.hold-add-options {
+  position: absolute; z-index: 10; inset-block-start: calc(100% + 6px); inset-inline-end: 0;
+  display: grid; gap: 2px;
+  min-width: 148px; padding: 4px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel-2); box-shadow: 0 12px 28px rgb(0 0 0 / 24%);
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transform: translateY(-5px);
+  transition: opacity 130ms ease-in, transform 130ms ease-in, visibility 0s 130ms;
+}
+.hold-add-options[data-open="true"] {
+  opacity: 1; visibility: visible; pointer-events: auto;
+  transform: translateY(0);
+  transition: opacity 180ms ease-out, transform 180ms cubic-bezier(.2, .75, .3, 1), visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hold-add-options, .hold-add-options[data-open="true"] { transition: none; transform: none; }
+}
+.holdings-panel .hold-add-options button {
+  padding: 6px 9px; border: 0; border-radius: 7px; background: transparent;
+  color: var(--ink); font: 650 12px/1.2 var(--font-display), system-ui, sans-serif;
+  text-align: start; white-space: nowrap;
+}
+.holdings-panel .hold-add-options button:enabled:is(:hover, :focus-visible) { background: var(--panel); }
+.holdings-panel .hold-add-options button:disabled { opacity: .45; }
 .hold-position-actions > .stock-watchlist-button { gap: 5px; }
 .hold-position-actions > .stock-watchlist-button svg { width: 12px; height: 12px; }
 .layout > .center:has(#holdings-view:not([hidden])) { max-width: 1840px; }
@@ -278,26 +305,30 @@
 .hold-mobile-label { display: none; }
 .hold-position b { font-size: 14px; }
 .hold-position .hold-company { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0; border: 0; background: transparent; }
-.hold-simple-company { min-width: 0; }
+.hold-position .hold-company > .hold-simple-company { min-width: 0; gap: 2px; }
 .hold-position .hold-company .watch-card-logo { flex-shrink: 0; }
 .hold-position button:is(.hold-company, .hold-logo-button, .hold-ticker-button, .hold-name-button) { cursor: pointer; }
 .hold-position .hold-logo-button { padding: 0; }
 .holdings-panel .hold-name-button {
   display: block;
+  min-height: 0;
   padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
+  line-height: 1.2;
   text-align: left;
 }
 .hold-position :is(.hold-name-button:hover, button.hold-company:hover b) { text-decoration: underline; }
 .hold-company-ticker { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }
+.hold-company-signals:empty { display: none; }
 .holdings-panel .hold-ticker-button {
+  min-height: 0;
   padding: 0;
   border: 0;
   background: transparent;
-  font: 700 14px var(--font-display), system-ui, sans-serif;
+  font: 700 14px/1.25 var(--font-display), system-ui, sans-serif;
 }
 .hold-ticker-button:hover { text-decoration: underline; }
 .hold-simple-signal { font-size: 11px; font-weight: 650; white-space: nowrap; }
@@ -646,7 +677,9 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
     margin-inline-start: 0;
   }
-  .holdings-panel .hold-position-actions > button { min-height: 44px; padding-inline: 6px; }
+  .holdings-panel .hold-position-actions > button,
+  .holdings-panel .hold-position-actions .hold-add-trigger { min-height: 44px; padding-inline: 6px; }
+  .holdings-panel .hold-add-options button { min-height: 44px; }
   .hold-position-actions > .stock-watchlist-button { width: 100%; }
   .hold-position-group {
     padding: 0 12px;

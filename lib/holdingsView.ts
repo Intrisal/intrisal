@@ -13,8 +13,12 @@ function readHoldingsView(owner: string): HoldingsView {
 }
 
 export const holdingColumns = ["Value", "Gain", "Weight", "Target"] as const;
+export const holdingBadges = ["Signals", "Business model risk"] as const;
 
-export const defaultHoldingColumns = (1 << holdingColumns.length) - 1;
+const defaultColumnMask = (1 << holdingColumns.length) - 1;
+export const holdingBadgeBits = holdingBadges.map((_, index) => 1 << (holdingColumns.length + index));
+const defaultBadgeMask = holdingBadgeBits.reduce((mask, bit) => mask | bit, 0);
+export const defaultHoldingColumns = defaultColumnMask | defaultBadgeMask;
 
 const columnFallback = new Map<string, number>();
 
@@ -22,15 +26,19 @@ export function readHoldingColumns(owner: string): number {
   const fallbackMask = columnFallback.get(owner);
   if (fallbackMask !== undefined) return fallbackMask;
   try {
-    const saved = localStorage.getItem(`intrisal.holdings.columns.${owner}`);
-    if (saved !== null && /^(?:[0-9]|1[0-5])$/.test(saved)) return Number(saved);
+    const saved = localStorage.getItem(`intrisal.holdings.visibility.${owner}`);
+    if (saved !== null && /^\d+$/.test(saved) && Number(saved) <= defaultHoldingColumns) return Number(saved);
+    const legacy = localStorage.getItem(`intrisal.holdings.columns.${owner}`);
+    if (legacy !== null && /^\d+$/.test(legacy) && Number(legacy) <= defaultColumnMask) {
+      return Number(legacy) | defaultBadgeMask;
+    }
   } catch { /* Storage is blocked. */ }
-  return readHoldingsView(owner) === "simple" ? 3 : defaultHoldingColumns;
+  return readHoldingsView(owner) === "simple" ? 3 | defaultBadgeMask : defaultHoldingColumns;
 }
 
 export function saveHoldingColumns(owner: string, columns: number) {
   try {
-    localStorage.setItem(`intrisal.holdings.columns.${owner}`, String(columns));
+    localStorage.setItem(`intrisal.holdings.visibility.${owner}`, String(columns));
     columnFallback.delete(owner);
   } catch {
     columnFallback.set(owner, columns);

@@ -4149,8 +4149,6 @@
       }
       .company-description-popover p { margin: 10px 0 0; color: var(--ink-2); font-size: 13px; line-height: 1.55; }
       .company-description-popover .company-description-status { color: var(--ink-3); }
-      .company-description-popover a { display: inline-block; margin-top: 12px; color: var(--focus); font-size: 11px; font-weight: 700; text-decoration: none; }
-      .company-description-popover a:hover { text-decoration: underline; }
       .stock-identity-logo {
         position: absolute; right: calc(100% + 12px); top: 50%; translate: 0 -50%;
         display: grid; place-items: center; flex: none;
