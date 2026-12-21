@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
+import { RiskArtwork } from "./RiskArtwork";
+import { useId, useRef, useState } from "react";
 import { Logo } from "./LandingDemos";
 import { formatPercent } from "./demoData";
 import replay from "./signalReplay.json";
@@ -216,23 +217,65 @@ function RiskScale({ title, level }: { title: string; level: string }) {
 
 export function RiskProfiles() {
   const [profile, setProfile] = useState(profiles[0]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  function openReport(item: typeof profiles[number]) {
+    setProfile(item);
+    dialog.current?.showModal();
+  }
+
+  async function closeReport() {
+    const report = dialog.current;
+    if (!report?.open || report.hasAttribute("data-closing")) return;
+
+    report.setAttribute("data-closing", "");
+    const exit = report.getAnimations().find(
+      animation => animation instanceof CSSAnimation && animation.animationName === "risk-report-out",
+    );
+    if (exit) await exit.finished.catch(() => {});
+    if (report.open) report.close();
+    report.removeAttribute("data-closing");
+  }
   return (
-    <section id="risk-outlook" className="risk-profiles">
-      <div className="research-inner">
-        <div>
+    <section id="risk-outlook" className="risk-profiles" aria-labelledby="risk-heading">
+      <div className="risk-stage">
+        <div className="risk-copy">
           <div className="research-kicker">Risk Outlook</div>
-          <h2>Where’s the risk?</h2>
-          <p>See what could threaten a company’s business and how sensitive its sales are to the economy.</p>
+          <h2 id="risk-heading">Where’s<br />the risk?</h2>
+          <p>Explore what could hurt each business and what helps it weather a downturn.</p>
+          <button type="button" onClick={() => openReport(profiles[0])}>Explore risk profiles <span aria-hidden="true">&rarr;</span></button>
+        </div>
+        {profiles.map(item => (
+          <button type="button" key={item.ticker} className="risk-tile risk-art" data-stock={item.ticker}
+            onClick={() => openReport(item)} aria-label={`View ${item.name} risk profile`}>
+            <RiskArtwork ticker={item.ticker} />
+            <span>{item.name}</span>
+          </button>
+        ))}
+        {profiles.map(item => (
+          <button type="button" key={item.name} className="risk-tile risk-stat" data-stock={item.ticker}
+            onClick={() => openReport(item)}>
+            <b>{item.ticker}</b>
+            <RiskScale title="Business Model Risk" level={item.risk} />
+          </button>
+        ))}
+        <div className="risk-tile risk-wave" aria-hidden="true" />
+        <div className="risk-tile risk-wave risk-wave-alt" aria-hidden="true" />
+      </div>
+      <dialog ref={dialog} className="risk-report" aria-label="Example risk profiles" data-lenis-prevent=""
+        onCancel={event => {
+          event.preventDefault();
+          void closeReport();
+        }}
+        onClick={event => { if (event.target === event.currentTarget) void closeReport(); }}>
+        <div className="risk-content">
+          <button className="risk-dismiss" type="button" aria-label="Close risk profile" onClick={closeReport}>&times;</button>
           <div className="profile-picker" role="group" aria-label="Explore an example risk profile">
             {profiles.map(item => (
               <button key={item.name} aria-pressed={item === profile} onClick={() => setProfile(item)}>
-                {item.name}<small>{item.ticker}</small>
-                <span aria-hidden="true">→</span>
+                {item.name}
               </button>
             ))}
           </div>
-        </div>
-        <article className="risk-report">
           <div key={profile.name}>
             <header><strong>{profile.name}</strong><small>Example profile</small></header>
             <div className="risk-rating">
@@ -248,8 +291,8 @@ export function RiskProfiles() {
               <p><strong>Lower risk</strong> · {profile.down}</p>
             </Disclosure>
           </div>
-        </article>
-      </div>
+        </div>
+      </dialog>
     </section>
   );
 }

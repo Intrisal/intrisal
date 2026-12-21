@@ -475,21 +475,49 @@ html:has(.intrisal-home)::-webkit-scrollbar-thumb:hover { background-color: #675
   display: block;
   margin: 10px 0 0;
   width: 100%;
-  accent-color: #f6be4c;
+  appearance: none;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(90deg,#ce8b28,#ffcf73) left center no-repeat,
+    linear-gradient(#ffffff38,#ffffff38) center no-repeat;
   cursor: pointer;
 }
-.lesson-totals { display: flex; gap: 12%; font-size: 14px; color: #c5c7bd; }
+.lesson-control input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffca62;
+  box-shadow: var(--thumb-glow, none);
+  transform: scale(var(--thumb-scale, 1));
+}
+.lesson-control input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: #ffca62;
+  box-shadow: var(--thumb-glow, none);
+  transform: scale(var(--thumb-scale, 1));
+}
+.lesson-control input:is(:hover,:focus-visible,:active) { --thumb-glow: 0 0 0 6px #ffca6226, 0 0 18px #ffca6255; }
+.lesson-control input:active { --thumb-scale: 1.18; cursor: grabbing; }
+.lesson-control:focus-within strong { color: #ffca62; }
+.lesson-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 4%; font-size: 14px; color: #c5c7bd; }
 .lesson-totals strong { display: block; color: #c5d7d2; font-size: clamp(22px, 2.6vw, 38px); letter-spacing: -.045em; }
 .lesson-totals > :first-child strong, .lesson-result p strong { color: #ffca62; }
 .lesson-bars {
+  position: relative;
   height: clamp(180px, 17vw, 270px);
   display: flex;
   align-items: end;
   gap: .8%;
-  margin-top: 24px;
+  margin-top: 34px;
   border-bottom: 1px solid #ffffff45;
   background: linear-gradient(#ffffff1a 1px, transparent 1px) top / 100% 25%;
 }
+.lesson-ceiling { position: absolute; bottom: calc(100% + 4px); right: 0; font-size: 12px; color: #bdbfb9; }
 .lesson-bars div {
   flex: 1;
   height: 100%;
@@ -499,6 +527,8 @@ html:has(.intrisal-home)::-webkit-scrollbar-thumb:hover { background-color: #675
 }
 .lesson-bars i {
   flex: 1;
+  height: 100%;
+  transform-origin: bottom;
   background: linear-gradient(#ffcf73, #cf8d28);
   border-radius: 2px 2px 0 0;
 }
@@ -613,7 +643,10 @@ html:has(.intrisal-home)::-webkit-scrollbar-thumb:hover { background-color: #675
   }
   .plot-reveal { animation: trace-market 1.1s ease-out backwards; }
   .tool-demo:not([hidden]) { animation: enter-market .38s ease-out; }
-  .lesson-bars i { transition: height .24s ease-out; }
+  .lesson-bars i { transition: transform .42s cubic-bezier(.25,.34,.75,.84); }
+  .lesson-control strong { transition: color .18s; }
+  .lesson-control input::-webkit-slider-thumb { transition: transform .18s, box-shadow .18s; }
+  .lesson-control input::-moz-range-thumb { transition: transform .18s, box-shadow .18s; }
   @keyframes enter-market { from { opacity: 0; translate: 0 14px; } }
   @keyframes trace-market { from { width: 0; } to { width: 800px; } }
 }
@@ -742,6 +775,3 @@ html:has(.intrisal-home)::-webkit-scrollbar-thumb:hover { background-color: #675
   mask-image: linear-gradient(90deg, black, transparent 40% 60%, black);
 }
 .closing-trace path { vector-effect: non-scaling-stroke; }
-@media (min-width: 961px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
-  .risk-profiles .research-inner > div:first-child { position: sticky; top: 104px; }
-}

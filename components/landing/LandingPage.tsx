@@ -14,6 +14,7 @@ import { headline, sans } from "./publicFonts";
 import "./market.css";
 import "./home.css";
 import "./research.css";
+import "./riskSection.css";
 import "./signalReel.css";
 
 export function LandingPage() {

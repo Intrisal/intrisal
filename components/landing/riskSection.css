@@ -1,0 +1,115 @@
+.risk-profiles { background: #0c0d0f; color: #fffaf1; }
+.risk-stage {
+  position: sticky;
+  top: 0;
+  display: grid;
+  place-items: center;
+  height: max(660px, 100svh);
+  overflow: clip;
+  isolation: isolate;
+  background: radial-gradient(ellipse at center, #24221f, transparent 63%);
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+.risk-copy { text-align: center; width: min(32%, 380px); z-index: 1; }
+.risk-copy .research-kicker { color: #ffd182; margin-bottom: 16px; }
+.risk-copy h2 { font: 400 clamp(58px, 6vw, 100px)/.92 var(--headline), Georgia, serif; letter-spacing: -.05em; }
+.risk-copy p { color: #d2cfc7; line-height: 1.5; margin: 24px auto; text-wrap: balance; }
+.risk-copy button {
+  background: #fffaf1;
+  color: #181916;
+  padding: 14px 22px;
+  font-weight: 550;
+  border-radius: 99px;
+}
+.risk-copy:focus-within { opacity: 1 !important; }
+.risk-copy button span { margin-left: 10px; }
+.risk-copy button:hover { background: #ffcb64; }
+.risk-stage .risk-tile {
+  position: absolute;
+  border-radius: clamp(14px, 1.3vw, 26px);
+  overflow: hidden;
+  box-shadow: 0 20px 55px #0005;
+  border: 1px solid #ffffff19;
+}
+.risk-art { width: min(23vw, 40svh); aspect-ratio: 4/3; }
+.risk-art svg { display: block; width: 100%; height: 100%; }
+.risk-art span { position: absolute; bottom: 7%; left: 6%; color: white; background: #090a0dcc; border-radius: 9px; padding: 5px 10px; font-size: 14px; }
+.risk-stage [data-stock=NVDA].risk-art { left: 6%; top: 30%; color: #bef477; background: radial-gradient(circle, #559370, #12352e); }
+.risk-stage [data-stock=AMZN].risk-art { right: 5%; top: 46%; color: #ffb455; background: linear-gradient(135deg, #974822, #39223d); }
+.risk-stage [data-stock=NKE].risk-art { right: 19%; top: 6%; width: min(16vw, 27svh); color: #ff7d82; background: linear-gradient(140deg, #b24c6a, #492c61); }
+.risk-stage .risk-stat { width: clamp(165px, 15vw, 240px); background: #202125; padding: clamp(14px, 1.5vw, 24px); text-align: left; }
+.risk-stat b { display: block; margin-bottom: 10px; color: white; letter-spacing: .07em; }
+.risk-stat .outlook-scale { color: #cdcdd2; font-size: clamp(12px, 1vw, 15px); --level: #ffca69; }
+.risk-stat .outlook-scale[data-level=Low] { --level: #70e5ad; }
+.risk-stat .outlook-scale[data-level=High] { --level: #ff9482; }
+.risk-stat .outlook-scale i[data-lit=false] { background: #414247; }
+.risk-stat[data-stock=NVDA] { left: 17%; top: 73%; }
+.risk-stat[data-stock=AMZN] { left: 19%; bottom: 78%; }
+.risk-stat[data-stock=NKE] { right: 19%; top: 80%; }
+.risk-wave {
+  width: 10vw;
+  aspect-ratio: 4/5;
+  top: 12%;
+  right: 3%;
+  background: repeating-radial-gradient(ellipse at 0 80%, transparent 0 8px,#f7b86d 9px 10px);
+  opacity: .36;
+  pointer-events: none;
+}
+.risk-wave-alt { top: 74%; left: 2%; rotate: 180deg; }
+.risk-report {
+  margin: auto;
+  width: min(550px, 92vw);
+  max-height: 86svh;
+  border: none;
+  padding: 0;
+  border-radius: 22px;
+  background: #fffdf7;
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+.risk-report::backdrop { background: #06070ac9; backdrop-filter: blur(8px); }
+.risk-content { padding: clamp(18px, 3vw, 36px); }
+.risk-report .risk-dismiss { float: right; width: 36px; height: 36px; background: #edeae2; border-radius: 50%; font-size: 22px; }
+.profile-picker { display: flex; gap: 3px; margin: 0 40px 26px 0; }
+.profile-picker button { padding: 0 clamp(6px, 1vw, 14px); font-size: clamp(12px, 3vw, 15px); height: 36px; border-radius: 20px; }
+.profile-picker button:hover { background: #edeae2; }
+.profile-picker button[aria-pressed=true] { background: #123b32; color: white; }
+@media (prefers-reduced-motion: no-preference) {
+  .risk-report[open] { animation: risk-report-in .28s cubic-bezier(.22, 1, .36, 1); }
+  .risk-report[open]::backdrop { animation: risk-backdrop-in .2s ease-out; }
+  .risk-report[open][data-closing] { animation: risk-report-out .2s ease-in both; }
+  .risk-report[open][data-closing]::backdrop { animation: risk-backdrop-out .2s ease-in both; }
+  @keyframes risk-report-in {
+    from { opacity: 0; transform: translateY(14px) scale(.975); }
+  }
+  @keyframes risk-report-out {
+    to { opacity: 0; transform: translateY(14px) scale(.975); }
+  }
+  @keyframes risk-backdrop-in {
+    from { opacity: 0; }
+  }
+  @keyframes risk-backdrop-out {
+    to { opacity: 0; }
+  }
+  .risk-profiles { height: 195svh; }
+  .risk-art svg { transition: transform .45s ease; }
+  .risk-art:hover svg { transform: scale(1.06); }
+}
+@media (max-width: 950px), (max-height: 659px) {
+  .risk-stage { padding-top: 18px; }
+  .risk-copy { width: min(85%, 330px); }
+  .risk-copy h2 { font-size: 54px; }
+  .risk-copy p { margin: 16px auto; font-size: 15px; }
+  .risk-stage .risk-stat, .risk-wave { display: none; }
+  .risk-stage .risk-art { width: min(38vw, 22svh); }
+  .risk-stage [data-stock=NVDA].risk-art { left: 6%; top: 6%; }
+  .risk-stage [data-stock=AMZN].risk-art { right: 8%; top: 76%; }
+  .risk-stage [data-stock=NKE].risk-art { right: 6%; top: 8%; width: min(35vw, 20svh); }
+  .risk-stage .risk-stat[data-stock=NVDA] { display: block; top: 76%; left: 5%; width: min(42vw, 180px); padding: 10px; }
+  .risk-stat b { margin-bottom: 2px; font-size: 13px; }
+  .risk-art span { font-size: 11px; padding: 3px 6px; }
+}
+@media (max-height: 659px) {
+  .risk-profiles { height: auto; }
+  .risk-stage .risk-art, .risk-stage [data-stock=NKE].risk-art { width: min(38vw, 160px); }
+}

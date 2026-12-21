@@ -98,6 +98,7 @@ export function startLandingMotion(root: HTMLElement, lenis: Lenis) {
   media.add({
     motion: "(prefers-reduced-motion: no-preference)",
     desktop: "(min-width: 961px)",
+    riskMotion: "(min-height: 660px)",
     tall: "(min-height: 620px)",
   }, ({ conditions }) => {
     if (!conditions?.motion) return;
@@ -109,7 +110,7 @@ export function startLandingMotion(root: HTMLElement, lenis: Lenis) {
     function scene(trigger: Element, start = "top 98%", end = "clamp(top 67%)") {
       return gsap.timeline({
         defaults: { ease: "power2.out" },
-        scrollTrigger: { trigger, start, end, scrub: desktop ? 0.32 : true },
+        scrollTrigger: { trigger, start, end, invalidateOnRefresh: true, scrub: desktop ? 0.32 : true },
       });
     }
 
@@ -121,7 +122,7 @@ export function startLandingMotion(root: HTMLElement, lenis: Lenis) {
     scene(stage, "top top", "top -34%")
       .from(".research-window", { "--terminal-scale": desktop ? 0.91 : 0.97 });
 
-    for (const section of select(".risk-profiles, .learn-preview")) {
+    for (const section of select(".learn-preview")) {
       scene(section, "top 99%", "top 52%").fromTo(section, {
         clipPath: desktop ? "inset(0% 6% round 52px)" : "inset(0% 3% round 24px)",
       }, {
@@ -137,7 +138,7 @@ export function startLandingMotion(root: HTMLElement, lenis: Lenis) {
       });
     }
 
-    for (const group of select(".kpi-lab, .profile-picker, .tool-index, .replay-totals, .lesson-totals")) {
+    for (const group of select(".kpi-lab, .tool-index, .replay-totals, .lesson-totals")) {
       const items = group.querySelectorAll(":scope > button, :scope > div:not(.example-kpi-plot)");
       if (items.length) scene(group).from(items, {
         y: travel * 0.65, opacity: 0.3, stagger: { amount: 0.22 },
@@ -156,8 +157,20 @@ export function startLandingMotion(root: HTMLElement, lenis: Lenis) {
         scrollTrigger: { trigger: demo, start: "top 96%", once: true },
       });
     }
-    scene(select(".risk-report")[0], "top 100%", "top 54%")
-      .from(".risk-report", { y: travel, rotation: desktop ? 3 : 0, scale: 0.94 });
+    if (conditions.riskMotion) {
+      const risk = select(".risk-profiles")[0];
+      const drift = scene(risk, "top bottom", "bottom top");
+      for (const tile of select(".risk-tile")) {
+        const depth = tile.classList.contains("risk-art") ? 1 : tile.classList.contains("risk-stat") ? 0.65 : 0.4;
+        const distance = () => window.innerHeight * (desktop ? 0.28 : 0.08) * depth;
+        drift.fromTo(tile, { y: distance }, {
+          y: () => -distance(), duration: 1, ease: "none",
+        }, 0);
+      }
+      scene(risk, "top 50%", "bottom 50%")
+        .from(".risk-copy", { y: 28, opacity: 0, duration: 0.28 })
+        .to(".risk-copy", { y: -24, opacity: 0, duration: 0.23, ease: "power1.in" }, 0.77);
+    }
 
     // Reveal the actual series from left to right without changing data heights.
     // Complete on first pass so revisiting or editing a chart always shows all data.

@@ -143,34 +143,6 @@
   box-shadow: 0 1px 4px #2223;
 }
 .financial-plot rect { transition: opacity .18s; }
-.risk-profiles { background: radial-gradient(ellipse at 75% 45%, #20594d, #0e322b 76%); color: #fffaf1; }
-.risk-profiles .research-inner { display: grid; grid-template-columns: 39% 54%; gap: 7%; align-items: start; }
-.risk-profiles .research-kicker { color: #ffd182; margin-top: 22px; }
-.risk-profiles p { color: #caddd6; line-height: 1.6; margin-top: 16px; }
-.profile-picker { display: grid; gap: 10px; margin-top: 34px; }
-.profile-picker button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 18px;
-  border: 1px solid #ffffff40;
-  background: #ffffff06;
-  border-radius: 13px;
-  font-size: 18px;
-  font-weight: 550;
-  transition: background .25s, color .25s;
-}
-.profile-picker small { color: inherit; opacity: .75; font-size: 12px; }
-.profile-picker span { margin-left: auto; font-size: 22px; }
-.profile-picker button:hover { background: #ffffff1a; }
-.profile-picker button[aria-pressed=true] { background: var(--paper); color: #123b32; }
-.risk-report {
-  background: #fffdf7;
-  color: var(--ink);
-  padding: clamp(22px,3vw,42px);
-  border-radius: 22px;
-  box-shadow: 0 24px 60px #061a1740;
-}
 .risk-report header { display: flex; align-items: center; justify-content: space-between; font-size: 24px; }
 .risk-rating { display: grid; grid-template-columns: 1fr 1fr; gap: 8%; margin: 22px 0 32px; }
 .outlook-scale { color: var(--muted); font-size: 14px; --level: #ac6b0c; }
@@ -248,7 +220,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .example-kpi-plot i { transition: transform .32s cubic-bezier(.22,1,.36,1), opacity .18s; }
-  .risk-report > div, .company-financials svg { animation: enter-market .36s ease; }
+  .risk-content > div:last-child, .company-financials svg { animation: enter-market .36s ease; }
   .metric-explanation p { transition: opacity .24s, transform .32s; }
 }
 @media (max-width: 960px) {
@@ -256,7 +228,6 @@
   .research-switch button { padding: 9px; font-size: 13px; }
   .company-financials article:first-child { padding-right: 6%; }
   .company-financials article + article { padding-left: 6%; }
-  .risk-profiles .research-inner { grid-template-columns: 36% 60%; gap: 4%; }
   .replay-body { grid-template-columns: 100%; gap: 26px; }
   .replay-totals div { display: flex; align-items: center; gap: 8px; }
   .replay-totals span { margin-right: auto; }
@@ -266,7 +237,7 @@
   .research-inner { width: min(89%,560px); padding-block: 72px; }
   .research-inner h2 { font-size: clamp(40px,9vw,54px); }
   .research-kicker { font-size: 11px; }
-  .kpi-lab, .company-financials, .risk-profiles .research-inner { grid-template-columns: 100%; gap: 32px; }
+  .kpi-lab, .company-financials { grid-template-columns: 100%; gap: 32px; }
   .kpi-lab { padding: 18px 0 64px; }
   .example-kpi-plot { height: 194px; margin: 0 0 14px 35px; }
   .example-kpi-grid { left: -35px; font-size: 11px; }
@@ -284,10 +255,6 @@
   .financial-reading { font-size: 13px; gap: 10px; }
   .financial-reading strong { font-size: 26px; }
   .company-financials p, .risk-report p { font-size: 15px; }
-  .profile-picker { grid-template-columns: repeat(3,1fr); margin-top: 24px; gap: 6px; }
-  .profile-picker button { font-size: 14px; justify-content: center; padding: 12px 2px; }
-  .profile-picker small, .profile-picker span { display: none; }
-  .risk-report { padding: 18px; }
   .risk-report header { font-size: 21px; }
   .risk-rating { gap: 10px; }
   .outlook-scale { font-size: clamp(11px,3.1vw,14px); }

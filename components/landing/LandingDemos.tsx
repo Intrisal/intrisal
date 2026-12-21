@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { WatchlistIcon, SimulationIcon, SignalHistoryIcon } from "../Icons";
+import { AnimatedNumber } from "../AnimatedPrice";
 import { stockSignalClass } from "@/lib/stockSignal";
 import Image from "next/image";
 import { GoogleMark } from "./GoogleAuthButton";
@@ -451,7 +452,13 @@ export function LearnDemo() {
   const late = balance(deposit, 30 - delay);
   const difference = early - late;
   const extraDeposits = deposit * 12 * delay;
-  const barHeight = (years: number) => (100 * balance(deposit, years) / early).toFixed(3) + "%";
+  // A shared linear axis with headroom lets the bars grow with the deposit.
+  const ceiling = 300_000 + deposit * 900;
+  // Keep CSS transforms stable across server and browser math implementations.
+  const barScale = (years: number) => {
+    const scale = balance(deposit, years) / ceiling;
+    return `scaleY(${Number(scale.toPrecision(6))})`;
+  };
 
   return (
     <section id="learn-preview" className="learn-preview" aria-labelledby="lesson-title">
@@ -462,30 +469,33 @@ export function LearnDemo() {
         <label className="lesson-control">
           Monthly investment <strong>{dollars.format(deposit)}</strong>
           <input type="range" min="50" max="1000" step="50" value={deposit} aria-label="Monthly investment"
+            style={{ backgroundSize: `${100 * (deposit - 50) / 950}% 5px, 100% 5px` }}
             aria-valuetext={dollars.format(deposit)} onChange={e => setDeposit(Number(e.target.value))} />
         </label>
         <label className="lesson-control">
           Time before starting <strong>{delay} years</strong>
           <input type="range" min="2" max="20" value={delay} aria-label="Time before starting"
+            style={{ backgroundSize: `${100 * (delay - 2) / 18}% 5px, 100% 5px` }}
             aria-valuetext={delay + " years"} onChange={e => setDelay(Number(e.target.value))} />
         </label>
       </div>
       <div className="lesson-result">
         <div className="lesson-totals">
-          <div>Start today<strong>{dollars.format(early)}</strong></div>
-          <div>Wait {delay} years<strong>{dollars.format(late)}</strong></div>
+          <div>Start today<strong><AnimatedNumber value={early} format={dollars.format} /></strong></div>
+          <div>Wait {delay} years<strong><AnimatedNumber value={late} format={dollars.format} /></strong></div>
         </div>
         <div className="lesson-bars" aria-hidden="true">
+          <span className="lesson-ceiling"><AnimatedNumber value={ceiling} format={dollars.format} /></span>
           {Array.from({ length: 30 }, (_, i) => (
             <div key={i}>
-              <i style={{ height: barHeight(i + 1) }} />
-              <i style={{ height: barHeight(i + 1 - delay) }} />
+              <i style={{ transform: barScale(i + 1) }} />
+              <i style={{ transform: barScale(i + 1 - delay) }} />
             </div>
           ))}
         </div>
         <div className="lesson-years" aria-hidden="true"><span>Today</span><span>10 years</span><span>20 years</span><span>30 years</span></div>
-        <p aria-live="polite">After 30 years, starting earlier adds <strong>{dollars.format(difference)}</strong>.
-          {" "}That includes {dollars.format(extraDeposits)} in extra deposits and {dollars.format(difference - extraDeposits)} in growth.</p>
+        <p aria-live="polite">After 30 years, starting earlier adds <strong><AnimatedNumber value={difference} format={dollars.format} /></strong>.
+          {" "}That includes <AnimatedNumber value={extraDeposits} format={dollars.format} /> in extra deposits and <AnimatedNumber value={difference - extraDeposits} format={dollars.format} /> in growth.</p>
         <small>Illustration assumes a steady 7% annual return and month-end deposits. Excludes taxes and fees. Actual returns vary.</small>
       </div>
     </section>
