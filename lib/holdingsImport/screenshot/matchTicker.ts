@@ -18,6 +18,9 @@ const OCR_CONFUSIONS: Record<string, string[]> = {
   G: ["6"],
   E: ["F"],
   F: ["E"],
+  M: ["N", "V"],
+  N: ["M"],
+  V: ["M"],
 };
 
 /** Tokens that look like words / issuer names, not tickers. */
@@ -28,7 +31,8 @@ const LABEL_TOKENS = /^(AVG|AVERAGE|QTY|QUANTITY|QTE|MKT|LAST|OPEN|CLOSED|BOOK|U
 
 function looksLikeTickerToken(cleaned: string) {
   if (!cleaned || cleaned.length > 10) return false;
-  if (WORD_NOISE.test(cleaned)) return false;
+  // META is both the company name and the ticker. Keep the symbol when it is covered.
+  if (WORD_NOISE.test(cleaned) && !isCoveredHoldingTicker(cleaned)) return false;
   // Real tickers are short symbols, optionally with .TO / .U class suffixes.
   return /^[A-Z][A-Z0-9]{0,5}(?:[.-][A-Z0-9]{1,3})?$/.test(cleaned);
 }
@@ -66,13 +70,18 @@ export type TickerMatch = {
  * Strict on purpose: never map company names / long words onto 1-letter tickers.
  */
 export function matchCoveredTicker(raw: string): TickerMatch | null {
-  const cleaned = raw.trim().toUpperCase().replace(/[^A-Z0-9.-]/g, "");
+  const token = raw.trim();
+  const letters = token.replace(/[^A-Za-z]/g, "");
+  // Mixed case and short lowercase tokens are OCR noise, not holdings symbols.
+  if (letters && letters !== letters.toUpperCase() && letters !== letters.toLowerCase()) return null;
+  if (letters && letters === letters.toLowerCase() && letters.length <= 3) return null;
+  const cleaned = token.toUpperCase().replace(/[^A-Z0-9.-]/g, "");
   if (!cleaned || LABEL_TOKENS.test(cleaned) || !looksLikeTickerToken(cleaned)) return null;
 
   const direct = normalizeTicker(cleaned);
   if (isCoveredHoldingTicker(direct)) {
     // Single-letter covered tickers (A, C, D, …) only when the OCR token is exactly that letter.
-    if (direct.length === 1 && raw.trim() !== direct) return null;
+    if (direct.length <= 2 && token !== direct) return null;
     // "cost" and "Cost" are labels. Costco's ticker is accepted only as COST.
     if (direct === "COST" && raw.trim() !== "COST") return null;
     return {

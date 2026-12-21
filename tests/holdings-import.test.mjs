@@ -325,6 +325,13 @@ test("broker layout catalog covers major brokerages and both themes", () => {
   }
   assert.ok(catalog.brokers.every(broker => broker.themes.includes("light") && broker.themes.includes("dark")));
   assert.equal(importLib.detectScreenshotBroker("Questrade Edge Open Qty Avg Price").id, "questrade");
+  const layout = load("holdingsImport/screenshot/layout");
+  const quantityHeaders = ["Quantity", "Open Qty", "Qty #", "Position", "Shares", "Shares owned"];
+  const costHeaders = ["Average Cost/Unit", "Average Cost", "Cost Basis Per Share", "Cost/Share", "Price Paid", "Avg Price", "Unit Cost", "Average cost basis", "Trd Prc", "Trade Price"];
+  for (const header of quantityHeaders) assert.equal(layout.classifyHoldingsHeader(header), "shares", header);
+  for (const header of costHeaders) assert.equal(layout.classifyHoldingsHeader(header), "avgCost", header);
+  assert.equal(layout.classifyHoldingsHeader("All-time return"), "allTimeReturn");
+  assert.equal(layout.classifyHoldingsHeader("Today's return"), "ignore");
 });
 
 test("TD Average Cost/Unit and E*TRADE Price Paid fill average cost", () => {
@@ -548,6 +555,188 @@ test("a lowercase header letter is not ticker P", () => {
   const rows = importLib.extractHoldingsFromOcrText("p Mkt Value Last\nAAPL 12.5 shares");
   assert.equal(rows.some(row => row.ticker === "P"), false);
   assert.equal(rows.find(row => row.ticker === "AAPL")?.shares, 12.5);
+});
+
+test("a multi-account holdings table keeps quantity, account, and skips uncovered funds", () => {
+  const rows = importLib.extractHoldingsFromOcrLayout([
+    ocrWord("Holdings", 10, 10, 70), ocrWord("Account", 160, 10), ocrWord("Currency", 250, 10),
+    ocrWord("Acc.", 340, 10, 28), ocrWord("allocation", 370, 10, 64),
+    ocrWord("Quantity", 470, 10), ocrWord("Price", 560, 10),
+    ocrWord("Today's", 640, 10, 48), ocrWord("return", 690, 10, 42),
+    ocrWord("Total", 780, 10, 36), ocrWord("value", 818, 10, 36),
+    ocrWord("All-time", 890, 10, 52), ocrWord("return", 944, 10, 42),
+    ocrWord("AMZN", 10, 40), ocrWord("Amazon.com", 50, 40, 70), ocrWord("TFSA", 160, 40), ocrWord("USD", 250, 40),
+    ocrWord("19.92%", 350, 40), ocrWord("142198", 480, 40), ocrWord("$259.32", 555, 40),
+    ocrWord("+$128.40", 650, 40), ocrWord("3.61%", 720, 40), ocrWord("$3,687.48", 790, 40),
+    ocrWord("$36.46", 900, 40), ocrWord("1.00%", 960, 40),
+    ocrWord("AMZN", 10, 70), ocrWord("Amazon.com", 50, 70, 70), ocrWord("Non-registered", 150, 70, 90), ocrWord("USD", 250, 70),
+    ocrWord("7.84%", 350, 70), ocrWord("6.9292", 480, 70), ocrWord("$259.32", 555, 70),
+    ocrWord("$1,796.88", 790, 70), ocrWord("$55.01", 900, 70), ocrWord("3.16%", 960, 70),
+    ocrWord("GOLL", 10, 100), ocrWord("TFSA", 160, 100), ocrWord("23.5115", 480, 100), ocrWord("$61.89", 555, 100), ocrWord("$1,455.13", 790, 100),
+    ocrWord("-$94.49", 900, 100), ocrWord("-6.10%", 960, 100),
+    ocrWord("MSFT", 10, 130), ocrWord("FHSA", 160, 130), ocrWord("1.9663", 480, 130), ocrWord("$440.79", 555, 130), ocrWord("$866.73", 790, 130),
+    ocrWord("-$2.22", 900, 130), ocrWord("-0.26%", 960, 130),
+  ]);
+  const kept = rows.filter(row => !row.unsupported);
+  const average = (value, change, shares) => Math.round(((value - change) / shares) * 10000) / 10000;
+  assert.deepEqual(kept.map(row => [row.ticker, row.shares, row.account, row.avgCost]).sort(), [
+    ["AMZN", 6.9292, "Non-registered", average(1796.88, 55.01, 6.9292)],
+    ["AMZN", 14.2198, "TFSA", average(3687.48, 36.46, 14.2198)],
+    ["MSFT", 1.9663, "FHSA", average(866.73, -2.22, 1.9663)],
+  ].sort());
+  assert.equal(kept.some(row => row.ticker === "GOLL"), false);
+  assert.notEqual(kept.find(row => row.ticker === "AMZN" && row.account === "TFSA")?.avgCost, 259.32);
+});
+
+test("all-time return fills average price and today's return does not", () => {
+  const average = (value, change, shares) => Math.round(((value - change) / shares) * 10000) / 10000;
+  const rows = importLib.extractHoldingsFromOcrText([
+    "Holdings Account Currency Acc. allocation Quantity Price Today's return Total value All-time return",
+    "AMZN Amazon.com Inc. TFSA USD 19.92% 14.2198 $259.32 +$128.40 3.61% $3,687.48 $36.46 1.00%",
+    "META Meta Platforms Inc. TFSA USD 39.32% 10.3543 $702.84 +$258.08 3.68% $7,277.36 $857.96 13.37%",
+    "MSFT Microsoft Corp. TFSA USD 17.18% 7.214 $440.79 +$133.46 4.39% $3,179.86 -$468.38 -12.84%",
+    "NVDA NVIDIA Corp Non-registered USD 66.14% 109.6054 $138.22 +$1,637.52 12.12% $15,149.80 -$1,106.67 -6.80%",
+    "GOLL TFSA USD 7.85% 23.5115 $61.89 +$145.07 11.07% $1,455.13 -$94.49 -6.10%",
+  ].join("\n"));
+  assert.equal(rows.find(row => row.ticker === "AMZN")?.avgCost, average(3687.48, 36.46, 14.2198));
+  assert.equal(rows.find(row => row.ticker === "META")?.avgCost, average(7277.36, 857.96, 10.3543));
+  assert.equal(rows.find(row => row.ticker === "MSFT")?.avgCost, average(3179.86, -468.38, 7.214));
+  assert.equal(rows.find(row => row.ticker === "NVDA")?.shares, 109.6054);
+  assert.equal(rows.find(row => row.ticker === "NVDA")?.avgCost, average(15149.80, -1106.67, 109.6054));
+  assert.equal(rows.some(row => row.ticker === "GOLL"), false);
+  assert.notEqual(rows.find(row => row.ticker === "MSFT")?.avgCost, 440.79);
+
+  const todayOnly = importLib.extractHoldingsFromOcrText([
+    "Holdings Quantity Price Today's return Total value",
+    "AMZN TFSA 14.2198 $259.32 +$128.40 3.61% $3,687.48",
+  ].join("\n"));
+  assert.equal(todayOnly.find(row => row.ticker === "AMZN")?.avgCost, null);
+
+  const damaged = importLib.extractHoldingsFromOcrText([
+    "Holdings Quantity Price Today's return Total value All-time return",
+    "MSFT TFSA 7.214 $440.79 +$133.46 4.39% $3,179.86 -5463.30 -12.84%",
+  ].join("\n"));
+  const recovered = Math.round((3179.86 / (1 - 0.1284) / 7.214) * 10000) / 10000;
+  assert.equal(damaged.find(row => row.ticker === "MSFT")?.avgCost, recovered);
+
+  const repaired = importLib.extractHoldingsFromOcrText([
+    "Holdings Quantity Price Today's return Total value All-time return",
+    "MSFT TFSA 7.214 $440.79 +5133.46 4.38% $3,179.96 -5463,30 12.84%",
+    "AMZN Non-registered 6.9292 $269.32 +562.57 3.64% $1,796.88 $55.01 3.46%",
+    "META TFSA 10.3543 $702.84 +3268.08 3.68% $7,277.36 $357.96 13.37%",
+    "MSFT FHSA 1.9663 $440.79 536.38 4.38% $866.73 52.22 0.26%",
+  ].join("\n"));
+  assert.equal(repaired.find(row => row.ticker === "MSFT" && row.account === "TFSA")?.avgCost, Math.round((3179.96 / (1 - 0.1284) / 7.214) * 10000) / 10000);
+  assert.equal(repaired.find(row => row.ticker === "AMZN")?.avgCost, average(1796.88, 55.01, 6.9292));
+  assert.equal(repaired.find(row => row.ticker === "META")?.avgCost, Math.round((7277.36 / 1.1337 / 10.3543) * 10000) / 10000);
+  assert.equal(repaired.find(row => row.ticker === "MSFT" && row.account === "FHSA")?.avgCost, average(866.73, 2.22, 1.9663));
+
+  const damagedPercent = importLib.extractHoldingsFromOcrText([
+    "Holdings Quantity Price Today's return Total value All-time return",
+    "META Non-registered 3.4991 $702.84 +587.22 3.68% $2,469.20 $359.74 AT.43%",
+  ].join("\n"));
+  assert.equal(damagedPercent.find(row => row.ticker === "META")?.avgCost, average(2469.20, 359.74, 3.4991));
+});
+
+test("a last price copied into market value does not turn 100 shares into 1", () => {
+  const reconcile = load("holdingsImport/screenshot/reconcile");
+  assert.equal(reconcile.recoverSharesFromPriceValue(100, 226.8, 226.8), 100);
+  assert.equal(reconcile.recoverSharesFromPriceValue(14.2198, 259.32, 3687.48), 14.2198);
+});
+
+test("damaged and split IBKR position rows keep the Position quantity", () => {
+  const damaged = importLib.extractHoldingsFromOcrText([
+    "Instrument Last Change Position P&L",
+    "AAPL ssoronms 226.80 -1.48 100 -152.00",
+    "AAPL 1ssosonms 226.80 -1.48 100 -152.00",
+    "AXP nyse 285.82 +0.27 200 65.00",
+    "IBM nyse 211.35 +1.10 -100 -110.00",
+    "PYPL nasoag.nms 84.67 +0.58 1.00K 570.00",
+  ].join("\n"));
+  assert.equal(damaged.find(row => row.ticker === "AAPL")?.shares, 100);
+  assert.equal(damaged.find(row => row.ticker === "AXP")?.shares, 200);
+  assert.equal(damaged.find(row => row.ticker === "PYPL")?.shares, 1000);
+  assert.equal(damaged.some(row => row.ticker === "IBM" && !row.unsupported), false);
+
+  const split = importLib.extractHoldingsFromOcrText([
+    "Instrument",
+    "Last",
+    "Change",
+    "Position",
+    "P&L",
+    "AAPL nasdag nms 226.80",
+    "-1.48",
+    "100",
+    "-152.00",
+    "ADBE nasdaq.nms 495.88",
+    "-3.73",
+    "300",
+    "-1,101",
+    "GOLL nyse 61.89",
+    "23.5115",
+  ].join("\n"));
+  assert.equal(split.find(row => row.ticker === "AAPL")?.shares, 100);
+  assert.equal(split.find(row => row.ticker === "ADBE")?.shares, 300);
+  assert.equal(split.some(row => row.ticker === "GOLL"), false);
+});
+
+test("IBKR mobile positions keep shorts out and expand thousand shorthand", () => {
+  const rows = importLib.extractHoldingsFromOcrText([
+    "Instrument Last Change Position P&L",
+    "AAPL NASDAQ.NMS 226.80 -1.48 100 -152.00",
+    "AXP NYSE 285.82 +0.27 200 65.00",
+    "IBM NYSE 211.35 +1.10 -100 -110.00",
+    "META NASDAQ.NMS 562.20 +1.11 330 356.39",
+    "PYPL NASDAQ.NMS 84.67 +0.58 1.00K 570.00",
+    "PBI SMART C99.7220 $9K 0",
+  ].join("\n"));
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.shares, 100);
+  assert.equal(rows.find(row => row.ticker === "AXP")?.shares, 200);
+  assert.equal(rows.find(row => row.ticker === "META")?.shares, 330);
+  assert.equal(rows.find(row => row.ticker === "PYPL")?.shares, 1000);
+  assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, null);
+  assert.equal(rows.some(row => row.ticker === "IBM" && !row.unsupported), false);
+  assert.equal(rows.some(row => row.ticker === "PBI"), false);
+});
+
+test("phone holding cards keep share counts and do not treat market value as average cost", () => {
+  const rows = importLib.extractHoldingsFromOcrText([
+    "ASML $353.34 CAD",
+    "9.0091 shares -$123.70 (-25.93%)",
+    "DASH $167.64 USD",
+    "1 share -$10.90 (-6.10%)",
+    "NVDA $196.06",
+    "0.655774 shares",
+    "SPY $694.00",
+    "0.234622 shares",
+  ].join("\n"));
+  assert.equal(rows.find(row => row.ticker === "ASML")?.shares, 9.0091);
+  assert.equal(rows.find(row => row.ticker === "ASML")?.avgCost, null);
+  assert.equal(rows.find(row => row.ticker === "DASH")?.shares, 1);
+  assert.equal(rows.find(row => row.ticker === "DASH")?.avgCost, null);
+  assert.equal(rows.find(row => row.ticker === "NVDA")?.shares, 0.655774);
+  assert.equal(rows.find(row => row.ticker === "SPY")?.shares, 0.234622);
+  assert.equal(rows.find(row => row.ticker === "SPY")?.avgCost, null);
+  assert.equal(importLib.matchCoveredTicker("Lin"), null);
+  assert.equal(importLib.matchCoveredTicker("so"), null);
+});
+
+test("damaged holdings OCR keeps account rows and restores dropped quantity decimals", () => {
+  const rows = importLib.extractHoldingsFromOcrText([
+    "a AMZN Amazon.com inc. TFSA usp 19.92% 14.2198 $269.32 $3687.48",
+    "8 AMZN Amazon.com inc. Non-registannd usp 184% 6.9292 $269.32 $1,796.58",
+    "@ VETA Mata TFSA 10.3543 $702.84 $7211.98",
+    "@ META Mata Non regfstersd 34991 $702.84 $2450.20",
+    "NDA NVDA Cop Non registered 100.6064 $138.22 $15,140.90",
+  ].join("\n"));
+  assert.equal(rows.find(row => row.ticker === "AMZN" && row.account === "TFSA")?.shares, 14.2198);
+  assert.equal(rows.find(row => row.ticker === "AMZN" && row.account === "Non-registered")?.shares, 6.9292);
+  assert.equal(importLib.extractHoldingsFromOcrText("META Mata Nor-regfs tars 3.4991 $702.84 $2,469.29").find(row => row.ticker === "META")?.account, "Non-registered");
+  assert.equal(rows.find(row => row.ticker === "META" && row.account === "TFSA")?.shares, 10.3543);
+  assert.equal(rows.find(row => row.ticker === "META" && row.account === "Non-registered")?.shares, 3.4991);
+  assert.equal(rows.find(row => row.ticker === "NVDA")?.shares, 109.6064);
+  assert.equal(rows.find(row => row.ticker === "AMZN" && row.account === "TFSA")?.avgCost, null);
+  assert.equal(rows.some(row => row.ticker === "NDAQ"), false);
 });
 
 test("exchange-prefixed symbols normalize for any brokerage export", () => {

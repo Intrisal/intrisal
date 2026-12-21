@@ -532,7 +532,7 @@ export function HoldingsImportDialog({ existing, disabled, onClose, onConfirm }:
                     <img className="hold-import-shot" src={screenshotPreview} alt="Uploaded holdings screenshot" />
                   )}
                   <p className="hold-import-review-banner" role="note">
-                    Screenshot draft: edit anything wrong before confirming. Average cost is filled only when the screenshot shows it or a labeled book value.
+                    Screenshot draft: edit anything wrong before confirming. Average cost is filled from a labeled average, a labeled book value, or total value with all-time return.
                   </p>
                 </div>
               )}

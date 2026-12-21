@@ -3,8 +3,8 @@ import { isCoveredHoldingTicker, listingHintForTicker } from "../coveredTickers"
 import { normHeader } from "../detect";
 import { matchCoveredTicker, repairLeadingTicker } from "./matchTicker";
 import { matchCoveredCompanyName } from "./names";
-import { holdingNumbersAgree, holdingsNumbersIn, inferSharesPriceValue, reconcileHoldingNumbers, sharesLookDecimalShifted } from "./reconcile";
-import type { OcrExtractedRow } from "./extractRows";
+import { averageCostFromAllTimeReturn, holdingNumbersAgree, holdingsNumbersIn, inferSharesPriceValue, parseAllTimeReturnText, parseHoldingQuantity, recoverSharesFromPriceValue, reconcileHoldingNumbers, sharesLookDecimalShifted } from "./reconcile";
+import { accountFromHoldingsText, positionFromBrokerLine, type OcrExtractedRow } from "./extractRows";
 import type { ImportCurrency } from "../types";
 
 export type OcrWord = {
@@ -24,7 +24,9 @@ type ColumnRole =
   | "bookValue"
   | "marketPrice"
   | "marketValue"
+  | "allTimeReturn"
   | "currency"
+  | "account"
   | "stackedValueQty"
   | "stackedPriceCost"
   | "ignore";
@@ -43,10 +45,12 @@ type Column = {
   cx: number;
 };
 
-const OPTION_RE = /\b(CALL|PUT|OPT|OPTION)\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b|\b\d{6}[CP]\d{8}\b/i;
+const OPTION_RE = /\b(CALL|PUT|OPT|OPTION)\b|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b|\b\d{6}[CP]\d{8}\b|\b[CP]\d{1,5}\.\d{2,4}\b/i;
 const SHORT_RE = /\b(SHORT|SOLD SHORT)\b/i;
+const BOND_RE = /\bBOND\b|\bCUSIP\b|\bCORP\s+\d|\b[A-Z]{2}[A-Z0-9]{9}\d\b/i;
 const CASH_RE = /^(CASH|USD CASH|CAD CASH|TOTAL|SUBTOTAL|BUYING POWER)$/i;
 const ACCOUNT_RE = /\b(TFSA|RRSP|FHSA|RESP|LIRA|LIF|RIF|RRIF|MARGIN|NON[- ]?REGISTERED)\b/i;
+const EXCHANGE_RE = /\b(NYSE|NASDAQ|SMART|ARCA|AMEX|BATS|TSE|TSX|NASDAQ\.NMS)\b/i;
 
 function centerX(word: OcrWord) {
   return (word.x0 + word.x1) / 2;
@@ -62,6 +66,8 @@ function height(word: OcrWord) {
 
 export function parseOcrNumber(raw: string): number | null {
   if (/%/.test(raw)) return null;
+  const quantity = parseHoldingQuantity(raw);
+  if (quantity !== null) return quantity;
   const cleaned = raw.replace(/[$£€,\s]/g, "").replace(/^\((.+)\)$/, "-$1");
   if (!cleaned || !/^-?\d+(?:\.\d+)?$/.test(cleaned)) return null;
   const value = Number(cleaned);
@@ -100,6 +106,8 @@ function foldHeader(label: string) {
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .replace(/#/g, "")
+    .replace(/['’]/g, "")
+    .replace(/&/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -114,7 +122,13 @@ export function classifyHoldingsHeader(label: string): ColumnRole {
   if ((/\blast\b/.test(key) && /\bavg\b/.test(key)) || key === "price cost" || (/\bprice\b/.test(key) && /\bcost\b/.test(key) && !/\bpaid\b/.test(key) && !/\bprice cost\b/.test(key) && key !== "cost price")) {
     return "stackedPriceCost";
   }
-  if (/\b(symbol|ticker|sym|security|symbole)\b/.test(key) && !/\bdescription\b/.test(key)) return "ticker";
+  if (/\b(symbol|ticker|sym|security|symbole|instrument|instruments|holdings|holding)\b/.test(key) && !/\bdescription\b/.test(key)) return "ticker";
+  if (/\b(account|accounts|compte)\b/.test(key)) return "account";
+  if (/\b(today|todays|today s|day)\b/.test(key) && /\b(return|retum|rotum|retrn|tum)\b/.test(key)) return "ignore";
+  if ((/\ball\s*time\b|\balltime\b|\ball\s*tae\b|\ball\s*tme\b/.test(key)) && (/\b(return|retum|rotum|retrn|tum)\b/.test(key) || key === "all time" || key === "alltime")) {
+    return "allTimeReturn";
+  }
+  if (/\b(allocation|acc allocation|today s return|todays return|today return|day return|change|p l|pnl|pal|gain|loss)\b/.test(key)) return "ignore";
   if (/\b(open qty|open quantity|quantity|qty|shares|units|position|quantite)\b/.test(key) && !/\bclosed\b/.test(key)) {
     return "shares";
   }
@@ -123,7 +137,7 @@ export function classifyHoldingsHeader(label: string): ColumnRole {
   }
   if (/\b(book value|book cost|total cost|cost basis total|adjusted book|total book|valeur comptable|cout comptable)\b/.test(key)) return "bookValue";
   if (key === "cost basis" || key === "cost" || key === "cst") return "bookValue";
-  if (/\b(market value|mkt value|current value|current balance|market val|position value|valeur marchande)\b/.test(key)) return "marketValue";
+  if (/\b(market value|mkt value|current value|current balance|market val|position value|total value|valeur marchande)\b/.test(key)) return "marketValue";
   if (/\b(last price|market price|most recent price|last|price)\b/.test(key) && !/\bpaid\b/.test(key)) return "marketPrice";
   if (/\b(currency|ccy|devise)\b/.test(key)) return "currency";
   return "ignore";
@@ -175,8 +189,20 @@ const HEADER_PHRASES = ([
   { phrase: "value qty", role: "stackedValueQty" },
   { phrase: "price cost", role: "stackedPriceCost" },
   { phrase: "last avg", role: "stackedPriceCost" },
+  { phrase: "total value", role: "marketValue" },
+  { phrase: "acc allocation", role: "ignore" },
+  { phrase: "todays return", role: "ignore" },
+  { phrase: "p l", role: "ignore" },
+  { phrase: "all time return", role: "allTimeReturn" },
+  { phrase: "alltime return", role: "allTimeReturn" },
   { phrase: "symbol", role: "ticker" },
   { phrase: "ticker", role: "ticker" },
+  { phrase: "instrument", role: "ticker" },
+  { phrase: "holdings", role: "ticker" },
+  { phrase: "holding", role: "ticker" },
+  { phrase: "account", role: "account" },
+  { phrase: "allocation", role: "ignore" },
+  { phrase: "change", role: "ignore" },
   { phrase: "quantity", role: "shares" },
   { phrase: "quantite", role: "shares" },
   { phrase: "shares", role: "shares" },
@@ -227,7 +253,7 @@ function headerPhrases(line: OcrLine): Column[] {
     if (!matched) {
       const label = words[index].text;
       const role = classifyHoldingsHeader(label);
-      if (role !== "ignore") matched = { role, label, end: index + 1 };
+      if (role !== "ignore" || /^(allocation|change|return|pnl|pal)$/i.test(foldHeader(label))) matched = { role, label, end: index + 1 };
     }
     if (!matched) {
       index += 1;
@@ -247,9 +273,11 @@ function headerPhrases(line: OcrLine): Column[] {
 }
 
 function looksLikeHeader(columns: Column[]) {
-  const roles = new Set(columns.map(column => column.role));
-  return (roles.has("ticker") || roles.has("shares") || roles.has("stackedValueQty"))
-    && (roles.has("shares") || roles.has("stackedValueQty") || roles.has("avgCost") || roles.has("bookValue") || roles.has("marketValue"));
+  const labeled = columns.filter(column => column.role !== "ignore" && column.role !== "currency" && column.role !== "account");
+  const roles = new Set(labeled.map(column => column.role));
+  return labeled.length >= 2
+    && (roles.has("ticker") || roles.has("shares") || roles.has("stackedValueQty"))
+    && (roles.has("shares") || roles.has("stackedValueQty") || roles.has("avgCost") || roles.has("bookValue") || roles.has("marketValue") || roles.has("marketPrice"));
 }
 
 function columnsOverlap(left: Column, right: Column) {
@@ -386,6 +414,8 @@ function isHoldingLabelLine(text: string) {
 
 function tickerFromLine(line: OcrLine) {
   if (isHoldingLabelLine(line.text)) return null;
+  const exact = line.words.map(word => matchCoveredTicker(word.text)).find(match => match?.exact && match.ticker.length > 1);
+  if (exact) return exact;
   const leading = repairLeadingTicker(line.words[0]?.text ?? "");
   if (leading) return leading;
   if (/^[A-Z][A-Z0-9.]{1,6}$/i.test(line.words[0]?.text.trim() ?? "")) {
@@ -429,6 +459,7 @@ function buildRow(opts: {
   labeledShares: boolean;
   short: boolean;
   option: boolean;
+  avgNote?: string;
 }): OcrExtractedRow {
   const warnings = ["From screenshot OCR — verify before confirming"];
   let unsupported = false;
@@ -443,7 +474,7 @@ function buildRow(opts: {
     warnings.push("Could not read share quantity");
   }
   if (!opts.exact) warnings.push(`Ticker inferred from OCR (“${opts.from}” → ${opts.ticker})`);
-  if (opts.derivedAvg) warnings.push("Average cost calculated from labeled book value and shares");
+  if (opts.derivedAvg) warnings.push(opts.avgNote ?? "Average cost calculated from labeled book value and shares");
   const confidence = unsupported || !opts.shares || opts.shares <= 0
     ? "low"
     : opts.exact && opts.labeledShares
@@ -499,13 +530,13 @@ function columnNumber(words: OcrWord[], role: ColumnRole, columns: Column[]) {
   const candidates = words
     .filter((word, index) => !isIndexNameNumber(words, index) && centerX(word) >= minX && columnFor(word, columns) === column)
     .map(word => ({ value: parseOcrNumber(word.text), dist: Math.abs(centerX(word) - column.cx) }))
-    .filter((item): item is { value: number; dist: number } => item.value !== null && item.value > 0)
+    .filter((item): item is { value: number; dist: number } => item.value !== null && (role === "shares" ? item.value !== 0 : item.value > 0))
     .sort((a, b) => a.dist - b.dist);
   return candidates[0]?.value ?? null;
 }
 
 function rowFromColumns(line: OcrLine, columns: Column[], lineNo: number, account: string): OcrExtractedRow | null {
-  if (CASH_RE.test(line.text.trim()) || OPTION_RE.test(line.text)) {
+  if (CASH_RE.test(line.text.trim()) || OPTION_RE.test(line.text) || BOND_RE.test(line.text)) {
     const optionTicker = tickerFromLine(line);
     if (OPTION_RE.test(line.text) && optionTicker) {
       return buildRow({
@@ -531,7 +562,8 @@ function rowFromColumns(line: OcrLine, columns: Column[], lineNo: number, accoun
 
   const tickerColumn = columns.find(column => column.role === "ticker");
   const tickerText = tickerColumn ? cellText(line.words, tickerColumn, columns) : line.text;
-  const tickerMatch = tickerText.split(/\s+/).map(matchCoveredTicker).find(Boolean) ?? tickerFromLine(line);
+  const tickerMatches = tickerText.split(/\s+/).map(matchCoveredTicker).filter((match): match is NonNullable<typeof match> => Boolean(match));
+  const tickerMatch = tickerMatches.find(match => match.exact) ?? tickerMatches[0] ?? tickerFromLine(line);
   if (!tickerMatch) return null;
 
   const read = (role: ColumnRole) => {
@@ -631,23 +663,57 @@ function rowFromColumns(line: OcrLine, columns: Column[], lineNo: number, accoun
   const chosenAvg = repairedAvg;
   const derived = deriveAverage(repairedShares, chosenAvg, repairedBook, repairedPrice);
   const labeledShares = Boolean(read("shares") || read("stackedValueQty"));
+  const brokerPosition = positionFromBrokerLine(line.text);
+  const leadingJunk = /^\d{1,2}$/.test(line.words[0]?.text.trim() ?? "");
+  const columnShares = leadingJunk && repairedShares && repairedShares !== shares
+    ? repairedShares
+    : ((shares !== null && shares !== 0 ? shares : null) ?? brokerPosition ?? repairedShares);
+  const priceForShares = marketPrice ?? repairedPrice;
+  const valueForShares = marketValue ?? repairedValue;
+  let recoveredShares = columnShares;
+  if (recoveredShares !== null && recoveredShares > 0 && priceForShares && valueForShares) {
+    const recovered = recoverSharesFromPriceValue(recoveredShares, priceForShares, valueForShares);
+    if (recovered && recovered > 0) recoveredShares = recovered;
+  }
+  if ((!recoveredShares || recoveredShares <= 0 || (priceForShares && valueForShares && Math.abs(recoveredShares * priceForShares - valueForShares) / valueForShares > 0.04))
+    && repairedShares && repairedShares > 0
+    && (!priceForShares || !valueForShares || Math.abs(repairedShares * priceForShares - valueForShares) / valueForShares <= 0.04)) {
+    recoveredShares = repairedShares;
+  }
+  const accountColumn = read("account");
+  const rowAccount = accountFromHoldingsText(accountColumn) ?? accountFromHoldingsText(line.text) ?? account;
+  const showsCost = columns.some(column => column.role === "avgCost" || column.role === "bookValue" || column.role === "stackedPriceCost");
+  const allTimeColumn = columns.find(column => column.role === "allTimeReturn");
+  const valueForAverage = marketValue ?? repairedValue;
+  const priceForAverage = marketPrice ?? repairedPrice;
+  const labeledAverage = showsCost ? derived.avgCost : null;
+  const returnAverage = labeledAverage === null && allTimeColumn
+    ? averageCostFromAllTimeReturn(
+      recoveredShares,
+      priceForAverage,
+      valueForAverage,
+      line.text,
+      cellText(line.words, allTimeColumn, columns),
+    )
+    : null;
 
   return buildRow({
     line: lineNo,
     ticker: tickerMatch.ticker,
     exact: tickerMatch.exact,
     from: tickerMatch.from,
-    shares: repairedShares,
-    avgCost: derived.avgCost,
-    derivedAvg: derived.derived,
-    marketPrice: repairedPrice,
-    marketValue: repairedValue,
+    shares: recoveredShares,
+    avgCost: labeledAverage ?? returnAverage,
+    derivedAvg: labeledAverage !== null ? derived.derived : returnAverage !== null,
+    avgNote: labeledAverage === null && returnAverage !== null ? "Average cost calculated from total value and all-time return" : undefined,
+    marketPrice: priceForAverage,
+    marketValue: valueForAverage,
     currency: currencyFrom(read("currency") || line.text),
-    account,
+    account: rowAccount,
     source: line.text,
-    labeledShares: labeledShares || repairedShares !== null,
-    short: SHORT_RE.test(line.text) || (repairedShares !== null && repairedShares < 0),
-    option: OPTION_RE.test(line.text),
+    labeledShares: labeledShares || recoveredShares !== null,
+    short: SHORT_RE.test(line.text) || (recoveredShares !== null && recoveredShares < 0),
+    option: OPTION_RE.test(line.text) || BOND_RE.test(line.text),
   });
 }
 
@@ -697,7 +763,7 @@ function rowFromCard(lines: OcrLine[], start: number, lineNo: number, account: s
     bookValue,
   });
   const keptShares = shares ?? repaired.shares;
-  const keptAvg = avgCost ?? repaired.avgCost;
+  const keptAvg = avgCost ?? (repaired.avgCost && repaired.marketValue && Math.abs(repaired.avgCost - repaired.marketValue) / repaired.marketValue < 0.02 ? null : repaired.avgCost);
   const derived = deriveAverage(keptShares, keptAvg, repaired.bookValue, repaired.marketPrice);
   return {
     row: buildRow({
@@ -724,21 +790,30 @@ function rowFromCard(lines: OcrLine[], start: number, lineNo: number, account: s
 function rowRank(row: OcrExtractedRow) {
   const rank = { high: 3, medium: 2, low: 1 } as const;
   const sharesAreMarketValue = Boolean(row.marketValue && row.shares > 0 && Math.abs(row.shares - row.marketValue) / row.marketValue < 0.02);
+  const sharesArePrice = Boolean(row.marketPrice && row.shares > 0 && Math.abs(row.shares - row.marketPrice) / row.marketPrice < 0.02);
+  const quoteCopiedAsValue = Boolean(row.marketPrice && row.marketValue && row.shares > 1.05
+    && Math.abs(row.marketValue - row.marketPrice) / row.marketPrice < 0.03);
   return rank[row.confidence]
     + (row.shares > 0 ? 4 : 0)
-    + (row.avgCost !== null ? 6 : 0)
-    + (holdingNumbersAgree(row) ? 6 : 0)
+    + (row.avgCost !== null && (/\b(avg|average|cost|book)\b/i.test(row.ocrSource) || row.warnings.some(warning => warning.includes("calculated from"))) ? 6 : 0)
+    + (!quoteCopiedAsValue && holdingNumbersAgree(row) ? 8 : 0)
+    + (row.account !== DEFAULT_ACCOUNT ? 5 : 0)
     + (/\b\d[\d,]*(?:\.\d+)?\s*shares?\b/i.test(row.ocrSource) ? 8 : 0)
     + (row.unsupported ? 0 : 1)
-    - (sharesAreMarketValue ? 20 : 0);
+    - (sharesAreMarketValue ? 20 : 0)
+    - (sharesArePrice ? 16 : 0);
 }
 
 function dedupe(rows: OcrExtractedRow[]) {
   const byKey = new Map<string, OcrExtractedRow>();
   for (const row of rows) {
     if (!isCoveredHoldingTicker(row.ticker)) continue;
-    const key = `${row.ticker}::${row.account}`;
-    const prev = byKey.get(key);
+    const base = `${row.ticker}::${row.account}`;
+    const existing = [...byKey.entries()].find(([key, item]) => key === base || key.startsWith(`${base}::`));
+    const prev = existing?.[1];
+    const distinctDefault = Boolean(prev && row.account === DEFAULT_ACCOUNT && prev.shares > 0 && row.shares > 0
+      && Math.abs(prev.shares - row.shares) / Math.max(prev.shares, row.shares) > 0.02);
+    const key = distinctDefault ? `${base}::${row.shares}` : (existing?.[0] ?? base);
     const sameShares = Boolean(prev && prev.shares > 0 && prev.shares === row.shares);
     if (prev && sameShares && prev.avgCost !== null && row.avgCost === null) continue;
     if (!prev || rowRank(row) > rowRank(prev)
@@ -762,9 +837,9 @@ export function extractHoldingsFromOcrLayout(
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
-    const accountHit = line.text.match(ACCOUNT_RE);
-    if (accountHit && !/\$/.test(line.text) && line.words.length <= 6) {
-      account = accountHit[1].toUpperCase().replace(/\s+/g, " ");
+    const lineAccount = accountFromHoldingsText(line.text);
+    if (lineAccount && !/\$/.test(line.text) && line.words.length <= 6) {
+      account = lineAccount;
     }
     const stackedHeader = stackedHeaderFromLines(line, lines[index + 1]);
     if (stackedHeader) {
@@ -786,7 +861,8 @@ export function extractHoldingsFromOcrLayout(
       const rowComplete = !stacked && numbersIn(line.text).length >= 3;
       while (look < lines.length && !looksLikeHeader(headerPhrases(lines[look])) && !stackedHeaderFromLines(lines[look], lines[look + 1])) {
         const nextTicker = tickerFromLine(lines[look]);
-        if (nextTicker && nextTicker.ticker !== holding.ticker) break;
+        const nextLead = matchCoveredTicker(lines[look].words[0]?.text ?? "");
+        if (nextLead || (nextTicker && nextTicker.ticker !== holding.ticker)) break;
         if (!nextTicker && looksLikeTickerToken(lines[look]) && !isHoldingLabelLine(lines[look].text)) break;
         if (rowComplete && !nextTicker && !isHoldingLabelLine(lines[look].text) && numbersIn(lines[look].text).length === 0) break;
         if (rowComplete && !sameHolding(lines[look], holding.ticker)) break;
@@ -810,9 +886,9 @@ export function extractHoldingsFromOcrLayout(
   let cursor = 0;
   while (cursor < lines.length) {
     const line = lines[cursor];
-    const accountHit = line.text.match(ACCOUNT_RE);
-    if (accountHit && !/\$/.test(line.text) && line.words.length <= 6) {
-      account = accountHit[1].toUpperCase().replace(/\s+/g, " ");
+    const lineAccount = accountFromHoldingsText(line.text);
+    if (lineAccount && !/\$/.test(line.text) && line.words.length <= 6) {
+      account = lineAccount;
       cursor += 1;
       continue;
     }
@@ -827,16 +903,21 @@ function headerColumnsFromText(line: string): Column[] | null {
   const lower = line.toLowerCase().replace(/[\/_.-]+/g, " ");
   const found: Column[] = [];
   for (const candidate of HEADER_PHRASES) {
-    const at = lower.indexOf(candidate.phrase);
-    if (at < 0) continue;
-    if (found.some(column => at < column.x1 && at + candidate.phrase.length > column.x0)) continue;
-    found.push({
-      role: candidate.role,
-      label: candidate.phrase,
-      x0: at,
-      x1: at + candidate.phrase.length,
-      cx: at + candidate.phrase.length / 2,
-    });
+    let from = 0;
+    while (from < lower.length) {
+      const at = lower.indexOf(candidate.phrase, from);
+      if (at < 0) break;
+      from = at + candidate.phrase.length;
+      if (found.some(column => at < column.x1 && at + candidate.phrase.length > column.x0)) continue;
+      found.push({
+        role: candidate.role,
+        label: candidate.phrase,
+        x0: at,
+        x1: at + candidate.phrase.length,
+        cx: at + candidate.phrase.length / 2,
+      });
+      break;
+    }
   }
   found.sort((a, b) => a.x0 - b.x0);
   return looksLikeHeader(found) ? found : null;
@@ -852,9 +933,9 @@ export function extractHoldingsFromAlignedOcrText(
   let account = options?.defaultAccount?.trim() || DEFAULT_ACCOUNT;
   const rows: OcrExtractedRow[] = [];
   rawLines.forEach((line, index) => {
-    const accountHit = line.match(ACCOUNT_RE);
-    if (accountHit && !/\$/.test(line) && line.trim().split(/\s+/).length <= 6) {
-      account = accountHit[1].toUpperCase().replace(/\s+/g, " ");
+    const lineAccount = accountFromHoldingsText(line);
+    if (lineAccount && !/\$/.test(line) && line.trim().split(/\s+/).length <= 6) {
+      account = lineAccount;
     }
     const header = headerColumnsFromText(line);
     if (header) {
@@ -920,6 +1001,11 @@ export function extractHoldingsFromColumnOcrText(
       role = null;
       return;
     }
+    if (role === "allTimeReturn") {
+      const parsed = parseAllTimeReturnText(line);
+      if (parsed.amount !== null) columns.get(role)?.push(parsed.amount);
+      return;
+    }
     if (role && numbers.length === 1 && line.split(/\s+/).length <= 2) {
       columns.get(role)?.push(numbers[0]);
     }
@@ -938,14 +1024,19 @@ export function extractHoldingsFromColumnOcrText(
       bookValue: columns.get("bookValue")?.[index] ?? null,
     });
     const derived = deriveAverage(repaired.shares, repaired.avgCost, repaired.bookValue, repaired.marketPrice);
+    const allTime = columns.get("allTimeReturn") ?? [];
+    const returnAverage = derived.avgCost === null && allTime.length === tickers.length
+      ? averageCostFromAllTimeReturn(repaired.shares, repaired.marketPrice, repaired.marketValue, "", String(allTime[index] ?? ""))
+      : null;
     return buildRow({
       line: ticker.line,
       ticker: ticker.match.ticker,
       exact: ticker.match.exact,
       from: ticker.match.from,
       shares: repaired.shares,
-      avgCost: derived.avgCost,
-      derivedAvg: derived.derived,
+      avgCost: derived.avgCost ?? returnAverage,
+      derivedAvg: derived.avgCost !== null ? derived.derived : returnAverage !== null,
+      avgNote: derived.avgCost === null && returnAverage !== null ? "Average cost calculated from total value and all-time return" : undefined,
       marketPrice: repaired.marketPrice,
       marketValue: repaired.marketValue,
       currency: null,

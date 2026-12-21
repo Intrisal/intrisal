@@ -244,21 +244,94 @@ function withoutIndexNumbers(text: string) {
     .replace(/\b(?:NASDAQ|RUSSELL|TSX|DOW)\s*\d{2,4}\b/gi, " ");
 }
 
+const QUANTITY_RE = /^([+-]?\$?\d[\d,]*(?:\.\d+)?)\s*([KMB])?$/i;
+
+/** Parse a share quantity, including broker shorthand such as 1.00K and a leading minus. */
+export function parseHoldingQuantity(raw: string): number | null {
+  const trimmed = raw.trim().replace(/^\((.+)\)$/, "-$1");
+  const match = trimmed.match(QUANTITY_RE);
+  if (!match) return null;
+  const value = Number(match[1].replace(/[$£€,\s]/g, ""));
+  if (!Number.isFinite(value) || value === 0) return null;
+  const suffix = (match[2] ?? "").toUpperCase();
+  const scale = suffix === "K" ? 1000 : suffix === "M" ? 1_000_000 : suffix === "B" ? 1_000_000_000 : 1;
+  return value * scale;
+}
+
+/** Restore a share count when OCR dropped the decimal, using price and total value. */
+export function recoverSharesFromPriceValue(shares: number | null, price: number | null, value: number | null) {
+  if (!positive(price) || !positive(value)) return shares && shares > 0 ? shares : null;
+  const implied = roundShares(value / price);
+  if (!(implied > 0) || implied >= 1_000_000) return shares && shares > 0 ? shares : null;
+  if (shares && shares > 0 && nearlyEqual(shares * price, value, 0.03)) return shares;
+  // A last price copied into the value field makes value/price look like 1 share.
+  // Keep a larger quantity that was actually read instead of scaling it down to 1.
+  if (shares && shares > 1.05 && nearlyEqual(price, value, 0.08)) return shares;
+  if (shares && shares > 0) {
+    for (const scale of [10, 100, 1000, 10000, 100000]) {
+      const candidate = roundShares(shares / scale);
+      if (nearlyEqual(candidate, implied, 0.02) || nearlyEqual(candidate * price, value, 0.03)) return candidate;
+    }
+    const shareDigits = String(Math.trunc(shares)).replace(".", "");
+    const impliedDigits = String(implied).replace(".", "");
+    if (Number.isInteger(shares) && shareDigits === impliedDigits) return implied;
+    const digits = String(shares).replace(".", "");
+    if (digits.length >= 4 && shares > implied * 4) {
+      let best: number | null = null;
+      let bestGap = Infinity;
+      for (let cut = 1; cut < digits.length; cut++) {
+        const candidate = Number(`${digits.slice(0, cut)}.${digits.slice(cut)}`);
+        const gap = Math.abs(candidate - implied) / Math.max(implied, 1e-6);
+        if (candidate > 0 && gap < bestGap) {
+          best = candidate;
+          bestGap = gap;
+        }
+      }
+      if (best !== null && bestGap <= 0.08) return roundShares(best);
+    }
+    const shareText = String(shares);
+    const rawDigits = shareText.replace(".", "");
+    const dot = shareText.indexOf(".");
+    if (rawDigits.length >= 4) {
+      let best: number | null = null;
+      let bestGap = Infinity;
+      for (let index = 0; index < rawDigits.length; index++) {
+        for (const digit of "0123456789") {
+          if (digit === rawDigits[index]) continue;
+          const nextDigits = rawDigits.slice(0, index) + digit + rawDigits.slice(index + 1);
+          const dotted = dot >= 0 ? Number(`${nextDigits.slice(0, dot)}.${nextDigits.slice(dot)}`) : Number(nextDigits);
+          const gap = Math.abs(dotted - implied) / Math.max(implied, 1e-6);
+          if (dotted > 0 && gap < bestGap) {
+            best = dotted;
+            bestGap = gap;
+          }
+        }
+      }
+      const currentGap = Math.abs(shares - implied) / Math.max(implied, 1e-6);
+      if (best !== null && bestGap <= 0.005 && currentGap > 0.075) return roundShares(best);
+    }
+  }
+  if (!shares || shares <= 0) return implied;
+  return shares;
+}
+
 /** Restore cents when one amount on the row kept its decimal and later amounts did not. */
 export function holdingsNumbersIn(text: string): number[] {
   const source = withoutIndexNumbers(text);
-  const matches = [...source.matchAll(/-?\$?\d[\d,]*(?:\.\d+)?%?/g)];
+  const matches = [...source.matchAll(/-?\$?\d[\d,]*(?:\.\d+)?(?:\s*[KMB])?%?/gi)];
   const tokens = matches
     .filter(match => !match[0].includes("%") && source[match.index! + match[0].length] !== "%")
     .map(match => match[0]);
   const sawDecimal = tokens.some(token => token.includes("."));
-  const bareThousands = tokens.filter((token, index) => index > 0 && !token.includes(".") && !token.includes(",") && Number(token.replace(/[$£€,\s]/g, "")) >= 1000).length;
+  const bareThousands = tokens.filter((token, index) => index > 0 && !token.includes(".") && !token.includes(",") && !/[KMB]/i.test(token) && Number(token.replace(/[$£€,\s]/g, "")) >= 1000).length;
   const lostDecimals = !sawDecimal && bareThousands >= 2;
   return tokens.flatMap((token, index) => {
+    const quantity = parseHoldingQuantity(token);
+    if (quantity !== null && /[KMB]/i.test(token)) return quantity > 0 ? [quantity] : [];
     const cleaned = token.replace(/[$£€,\s]/g, "");
     const value = Number(cleaned);
     if (!Number.isFinite(value) || value <= 0) return [];
-    const bare = !token.includes(".") && !token.includes(",");
+    const bare = !token.includes(".") && !token.includes(",") && !/[KMB]/i.test(token);
     // 125 is usually shares with a dropped decimal, not $1.25. Only 4+ digit bare amounts lost cents.
     if (index > 0 && bare && value >= 1000 && (sawDecimal || lostDecimals)) return [value / 100];
     return [value];
@@ -269,6 +342,192 @@ export function holdingsNumbersIn(text: string): number[] {
 export function averageCostSupported(avgCost: number | null, text: string) {
   if (avgCost === null || !(avgCost > 0)) return false;
   return holdingsNumbersIn(text).some(value => Math.abs(value - avgCost) < 0.011 || Math.abs(value / 100 - avgCost) < 0.011);
+}
+
+/** Wealthsimple All-time return is unrealized return, including common OCR damage in the header. */
+export function screenshotShowsAllTimeReturn(text: string) {
+  return /\ball[\s-]*t(?:ime|ae|rne|me)\b|\balltime\b/i.test(text);
+}
+
+function marketValueVariants(value: number) {
+  const fixed = value.toFixed(2);
+  const [whole, cents] = fixed.split(".");
+  const grouped = `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${cents}`;
+  return [grouped, fixed, String(value)];
+}
+
+function normalizeReturnText(text: string) {
+  return text
+    .replace(/[\u2212\u2013]/g, "-")
+    .replace(/(\d),(\d{2})(?!\d)/g, "$1.$2");
+}
+
+function returnPercentFits(marketValue: number, amount: number, percent: number | null) {
+  if (percent === null || !Number.isFinite(percent)) return false;
+  const book = marketValue - amount;
+  if (!(book > 0)) return false;
+  return Math.abs((amount / book) * 100 - percent) <= 0.35;
+}
+
+/** A leading `$` is often read as `5`, so `$468.38` can arrive as `5468.38`. */
+export function repairAllTimeReturnAmount(amount: number | null, marketValue: number | null, percent: number | null) {
+  if (amount === null || !positive(marketValue)) return amount;
+  const sign = amount < 0 ? -1 : 1;
+  const raw = Math.abs(amount);
+  const digits = raw.toFixed(2);
+  if (!digits.startsWith("5") || raw < 10) return amount;
+  const dropped = Number(digits.slice(1));
+  if (!(dropped > 0) || dropped >= raw) return amount;
+  const rawFits = returnPercentFits(marketValue, sign * raw, percent);
+  const droppedFits = returnPercentFits(marketValue, sign * dropped, percent);
+  if (droppedFits && !rawFits) return sign * dropped;
+  if (raw > marketValue && dropped < marketValue) return sign * dropped;
+  return amount;
+}
+
+/** Read the signed all-time dollar return and its percent from one cell or the tail of a holdings row. */
+export function parseAllTimeReturnText(text: string) {
+  const source = normalizeReturnText(text);
+  const percentMatch = source.match(/(?<![A-Za-z.\d])([+-]?\d+(?:\.\d+)?)\s*%/);
+  const parsedPercent = percentMatch ? Number(percentMatch[1]) : null;
+  let percent = parsedPercent !== null && Number.isFinite(parsedPercent) ? parsedPercent : null;
+  const before = percentMatch?.index !== undefined ? source.slice(0, percentMatch.index) : source;
+  const money = [...before.matchAll(/([+-])?\s*\$\s*(\d[\d,]*(?:\.\d+)?)|([+-])\s*\$?\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*\.\d+)/g)].pop();
+  let amount: number | null = null;
+  if (money) {
+    const digits = money[2] || money[4] || money[5] || "";
+    const value = Number(digits.replace(/,/g, ""));
+    if (Number.isFinite(value)) amount = (money[1] || money[3]) === "-" ? -value : value;
+  }
+  if (amount !== null && percent !== null && amount !== 0 && percent !== 0 && Math.sign(amount) !== Math.sign(percent)) {
+    // A dropped minus is common. Keep the loss when either figure still shows it.
+    amount = -Math.abs(amount);
+    percent = -Math.abs(percent);
+  }
+  return { amount, percent };
+}
+
+/** All-time return sits after total value. Today's return sits before it and must not be used. */
+export function allTimeReturnAfterValue(line: string, marketValue: number | null) {
+  if (!positive(marketValue)) return { amount: null, percent: null };
+  const source = line.replace(/[\u2212\u2013]/g, "-");
+  let at = -1;
+  let length = 0;
+  for (const variant of marketValueVariants(marketValue)) {
+    const index = source.lastIndexOf(variant);
+    if (index >= 0 && index >= at) {
+      at = index;
+      length = variant.length;
+    }
+  }
+  if (at < 0) return { amount: null, percent: null };
+  const parsed = parseAllTimeReturnText(source.slice(at + length));
+  const repairedAmount = repairAllTimeReturnAmount(parsed.amount, marketValue, parsed.percent);
+  let amount = repairedAmount;
+  let percent = parsed.percent;
+  if (amount !== null && parsed.amount !== null && amount !== parsed.amount && percent !== null) {
+    const book = marketValue - amount;
+    const implied = book > 0 ? (amount / book) * 100 : null;
+    if (implied === null || Math.abs(implied - percent) > 0.08) amount = null;
+  }
+  if (percent !== null && Math.abs(percent) >= 100 && Math.abs(percent) < 1000) {
+    const scaled = percent / 100;
+    if (amount === null || returnPercentFits(marketValue, amount, scaled) || !returnPercentFits(marketValue, amount, percent)) percent = scaled;
+  }
+  if (amount !== null && percent !== null && amount !== 0 && percent !== 0 && Math.sign(amount) !== Math.sign(percent)) {
+    return { amount: -Math.abs(amount), percent: -Math.abs(percent) };
+  }
+  return { amount, percent };
+}
+
+/**
+ * Average price from total value and all-time return.
+ * Unrealized return ($) = market value − book cost, so book cost = market value − all-time return.
+ */
+export function averageCostFromMarketAndReturn(
+  shares: number | null,
+  marketValue: number | null,
+  allTimeReturn: number | null,
+  returnPercent: number | null,
+  marketPrice: number | null,
+) {
+  if (!positive(shares) || !positive(marketValue)) return null;
+  const bookFromPercent = returnPercent !== null && Number.isFinite(returnPercent) && returnPercent > -95 && returnPercent < 5000
+    ? marketValue / (1 + returnPercent / 100)
+    : null;
+  const bookFromDollars = allTimeReturn !== null && Number.isFinite(allTimeReturn) ? marketValue - allTimeReturn : null;
+  const dollarsOk = bookFromDollars !== null && bookFromDollars > 0;
+  const percentOk = bookFromPercent !== null && bookFromPercent > 0;
+  let book: number | null = null;
+  if (dollarsOk && percentOk && returnPercent !== null && bookFromDollars !== null) {
+    const implied = ((marketValue - bookFromDollars) / bookFromDollars) * 100;
+    book = Math.abs(implied - returnPercent) <= 0.35 ? bookFromDollars : bookFromPercent;
+  } else if (dollarsOk) book = bookFromDollars;
+  else if (percentOk) book = bookFromPercent;
+  if (!book || book <= 0) return null;
+  const avg = roundMoney(book / shares);
+  if (!(avg > 0)) return null;
+  if (positive(marketPrice) && (avg < marketPrice * 0.02 || avg > marketPrice * 50)) return null;
+  if (shares > 1.05 && Math.abs(avg - marketValue) / marketValue < 0.02) return null;
+  return avg;
+}
+
+/** Total value is the dollar amount on the row that sits just before all-time return. */
+export function marketValueBeforeAllTimeReturn(line: string) {
+  const source = normalizeReturnText(line);
+  const dollars = [...source.matchAll(/\$\s*(\d[\d,]*(?:\.\d+)?)/g)].map(match => Number(match[1].replace(/,/g, ""))).filter(value => value > 0);
+  if (dollars.length < 2) return dollars[0] ?? null;
+  const last = dollars[dollars.length - 1];
+  const previous = dollars[dollars.length - 2];
+  if (last < previous) return previous;
+  return last;
+}
+
+/** Pick the all-time return whose dollars and percent agree, preferring a reading that kept its minus sign. */
+export function bestAllTimeReturn(lines: string[], marketValue: number | null) {
+  if (!positive(marketValue)) return { amount: null, percent: null };
+  let best: { amount: number | null; percent: number | null; score: number } | null = null;
+  for (const line of lines) {
+    const parsed = allTimeReturnAfterValue(line, marketValue);
+    if (parsed.amount === null && parsed.percent === null) continue;
+    const agrees = parsed.amount !== null && parsed.percent !== null && returnPercentFits(marketValue, parsed.amount, parsed.percent);
+    const score = (agrees ? 8 : 0)
+      + (parsed.amount !== null && parsed.amount < 0 ? 3 : 0)
+      + (parsed.percent !== null && parsed.percent < 0 ? 3 : 0)
+      + (parsed.percent !== null ? 2 : 0)
+      + (parsed.amount !== null ? 1 : 0);
+    if (!best || score > best.score) best = { ...parsed, score };
+  }
+  return best ? { amount: best.amount, percent: best.percent } : { amount: null, percent: null };
+}
+
+/** Derive average price only when quantity, price, and total value already agree. */
+export function averageCostFromAllTimeReturn(
+  shares: number | null,
+  marketPrice: number | null,
+  marketValue: number | null,
+  line: string,
+  cellText = "",
+) {
+  if (!positive(shares) || !positive(marketValue)) return null;
+  const priceAgrees = !positive(marketPrice) || Math.abs(shares * marketPrice - marketValue) / marketValue <= 0.06;
+  if (!priceAgrees && marketValueBeforeAllTimeReturn(line) !== marketValue) return null;
+  const fromCell = cellText ? parseAllTimeReturnText(cellText) : { amount: null, percent: null };
+  const fromLine = allTimeReturnAfterValue(line, marketValue);
+  const rawAmount = fromCell.amount ?? fromLine.amount;
+  let amount = fromLine.amount ?? repairAllTimeReturnAmount(rawAmount, marketValue, fromCell.percent ?? fromLine.percent);
+  let percent = fromCell.percent ?? fromLine.percent;
+  if (percent !== null && Math.abs(percent) >= 100 && Math.abs(percent) < 1000) percent = percent / 100;
+  if (amount !== null && rawAmount !== null && percent !== null && fromLine.amount === null) {
+    const book = marketValue - amount;
+    const implied = book > 0 ? (amount / book) * 100 : null;
+    if (implied === null || Math.abs(implied - percent) > 0.08) amount = null;
+  }
+  if (amount !== null && percent !== null && amount !== 0 && percent !== 0 && Math.sign(amount) !== Math.sign(percent)) {
+    return averageCostFromMarketAndReturn(shares, marketValue, -Math.abs(amount), -Math.abs(percent), null);
+  }
+  if (amount === null && percent === null) return null;
+  return averageCostFromMarketAndReturn(shares, marketValue, amount, percent, priceAgrees ? marketPrice : null);
 }
 
 /** True when quantity is off by about 10x, 100x, or 1000x, which usually means a dropped decimal. */

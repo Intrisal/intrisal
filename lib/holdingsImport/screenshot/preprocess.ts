@@ -1,4 +1,4 @@
-import { invertGray, screenshotLooksDark } from "./polarity";
+import { invertGray, otsuThreshold, screenshotLooksDark } from "./polarity";
 
 function grayAt(data: Uint8ClampedArray, index: number) {
   return 0.299 * data[index] + 0.587 * data[index + 1] + 0.114 * data[index + 2];
@@ -40,7 +40,7 @@ function drawScaled(bitmap: ImageBitmap, width: number, height: number) {
 }
 
 /** Upscale small holdings text, normalize light or dark screens, and keep decimals readable. Browser-only. */
-export async function preprocessScreenshot(file: Blob, options?: { minWidth?: number }): Promise<HTMLCanvasElement> {
+export async function preprocessScreenshot(file: Blob, options?: { minWidth?: number; binary?: boolean; sharpen?: boolean }): Promise<HTMLCanvasElement> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
@@ -50,8 +50,11 @@ export async function preprocessScreenshot(file: Blob, options?: { minWidth?: nu
   try {
     const longest = Math.max(bitmap.width, bitmap.height);
     let scale = bitmap.width < 1400 ? 2 : bitmap.width < 2200 ? 1.5 : 1;
+    // A wide holdings table loses decimal points unless the quantity digits are enlarged.
+    if (bitmap.width > bitmap.height * 1.8 && bitmap.width < 1800) scale = Math.max(scale, 2800 / bitmap.width);
     if (options?.minWidth && bitmap.width < options.minWidth) scale = Math.max(scale, options.minWidth / bitmap.width);
-    if (longest * scale > 3200) scale = 3200 / longest;
+    const cap = bitmap.width > bitmap.height * 1.8 ? 3600 : 3200;
+    if (longest * scale > cap) scale = cap / longest;
     const width = Math.max(1, Math.round(bitmap.width * scale));
     const height = Math.max(1, Math.round(bitmap.height * scale));
     const canvas = drawScaled(bitmap, width, height);
@@ -80,6 +83,26 @@ export async function preprocessScreenshot(file: Blob, options?: { minWidth?: nu
       const stretched = ((grays[pixel] - low) / span) * 255;
       const value = Math.max(0, Math.min(255, Math.round(stretched)));
       data[i] = data[i + 1] = data[i + 2] = value;
+    }
+    if (options?.sharpen !== false && bitmap.width > bitmap.height * 1.8) {
+      const copy = new Uint8ClampedArray(data);
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          const i = (y * width + x) * 4;
+          const sharp = copy[i] * 5 - copy[i - 4] - copy[i + 4] - copy[i - width * 4] - copy[i + width * 4];
+          const value = Math.max(0, Math.min(255, Math.round(sharp)));
+          data[i] = data[i + 1] = data[i + 2] = value;
+        }
+      }
+    }
+    if (options?.binary) {
+      const histogram = new Array<number>(256).fill(0);
+      for (let i = 0; i < data.length; i += 4) histogram[data[i]] += 1;
+      const threshold = otsuThreshold(histogram);
+      for (let i = 0; i < data.length; i += 4) {
+        const value = data[i] > threshold ? 255 : 0;
+        data[i] = data[i + 1] = data[i + 2] = value;
+      }
     }
     ctx.putImageData(image, 0, 0);
     return canvas;

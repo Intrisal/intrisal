@@ -29,7 +29,7 @@ export function brokerLayoutCheckedOn() {
 }
 
 const SIGNATURES: { id: string; pattern: RegExp }[] = [
-  { id: "wealthsimple", pattern: /\bwealthsimple\b/i },
+  { id: "wealthsimple", pattern: /\bwealthsimple\b|\bacc\.?\s*allocation\b|\ball-?time return\b/i },
   { id: "questrade", pattern: /\bquestrade\b|\bopen qty\b/i },
   { id: "td", pattern: /\bwebBroker\b|\btd direct investing\b|\baverage cost\/unit\b/i },
   { id: "rbc", pattern: /\brbc direct investing\b|\brbc di\b/i },
@@ -38,7 +38,7 @@ const SIGNATURES: { id: string; pattern: RegExp }[] = [
   { id: "scotia", pattern: /\bitrade\b|\bscotia\b/i },
   { id: "nbdb", pattern: /\bnational bank direct brokerage\b|\bnbdb\b/i },
   { id: "desjardins", pattern: /\bdisnat\b|\bdesjardins\b/i },
-  { id: "ibkr", pattern: /\binteractive brokers\b|\bibkr\b|\bclient portal\b/i },
+  { id: "ibkr", pattern: /\binteractive brokers\b|\bibkr\b|\bclient portal\b|\bnet liquidation value\b|\bimpact lens\b/i },
   { id: "fidelity", pattern: /\bfidelity\b|\bcost basis per share\b/i },
   { id: "schwab", pattern: /\bschwab\b|\bcost\/share\b/i },
   { id: "robinhood", pattern: /\brobinhood\b/i },

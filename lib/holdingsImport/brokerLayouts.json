@@ -7,9 +7,9 @@
       "themes": ["light", "dark"],
       "surfaces": ["web holdings table", "mobile holdings list", "holding detail"],
       "quantity": ["Quantity", "shares on the holding detail page"],
-      "averageCost": ["Average cost when the web column is shown", "Average price on the holding detail page"],
+      "averageCost": ["Average cost when the web column is shown", "Average price on the holding detail page", "Total value and all-time return when average cost is hidden"],
       "totalCost": ["Book value"],
-      "notes": "Web columns are customizable. The mobile holdings list often shows the symbol and name only; shares and average cost appear after opening the holding. Home shows the top 10 holdings by return.",
+      "notes": "Web columns are customizable and can include Account, Quantity, Price, Total value, Today's return, All-time return, and Acc. allocation. All-time return is unrealized return, so average cost is (total value − all-time return) / quantity when the average-cost column is hidden. Today's return is not average cost. The same symbol can appear once per account. The mobile holdings list often shows the symbol and name only; shares and average cost appear after opening the holding. Home shows the top 10 holdings by return.",
       "sources": ["https://help.wealthsimple.com/hc/en-ca/articles/39448745832987-View-and-customize-your-account-holdings"],
       "phrases": ["Average cost", "Book value", "Customize the columns", "Holdings"]
     },
@@ -120,7 +120,7 @@
       "quantity": ["Position", "Quantity"],
       "averageCost": ["Average Price", "Avg Price"],
       "totalCost": ["Cost Basis"],
-      "notes": "Client Portal columns are customizable. Position is the share quantity.",
+      "notes": "Client Portal and IBKR Mobile columns are customizable. Position is the share quantity, including shorthand such as 1.00K. A negative Position is a short. Option rows can show SMART and a strike such as C99.7220.",
       "sources": [
         "https://www.interactivebrokers.com/support/faq/content/see-portfolio-client-portal-35810035",
         "https://www.interactivebrokers.com/support/faq/content/position-values-calculated-312509667"
