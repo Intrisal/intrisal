@@ -1928,6 +1928,15 @@ export async function fetchEdgarFundamentals(
   const operatingIncome = seriesFromQuarterMap(operatingMap);
   const { points: adjustedEps, basis: epsSplitBasis } = splitAdjustedEps(facts, filedEpsScale(cik, epsPts, true));
   const dilutedEps = seriesFromPoints(adjustedEps, (n) => n);
+  if (id === "IRM" && reportingCurrency === "USD") {
+    // Standalone GAAP diluted EPS from the Q4 2021 and Q4 2025 SEC exhibits.
+    // Accessions 0001020569-22-000028 and 0001020569-26-000009.
+    const quarters = new Map(dilutedEps.ends.map((end, index) => [end, dilutedEps.values[index]]));
+    for (const [end, value] of [["2020-12-31", 0.86], ["2024-12-31", 0.35], ["2025-12-31", 0.30]] as const) {
+      if (!quarters.has(end)) quarters.set(end, value);
+    }
+    Object.assign(dilutedEps, seriesFromQuarterMap(quarters));
+  }
   const { points: adjustedBasicEps } = splitAdjustedEps(facts, filedEpsScale(cik, basicEpsPts, false));
   const basicEps = seriesFromPoints(adjustedBasicEps, (n) => n);
 

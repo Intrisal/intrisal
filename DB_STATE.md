@@ -2,36 +2,36 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-19 23:15 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-21 23:11 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
-> **Unverified at generation time:** row count for signal_notification_events; row count for thirteen_f_portfolios; 13F live coverage (HTTP Error 404: Not Found).
+> **Unverified at generation time:** row count for price_history; row count for signal_notification_events; row count for thirteen_f_portfolios; 13F live coverage (HTTP Error 404: Not Found).
 
 ## Tables
 
 | Table | Rows |
 |---|---|
-| `tickers` | 904 |
-| `price_history` | 2193822 |
-| `fundamentals_quarterly` | 53960 |
+| `tickers` | 924 |
+| `price_history` | unverified |
+| `fundamentals_quarterly` | 55094 |
 | `adjusted_eps_history` | 25310 |
 | `valuation_history` | 176 |
-| `valuation_history_review` | 594 |
+| `valuation_history_review` | 597 |
 | `user_watchlists` | 5 |
-| `company_kpi_history` | 18257 |
-| `edgar_filings` | 32058 |
-| `dividend_payment_history` | 2257 |
+| `company_kpi_history` | 18266 |
+| `edgar_filings` | 32068 |
+| `dividend_payment_history` | 2268 |
 | `strong_buys_cache` | 1 |
 | `user_holdings_vaults` | 4 |
-| `user_holdings_import_runs` | 0 |
+| `user_holdings_import_runs` | 2 |
 | `referrals` | 0 |
 | `app_users` | 10 |
-| `auth_rate_buckets` | 10 |
-| `edgar_refresh_jobs` | 31 |
-| `fundamental_projections` | 600 |
-| `current_stock_ratings` | 904 |
-| `stock_valuation_read_models` | 577 |
-| `workflow_runs` | 948 |
-| `workflow_deliveries` | 1 |
+| `auth_rate_buckets` | 15 |
+| `edgar_refresh_jobs` | 17 |
+| `fundamental_projections` | 603 |
+| `current_stock_ratings` | 924 |
+| `stock_valuation_read_models` | 597 |
+| `workflow_runs` | 1328 |
+| `workflow_deliveries` | 4 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
 | `muse_disruption_snapshots` | 2 |
@@ -56,7 +56,7 @@ Migration `20261215183708_disruption_evidence.sql` adds the Disruption Watch evi
 
 Migration `20261215203953_muse_disruption_snapshots.sql` adds versioned Muse stock-context snapshots. The active snapshot is published atomically. Reads and writes use the service role. The stock directory and rating tables are independent.
 
-Price history spans **2015-11-30 → 2026-12-18** (2193822 rows).
+Price history spans **2015-11-30 → 2026-12-21** (? rows).
 
 ## Billing and referrals
 
@@ -69,21 +69,21 @@ Billing migration `20261205010000_billing_and_referrals.sql` was applied in the 
 
 ## Dividend payment history
 
-Supabase held 2,257 stored cash payments across 510 of 904 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
+Supabase held 2,268 stored cash payments across 513 of 924 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
 
 ## Company descriptions
 
-- **904 of 904 ticker records** have a saved description. Supabase records 266 as generated business summaries. 638 have descriptions based on filings or fund documents.
-- The historic coverage file includes company or fund source references for **904 of 904 tickers**. It records earlier extraction work. See the live summary above for the descriptions currently stored. Forms in the coverage file: 10-K 278, 10-K/A 1, 10-KT 1, 10-Q 18, 20-F 30, 40-F 8, 497K 184, 6-K 1, ETF Facts 66, Fund brochure 1, Fund page 33, Generated business summary 266, MRFP 3, Prospectus 11, S-1/A 1, Summary prospectus 2. Tickers without a suitable SEC source show an unavailable state in the popup.
+- **904 of 924 ticker records** have a saved description. Supabase records 266 as generated business summaries. 638 have descriptions based on filings or fund documents.
+- The historic coverage file includes company or fund source references for **904 of 924 tickers**. It records earlier extraction work. See the live summary above for the descriptions currently stored. Forms in the coverage file: 10-K 278, 10-K/A 1, 10-KT 1, 10-Q 18, 20-F 30, 40-F 8, 497K 184, 6-K 1, ETF Facts 66, Fund brochure 1, Fund page 33, Generated business summary 266, MRFP 3, Prospectus 11, S-1/A 1, Summary prospectus 2. Tickers without a suitable SEC source show an unavailable state in the popup.
 
 ## Reported segment revenue
 
-- Live KPI storage contains **5,864 observations** across **173 tickers** with reported segment revenue. Annual and standalone quarterly series are separate.
+- Live KPI storage contains **5,872 observations** across **174 tickers** with reported segment revenue. Annual and standalone quarterly series are separate.
 - Latest backfill reviewed **583 issuers** and staged reconciled observations for **76 issuers**. **0 filing requests or parses failed**. The scan uses indexed SEC filings and requires the tagged segments to reconcile with consolidated revenue. Missing results do not establish that a company has no disclosures.
 
 ## Per-ticker coverage
 
-- **68 Complete · 781 Gaps · 55 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- **68 Complete · 781 Gaps · 75 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
 
@@ -107,7 +107,7 @@ Supabase held 2,257 stored cash payments across 510 of 904 tracked tickers at th
 
 ## Fundamentals coverage
 
-- `53,960` rows across **604 tickers**, quarters 1992-06-30 → 2026-12-03.
+- `55,094` rows across **624 tickers**, quarters 1992-06-30 → 2026-12-03.
 - **Foreign issuer EDGAR backfill:** Added 506 period rows and filled blank values in 149 existing rows. The [coverage report](FOREIGN_FUNDAMENTALS_BACKFILL.md) has the reporting currency and actual filing frequency for each target.
 - **GOOG and GOOGL:** Backfilled 27 revenue and 30 diluted EPS quarters per ticker from Google and Alphabet SEC filings. Both snapshots match the quarterly table for all 75 quarters from March 2008 through September 2026. Historical EPS reflects the 2014 and 2022 splits, including distinct Q2 2015 values of $0.3215 for GOOG and $0.2465 for GOOGL.
 - **NOW diluted EPS:** Backfilled 19 missing GAAP quarterly values from SEC Company Facts and earnings exhibits on the existing 5-for-1 split basis. Verified 62 consecutive quarters from June 2011 to September 2026 and exact agreement with the snapshot. Q4 2019 is $0.606 per share after adjustment.
@@ -127,7 +127,7 @@ Supabase held 2,257 stored cash payments across 510 of 904 tracked tickers at th
 
 ## Company KPIs (`company_kpi_history`)
 
-- `18,257` rows across **344 tickers** and **1381 ticker-metric series**, period ends 2008-06-30 → 2026-12-03.
+- `18,266` rows across **345 tickers** and **1384 ticker-metric series**, period ends 2008-06-30 → 2026-12-03.
 - **Dec 3, 2026 SEC backfill:** Added 6,950 observations, giving 214 stocks their first KPI history. 350 SEC-identified stocks still have no stored KPI series. See [the backfill report](KPI_BACKFILL.md) and [per-series coverage](KPI_BACKFILL_COVERAGE.csv).
 - **Built Nov 30, 2026** from SEC EDGAR filings only (segment/revenue notes + earnings-release text), so quarterly updates cost nothing extra. Full per-ticker/per-metric coverage, exclusions and fix-up passes: `kpi_build_2026-11-30.md`; load SQL: `kpi_load.sql`.
 - **Schema:** PK `(ticker, metric_name, period_end)`; unit in ('billions', 'peopleBillions', 'units', 'countBillions', 'percent'). The multi-metric migration (`supabase/migrations/20261130221500_company_kpi_history_multi_metric.sql`) was applied by Neil in the SQL editor Nov 30, 2026 — confirmed by the successful load (the upsert's ON CONFLICT target resolves). GOOG only, never GOOGL.
@@ -137,8 +137,8 @@ Supabase held 2,257 stored cash payments across 510 of 904 tracked tickers at th
 
 ## EDGAR filings (`edgar_filings`)
 
-- `32,058` rows across **584 tickers**, filing dates 2016-12-01 → 2026-12-18 (10-year window, filing_date >= 2016-12-01).
-- Per form: 10-Q 14,768 · 10-K 4,898 · 20-F 136 · 6-K 12,256.
+- `32,068` rows across **587 tickers**, filing dates 2016-12-01 → 2026-12-21 (10-year window, filing_date >= 2016-12-01).
+- Per form: 10-Q 14,775 · 10-K 4,901 · 20-F 136 · 6-K 12,256.
 - **Built Dec 1, 2026** (option A, approved by Neil the same day): 10-Q, 10-K, 20-F, 6-K only; one row per filing, PK `accession_number`, plus a derived sec.gov link. No filing documents stored. Full build doc: `edgar_filings_build_2026-12-01.md`; load SQL: `edgar_filings_load.sql`; loader: `edgar_filings_loader.py`.
 - **6-K volume dominates:** 11,333 of the rows are 6-Ks from 27 foreign issuers (PBR alone 2,590); the quarterly/annual forms (19,765 rows) match the ~22,000-row estimate. The 7 Canadian tickers (BMO, BN, CM, CNI, RY, TD, TRI) file only 6-Ks.
 - **Issuer history:** XOM retains filings under predecessor CIK 34088 and current CIK 2115436. The filing lookup shares issuer dates across GOOG/GOOGL, BRK.A/BRK.B, FOX/FOXA, NWS/NWSA, and PBR/PBR.A.
@@ -153,7 +153,7 @@ Supabase held 2,257 stored cash payments across 510 of 904 tracked tickers at th
 
 ## Valuation review
 
-- `valuation_history_review` holds 594 rows.
+- `valuation_history_review` holds 597 rows.
 - **STALE until Codex re-runs the review.** The live review table still shows pre-fix points for every ticker — split-adjusted EPS, the HON/CFG/BF.B corrections, and the adjusted-EPS data only appear once the review computation is re-run (Codex's step).
 - The old calculator still feeds `valuation_history` — live display does not use it. Codex has suggested retiring the legacy table (~0.09 MB); not yet done.
 
