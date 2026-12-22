@@ -2,16 +2,16 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-21 23:11 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-21 23:15 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
-> **Unverified at generation time:** row count for price_history; row count for signal_notification_events; row count for thirteen_f_portfolios; 13F live coverage (HTTP Error 404: Not Found).
+> **Unverified at generation time:** row count for signal_notification_events; row count for thirteen_f_portfolios; 13F live coverage (HTTP Error 404: Not Found).
 
 ## Tables
 
 | Table | Rows |
 |---|---|
 | `tickers` | 924 |
-| `price_history` | unverified |
+| `price_history` | 2194208 |
 | `fundamentals_quarterly` | 55094 |
 | `adjusted_eps_history` | 25310 |
 | `valuation_history` | 176 |
@@ -30,7 +30,7 @@
 | `fundamental_projections` | 603 |
 | `current_stock_ratings` | 924 |
 | `stock_valuation_read_models` | 597 |
-| `workflow_runs` | 1328 |
+| `workflow_runs` | 1329 |
 | `workflow_deliveries` | 4 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
@@ -56,7 +56,7 @@ Migration `20261215183708_disruption_evidence.sql` adds the Disruption Watch evi
 
 Migration `20261215203953_muse_disruption_snapshots.sql` adds versioned Muse stock-context snapshots. The active snapshot is published atomically. Reads and writes use the service role. The stock directory and rating tables are independent.
 
-Price history spans **2015-11-30 → 2026-12-21** (? rows).
+Price history spans **2015-11-30 → 2026-12-21** (2194208 rows).
 
 ## Billing and referrals
 

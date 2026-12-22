@@ -50,6 +50,13 @@ export function formatValue(value: number, unit: Unit, decimals = 2, currency: R
   if (compactScale && unit === "billions" && Math.abs(value) >= 1_000) {
     return (value < 0 ? "-" : "") + (CURRENCY_PREFIX[currency] ?? `${currency} `) + fmt(Math.abs(value) / 1_000, 2) + "T";
   }
+  if (compactScale && unit === "billions" && Math.abs(value) > 0 && Math.abs(value) < 1) {
+    const magnitude = Math.abs(value);
+    const [scale, suffix] = magnitude >= 0.001 ? [1e3, "M"] : magnitude >= 0.000001 ? [1e6, "K"] : [1e9, ""];
+    const amount = magnitude * Number(scale);
+    const precision = Math.min(12, Math.max(2, 1 - Math.floor(Math.log10(amount))));
+    return (value < 0 ? "-" : "") + (CURRENCY_PREFIX[currency] ?? `${currency} `) + fmt(amount, precision) + suffix;
+  }
   return (value < 0 ? "-" : "") + (CURRENCY_PREFIX[currency] ?? `${currency} `)
     + fmt(Math.abs(value), decimals) + (unit === "billions" ? "B" : "");
 }

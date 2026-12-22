@@ -904,6 +904,19 @@ test("quarterly RPO follows the dated table and ignores acquisition footnotes", 
   assert.equal(reportedObligationTable(filing.replace("21.0", "21.8"), "2018-07-31"), null);
 });
 
+test("reported RPO respects a dated notes disclosure in thousands", () => {
+  const { reportedUsdObligations } = load("remainingPerformanceObligations", { "@/lib/edgar": {} });
+  const html = '<xbrli:context id="period"><xbrli:instant>2026-09-30</xbrli:instant></xbrli:context>' +
+    '<xbrli:unit id="usd"><xbrli:measure>iso4217:USD</xbrli:measure></xbrli:unit>' +
+    '(In thousands, except share and per share data) As of September 30, 2026, approximately $' +
+    '<ix:nonFraction contextRef="period" unitRef="usd" name="us-gaap:RevenueRemainingPerformanceObligation" scale="0">' +
+    '254,600</ix:nonFraction> of remaining performance obligations are expected to be recognized';
+  assert.equal(reportedUsdObligations(html, "2026-09-30"), 254_600_000);
+  assert.equal(reportedUsdObligations(html.replace('scale="0"', 'scale="3"'), "2026-09-30"), 254_600_000);
+  assert.equal(reportedUsdObligations(html.replace("(In thousands, except share and per share data)", ""), "2026-09-30"), 254_600);
+  assert.equal(reportedUsdObligations(html, "2026-06-30"), null);
+});
+
 test("quarter four reconciles the same segment members and all four consolidated totals", () => {
   const { fourthQuarterSegments, reportedSegments } = load("segmentRevenue");
   const ends = ["2026-03-31", "2026-06-30", "2026-09-30", "2026-12-31"];

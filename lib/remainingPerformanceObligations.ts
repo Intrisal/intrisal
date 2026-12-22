@@ -33,11 +33,25 @@ export function reportedUsdObligations(html: string, period: string) {
     const amount = Number(raw.replaceAll(",", "")) * 10 ** Number(tag.match(/\bscale="(-?\d+)"/i)?.[1] ?? 0);
     if (Number.isFinite(amount)) (contexts.has(context) ? values : timedValues).add(amount);
   }
-  if (values.size === 1) return [...values][0];
+  const date = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(period));
+  const plain = html.replace(/<[^>]+>/g, "").replace(/&nbsp;|&#160;|&#xA0;/gi, " ").replace(/\s+/g, " ");
+  if (values.size === 1) {
+    const tagged = [...values][0];
+    // Some notes show amounts in thousands while the inline tag uses scale=0.
+    // Require the same dated total and the notes' explicit unit declaration.
+    const disclosures = plain.matchAll(/As of ([A-Za-z]+ \d+, \d{4}),\s*(?:approximately\s+)?\$\s*([\d,.]+) of remaining performance obligations are expected to be recognized/gi);
+    const note = [...disclosures].find(match => match[1].toLowerCase() === date.toLowerCase());
+    if (note) {
+      const headers = plain.slice(0, note.index).match(/\(In (?:thousands|millions), except share and per share data\)/gi);
+      const displayed = Number(note[2].replaceAll(",", ""));
+      if (displayed > 0 && displayed === tagged && /^\(in thousands,/i.test(headers?.at(-1) ?? "")) {
+        return tagged * 1_000;
+      }
+    }
+    return tagged;
+  }
   if (values.size > 1 || timedValues.size !== 1) return null;
   // Some issuers tag the headline total with a timing axis. Confirm it in the note.
-  const date = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(period));
-  const plain = html.replace(/<[^>]+>/g, "").replace(/&nbsp;|&#160;/g, " ").replace(/\s+/g, " ");
   const disclosed = plain.match(/remaining performance obligations(?: and the non-lease elements associated with the lease arrangements)? (?:was|were) \$\s*([\d,.]+) (billion|million) as of ([^.]+)\./i);
   if (!disclosed || disclosed[3] !== date) return null;
   const total = Number(disclosed[1].replaceAll(",", "")) * (disclosed[2].toLowerCase() === "billion" ? 1e9 : 1e6);
