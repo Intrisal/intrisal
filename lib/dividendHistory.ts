@@ -1,3 +1,4 @@
+import { recordResponse } from "@/lib/workflowUsage";
 import { listFinancialFilings, secFetch, type FinancialFiling } from "@/lib/edgar";
 import { isKnownFund } from "@/lib/market";
 import { isStoredFund, readStoredTickerDirectory, readTicker } from "@/lib/stockStore";
@@ -336,7 +337,9 @@ async function dividendRequest<T>(path: string, body?: object): Promise<T> {
     signal: AbortSignal.timeout(8_000),
   });
   if (!response.ok) throw new Error("Dividend storage HTTP " + response.status);
-  return response.status === 204 ? undefined as T : await response.json() as T;
+  const result = response.status === 204 ? "" : await response.text();
+  recordResponse(path, result);
+  return result ? JSON.parse(result) as T : undefined as T;
 }
 
 async function storeDividendPayments(ticker: string, payments: DividendPayment[], checkedAt: Date,
@@ -389,7 +392,9 @@ export async function readStoredDividendPayments(ticker: string): Promise<Divide
     signal: AbortSignal.timeout(8_000),
   });
   if (!response.ok) throw new Error("Could not read dividend payments");
-  return (await response.json() as { payment_date: string; amount: number; currency: string; source_url: string }[])
+  const result = await response.text();
+  recordResponse("dividend_payment_history", result);
+  return (JSON.parse(result) as { payment_date: string; amount: number; currency: string; source_url: string }[])
     .map(({ payment_date, amount, currency, source_url }) => ({ date: payment_date, amount, currency, source: source_url }))
     .filter(row => isVerifiedCashPayment(ticker, row)).slice(0, LIMIT);
 }

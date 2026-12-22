@@ -1,3 +1,4 @@
+import { workflowUsage } from "@/lib/workflowUsage";
 import { NextResponse } from "next/server";
 import { adminData } from "@/lib/adminData";
 import { authorizedCron } from "@/lib/cronAuth";
@@ -10,9 +11,10 @@ export function monitoredCron(job: string, run: (request: Request) => Promise<Re
     const startedAt = Date.now();
     await adminData("workflow_runs", { body: { id, job }, prefer: "return=minimal" })
       .catch(() => console.error("cron_ledger_start_unavailable", { job }));
+    const usage = { dbRequests: 0, dbResponseBytes: 0, priceBytes: 0, valuationBytes: 0 };
     let response: Response;
     try {
-      response = await run(request);
+      response = await workflowUsage.run(usage, run, request);
     } catch {
       console.error("cron_unhandled_failure", { job });
       response = NextResponse.json({ error: "Scheduled job failed" }, { status: 500 });
@@ -32,7 +34,7 @@ export function monitoredCron(job: string, run: (request: Request) => Promise<Re
     const partial = missing > 0 || Boolean(result?.quotaReached) ||
       ["errors", "failed", "unattempted", "deferred"].some(key => Number(metrics[key]) > 0);
     const status = !response.ok || result?.error ? "failed" : partial ? "partial" : "ok";
-    const summary = { ...metrics, missingCloses: missing,
+    const summary = { ...metrics, ...usage, missingCloses: missing,
       ...(missing && job === "prices" ? { missingLatestClose: result?.missingLatestClose } : {}),
       httpStatus: response.status, durationMs: Date.now() - startedAt };
     await adminData("workflow_runs", {

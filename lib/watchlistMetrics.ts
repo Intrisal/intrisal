@@ -26,7 +26,7 @@ import {
   type ValuationPoint,
 } from "@/lib/stockStore";
 import { canReviewValuation, prepareValuationReview, resolveValuationDisplay } from "@/lib/valuationReview";
-import { loadStockValuation } from "@/lib/stockValuationProjection";
+import { loadRatingValuation } from "@/lib/stockValuationProjection";
 import { fundSignalAt, sanitizeHistory, stockSignal, stockSignalInputs, signalFromAverages, type SignalInputs } from "@/lib/stockSignal";
 import { explainSignalChange } from "@/lib/signalHistory";
 import { currentOverallValuation } from "@/lib/valuationSignal";
@@ -299,6 +299,42 @@ export async function loadCurrentStockRatings(symbols: string[], refresh = false
   })));
 }
 
+/** The screener consumes published ratings. It never needs to recalculate
+ * moving averages, fetch EPS or read the complete valuation review. */
+export async function loadScreenerSnapshots(symbols: string[]): Promise<Record<string, CompanySnapshot>> {
+  const tickers = [...new Set(symbols.map(normalizeTicker).filter(Boolean))];
+  const output: Record<string, CompanySnapshot> = {};
+  for (let i = 0; i < tickers.length; i += WATCHLIST_SNAPSHOT_BATCH) {
+    const batch = tickers.slice(i, i + WATCHLIST_SNAPSHOT_BATCH);
+    const [ratings, companies, { quotes }] = await Promise.all([
+      loadCurrentStockRatings(batch), readTickers(batch), readStoredQuotes(batch, true, false),
+    ]);
+    const byTicker = new Map(companies.map(row => [row.ticker, row]));
+    for (const ticker of batch) {
+      const company = byTicker.get(ticker);
+      if (isKnownFund(ticker) || isStoredFund(company)) continue;
+      const rating = ratings[ticker];
+      const quote = quotes[ticker];
+      const price = quote?.price ?? null;
+      const snapshot = emptyWatchSnapshot(ticker, displayCompanyName(ticker, company?.name), false,
+        price, quote?.change ?? null, quote?.date);
+      snapshot.signal = rating?.signal ?? null;
+      snapshot.signalCaution = rating?.caution ?? false;
+      const edgar = company?.edgar_snapshot;
+      if (edgar) {
+        const revenue = hasTrailingFilingSeries(ticker, edgar) ? edgar.revenue
+          : rollingTtm(edgar.revenue, QUARTERLY_FILING_BACKFILLS.has(ticker));
+        snapshot.revenueHistory = revenue.values;
+        snapshot.filingDates!.revenue = revenue.ends;
+        snapshot.overallValuation = rating?.overallValuation ?? null;
+        snapshot.marketCapBillions = currentMarketCap(ticker, edgar, price);
+      }
+      output[ticker] = snapshot;
+    }
+  }
+  return output;
+}
+
 /** Load Watchlist metrics with the same published rating the stock page reads. */
 export async function loadWatchlistSnapshots(symbols: string[]): Promise<Record<string, CompanySnapshot>> {
   const tickers = [...new Set(symbols.map(normalizeTicker).filter(Boolean))];
@@ -351,7 +387,7 @@ async function buildWatchlistSnapshots(
         : ratings ? saved?.signal ?? null : stockSignal(null, signalHistory, null);
       const signalCaution = !isFund && (ratings ? saved?.caution ?? false : signal !== null);
       const adjustedTtmPe = isFund ? null : ratings ? saved?.adjustedTtmPe ?? null
-        : (await readAdjustedEps(ticker)).length ? (await loadStockValuation(ticker, true)).adjustedPe.daily.at(-1)?.pe ?? null : null;
+        : (await readAdjustedEps(ticker)).length ? (await loadRatingValuation(ticker)).pe.at(-1)?.pe ?? null : null;
       return [ticker, { ...base, signal, signalCaution, adjustedTtmPe,
         signalAveragesAvailable: ratings ? undefined : (signalHistory?.closes.length ?? 0) >= 50,
         signalInputs: ratings ? undefined : stockSignalInputs(null, isFund && signalHistory
@@ -377,12 +413,12 @@ async function buildWatchlistSnapshots(
       // Accept Company Facts fetched in the minute leading up to that write.
       const factsNotBefore = stored?.edgar_fetched_at ? Date.parse(stored.edgar_fetched_at) - 60_000 : 0;
       const [projection, roicHistory] = await Promise.all([
-        loadStockValuation(ticker, true),
+        loadRatingValuation(ticker),
         loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual", factsNotBefore)
           .catch(missingSecHistory),
       ]);
-      const peDays = projection.adjustedPe.daily;
-      const dailyEv = valuation.valuationReview ? projection.daily.daily : [];
+      const peDays = projection.pe;
+      const dailyEv = valuation.valuationReview ? projection.ev : [];
       const overallValuation = currentOverallValuation(dailyEv, valuation.valuationPoints, peDays);
       const signalInputs = stockSignalInputs(
         revenueGrowth,

@@ -3,6 +3,7 @@
  * Uses the existing Supabase service role; does not touch platform UI files.
  */
 
+import { recordResponse } from "@/lib/workflowUsage";
 import { randomBytes, scrypt, timingSafeEqual } from "crypto";
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
@@ -97,7 +98,9 @@ async function rest<T>(
     throw new Error(`Supabase ${table} HTTP ${response.status}${detail ? ": " + detail.slice(0, 200) : ""}`);
   }
   if (response.status === 204) return undefined as T;
-  return response.json();
+  const body = await response.text();
+  recordResponse(table, body);
+  return JSON.parse(body);
 }
 
 function toAppUser(user: StoredUser): AppUser {

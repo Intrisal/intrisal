@@ -11,7 +11,7 @@ import {
   patchStrongBuysRows, readPendingScreenerRatings,
   readStrongBuysCache, releaseStrongBuysLease, requestStrongBuysRefresh,
 } from "@/lib/stockStore";
-import { loadWatchlistSnapshots } from "@/lib/watchlistMetrics";
+import { loadScreenerSnapshots } from "@/lib/watchlistMetrics";
 
 export function strongBuyRow(snap: CompanySnapshot) {
   if (!snap.signal || snap.isFund) return null;
@@ -75,7 +75,7 @@ async function withLiveQuotes(rows: StrongBuyRow[]): Promise<StrongBuyRow[]> {
 async function scanBatch(batch: string[]) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await loadWatchlistSnapshots(batch);
+      return await loadScreenerSnapshots(batch);
     } catch (error) {
       if (attempt === 3) throw new Error("Strong Buys batch failed", { cause: error });
       await new Promise((resolve) => setTimeout(resolve, 350 * attempt));
@@ -154,7 +154,7 @@ export async function getPublishedStrongBuys() {
   const missingHighRisk = [...assessments].filter(([ticker, assessment]) => assessment.rule === "force-sell" && !cachedTickers.has(ticker) &&
     !isKnownFund(ticker) && !isDisplayQuarantinedTicker(ticker)).map(([ticker]) => ticker);
   if (missingHighRisk.length) {
-    const additional = await loadWatchlistSnapshots(missingHighRisk).catch(() => ({} as Record<string, CompanySnapshot>));
+    const additional = await loadScreenerSnapshots(missingHighRisk).catch(() => ({} as Record<string, CompanySnapshot>));
     for (const stock of Object.values(additional)) {
       const row = strongBuyRow(applyRiskOutlookSignal(stock, "force-sell"));
       if (row) rows.push(row);
@@ -176,7 +176,7 @@ export function subscribeStrongBuys(listener: (progress: ScanProgress) => void) 
 export async function syncChangedScreenerRows(limit: number) {
   const pending = await readPendingScreenerRatings(limit);
   if (!pending.length) return 0;
-  const snapshots = await loadWatchlistSnapshots(pending.map(row => row.ticker));
+  const snapshots = await loadScreenerSnapshots(pending.map(row => row.ticker));
   const rows = Object.values(snapshots)
     .filter((snapshot) => !isDisplayQuarantinedTicker(snapshot.ticker))
     .map(strongBuyRow)

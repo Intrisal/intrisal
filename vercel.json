@@ -37,6 +37,10 @@
       "schedule": "45 0,22 * * *"
     },
     {
+      "path": "/api/cron/current-stock-ratings/retry",
+      "schedule": "5,25,45 1-4,23 * * 1-6"
+    },
+    {
       "path": "/api/cron/strong-buys",
       "schedule": "15 23 * * *"
     },

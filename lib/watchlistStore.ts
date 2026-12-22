@@ -2,6 +2,7 @@
  * Server-side account watchlists in Supabase (service role).
  */
 
+import { recordResponse } from "@/lib/workflowUsage";
 import { normalizeTicker } from "@/lib/market";
 
 const MAX_TICKERS = 100;
@@ -54,7 +55,9 @@ async function rest<T>(
   }
   // PostgREST upserts with return=minimal can respond with 201 and no body.
   if (response.status === 204 || prefer.includes("return=minimal")) return undefined as T;
-  return response.json();
+  const body = await response.text();
+  recordResponse("user_watchlists", body);
+  return JSON.parse(body);
 }
 
 export async function readUserWatchlist(userId: string): Promise<string[]> {

@@ -1,3 +1,5 @@
+import { cachedMarketData, readMarketBlocks, rememberMarketData } from "@/lib/marketReadCache";
+import { recordResponse } from "@/lib/workflowUsage";
 import type { SegmentFact } from "@/lib/inlineFilingFacts";
 import { fourthQuarterSegments, reportedProducts, reportedSegments, type SegmentRow } from "@/lib/segmentRevenue";
 import type { FundamentalProjection } from "@/lib/fundamentalProjectionTypes";
@@ -217,10 +219,26 @@ export async function readStockValuationPart<K extends "daily" | "adjustedPe">(t
   return row && row.revision === row.valuation_revision ? row.result : null;
 }
 
+// Serialize large JSONB writes per worker. A retry is safe because the SQL
+// function checks the input revision and only updates a distinct projection.
+let publication = Promise.resolve();
 export function saveStockValuationProjection(ticker: string, revision: number, projection: StockValuationProjection) {
-  return rest<boolean>("rpc/audit_publish_stock_valuation", {}, {
-    p_ticker: ticker, p_revision: revision, p_projection: projection,
+  const work = publication.then(async () => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await rest<boolean>("rpc/audit_publish_stock_valuation", {}, {
+          p_ticker: ticker, p_revision: revision, p_projection: projection,
+        }, "POST", "return=representation");
+      } catch (error) {
+        const transient = error instanceof StoreError ? error.status === 429 || error.status >= 500
+          : error instanceof TypeError || (error instanceof Error && error.name === "TimeoutError");
+        if (!transient || attempt >= 1) throw error;
+        await new Promise(resolve => setTimeout(resolve, 400));
+      }
+    }
   });
+  publication = work.then(() => {}, () => {});
+  return work;
 }
 
 export async function readStockKpiProjection(ticker: string) {
@@ -368,11 +386,17 @@ async function fundRatingsWithoutValuation(rows: {
   return funds;
 }
 
+export function readPublishedRatingTickers(tickers: string[]) {
+  return rest<{ticker: string}[]>("current_stock_ratings", {
+    ticker: tickerInFilter(tickers), dirty_at: "is.null", select: "ticker",
+  });
+}
+
 export async function readPendingStockRatings(limit: number) {
   return rest<Pick<CurrentStockRatingRow, "ticker">[]>("current_stock_ratings", {
     dirty_at: "not.is.null",
     or: `(retry_after.is.null,retry_after.lte.${new Date().toISOString()})`,
-    order: "dirty_at.asc,ticker.asc",
+    order: "retry_after.asc.nullsfirst,dirty_at.asc,ticker.asc",
     select: "ticker",
     limit: String(limit),
   });
@@ -415,8 +439,35 @@ async function rest<T>(
     redirect: "error",
     signal: AbortSignal.timeout(8_000),
   });
-  if (!response.ok) throw new Error(`Supabase ${table} HTTP ${response.status}`);
-  return response.status === 204 || (rows && prefer.includes("return=minimal")) ? undefined as T : response.json();
+  const body = await response.text();
+  recordResponse(table, body);
+  if (!response.ok) throw new StoreError(table, response.status);
+  return response.status === 204 || (rows && prefer.includes("return=minimal")) ? undefined as T : JSON.parse(body);
+}
+
+class StoreError extends Error {
+  constructor(table: string, readonly status: number) {
+    super(`Supabase ${table} HTTP ${status}`);
+  }
+}
+
+export async function readRatingSeries(ticker: string, revision: number) {
+  try {
+    type Series = { ev: [string, number | null][]; pe: [string, number | null][] };
+    // The caller has checked the current input and publication revisions.
+    const cache = await cachedMarketData<{revision: number; data: Series}>("series", ticker);
+    const data = cache?.revision === revision ? cache.data : await rest<Series | null>(
+      "rpc/rating_valuation_series", {}, { symbol: ticker, expected_revision: revision }, "POST", "return=representation");
+    if (!data) return null;
+    if (cache?.revision !== revision) await rememberMarketData("series", ticker, { revision, data });
+    return {
+      ev: data.ev.map(([date, value]) => ({ date, point: value == null ? null : { ev_nopat: value } })),
+      pe: data.pe.map(([date, pe]) => ({ date, pe })),
+    };
+  } catch (error) {
+    if (error instanceof StoreError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 export async function readStoredEtfHoldings(ticker: string) {
@@ -991,6 +1042,16 @@ async function readPriceRows(ticker: string, maxRows: number, before?: string) {
 }
 
 export async function readPrices(ticker: string, maxRows = RECENT_PRICE_LIMIT): Promise<StockHistory | null> {
+  if (maxRows >= RECENT_PRICE_LIMIT) {
+    try {
+      const rows = await readMarketBlocks(ticker, known =>
+        rest("rpc/market_price_blocks", {}, { symbol: ticker, known }, "POST", "return=representation"));
+      return historyFromRows(ticker, rows.slice(0, maxRows));
+    } catch (error) {
+      // Support databases that have not installed the read helpers yet.
+      if (!(error instanceof StoreError && error.status === 404)) throw error;
+    }
+  }
   return historyFromRows(ticker, await readPriceRows(ticker, maxRows));
 }
 
@@ -1017,20 +1078,8 @@ function cacheAvailablePriceHistory(
   };
 }
 
-const cachedPrices = cacheAvailablePriceHistory("stock-price-history-v4",
-  async (ticker: string, fullHistory: boolean) => {
-    if (!fullHistory) return readPrices(ticker);
-    const recent = await readCachedPrices(ticker);
-    if (!recent || recent.dates.length < RECENT_PRICE_LIMIT) return recent;
-    const older = historyFromRows(ticker, await readPriceRows(ticker, Infinity, recent.dates[0]));
-    if (!older) return recent;
-    return {
-      ...recent,
-      dates: [...older.dates, ...recent.dates],
-      closes: [...older.closes, ...recent.closes],
-      rawCloses: [...(older.rawCloses ?? []), ...(recent.rawCloses ?? [])],
-    };
-  },
+const cachedPrices = cacheAvailablePriceHistory("stock-price-history-v5",
+  (ticker, fullHistory) => readPrices(ticker, fullHistory ? Infinity : RECENT_PRICE_LIMIT),
 );
 
 const pendingPrices = new Map<string, Promise<StockHistory | null>>();

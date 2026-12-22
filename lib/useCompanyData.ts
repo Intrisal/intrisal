@@ -65,8 +65,11 @@ export function prefetchFundamentalSnapshot(ticker: string) {
 let lastWatchlistMetrics: Record<string, WatchlistRow> = {};
 
 function recheckWhileVisible(load: () => Promise<void>, interval = SNAPSHOT_REFRESH_MS) {
+  let lastRefresh = Date.now();
   function refresh() {
-    if (document.visibilityState === "visible") void load();
+    if (document.visibilityState !== "visible" || Date.now() - lastRefresh < 30_000) return;
+    lastRefresh = Date.now();
+    void load();
   }
   const timer = window.setInterval(refresh, interval);
   document.addEventListener("visibilitychange", refresh);

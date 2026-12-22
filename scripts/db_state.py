@@ -15,6 +15,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
@@ -60,6 +61,19 @@ def sb_get(path, query=None):
     req = urllib.request.Request(url, headers=_headers())
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.loads(r.read())
+
+
+def market_report(name, args):
+    req = urllib.request.Request(BASE + "/rpc/" + name,
+                                 data=json.dumps(args).encode(),
+                                 headers={**_headers(), "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as response:
+            return json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        if error.code == 404:  # Older databases still use the exact REST checks.
+            return None
+        raise
 
 
 def sb_count(table, extra=""):
@@ -354,10 +368,17 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
     need_prices = [(t, res["fund_pass"]) for t, res in ev_fund.items()
                    if res["fund_pass"] and cov.get(t, {}).get("rows")]
     pdates = {}
-    if need_prices:
-        with ThreadPoolExecutor(max_workers=12) as ex:
-            for t, dates in ex.map(_quarter_end_price_dates, need_prices):
-                pdates[t] = dates
+    for start in range(0, len(need_prices), 40):
+        batch = need_prices[start:start + 40]
+        targets = {ticker: sorted(quarters) for ticker, quarters in batch}
+        grouped = market_report("market_quarter_dates", {"targets": targets})
+        if grouped is None:
+            with ThreadPoolExecutor(max_workers=6) as ex:
+                pdates.update(ex.map(_quarter_end_price_dates, batch))
+        elif grouped.keys() != targets.keys():
+            raise ValueError("Incomplete quarter-end coverage")
+        else:
+            pdates.update(grouped)
 
     latest_d = date.fromisoformat(global_latest) if global_latest else None
     rows_out = []
@@ -558,10 +579,14 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
                        if step < len(cands)}
             if not targets:
                 break
-            with ThreadPoolExecutor(max_workers=12) as ex:
-                closes = dict(ex.map(
-                    lambda kv: (kv[0], _close_on_or_before(kv[0], kv[1])),
-                    targets.items()))
+            closes = market_report("market_report_closes", {"targets": targets})
+            if closes is None:
+                with ThreadPoolExecutor(max_workers=6) as ex:
+                    closes = dict(ex.map(
+                        lambda kv: (kv[0], _close_on_or_before(kv[0], kv[1])),
+                        targets.items()))
+            elif closes.keys() != targets.keys():
+                raise ValueError("Incomplete quarter-end closes")
             done = []
             for t, q in targets.items():
                 close = closes.get(t)
@@ -668,6 +693,11 @@ def main():
         if not live_prices or (counts["price_history"] is not None
                                and sum(p["rows"] for p in live_prices.values()) != counts["price_history"]):
             raise ValueError("Live price export does not match the database row count")
+    else:
+        live_prices = market_report("market_price_coverage", {})
+        if live_prices and counts["price_history"] is not None:
+            if sum(p["rows"] for p in live_prices.values()) != counts["price_history"]:
+                raise ValueError("Price coverage changed during reporting. Retry the snapshot.")
     latest = earliest = None
     if live_prices:
         earliest = min(p["first"] for p in live_prices.values())

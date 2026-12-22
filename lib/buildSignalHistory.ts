@@ -118,8 +118,8 @@ function day(date: string) {
 }
 
 /** Adjusted P/E series from stored EPS — same math as loadAdjustedPe, without next/cache. */
-async function adjustedPeDays(ticker: string) {
-  const [history, periods] = await Promise.all([readPrices(ticker), readAdjustedEps(ticker)]);
+async function adjustedPeDays(ticker: string, history: Awaited<ReturnType<typeof readPrices>>) {
+  const periods = await readAdjustedEps(ticker);
   if (!history || !periods.length) return [] as { date: string; pe: number | null }[];
 
   const marketSplits = priceSplits(history);
@@ -181,7 +181,7 @@ export async function computeSignalHistory(ticker: string, limit = 5, businessRi
       readIndexedFinancialFilings(ticker).catch(() => []),
       loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual").catch(() => []),
       readValuationReview(ticker),
-      adjustedPeDays(ticker),
+      adjustedPeDays(ticker, historyRaw),
     ]);
     const cik = edgar.cik ?? stored?.cik;
     const indexedDates = new Set(indexed.map(row => row.date));

@@ -1,3 +1,5 @@
+import { recordResponse } from "@/lib/workflowUsage";
+
 export function isMissingSessionVersion(body: string) {
   try {
     const { code, message } = JSON.parse(body);
@@ -39,7 +41,7 @@ export async function adminData<T>(path: string, options: {
     const detail = response.status === 400 ? await response.text().catch(() => "") : "";
     throw new AdminDataError(response.status, isMissingSessionVersion(detail));
   }
-  if (response.status === 204) return undefined as T;
-  const body = await response.text();
+  const body = response.status === 204 ? "" : await response.text();
+  recordResponse(path, body);
   return body ? JSON.parse(body) as T : undefined as T;
 }

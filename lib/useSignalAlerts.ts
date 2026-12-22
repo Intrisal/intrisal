@@ -137,10 +137,13 @@ export function useSignalAlerts(ownerId?: string): SignalAlertsApi {
     if (!ownerId) return;
     const controller = new AbortController();
     loadFromServer(ownerId, controller.signal);
+    let lastPoll = Date.now();
     const refreshVisible = () => {
-      if (document.visibilityState === "visible") loadFromServer(ownerId, controller.signal);
+      if (document.visibilityState !== "visible" || Date.now() - lastPoll < 10_000) return;
+      lastPoll = Date.now();
+      loadFromServer(ownerId, controller.signal);
     };
-    const timer = window.setInterval(refreshVisible, 15_000);
+    const timer = window.setInterval(refreshVisible, 60_000);
     document.addEventListener("visibilitychange", refreshVisible);
     window.addEventListener("focus", refreshVisible);
     return () => {

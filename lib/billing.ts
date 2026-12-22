@@ -3,6 +3,7 @@
  * and referral tracking (1 free month for referrer & referee, 12-referral cap).
  */
 
+import { recordResponse } from "@/lib/workflowUsage";
 import { randomBytes } from "crypto";
 import {
   grantCustomerMonthlyCredit,
@@ -134,6 +135,7 @@ async function supabaseRest<T>(
     throw new Error(`Supabase error (${response.status}): ${detail.slice(0, 160)}`);
   }
   const text = await response.text();
+  recordResponse(table, text);
   return (text ? JSON.parse(text) : null) as T;
 }
 

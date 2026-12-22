@@ -113,4 +113,32 @@ test("migrations rebuild and enforce audit guarantees in Postgres", async t => {
     assert.equal(await publish(4), true);
     assert.deepEqual(await call("select xmin::text from public.stock_valuation_read_models"), before);
   });
+
+  await t.test("market blocks revalidate historical corrections and keep raw and adjusted closes", async () => {
+    const blocks = async known => (await call("select public.market_price_blocks('TEST',$1) as v", [JSON.stringify(known)]))[0].v;
+    const original = await blocks({});
+    assert.deepEqual(original.flatMap(b => b[2]), [["2026-12-01",123,119],["2026-11-30",117,null]]);
+    const known = Object.fromEntries(original.map(([month,stamp]) => [month,stamp]));
+    assert.deepEqual(await blocks(known), [["2026-12"],["2026-11"]]);
+    await db.exec("update public.price_history set adjusted_close=115 where ticker='TEST' and date='2026-11-30'");
+    const changed = await blocks(known);
+    assert.deepEqual(changed[0], ["2026-12"]);
+    assert.deepEqual(changed[1][2], [["2026-11-30",117,115]]);
+    const [report] = await call(`select public.market_price_coverage()->'TEST' as coverage,
+      public.market_quarter_dates('{"TEST":["2026-12-08","2026-11-30","2026-12-31"]}') as dates`);
+    assert.equal(report.coverage.rows, 2);
+    assert.deepEqual((await call(`select public.market_report_closes('{"TEST":"2026-12-31","NONE":"2026-12-31"}') as prices`))[0].prices, {TEST:123,NONE:null});
+    assert.deepEqual(report.dates.TEST, ["2026-11-30","2026-12-01"]);
+    assert.equal((await call("select has_function_privilege('anon','public.market_price_blocks(text,jsonb)','execute') as ok"))[0].ok,false);
+  });
+
+  await t.test("rating series preserve precision, nulls, chronology and revision guard", async () => {
+    const model = { daily: { daily: [{date:"2026-11-30",point:null},{date:"2026-12-01",point:{ev_nopat:23.123456789}}] },
+      adjustedPe: { daily: [{date:"2026-11-30",pe:19.56789},{date:"2026-12-01",pe:null}] } };
+    const [{revision}] = await call("select revision from public.current_stock_ratings where ticker='TEST'");
+    await call("select public.audit_publish_stock_valuation('TEST',$1,$2)",[revision,JSON.stringify(model)]);
+    const [{series,stale}] = await call("select public.rating_valuation_series('TEST',$1) series, public.rating_valuation_series('TEST',$1::bigint-1) stale",[revision]);
+    assert.equal(stale,null);
+    assert.deepEqual(series, {ev:[["2026-11-30",null],["2026-12-01",23.123456789]],pe:[["2026-11-30",19.56789],["2026-12-01",null]]});
+  });
 });
