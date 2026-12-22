@@ -70,7 +70,7 @@ export function StockHoldingBadge({ ticker, ownerId }: { ticker: string; ownerId
   const value = holdingValuation(holding, quotes[holding.ticker], currency, fx).value;
   const weight = value !== null && total > 0 && values.every(entry => entry !== null) ? roundWeight(value / total * 100) : null;
   const status = weight === null ? null : holdingDrift(weight, holding.target);
-  return <Link className="stock-holding-badge" href="/mystocks/holdings" title="Open your holdings">
+  return <Link className="stock-holding-badge" href="/mystocks/holdings" data-tooltip="Open your holdings">
     <span>Owned</span>
     {weight !== null && <strong>{weight.toLocaleString("en-US", { maximumFractionDigits: 2 })}%</strong>}
     {status && <span className="stock-holding-drift" data-status={status}>{status}</span>}

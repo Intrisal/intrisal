@@ -2,7 +2,7 @@
 
 import { MuseDisruptionContext } from "@/components/MuseDisruptionContext";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BrandLogo } from "@/components/BrandLogo";
 import { stockSignalClass } from "@/lib/stockSignal";
@@ -273,6 +273,7 @@ export function HoldingsActionPlanModal({
 }) {
   const hasCash = cashBalance >= 1;
   const [mode, setMode] = useState<"rebalance" | "deploy">("rebalance");
+  const modeContent = useRef<HTMLDivElement>(null);
   const [source, setSource] = useState<"cash" | "deposit">(hasCash ? "cash" : "deposit");
   const [amountDraft, setAmountDraft] = useState<string>(() =>
     hasCash ? String(Math.round(cashBalance * 100) / 100) : "1000",
@@ -280,6 +281,10 @@ export function HoldingsActionPlanModal({
   const [skipSells, setSkipSells] = useState(true);
   const [copied, setCopied] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
+
+  useLayoutEffect(() => {
+    if (open && modeContent.current) modeContent.current.scrollTop = 0;
+  }, [mode, open]);
 
   // Sync sensible default whenever the drawer opens.
   useEffect(() => {
@@ -475,7 +480,7 @@ export function HoldingsActionPlanModal({
               </button>
             </div>
 
-            <div className="hold-plan-mode-content" data-mode={mode}>
+            <div ref={modeContent} className="hold-plan-mode-content" data-mode={mode}>
             <div className="hold-plan-controls-motion" inert={mode !== "deploy"}>
               <div className="hold-plan-controls-clip">
               <div className="hold-plan-controls">
@@ -558,7 +563,7 @@ export function HoldingsActionPlanModal({
               </div>
             </div>
 
-            <div key={mode} className="hold-plan-body">
+            <div className="hold-plan-body">
               {mode === "rebalance" ? (
                 rebalanceMoves.length === 0 ? (
                   <div className="hold-plan-empty">

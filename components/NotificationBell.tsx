@@ -67,7 +67,7 @@ export function NotificationBell({
         }
         aria-expanded={open}
         aria-haspopup="dialog"
-        title="Notifications & signal alerts"
+        data-tooltip="Notifications & signal alerts"
         onClick={(e) => {
           e.stopPropagation();
           onToggle();
@@ -159,7 +159,7 @@ export function NotificationBell({
                             </span>
                             {item.publishedAt && (
                               <time className="notif-item-date" dateTime={item.publishedAt}
-                                title={item.historicalDate ? "Historical signal date" : new Date(item.publishedAt).toLocaleString()}>
+                                data-tooltip={item.historicalDate ? "Historical signal date" : new Date(item.publishedAt).toLocaleString()}>
                                 {formatShortDate(item.publishedAt, item.historicalDate)}
                               </time>
                             )}
@@ -236,7 +236,7 @@ export function NotificationBell({
                       type="button"
                       className="notif-rule-remove"
                       aria-label={`Remove alert for ${rule.ticker}`}
-                      title="Remove alert"
+                      data-tooltip="Remove alert"
                       onClick={() => setRule(rule.ticker, [])}
                     >
                       ×

@@ -5,6 +5,9 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { ChartReveal } from "@/components/ChartReveal";
 import { SimShareReceiptModal, type SimReceiptData } from "@/components/SimShareReceipt";
 import { SimulationDatePicker } from "@/components/SimulationDatePicker";
+import { useHoldingsSession } from "@/components/HoldingsSession";
+import { cashCurrency } from "@/lib/holdingsWeights";
+import Link from "next/link";
 import {
   DEFAULT_SIGNAL_RULE,
   SIM_PRESET_COUNT,
@@ -992,8 +995,18 @@ export function SimulationPanels({
   const [draftTicker, setDraftTicker] = useState("");
   const [addError, setAddError] = useState<string | null>(null);
   const [addNote, setAddNote] = useState<string | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [importingWatchlist, setImportingWatchlist] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const addMenuId = useId();
+  const { portfolio } = useHoldingsSession();
+  const unlockedHoldings = !sandbox && ownerId && portfolio?.ownerId === ownerId ? portfolio : null;
+  const importRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => importRequest.current?.abort(), []);
+  const latestImportState = useRef({ sim, unlockedHoldings });
+  useLayoutEffect(() => {
+    latestImportState.current = { sim, unlockedHoldings };
+  }, [sim, unlockedHoldings]);
   const dcaAmount = sim.dcaAmount && sim.dcaAmount > 0 ? sim.dcaAmount : 0;
   const dcaCadence: SimDcaCadence = sim.dcaCadence ?? "monthly";
   const [capitalDraft, setCapitalDraft] = useState(formatCapitalValue(sim.capital));
@@ -1175,6 +1188,13 @@ export function SimulationPanels({
     [watchlistTickers, holdingTickers],
   );
   const watchlistAdded = watchlistTickers.length > 0 && missingWatchlistTickers.length === 0;
+  const holdingsTargets = new Map<string, number>();
+  for (const position of unlockedHoldings?.positions ?? []) {
+    if (cashCurrency(position.ticker) || !(position.shares > 0 || position.target > 0)) continue;
+    const ticker = normalizeTicker(position.ticker);
+    holdingsTargets.set(ticker, (holdingsTargets.get(ticker) ?? 0) + position.target);
+  }
+  const holdingsTickers = [...holdingsTargets.keys()];
 
   async function addTicker(symbol: string) {
     const ticker = normalizeTicker(symbol);
@@ -1334,62 +1354,71 @@ export function SimulationPanels({
     });
   }
 
-  async function addWatchlist() {
-    setAddError(null);
+  async function importTickers(source: "watchlist" | "holdings") {
+    if (importRequest.current) return;
+    setImportError(null);
     setAddNote(null);
-    if (!watchlistTickers.length) {
-      setAddError("Your watchlist is empty.");
-      return;
-    }
-    if (watchlistAdded) return;
+    const fromWatchlist = source === "watchlist";
+    const toImport = fromWatchlist ? missingWatchlistTickers : holdingsTickers.filter(ticker => !holdingTickers.has(ticker));
     if (!(sim.capital > 0)) {
-      setAddError("Set starting capital first.");
+      setImportError("Set starting capital first.");
       return;
     }
-    const toImport = missingWatchlistTickers;
-    if (!toImport.length) return;
-
-    const availableCash = cashAmount(sim.capital, sim.holdings);
-    if (!(availableCash > 0)) {
-      setAddError("No capital left. Raise total capital or free some allocation.");
+    if (fromWatchlist && !(cashAmount(sim.capital, sim.holdings) > 0)) {
+      setImportError("No capital left. Raise total capital or free some allocation.");
       return;
     }
 
-    setImportingWatchlist(true);
+    const request = new AbortController();
+    importRequest.current = request;
+    setImporting(true);
     try {
-      const results = (await loadSimulationPrices(toImport)).map(({ ticker, data, error }) => ({
-        ticker, ok: Boolean(data && hasTenYearPriceHistory(data.dates)), failed: Boolean(error),
-      }));
-      const failedTickers = results.filter(row => row.failed).map(row => row.ticker);
+      const results = await loadSimulationPrices(toImport, request.signal);
+      if (request.signal.aborted) return;
+      if (!fromWatchlist && latestImportState.current.unlockedHoldings !== unlockedHoldings) {
+        setImportError("Holdings changed while importing. Try Add Holdings again.");
+        return;
+      }
+      const failedTickers = results.filter(row => row.error).map(row => row.ticker);
       if (failedTickers.length) {
-        setAddError("Could not verify prices for " + failedTickers.join(", ") + ". Retry Add Watchlist to keep the intended allocations.");
+        setImportError("Could not verify prices for " + failedTickers.join(", ") + ". Try again shortly.");
         return;
       }
-      const eligible = results.filter((row) => row.ok).map((row) => row.ticker);
-      const skipped = results.length - eligible.length;
+      const priced = results.filter(({ data }) => data && (fromWatchlist ? hasTenYearPriceHistory(data.dates) : data.dates.length >= 2));
+      const current = latestImportState.current.sim;
+      const existing = new Set(current.holdings.map(row => row.ticker));
+      const eligible = priced.map(row => row.ticker).filter(ticker => !existing.has(ticker));
+      const skipped = results.length - priced.length;
       if (!eligible.length) {
-        setAddError(
-          toImport.length === watchlistTickers.length
-            ? "No watchlist tickers have ~10Y stored prices yet."
-            : "No remaining watchlist tickers have ~10Y stored prices yet.",
-        );
+        setImportError(priced.length ? "These tickers are already in the simulation."
+          : fromWatchlist ? "No remaining watchlist tickers have ~10Y stored prices yet."
+          : "No remaining holdings have enough price history to simulate.");
         return;
       }
-      const amounts = evenCapitalAmounts(availableCash, eligible.length);
-      const added: SimHolding[] = eligible.map((ticker, i) => ({
+      const availableCash = cashAmount(current.capital, current.holdings);
+      // Targets are percentages of total capital. Round down to cents to avoid overspending.
+      const amounts = fromWatchlist
+        ? evenCapitalAmounts(availableCash, eligible.length)
+        : eligible.map(ticker => Math.floor(current.capital * (holdingsTargets.get(ticker) ?? 0) + 1e-8) / 100);
+      const added = eligible.map((ticker, i) => ({
         ticker,
         amount: amounts[i] ?? 0,
-      }));
-      onSim({ ...sim, holdings: [...sim.holdings, ...added] });
-      if (skipped > 0) {
-        setAddNote(
-          "Added " + eligible.length + " from remaining cash. Skipped " + skipped + " without enough price history.",
-        );
-      } else if (sim.holdings.length > 0) {
-        setAddNote("Added " + eligible.length + " remaining watchlist name" + (eligible.length === 1 ? "" : "s") + ".");
+      })).filter(row => !fromWatchlist || row.amount > 0);
+      if (!added.length) {
+        setImportError("No capital left. Raise total capital or free some allocation.");
+        return;
       }
+      if (!fromWatchlist && Math.round(allocatedAmount(added) * 100) > Math.round(availableCash * 100)) {
+        setImportError("The saved target weights exceed the remaining allocation. Free some allocation and try again.");
+        return;
+      }
+      onSim({ ...current, holdings: [...current.holdings, ...added] });
+      setAddNote((fromWatchlist ? `Added ${added.length} from remaining cash.`
+        : `Added ${added.length} using saved target weights.`) +
+        (skipped ? ` Skipped ${skipped} without enough price history.` : ""));
     } finally {
-      setImportingWatchlist(false);
+      importRequest.current = null;
+      if (!request.signal.aborted) setImporting(false);
     }
   }
 
@@ -1496,7 +1525,7 @@ export function SimulationPanels({
     <article className="panel sim sim-workspace">
       <header className="sim-top">
         <div className="sim-title-group">
-          <h2>Simulation</h2>
+            <h2 className="workspace-title">Simulation</h2>
           <div className="sim-presets" data-save-open={saveOpen || undefined}>
             <div className="sim-preset-cluster" role="group" aria-label="Simulation presets">
               <div className="sim-preset-row">
@@ -1510,20 +1539,20 @@ export function SimulationPanels({
                       + (holdings.length > 3 ? " +" + (holdings.length - 3) : "")
                     : "Empty (no holdings)";
                   return (
-                    <button
-                      key={slot}
-                      type="button"
-                      className="sim-preset"
-                      data-filled={filled || undefined}
-                      data-flash={saveFlash === slot || undefined}
-                      aria-pressed={active}
-                      aria-label={"Preset " + PRESET_LABELS[slot] + (filled ? "" : ", empty")}
-                      title={preview}
-                      onClick={() => selectPreset(slot)}
-                    >
-                      <span className="sim-preset-mark" aria-hidden="true">{PRESET_LABELS[slot]}</span>
-                      <span className="sim-preset-dot" aria-hidden="true" />
-                    </button>
+                      <button
+                        key={slot}
+                        type="button"
+                        className="sim-preset"
+                        data-filled={filled || undefined}
+                        data-flash={saveFlash === slot || undefined}
+                        aria-pressed={active}
+                        aria-label={"Preset " + PRESET_LABELS[slot]}
+                        data-tooltip={preview}
+                        onClick={() => selectPreset(slot)}
+                      >
+                        <span className="sim-preset-mark" aria-hidden="true">{PRESET_LABELS[slot]}</span>
+                        <span className="sim-preset-dot" aria-hidden="true" />
+                      </button>
                   );
                 })}
               </div>
@@ -1535,7 +1564,7 @@ export function SimulationPanels({
                   aria-expanded={saveOpen}
                   aria-controls="sim-preset-save-menu"
                   disabled={!canSave}
-                  title={canSave ? "Save current holdings into I, II, or III" : "Add holdings to save a preset"}
+                  data-tooltip={!saveOpen ? canSave ? "Save current holdings into I, II, or III" : "Add holdings to save a preset" : undefined}
                   onClick={() => setSaveOpen((open) => !open)}
                 >
                   Save
@@ -1574,7 +1603,7 @@ export function SimulationPanels({
             className="sim-share-btn"
             disabled={!canShare}
             aria-label="Share simulation"
-            title={canShare ? "Share simulation" : "Add holdings to share"}
+            data-tooltip={canShare ? "Share simulation" : "Add holdings to share"}
             onClick={() => setReceiptOpen(true)}
           >
             <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1667,26 +1696,37 @@ export function SimulationPanels({
                 <button
                   type="button"
                   className="stock-watchlist-button sim-watchlist-button"
-                  data-added={watchlistAdded}
-                  disabled={importingWatchlist || watchlistTickers.length === 0 || !(sim.capital > 0)}
-                  aria-label={watchlistAdded ? "Watchlist added to simulation" : "Add watchlist to simulation"}
-                  onClick={() => void addWatchlist()}
+                  data-added="false"
+                  popoverTarget={addMenuId}
                 >
+                  <span>Add</span>
                   <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8"
                     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path className="stock-watchlist-plus" d="M10 5v10M5 10h10" />
-                    <path className="stock-watchlist-check" pathLength={1} d="m5 10 3.2 3.2L15 6.6" />
+                    <path d="m5 8 5 5 5-5" />
                   </svg>
-                  <span>
-                    {importingWatchlist
-                      ? "Adding…"
-                      : watchlistAdded
-                        ? "Watchlist Added"
-                        : "Add Watchlist"}
-                  </span>
                 </button>
+                <div id={addMenuId} className="signal-option-popover sim-add-options" popover="auto" role="group" aria-label="Add to simulation">
+                  <button type="button" popoverTarget={addMenuId} popoverTargetAction="hide"
+                    disabled={importing || watchlistAdded || !watchlistTickers.length} onClick={() => void importTickers("watchlist")}
+                    data-add-watchlist>
+                    Add Watchlist
+                    {watchlistAdded && <small>Already added</small>}
+                    {!watchlistTickers.length && <small>Your watchlist is empty</small>}
+                  </button>
+                  {unlockedHoldings ? (
+                    <button type="button" popoverTarget={addMenuId} popoverTargetAction="hide"
+                      disabled={importing || !holdingsTickers.some(ticker => !holdingTickers.has(ticker))} onClick={() => void importTickers("holdings")}>
+                      Add Holdings
+                      <small>{!holdingsTickers.length ? "No holdings with shares or targets" : holdingsTickers.every(ticker => holdingTickers.has(ticker))
+                        ? "Already added" : "Use saved target weights"}</small>
+                    </button>
+                  ) : (
+                    <Link href="/mystocks/holdings">Add Holdings<small>Open Holdings to set up or unlock</small></Link>
+                  )}
+                </div>
               </div>
-              {addNote ? <div className="sim-note">{addNote}</div> : null}
+              {importing || addNote ? <div className="sim-note" role="status">{importing ? "Adding tickers…" : addNote}</div> : null}
+              {importError ? <div className="sim-error" role="alert">{importError}</div> : null}
 
               {followSignals && activeTickers.length > 0 ? (
                 <div className="sim-signal-card sim-signal-card-wide" aria-live="polite">
@@ -1948,7 +1988,7 @@ export function SimulationPanels({
                 setAddNote(null);
               }} />
 
-            <div className="sim-alloc-chip" title={hasExits ? "Peak concurrent allocation vs minimum cash" : "Invested vs cash"}>
+            <div className="sim-alloc-chip" data-tooltip={hasExits ? "Peak concurrent allocation vs minimum cash" : "Invested vs cash"}>
               <span>{hasExits ? "Peak $" + fmt(invested, 0) + " in" : "$" + fmt(invested, 0) + " in"}</span>
               <span className="sim-alloc-sep">·</span>
               <span>${fmt(cash, 0)} {hasExits ? "min cash" : "cash"}</span>
@@ -1967,7 +2007,7 @@ export function SimulationPanels({
                 type="button"
                 className="sim-remove-all"
                 disabled={sim.holdings.length < 2 || sim.capital <= 0}
-                title="Split capital evenly across all holdings"
+                data-tooltip="Split capital evenly across all holdings"
                 onClick={evenOutHoldings}
               >
                 Even weights
@@ -2175,7 +2215,7 @@ function HoldingRow({
           className="sim-holding-identity sim-holding-open"
           onClick={() => onOpenTicker(row.ticker)}
           aria-label={"Open " + row.ticker + " graph analysis"}
-          title={"Open " + row.ticker}
+          data-tooltip={"Open " + row.ticker}
         >
           <span className="sim-holding-logo" aria-hidden="true">
             <BrandLogo tk={row.ticker} />
@@ -2206,7 +2246,7 @@ function HoldingRow({
         <span
           className="sim-holding-slider-limit"
           style={{ width: Math.max(0, 100 - maxPct) + "%" }}
-          title="Already allocated elsewhere"
+          data-tooltip="Already allocated elsewhere"
           aria-hidden="true"
         />
       </div>
@@ -2246,7 +2286,7 @@ function HoldingRow({
             className="sim-entry-clear"
             aria-label={"Clear entry date for " + row.ticker}
             disabled={!canUseRangeStart}
-            title={canUseRangeStart ? "Reset to range start" : "Capital is 100% allocated before this entry"}
+            data-tooltip={canUseRangeStart ? "Reset to range start" : "Capital is 100% allocated before this entry"}
             onClick={() => chooseEntry(null)}
           >
             Clear
@@ -2270,7 +2310,7 @@ function HoldingRow({
             className="sim-entry-clear"
             aria-label={"Clear exit date for " + row.ticker}
             disabled={!canHoldToEnd}
-            title={canHoldToEnd ? "Hold to end" : "Another holding uses this capital after this exit"}
+            data-tooltip={canHoldToEnd ? "Hold to end" : "Another holding uses this capital after this exit"}
             onClick={() => chooseExit(null)}
           >
             Clear

@@ -313,7 +313,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       body: "As you type, matching stocks appear instantly below. Click any result to open its full analysis page.",
       targets: () => [
         document.querySelector(".search-bar"),
-        document.querySelector("#results.open"),
+        document.querySelector(".search-wrap .results.open"),
       ],
       padding: 12,
       run: async (driver, cursor) => {
@@ -841,7 +841,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Simulation",
       scopes: ["full", "simulation"],
       title: "Import your watchlist into Simulation",
-      body: "Simulation lets you test how a portfolio would have performed historically. Click Add Watchlist to load your saved stocks in one tap.",
+      body: "Simulation lets you test how a portfolio would have performed historically. Open Add and choose Add Watchlist to load your saved stocks.",
       targets: () => [
         document.querySelector("button.sim-watchlist-button"),
         document.querySelector(".sim-holdings"),
@@ -860,6 +860,10 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
         if (addWatchBtn && !cursor.isCancelled()) {
           await cursor.wait(420);
           await cursor.click("button.sim-watchlist-button");
+          const watchlistOption = await cursor.waitFor(".sim-add-options:popover-open [data-add-watchlist]", 800);
+          if (watchlistOption && !cursor.isCancelled()) {
+            await cursor.click(".sim-add-options:popover-open [data-add-watchlist]");
+          }
           await cursor.wait(700);
           await cursor.frameNow();
         }

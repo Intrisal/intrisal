@@ -13,11 +13,11 @@ export function LearnCoverArt({ id, className }: { id: LearnLessonId; className?
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--cover-art)" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="var(--cover-art)" stopOpacity="0.22" />
+          <stop offset="0%" stopColor="var(--cover-art)" stopOpacity="var(--cover-fill-strong, .95)" />
+          <stop offset="100%" stopColor="var(--cover-art)" stopOpacity="var(--cover-fill-soft, .22)" />
         </linearGradient>
         <linearGradient id={softId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--cover-art)" stopOpacity="0.45" />
+          <stop offset="0%" stopColor="var(--cover-art)" stopOpacity="var(--cover-fill-soft, .45)" />
           <stop offset="100%" stopColor="var(--cover-art)" stopOpacity="0.04" />
         </linearGradient>
       </defs>

@@ -276,7 +276,7 @@ function WatchPanel({
                   <span className="watch-card-logo" aria-hidden="true"><BrandLogo tk={tk} /></span>
                   <span><strong>{tk}</strong><small>{name}</small></span>
                 </button></th>
-                <td title={snap?.priceAsOf ? "Close as of " + snap.priceAsOf : undefined}>
+                <td data-tooltip={snap?.priceAsOf ? "Close as of " + snap.priceAsOf : undefined}>
                   {snap?.price != null ? <><AnimatedPrice price={snap.price} />{snap.change != null && <small><Chg c={snap.change} /></small>}</>
                     : loading ? <WatchLoadingDots /> : "—"}
                 </td>

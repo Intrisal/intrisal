@@ -3,6 +3,7 @@ import { Outfit } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { HoldingsSessionProvider } from "@/components/HoldingsSession";
 import { PerformanceInsights } from "@/components/PerformanceInsights";
+import { SiteTooltip } from "@/components/SiteTooltip";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" data-theme="dark" data-scroll-behavior="smooth" className={outfit.variable} suppressHydrationWarning>
       <body>
         <HoldingsSessionProvider>{children}</HoldingsSessionProvider>
+        <SiteTooltip />
         <Analytics />
         {process.env.VERCEL_ENV === "production" && <PerformanceInsights />}
       </body>

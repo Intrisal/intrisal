@@ -10,10 +10,10 @@ import "@/components/holdings.css";
 const sealed = { iv: "", ciphertext: "" };
 const demoVault = { revision: "demo", envelope: { version: 1 as const, salt: "", wrappedKey: sealed, portfolio: sealed } };
 
-export default function Preview() {
+export default function Preview({ initialView }: { initialView: "locked" | "setup" }) {
   const [light, setLight] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [view, setView] = useState<"locked" | "unlock" | "setup" | "empty" | "picker">("locked");
+  const [view, setView] = useState<"locked" | "unlock" | "setup" | "empty" | "picker">(initialView);
   const picker = () => setView("picker");
   const locked = view === "locked" || view === "unlock";
   return <main data-theme={light ? "light" : "dark"} style={{
@@ -26,16 +26,17 @@ export default function Preview() {
     <nav aria-label="Preview controls" style={{ display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
       <button onClick={() => setView("locked")}>Locked</button>
       <button onClick={() => setView("setup")}>Begin setup</button>
+      <button onClick={() => setView("empty")}>Empty holdings</button>
       <button onClick={picker}>Stock picker</button>
       <button onClick={() => setLight(!light)}>{light ? "Dark" : "Light"} mode</button>
     </nav>
     </div>
-    <article className="hold-entry" style={{ marginBlock: 0 }}>
+    {view !== "setup" && <article className="hold-entry" style={{ marginBlock: 0 }}>
       <HoldingsSetup key={view} locked={locked} skipped={view !== "picker"} saving={false}
         watchlist={["AMZN", "MSFT", "META"]} onBegin={() => setView(locked ? "unlock" : "setup")}
         onSkip={() => setView("empty")}
         onImport={() => setImportOpen(true)} onSave={() => setView("locked")} />
-    </article>
+    </article>}
     {(view === "setup" || view === "unlock") && <HoldingsStorageDialog ownerId="preview"
       initialVault={locked ? demoVault : null} onFindVault={async () => null}
       onCreate={async () => picker} onUnlock={async () => picker}

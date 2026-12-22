@@ -34,7 +34,7 @@ export function useDisruptionResults(enabled: boolean) {
 
 export function DisruptionBadge({ ticker, results }: { ticker: DisruptionTicker; results: DisruptionResults }) {
   const warning = results[ticker]?.warning === true;
-  return <span className="disruption-badge" data-warning={warning} title={disruptionExposure[ticker].reason}>
+  return <span className="disruption-badge" data-warning={warning} data-tooltip={disruptionExposure[ticker].reason}>
     {warning ? "Disruption Warning" : "Disruption Watch"}
   </span>;
 }

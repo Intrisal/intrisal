@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 import Preview from "./Preview";
 
-export default function HoldingsPreviewPage() {
+export default async function HoldingsPreviewPage({ searchParams }: {
+  searchParams: Promise<{ view?: string | string[] }>;
+}) {
   if (process.env.NODE_ENV !== "development") notFound();
-  return <Preview />;
+  const { view } = await searchParams;
+  return <Preview initialView={view === "new" ? "setup" : "locked"} />;
 }

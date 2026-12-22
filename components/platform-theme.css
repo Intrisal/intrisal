@@ -140,11 +140,6 @@ html[data-theme="dark"] body:has(.platform-sky) .shell :is(.sidenav-dock, .searc
   box-shadow: var(--glass-shadow);
 }
 
-html[data-theme="dark"] body:has(.platform-sky) .shell .search-bar:focus-within {
-  border-color: var(--focus);
-  box-shadow: var(--glass-shadow), 0 0 0 3px var(--hover);
-}
-
 html[data-theme] body:has(.platform-sky) .shell .sidenav ul::before {
   content: none;
 }
@@ -227,6 +222,21 @@ html[data-theme="light"] .stock-detail .stock-snapshot dl > div:first-child::aft
 html[data-theme="light"] .shell :is(.fundamental-card, .fundamental-dialog, .advanced-kpis) {
   --fundamental-bar: #dfa31c;
 }
+html[data-theme="light"] .shell .advanced-kpis {
+  --kpi-accent: #a8730c;
+  --kpi-accent-soft: #f8edce;
+  --kpi-accent-fill: var(--btn-bg);
+  --kpi-accent-ink: var(--btn-ink);
+  --kpi-secondary-series: #a6502c;
+  --focus: var(--kpi-accent);
+}
+html[data-theme="light"] .shell .advanced-kpi-history thead th {
+  background: var(--panel-2);
+  color: var(--ink-2);
+}
+html[data-theme="light"] .shell .advanced-kpi-history .kpi-change-toggle:hover {
+  background: var(--kpi-accent-soft);
+}
 html[data-theme="light"] .fundamental-bar {
   opacity: 1;
 }
@@ -242,11 +252,6 @@ html[data-theme="light"] dialog.hold-import-dialog .hold-import-confirm {
 html[data-theme="light"] dialog.hold-import-dialog .hold-import-confirm:hover:enabled {
   background: #ffda78;
 }
-html[data-theme="light"] .shell .search-bar:focus-within {
-  border-color: var(--market-action);
-  box-shadow: 0 0 0 4px #2459cf18, var(--shadow);
-}
-
 html[data-theme="light"] body:has(.platform-sky) .shell .sidenav-dock {
   border-color: transparent;
   --mobile-nav-fill: linear-gradient(to bottom, #f0f5ff, #fff);

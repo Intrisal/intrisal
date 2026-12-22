@@ -422,12 +422,12 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
           const available = ranges.find((item) => item.range === range);
           const change = available ? periodChange(values, dates, available.start, unit) : null;
           return <button key={range} type="button" aria-pressed={range === period} disabled={!available}
-            title={available ? undefined : "Not enough history for this range"}
+            data-tooltip={available ? undefined : "Not enough history for this range"}
             onClick={() => selectPeriod(range)}>
             <span>{range === "MAX" ? range : `${range}Y`}</span>
             <strong
               className={change == null ? undefined : change < 0 ? "chg-dn" : "chg-up"}
-              title={unit === "percent" && change != null
+              data-tooltip={unit === "percent" && change != null
                 ? `${change > 0 ? "+" : ""}${fmt(change, 1)} percentage points`
                 : undefined}
             >
@@ -459,7 +459,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
           </svg>
         </button>
       </header>
-      <strong className="fundamental-value" title={estimated ? "Estimated using historical exchange rates" : undefined}>{headline}</strong>
+      <strong className="fundamental-value" data-tooltip={estimated ? "Estimated using historical exchange rates" : undefined}>{headline}</strong>
       {chart(false)}
       <p className="fundamental-range-label">{rangeLabel}</p>
       {periodControls}
@@ -483,7 +483,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
             {expanded && <>
               <div className="fundamental-dialog-value">
                 {quarter && <span>{quarter}{preliminary && " · " + releaseLabel}</span>}
-                <strong className="fundamental-value" title={estimated ? "Estimated using historical exchange rates" : undefined}>{headline}</strong>
+                <strong className="fundamental-value" data-tooltip={estimated ? "Estimated using historical exchange rates" : undefined}>{headline}</strong>
               </div>
               {chart(true)}
               <div className="fundamental-dialog-footer">

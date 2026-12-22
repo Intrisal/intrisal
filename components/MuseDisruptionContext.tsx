@@ -137,7 +137,7 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
   const cycleEvidence = tag.cyclicality_evidence;
   return <>
     <button type="button" className="context-trigger" data-risk={riskLevel} aria-haspopup="dialog"
-      title={panelTitle + " · " + riskTitle + ": " + risk}
+      data-tooltip={panelTitle + " · " + riskTitle + ": " + risk}
       aria-label={showRiskLabel ? `${ticker} ${buttonLabel}. Open Risk Outlook` : watchlist ? `${ticker} ${riskTitle}: ${risk}. Open Risk Outlook` : `${panelTitle}, ${riskTitle}: ${risk}`}
       onClick={() => dialog.current?.showModal()}>{buttonLabel}</button>
     {createPortal(<dialog ref={dialog} className="cmp stock-context" aria-labelledby={heading}

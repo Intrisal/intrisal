@@ -94,6 +94,17 @@ export function SimulationIcon() {
   );
 }
 
+export function ResearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M11 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5" />
+      <path d="M7 8h6m-6 4h3" />
+      <circle cx="16.5" cy="16.5" r="3.5" />
+      <path d="m19 19 3 3" />
+    </svg>
+  );
+}
+
 export function ValuationIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round">

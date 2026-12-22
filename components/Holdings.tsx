@@ -16,6 +16,7 @@ import { DEFAULT_ACCOUNT, positionAccount, positionKey, serializePortfolio } fro
 import { HoldingsSetup } from "./HoldingsSetup";
 import { HoldingsImportDialog } from "./HoldingsImport";
 import { displayCompanyName, isKnownFund, normalizeTicker } from "@/lib/market";
+import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDirectory";
 import { decryptHoldings, encryptHoldings, unlockHoldingsKey } from "@/lib/holdingsCrypto";
 import { forgetHoldingsUnlock, rememberHoldingsUnlock, restoreHoldingsUnlock } from "@/lib/holdingsUnlock";
 import type { HoldingsEnvelope, HoldingsVault } from "@/lib/holdingsEnvelope";
@@ -167,6 +168,54 @@ const limitShareDecimals = (value: string) => {
 
 function focusEditorInput(input: HTMLInputElement | null) {
   input?.focus({ preventScroll: true });
+}
+
+function HoldingTickerSearch({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const id = useId();
+  const directory = useStockSearchDirectory();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const matches = open ? rankStockSearch(value, directory).slice(0, 5) : [];
+  const expanded = matches.length > 0;
+
+  function select(ticker: string) {
+    onChange(ticker);
+    setOpen(false);
+    setActive(-1);
+  }
+
+  return <div className="hold-ticker-search" data-expanded={expanded}>
+    <label htmlFor={id}>Ticker</label>
+    <input id={id} ref={focusEditorInput} required value={value} autoComplete="off"
+      role="combobox" aria-autocomplete="list" aria-expanded={expanded}
+      aria-controls={expanded ? id + "-matches" : undefined}
+      aria-activedescendant={expanded && matches[active] ? id + "-match-" + active : undefined}
+      placeholder="Name or ticker" onFocus={() => setOpen(true)} onBlur={() => { setOpen(false); setActive(-1); }}
+      onChange={event => { onChange(event.target.value); setOpen(true); setActive(-1); }}
+      onKeyDown={event => {
+        if (event.key === "Escape") { setOpen(false); setActive(-1); }
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          if (!value.trim()) return;
+          event.preventDefault();
+          setOpen(true);
+          setActive(index => event.key === "ArrowDown"
+            ? Math.min(index + 1, Math.max(0, matches.length - 1))
+            : index < 0 ? Math.max(0, matches.length - 1) : Math.max(index - 1, 0));
+        }
+        if (event.key === "Enter" && expanded && matches[active]) {
+          event.preventDefault();
+          select(matches[active][0]);
+        }
+      }} />
+    {expanded && <ul id={id + "-matches"} role="listbox" aria-label="Matching stocks and ETFs">
+      {matches.map(([ticker, name], index) => <li key={ticker} id={id + "-match-" + index}
+        role="option" aria-selected={active === index} onPointerDown={event => event.preventDefault()}
+        onClick={() => select(ticker)}>
+        <span className="hold-ticker-logo"><BrandLogo tk={ticker} /></span>
+        <strong>{ticker}</strong><span>{displayCompanyName(ticker, name)}</span>
+      </li>)}
+    </ul>}
+  </div>;
 }
 
 const SANDBOX_HOLDINGS: Position[] = [
@@ -914,8 +963,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
                   onChange={e => setShares(e.target.value)} />
               </label>
             </> : <>
-              {!editing && <label>Ticker<input ref={focusEditorInput} required value={ticker}
-                placeholder="e.g. AAPL" onChange={e => setTicker(e.target.value.toUpperCase())} /></label>}
+              {!editing && <HoldingTickerSearch value={ticker} onChange={setTicker} />}
               <label>Shares<input ref={editing ? focusEditorInput : undefined} required type="number" min="0" step="0.0001" value={shares}
                 onChange={e => setShares(limitShareDecimals(e.target.value))} /></label>
               <label>Average price{tickerPattern.test(symbol) ? ` (${listingCurrency(symbol)})` : ""}
@@ -1047,7 +1095,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           className="sim-share-btn"
           disabled={!canShare}
           aria-label="Share holdings"
-          title={canShare ? "Share holdings allocation" : "Add holdings to share"}
+          data-tooltip={canShare ? "Share holdings allocation" : "Add holdings to share"}
           onClick={() => setShareOpen(true)}
         >
           <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1146,7 +1194,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           type="button"
           className="hold-plan-trigger"
           disabled={!canPlan}
-          title={canPlan ? "Calculate exact buys to deploy cash or rebalance" : "Add holdings to build an action plan"}
+          data-tooltip={canPlan ? "Calculate exact buys to deploy cash or rebalance" : "Add holdings to build an action plan"}
           onClick={() => setPlanOpen(true)}
         >
           Action plan
@@ -1156,7 +1204,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
             type="button"
             className="hold-backtest-trigger"
             disabled={!canBacktest}
-            title={canBacktest
+            data-tooltip={canBacktest
               ? "Load this portfolio’s capital and weights into Simulation"
               : "Add valued holdings to backtest them"}
             onClick={() => {
@@ -1170,7 +1218,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
               onBacktest(state);
             }}
           >
-            Backtest
+            Simulation
           </button>
         )}
         <button className="hold-control" disabled={!canEdit} onClick={() => start("csv")}>Import holdings</button>
@@ -1223,27 +1271,22 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         <section className="hold-position">
         {!row.cash ? (
           <div className="hold-company">
-            <button className="watch-card-logo hold-logo-button" type="button" tabIndex={-1}
-              aria-label={`Open ${row.ticker}`} onClick={() => onSelect(row.ticker)}>
-              <BrandLogo tk={row.ticker} />
-            </button>
-            <span className="hold-simple-company">
-              <span className="hold-company-ticker">
-                <button className="hold-ticker-button" type="button" onClick={() => onSelect(row.ticker)}>
-                  {row.ticker}{accountTag}
-                </button>
+            <button className="hold-company-link" type="button" onClick={() => onSelect(row.ticker)}>
+              <span className="watch-card-logo" aria-hidden="true">
+                <BrandLogo tk={row.ticker} />
               </span>
-              <button className="hold-name-button" type="button" tabIndex={-1} onClick={() => onSelect(row.ticker)}>
+              <span className="hold-company-label">
+                <span className="hold-company-ticker"><b>{row.ticker}</b>{accountTag}</span>
                 <small>{displayCompanyName(row.ticker, names[row.ticker])}</small>
-              </button>
-              <span className="hold-company-ticker hold-company-signals">
-                {showSignals && signal && (
-                  <span className={`stock-signal-row hold-simple-signal ${stockSignalClass(signal.signal) ?? ""}`}>
-                    {signal.signal}{signal.caution && !isKnownFund(row.ticker) && <SignalDataWarning />}
-                  </span>
-                )}
-                {showBusinessRisk && <MuseDisruptionContext ticker={row.ticker} showRiskLabel />}
               </span>
+            </button>
+            <span className="hold-company-ticker hold-company-signals">
+              {showSignals && signal && (
+                <span className={`stock-signal-row hold-simple-signal ${stockSignalClass(signal.signal) ?? ""}`}>
+                  {signal.signal}{signal.caution && !isKnownFund(row.ticker) && <SignalDataWarning />}
+                </span>
+              )}
+              {showBusinessRisk && <MuseDisruptionContext ticker={row.ticker} showRiskLabel />}
             </span>
           </div>
         ) : <span className="hold-company">

@@ -673,12 +673,41 @@
       .layout.home .search-dock:has(.search-explore-menu) { z-index: 32; }
       .search-wrap { position: relative; }
       .search-bar {
+        --search-accent: #b27b0c;
+        --search-glow: #efb938;
+        position: relative;
         display: flex; align-items: center; gap: 12px;
         border: 1.5px solid var(--line-strong); border-radius: 999px;
         padding: 6px 8px 6px 24px; background: var(--panel);
-        transition: box-shadow 0.15s ease;
       }
-      .search-bar:focus-within { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--focus); }
+      html[data-theme="dark"] .search-bar {
+        --search-accent: #82b4ff;
+        --search-glow: #548dff;
+      }
+      .search-bar::after {
+        content: "";
+        position: absolute;
+        inset: -1px;
+        border: 1px solid var(--search-accent);
+        border-radius: inherit;
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--search-glow) 22%, transparent),
+          0 0 24px color-mix(in srgb, var(--search-glow) 28%, transparent);
+        opacity: var(--search-glow-opacity, 0);
+        pointer-events: none;
+      }
+      .search-bar:focus-within { --search-glow-opacity: 1; }
+      @media (hover: hover) {
+        .search-bar:hover:not(:focus-within) { --search-glow-opacity: .76; }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .search-bar::after {
+          transition: opacity 420ms cubic-bezier(.25, .46, .45, .94);
+        }
+        .search-bar:focus-within::after { transition-duration: 200ms; }
+        @media (hover: hover) {
+          .search-bar:hover::after { transition-duration: 200ms; }
+        }
+      }
       .search-bar svg { width: 20px; height: 20px; flex: none; color: var(--ink-3); }
       .search-bar input {
         flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink);
@@ -783,8 +812,20 @@
         }
       }
       .search-recents-heading {
-        padding: 10px 14px 6px; color: var(--ink-2); font-size: 12px; font-weight: 650;
+        display: flex; align-items: center; gap: 6px;
+        padding: 3px 14px; color: var(--ink-2); font-size: 12px; font-weight: 650;
       }
+      .search-recents-clear {
+        display: inline-grid; place-items: center; min-width: 32px; min-height: 24px;
+        padding: 0; border: 0; background: transparent; color: var(--ink-2);
+        font: inherit; font-size: 10px; cursor: pointer;
+      }
+      .search-recents-clear span {
+        padding: 1px 4px; border: 1px solid var(--line); border-radius: 999px;
+        background: var(--panel); line-height: 1;
+      }
+      .search-recents-clear:hover span { background: var(--hover); color: var(--ink); }
+      .search-recents-clear:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; border-radius: 999px; }
       .results .result-row {
         display: flex; align-items: center; gap: 10px;
         border-bottom: 1px solid var(--line); padding: 4px 10px 4px 6px; min-height: 56px;
@@ -838,47 +879,15 @@
         .layout.home .watch-chip.mobile-watch-overflow { display: none; }
       }
       .watch-chip .coin {
-        width: 42px; height: 42px; min-height: 42px; flex: 0 0 42px; overflow: hidden; border-radius: 50%; position: relative;
-        border: 0; outline: 0; color: #ffffff;
-        background:
-          linear-gradient(155deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04) 42%, rgba(0, 0, 0, 0.12) 100%),
-          radial-gradient(circle at 30% 22%, rgba(255, 255, 255, 0.28), transparent 42%),
-          #0a0a0a;
-        box-shadow:
-          inset 0 1.5px 1px rgba(255, 255, 255, 0.28),
-          inset 0 -2px 3px rgba(0, 0, 0, 0.22),
-          0 8px 18px rgba(0, 0, 0, 0.2);
+        width: 100%; height: 100%; overflow: hidden; border-radius: 50%; position: relative;
         display: flex; align-items: center; justify-content: center; cursor: pointer;
-        isolation: isolate;
-        transition: box-shadow 0.18s ease, transform 0.15s ease, filter 0.15s ease;
+        isolation: isolate; padding: 0; border: 0; color: white; background: transparent;
+        box-shadow: 0 7px 17px rgb(28 40 60 / 14%);
       }
-      .watch-chip .coin::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: 2;
-        border-radius: inherit;
-        pointer-events: none;
-        background:
-          linear-gradient(160deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0.1) 26%, transparent 52%),
-          radial-gradient(circle at 70% 120%, rgba(255, 255, 255, 0.12), transparent 46%);
-      }
+      [data-theme="dark"] .watch-chip .coin { box-shadow: 0 7px 17px rgb(0 0 0 / 32%); }
+      .watch-chip .coin:has(.brand-monogram) { background: #182338; }
       .watch-chip .coin-wrap { position: relative; width: 42px; height: 42px; display: block; }
-      .watch-chip .coin:focus-visible {
-        outline: none;
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.4),
-          inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-          0 0 0 2px var(--bg),
-          0 0 0 4px var(--focus);
-      }
-      .watch-chip.selected .coin {
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.4),
-          inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-          0 0 0 1.5px rgba(255, 255, 255, 0.28),
-          0 10px 22px rgba(0, 0, 0, 0.28);
-      }
+      .watch-chip .coin:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
       .watch-chip .brand-logo {
         pointer-events: none;
       }
@@ -922,28 +931,41 @@
         font-size: 10px; font-weight: 590; letter-spacing: -0.01em; color: var(--ink-2);
         max-width: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       }
-      .layout.home .watch-chip .coin:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+      /* Clip logos once and transform the wrapper so the image and ring settle together. */
+      .watch-chip .coin .brand-logo.brand-cdn {
+        background: white;
+        border-radius: 0;
+        transform: none;
+      }
       @media (hover: hover) {
-        .layout.home .watch-chip:hover .coin {
-          box-shadow: 0 0 0 1px var(--line-strong), 0 0 15px color-mix(in srgb, var(--focus) 30%, transparent),
-                      0 12px 20px rgba(0, 0, 0, 0.26);
+        /* Fade a fixed ring without changing the clipped button's paint bounds. */
+        .watch-chip .coin-wrap::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          border-radius: 50%;
+          pointer-events: none;
+          opacity: 0;
+          box-shadow: 0 0 0 1px var(--focus), 0 7px 18px color-mix(in srgb, var(--focus) 28%, transparent);
         }
+        .watch-chip:hover .coin-wrap::after { opacity: 1; }
         .layout.home .watch-chip:hover .ticker { color: var(--ink); }
       }
       @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-        .layout.home .watch-chip .coin {
-          transition: transform 320ms cubic-bezier(0.2, 0.75, 0.28, 1), box-shadow 260ms ease;
+        .watch-chip .coin-wrap {
+          will-change: transform;
+          transform: translate(0, 0) scale(1);
+          transition: transform 320ms cubic-bezier(0.2, 0.75, 0.28, 1);
         }
-        .layout.home .watch-chip .brand-logo.brand-cdn { transition: transform 400ms cubic-bezier(0.2, 0.75, 0.28, 1); }
-        .layout.home .watch-chip .ticker { transition: color 220ms ease, transform 280ms ease; }
-        .layout.home .watch-chip:hover .coin { transform: translateY(-5px) scale(1.1); }
-        .layout.home .watch-chip:hover .brand-logo.brand-cdn { transform: scale(1.08); }
+        .watch-chip .coin-wrap::after { transition: opacity 240ms ease; }
+        .layout.home .watch-chip .ticker { transition: color 220ms ease, transform 320ms cubic-bezier(0.2, 0.75, 0.28, 1); }
+        .watch-chip:hover .coin-wrap { transform: var(--watch-lift, translate(0, -5px)) scale(1.1); }
         .layout.home .watch-chip:hover .ticker { transform: translateY(2px); }
-        .layout.home .watch-chip .coin::before {
+        .watch-chip .coin::before {
           content: ""; position: absolute; inset: -25%; z-index: 3; pointer-events: none; opacity: 0;
           background: linear-gradient(110deg, transparent 33%, rgba(255, 255, 255, 0.44) 50%, transparent 67%);
         }
-        .layout.home .watch-chip:hover .coin::before { animation: home-stock-shine 520ms ease-out both; }
+        .watch-chip:hover .coin::before { animation: home-stock-shine 520ms ease-out both; }
       }
       @keyframes home-stock-shine {
         0% { transform: translateX(-72%); opacity: 0; }
@@ -1001,11 +1023,6 @@
       .layout:not(.home) .list-tile {
         width: var(--watch-button-size); height: var(--watch-button-size); min-height: var(--watch-button-size);
       }
-      .layout:not(.home) .watch-chip .coin-wrap:hover,
-      .layout:not(.home) .watch-chip .coin:hover { transform: none; }
-      .layout:not(.home) .watch-chip .brand-logo.brand-cdn { transition: transform 0.22s ease-out; }
-      .layout:not(.home) .watch-chip .brand-logo.brand-monogram { width: 58%; height: 58%; }
-      .layout:not(.home) .watch-chip .coin:is(:hover, :focus-visible) .brand-logo.brand-cdn { transform: scale(1.06); }
       .layout:not(.home) :is(.watch-chip .ticker, .list-tile > span) { display: none; }
       .layout:not(.home) .list-tile { padding: 0; }
       /* Fade in after watch chips finish their home→dock FLIP (460ms). */
@@ -1024,6 +1041,7 @@
       @media (min-width: 901px) {
         .layout.home .watch-row { overflow: visible; }
         .layout:not(.home) .watch-dock {
+          --watch-lift: translate(-5px, 0);
           top: 50%; right: clamp(16px, 1.75vw, 30px); transform: translateY(-50%);
         }
         .layout:not(.home) :is(.watch-strip, .watch-row) {
@@ -1040,7 +1058,7 @@
         }
         .layout:not(.home) .watch-chip:is(:hover, :focus-within) { z-index: 1; }
         @media (hover: hover) {
-          .layout:not(.home) .coin:hover ~ .watch-tooltip {
+          .layout:not(.home) .watch-chip:hover .watch-tooltip {
             opacity: 1; transform: translate(0, -50%);
           }
         }
@@ -1955,7 +1973,7 @@
         gap: 8px 14px;
         min-width: 0;
       }
-      .sim-top h2 {
+      .workspace-title {
         margin: 0;
         font-size: 13px;
         font-weight: 700;
@@ -1972,6 +1990,18 @@
       }
       .sim-presets {
         position: relative;
+      }
+      .site-tooltip {
+        position: fixed; inset: auto; margin: 0;
+        width: max-content; max-width: min(240px, calc(100vw - 16px));
+        padding: 7px 10px; border: 1px solid #ffffff26; border-radius: 9px;
+        background: #080808; color: #f5f5f5; box-shadow: var(--shadow);
+        font: 550 12px/1.4 var(--font-display), system-ui, sans-serif;
+        pointer-events: none;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .site-tooltip:popover-open { animation: site-tooltip-in .16s ease-out both; }
+        @keyframes site-tooltip-in { from { opacity: 0; translate: 0 -4px; } }
       }
       .sim-preset-cluster {
         display: inline-flex;
@@ -2334,6 +2364,30 @@
         justify-self: auto;
         align-self: center;
       }
+      .signal-option-popover.sim-add-options { width: min(230px, calc(100vw - 24px)); }
+      .sim-watchlist-button:has(+ .sim-add-options:popover-open) svg { rotate: 180deg; }
+      .sim-add-options:not(:popover-open) { pointer-events: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        .sim-watchlist-button svg { transition: rotate .22s cubic-bezier(.22,1,.36,1); }
+        .signal-option-popover.sim-add-options {
+          transform: translateY(-5px) scale(.98);
+          transition: opacity .18s ease, transform .22s cubic-bezier(.22,1,.36,1),
+            display .22s allow-discrete, overlay .22s allow-discrete;
+        }
+        .signal-option-popover.sim-add-options:popover-open { transform: translateY(0) scale(1); }
+        @starting-style {
+          .signal-option-popover.sim-add-options:popover-open { transform: translateY(-5px) scale(.98); }
+        }
+      }
+      .sim-add-options :is(button, a) {
+        display: grid; width: 100%; gap: 3px; padding: 8px 10px; border: 0; border-radius: 8px;
+        background: transparent; color: var(--ink); font: inherit; font-weight: 650;
+        text-align: left; text-decoration: none; cursor: pointer;
+      }
+      .sim-add-options :is(button, a):hover:not(:disabled) { background: var(--hover); }
+      .sim-add-options :is(button, a):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+      .sim-add-options button:disabled { opacity: .55; cursor: default; }
+      .sim-add-options small { color: var(--ink-2); font-size: 11px; font-weight: 500; }
       .sim-signal-card-wide {
         grid-template-columns: auto minmax(0, 1fr);
         align-items: center;
@@ -3691,10 +3745,6 @@
       html:not([data-theme="dark"]) body:has(.platform-sky) .shell .search-bar {
         border-color: color-mix(in srgb, var(--line-strong) 22%, var(--line));
       }
-      html:not([data-theme="dark"]) body:has(.platform-sky) .shell .search-bar:focus-within {
-        border-color: var(--line-strong);
-        box-shadow: var(--shadow), 0 0 0 3px color-mix(in srgb, var(--focus) 14%, transparent);
-      }
       html:not([data-theme="dark"]) body:has(.platform-sky) .shell .search-bar svg,
       html:not([data-theme="dark"]) body:has(.platform-sky) .shell .search-bar input::placeholder,
       html:not([data-theme="dark"]) body:has(.platform-sky) .shell .search-explore-toggle {
@@ -3755,7 +3805,7 @@
         border: 1px solid var(--glass-stroke);
         box-shadow: var(--glass-shadow);
       }
-      [data-theme="dark"] :is(.menu, .results, .nav-label, .fundamental-dialog, .stock-signal-tooltip, .stock-chart-tip, .stock-analysis-tooltip, .signal-history-menu, .search-explore-menu) {
+      [data-theme="dark"] :is(.menu, .results, .nav-label, .fundamental-dialog, .stock-chart-tip, .signal-history-menu, .search-explore-menu) {
         background: var(--glass-fill);
         border-color: var(--glass-stroke);
         box-shadow: var(--glass-shadow);
@@ -3768,10 +3818,6 @@
         [data-theme="dark"] :is(.menu, .results) {
           backdrop-filter: blur(10px);
         }
-      }
-      [data-theme="dark"] .search-bar:focus-within {
-        border-color: var(--focus);
-        box-shadow: var(--glass-shadow), 0 0 0 3px var(--hover);
       }
       [data-theme="dark"] .icon-btn:hover {
         background: var(--obsidian-selection);
@@ -3800,28 +3846,6 @@
       }
       [data-theme="dark"] .watch-card.sel {
         border-color: var(--line-strong);
-      }
-      [data-theme="dark"] .watch-chip .coin {
-        background:
-          radial-gradient(circle at 28% 20%, rgb(232 240 252 / 22%), transparent 44%),
-          var(--glass-fill);
-        border: 0;
-        box-shadow:
-          inset 0 1.5px 1px rgb(236 244 255 / 26%),
-          inset 0 -2px 4px rgba(0, 0, 0, 0.35),
-          0 10px 22px rgba(0, 0, 0, 0.32);
-      }
-      [data-theme="dark"] .watch-chip .coin::after {
-        background:
-          linear-gradient(160deg, rgb(234 243 255 / 32%), rgb(234 243 255 / 8%) 26%, transparent 52%);
-      }
-      [data-theme="dark"] .watch-chip.selected .coin {
-        border: 0;
-        box-shadow:
-          inset 0 1.5px 1px rgb(236 244 255 / 34%),
-          inset 0 -2px 4px rgba(0, 0, 0, 0.35),
-          0 0 0 2px var(--glass-stroke),
-          0 12px 26px rgba(0, 0, 0, 0.4);
       }
       [data-theme="dark"] .icon-btn {
         background:
@@ -3853,26 +3877,6 @@
           inset 0 -1px 0 rgba(200, 212, 228, 0.08),
           0 0 12px rgba(210, 224, 245, 0.06),
           0 16px 38px rgba(0, 0, 0, 0.68);
-      }
-      [data-theme="dark"] body:has(.platform-sky) .shell .search-bar:focus-within {
-        background:
-          linear-gradient(
-            160deg,
-            rgba(26, 28, 35, 0.94) 0%,
-            rgba(12, 13, 18, 0.97) 52%,
-            rgba(6, 7, 10, 0.99) 100%
-          ) padding-box,
-          linear-gradient(
-            145deg,
-            rgba(255, 255, 255, 0.72) 0%,
-            rgba(202, 214, 232, 0.38) 46%,
-            rgba(242, 247, 255, 0.62) 100%
-          ) border-box;
-        border-color: transparent;
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.26),
-          0 16px 38px rgba(0, 0, 0, 0.7),
-          0 0 0 3px rgba(216, 228, 245, 0.14);
       }
       [data-theme="dark"] body:has(.platform-sky) .shell .search-bar svg,
       [data-theme="dark"] body:has(.platform-sky) .shell .search-bar input::placeholder {
@@ -4084,32 +4088,12 @@
         background: var(--hover);
         color: var(--ink-2);
       }
-      .stock-analysis-tooltip {
-        position: absolute; inset-block-start: calc(100% + 6px); inset-inline-start: 50%;
-        transform: translateX(-50%); width: max-content; max-width: 100%;
-        padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px;
-        background: var(--panel); color: var(--ink); box-shadow: var(--shadow);
-        font-size: 12px; text-align: center; visibility: hidden; pointer-events: none;
-      }
-      .stock-analysis-switch:has(button[aria-disabled="true"]:is(:hover, :focus-visible)) { z-index: 2; }
-      .stock-analysis-switch:has(button[aria-disabled="true"]:is(:hover, :focus-visible)) .stock-analysis-tooltip {
-        visibility: visible;
-      }
       @media (prefers-reduced-motion: no-preference) {
         .stock-analysis-switch button[aria-disabled="true"] {
           transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
         }
         .stock-analysis-switch button[aria-disabled="true"]:is(:hover, :focus-visible) {
           transform: translateY(-1px);
-        }
-        .stock-analysis-tooltip {
-          opacity: 0;
-          transform: translate(-50%, -4px);
-          transition: opacity 160ms ease, transform 180ms ease, visibility 180ms;
-        }
-        .stock-analysis-switch:has(button[aria-disabled="true"]:is(:hover, :focus-visible)) .stock-analysis-tooltip {
-          opacity: 1;
-          transform: translate(-50%, 0);
         }
       }
       html:has(.sidenav), html:has(.platform-sky) { scrollbar-gutter: stable; }
@@ -4341,7 +4325,7 @@
         background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 14px;
         cursor: pointer; transition: border-color .18s;
       }
-      .advanced-metric-toggle:is(:hover, [aria-expanded=true]) { border-color: #5485d9; }
+      .advanced-metric-toggle:is(:hover, [aria-expanded=true]) { border-color: var(--kpi-accent, #5485d9); }
       .advanced-metric-toggle svg { flex: none; transition: transform .2s; }
       .advanced-metric-toggle svg.is-open { transform: rotate(180deg); }
       .advanced-kpi-picker {
@@ -4360,7 +4344,7 @@
         display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 6px;
         border-bottom: 1px solid var(--line); color: var(--ink-2);
       }
-      .advanced-search:focus-within { border-color: #5485d9; }
+      .advanced-search:focus-within { border-color: var(--kpi-accent, #5485d9); }
       .advanced-search svg { width: 17px; flex: none; }
       .advanced-search input {
         font: inherit; font-size: 16px; width: 100%; min-width: 0; border: 0; outline: none;
@@ -4373,7 +4357,7 @@
         width: 100%; border: 0; text-align: left; border-radius: 11px; padding: 12px; cursor: pointer;
       }
       .advanced-options button:hover { background: var(--panel-2); }
-      .advanced-options button[aria-pressed=true] { background: #173878; color: white; }
+      .advanced-options button[aria-pressed=true] { background: var(--kpi-accent-fill, #173878); color: var(--kpi-accent-ink, white); }
       [data-theme=dark] .advanced-search:focus-within { border-color: #707070; }
       [data-theme=dark] .advanced-options button:hover { background: #1a1a1a; }
       [data-theme=dark] .advanced-options button[aria-pressed=true] { background: #252525; }
@@ -4444,8 +4428,8 @@
       }
       .advanced-kpi-history .kpi-change-toggle:hover { background: var(--hover); color: var(--ink); }
       .advanced-kpi-history .kpi-change-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-      .advanced-kpi-history tr[data-current=true] { background: #4c8ff022; }
-      .advanced-kpi-history tr[data-current=true] th { box-shadow: inset 3px 0 #5089ed; color: var(--ink); }
+      .advanced-kpi-history tr[data-current=true] { background: var(--kpi-accent-soft, #4c8ff022); }
+      .advanced-kpi-history tr[data-current=true] th { box-shadow: inset 3px 0 var(--kpi-accent, #5089ed); color: var(--ink); }
       @container (width < 840px) {
         .advanced-workspace { grid-template-columns: minmax(0, 1fr); gap: 18px; }
         .advanced-kpi-history { flex: auto; max-height: clamp(150px, 30dvh, 260px); min-height: 0; }
@@ -5357,13 +5341,6 @@
         color: var(--stock-gold, #f6b644);
       }
       .stock-signal-warning:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-      .stock-signal-tooltip {
-        position: absolute; z-index: 12; inset-block-start: calc(100% + 6px); inset-inline-start: 0;
-        max-width: min(220px, 100%); padding: 7px 9px; border: 1px solid var(--line);
-        border-radius: 8px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow);
-        font-size: 12px; font-weight: 550; line-height: 1.4; visibility: hidden;
-      }
-      .stock-signal-warning:is(:hover, :focus) + .stock-signal-tooltip { visibility: visible; }
       .signal-history { position: relative; display: inline-flex; align-items: center; margin-inline-start: 4px; }
       .signal-history-toggle {
         display: inline-grid; place-items: center;
@@ -5482,10 +5459,6 @@
         background: rgba(255, 255, 255, 0.035);
       }
       .watch-signal { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; white-space: nowrap; }
-      .watch-signal .stock-signal-tooltip {
-        inset-block: auto calc(100% + 4px); inset-inline-start: 50%;
-        transform: translateX(-50%); width: 180px; max-width: none; white-space: normal;
-      }
       .stock-positive { color: var(--stock-green); }
       .stock-status-glow { position: relative; display: inline-block; }
       .stock-negative { color: var(--stock-red); }
@@ -5724,7 +5697,7 @@
         }
       }
       @media (prefers-reduced-transparency: reduce) {
-        [data-theme="dark"] :is(.panel, .search-bar, .sidenav-dock, .watch-strip, .watch-list, .icon-btn, .list-tile, .menu, .results, .nav-label, .seg, .fundamentals-currency-switch, .stock-analysis-switch, .stock-ranges, .strong-buys-sort, .valuation-median-control, .sim-ranges, .fundamental-dialog, .stock-signal-tooltip, .stock-chart-tip, .stock-analysis-tooltip, .signal-history-menu, .search-explore-menu) {
+        [data-theme="dark"] :is(.panel, .search-bar, .sidenav-dock, .watch-strip, .watch-list, .icon-btn, .list-tile, .menu, .results, .nav-label, .seg, .fundamentals-currency-switch, .stock-analysis-switch, .stock-ranges, .strong-buys-sort, .valuation-median-control, .sim-ranges, .fundamental-dialog, .stock-chart-tip, .signal-history-menu, .search-explore-menu) {
           backdrop-filter: none !important;
           background: var(--panel);
           border-color: var(--glass-stroke);
@@ -5791,7 +5764,7 @@
   display:flex; align-items:center; gap:8px; font-size:.88rem; font-weight:600;
 }
 .advanced-kpis .advanced-metric-toggle { padding:9px 14px; border-radius:24px; }
-.advanced-metric-toggle b { background:#376bcc26; color:var(--ink); border-radius:50%; width:22px; line-height:22px; text-align:center; }
+.advanced-metric-toggle b { background:var(--kpi-accent-soft, #376bcc26); color:var(--ink); border-radius:50%; width:22px; line-height:22px; text-align:center; }
 .advanced-kpis .advanced-kpi-picker { width:min(440px,100cqw); }
 .advanced-options button span { flex:1; }
 .advanced-options button strong { font-size:.82rem; font-variant-numeric:tabular-nums; }
@@ -5804,7 +5777,7 @@
   transition: opacity .15s ease, transform .17s ease;
 }
 .kpi-checkbox path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.advanced-options button[aria-pressed=true] .kpi-checkbox { background: #5089ed22; border-color: #5089ed; }
+.advanced-options button[aria-pressed=true] .kpi-checkbox { background: var(--kpi-accent-soft, #5089ed22); border-color: var(--kpi-accent, #5089ed); }
 .advanced-options button[aria-pressed=true] .kpi-checkbox svg { opacity: 1; transform: scale(1); }
 .kpi-actions { justify-content:space-between; padding:9px 6px 2px; border-top:1px solid var(--line); margin-top:6px; }
 .kpi-actions span { color:var(--ink-2); font-size:.78rem; }
@@ -5819,7 +5792,7 @@
 .kpi-modes button { padding:8px 13px; border-radius:20px; font-size:.8rem; gap:6px; }
 .kpi-modes svg { width:15px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .kpi-modes button:hover:enabled,.kpi-legend button:hover:enabled { background:var(--panel-2); color:var(--ink); }
-.kpi-modes button[aria-pressed=true]:enabled { color:white; background:#173878; }
+.kpi-modes button[aria-pressed=true]:enabled { color:var(--kpi-accent-ink, white); background:var(--kpi-accent-fill, #173878); }
 :is(.advanced-options,.kpi-modes,.kpi-actions) button:disabled { opacity:.4; cursor:default; }
 .kpi-legend { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; }
 .kpi-legend button { min-width:0; padding:7px 10px; text-align:left; border-radius:12px; }
@@ -5851,7 +5824,7 @@
 .kpi-history-options[data-open=true] {
   opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition-delay: 0s;
 }
-.kpi-history-options button[aria-pressed=true] { background: color-mix(in srgb, #5089ed 14%, var(--bg)); }
+.kpi-history-options button[aria-pressed=true] { background: var(--kpi-accent-soft, color-mix(in srgb, #5089ed 14%, var(--bg))); }
 .kpi-history-options button span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .kpi-history-options button b { margin-left: 6px; }
 .advanced-chart-frame { position:relative; min-height:0; }
@@ -5881,7 +5854,7 @@
 .kpi-line { animation:kpiDraw .52s ease-out; }
 .kpi-line i { position:absolute; width:5px; height:5px; background:currentColor; border-radius:50%; transform:translate(-50%,-50%); transition:transform .16s; }
 .kpi-line i[data-focus=true] { transform:translate(-50%,-50%) scale(1.8); }
-.kpi-region,.kpi-guide { height:100%; background:#598bfc20; border-inline:1px dashed #6696ff; }
+.kpi-region,.kpi-guide { height:100%; background:color-mix(in srgb, var(--kpi-accent, #598bfc) 12.55%, transparent); border-inline:1px dashed var(--kpi-accent, #6696ff); }
 .kpi-guide { border-right:none; }
 .kpi-tip { top:4px; width:min(300px,94%); background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:14px; box-shadow:0 12px 32px #0003; padding:13px; z-index:3; animation:kpiAppear .18s ease-out; }
 .kpi-tip div { display:flex; align-items:center; margin-top:8px; }

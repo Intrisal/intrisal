@@ -28,7 +28,7 @@ export function EtfHoldingsPanel({ overview }: { overview: Partial<EtfOverview> 
             <tbody>
               {data.holdings.map(({ name, symbol, weight, ounces }, index) => (
                 <tr key={`${symbol ?? name}-${index}`}>
-                  <th scope="row" title={name}>{name}</th>
+                  <th scope="row" data-tooltip={name}>{name}</th>
                   {!showQuantity && <td className="etf-holdings-symbol">{symbol ?? "—"}</td>}
                   <td>{ounces !== undefined ? ounces.toLocaleString("en-US") : weight === null ? "—" : weight.toFixed(2) + "%"}</td>
                 </tr>

@@ -125,7 +125,8 @@ export function LearnFlashcards({ ownerId }: { ownerId?: string }) {
     const destination = reviewNext ?? next?.id ?? (!earned && practiceNext ? practiceNext.id : undefined);
     const advance = () => destination ? openLesson(destination, !!reviewNext) : setLessonId(null);
     return (
-      <div className={styles.reader + " learn-reader"} key={lessonId}>
+      <div className={styles.reader + " panel learn-reader"} key={lessonId}>
+        <h1 className={"workspace-title " + styles.readerHeading}>Learn</h1>
         <div className={styles.readerTop}>
           <button className={styles.browse} onClick={() => setLessonId(null)}>← All lessons</button>
           <span className={styles.readerDeckMeta}>{count}/{lessons.length} complete · {count * 10} XP</span>
@@ -254,7 +255,6 @@ export function LearnFlashcards({ ownerId }: { ownerId?: string }) {
   if (styleKey && setupOpen !== false) {
     return (
       <div className={styles.learn}>
-        <h1>Learn</h1>
         {setupOpen === null ? <p role="status">Loading Learn…</p> : (
           <LearnInvestorSetup initialStyle={investorStyle} onFinish={closeInvestorSetup} />
         )}
@@ -264,17 +264,19 @@ export function LearnFlashcards({ ownerId }: { ownerId?: string }) {
 
   const visibleDecks = learnDecks.filter(deck => activeDeckId === "all" || activeDeckId === deck.id);
   return (
-    <div className={styles.learn + " learn-gallery"}>
+    <div className={styles.learn + " panel learn-gallery"}>
       <header className={styles.header}>
-        <h1>Learn</h1>
+        <div className={styles.heading}>
+          <h1 className="workspace-title">Learn</h1>
+          {styleKey && (
+            <button type="button" ref={setupTrigger} className={styles.deckTab} onClick={() => setSetupOpen(true)}>
+              {investorStyle
+                ? `Investing approach · ${investorStyles[investorStyle].title}`
+                : "Explore investing approaches"}
+            </button>
+          )}
+        </div>
         {warning}
-        {styleKey && (
-          <button type="button" ref={setupTrigger} className={styles.deckTab} onClick={() => setSetupOpen(true)}>
-            {investorStyle
-              ? `Investing approach · ${investorStyles[investorStyle].title}`
-              : "Explore investing approaches"}
-          </button>
-        )}
         <div className={styles.journey}>
           <div className={styles.ring} style={{ "--completion": percent + "%" } as CSSProperties}>
             <strong>{percent}%</strong>

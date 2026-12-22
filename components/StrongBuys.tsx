@@ -294,26 +294,10 @@ export function StrongBuysPanel({
   return (
     <article ref={panel} className="panel strong-buys-panel research" aria-label="Research">
       <header className="strong-buys-head">
-        <div className="strong-buys-title">
-          <div className="strong-buys-sort research-tabs" role="group" aria-label="Research view" data-sort={portfolios ? "undervalued" : "marketCap"}>
-            <button type="button" aria-pressed={!portfolios} className={!portfolios ? "is-active" : ""} onClick={() => switchView(false)}>
-              <svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M4 16V9m6 7V3m6 13v-5"/></svg>
-              Stocks
-            </button>
-            <button type="button" aria-pressed={portfolios} className={portfolios ? "is-active" : ""} onClick={() => switchView(true)}>
-              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="2" y="6" width="16" height="11" rx="2"/><path d="M7 6V3h6v3M2 10q8 3 16 0"/></svg>
-              Investor Portfolios
-            </button>
-          </div>
-          {!portfolios && <p className="strong-buys-count">
-            {stillBootstrapping
-              ? progress > 0 ? `Scanning the market · ${progress}%` : "Preparing signal history…"
-              : `${rows.length} of ${allRows.length} compan${allRows.length === 1 ? "y" : "ies"}`}
-            {computedAt && Number.isFinite(Date.parse(computedAt)) && <>
-              {" · Data as of "}<time dateTime={computedAt}>{snapshotDate.format(Date.parse(computedAt))}</time>
-            </>}
-          </p>}
-        </div>
+        <h2 className="workspace-title">Research</h2>
+        {portfolios && <button type="button" className="manager-link" onClick={() => switchView(false)}>
+          ← Back to stocks
+        </button>}
         {!portfolios && <div className="signal-history-controls">
           <div className="signal-history-filter-wrap" ref={filtersRef}>
             <button
@@ -498,6 +482,14 @@ export function StrongBuysPanel({
           </div>
           </div>
         </div>}
+        {!portfolios && <p className="strong-buys-count">
+          {stillBootstrapping
+            ? progress > 0 ? `Scanning the market · ${progress}%` : "Preparing signal history…"
+            : `${rows.length} of ${allRows.length} compan${allRows.length === 1 ? "y" : "ies"}`}
+          {computedAt && Number.isFinite(Date.parse(computedAt)) && <>
+            {" · Data as of "}<time dateTime={computedAt}>{snapshotDate.format(Date.parse(computedAt))}</time>
+          </>}
+        </p>}
       </header>
       {!portfolios && <>
 
@@ -533,7 +525,7 @@ export function StrongBuysPanel({
                   </span>
                   <span className="strong-buys-identity">
                     <strong>{row.ticker}</strong>
-                    <small title={row.sector && row.industry ? `${row.sector} · ${row.industry}` : undefined}>{row.name}</small>
+                    <small data-tooltip={row.sector && row.industry ? `${row.sector} · ${row.industry}` : undefined}>{row.name}</small>
                   </span>
                   <span className="research-metrics">
                     <span className={"strong-buys-signal " + (stockSignalClass(row.signal) ?? "")}>
@@ -584,7 +576,7 @@ export function StrongBuysPanel({
                   data-watched={watched.has(row.ticker)}
                   disabled={!watchlistReady || watched.has(row.ticker)}
                   aria-label={watched.has(row.ticker) ? row.ticker + " is on your watchlist" : "Add " + row.ticker + " to watchlist"}
-                  title={watched.has(row.ticker) ? "On your watchlist" : "Add to watchlist"}
+                  data-tooltip={watched.has(row.ticker) ? "On your watchlist" : "Add to watchlist"}
                   onClick={() => onAdd(row.ticker)}>
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
                     strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

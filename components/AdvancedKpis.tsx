@@ -25,7 +25,7 @@ type Range = (typeof ranges)[number];
 
 type Metric = CompanyKpiHistory;
 type Mode = "Bars" | "Lines" | "Stacked";
-const palette = ["var(--fundamental-bar)", "#548ef6", "#18ae93", "#aa81ed"];
+const palette = ["var(--fundamental-bar)", "var(--kpi-secondary-series, #548ef6)", "#18ae93", "#aa81ed"];
 const changeFormat = new Intl.NumberFormat("en-US", {
   style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero",
 });
@@ -287,7 +287,7 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
               const mismatch = draftFirst && !compatible(draftFirst, m);
               return <button key={m.label} type="button" aria-pressed={index >= 0}
                 disabled={index < 0 && (draft.length === 4 || Boolean(mismatch))}
-                title={mismatch ? "Choose metrics with matching units and reporting frequency" : undefined}
+                data-tooltip={mismatch ? "Choose metrics with matching units and reporting frequency" : undefined}
                 onClick={() => setDraft(index >= 0 ? draft.filter(label => label !== m.label)
                   : [...draft, m.label])}>
                 <i className="kpi-checkbox" aria-hidden="true">
@@ -313,7 +313,7 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
       <div className="kpi-modes" role="group" aria-label="Chart style">
         {(["Bars", "Lines", "Stacked"] as const).map(style =>
           <button key={style} aria-pressed={mode === style} disabled={style === "Stacked" && !stackable}
-            title={style === "Stacked" && !stackable ? "Select separate segments of the same revenue breakdown" : style}
+            data-tooltip={style === "Stacked" && !stackable ? "Select separate segments of the same revenue breakdown" : style}
             onClick={() => savePreference({ ...preference, mode: style })}>
             <svg viewBox="0 0 18 18" aria-hidden="true"><path d={style === "Lines" ? "M2 14 7 7 11 10 16 3" :
               style === "Bars" ? "M3 15V9 M9 15V3 M15 15V6" : "M4 15V10 M4 7V4 M10 15V8 M10 5V2 M16 15V12 M16 9V6"} /></svg>
@@ -331,7 +331,7 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
             {selected.map(m => {
               const shown = active.includes(m);
               return <button key={m.label} aria-pressed={shown} disabled={shown && active.length === 1}
-                title={title(m)} onClick={() => {
+                onClick={() => {
                   setHidden(shown ? [...hidden, m.label] : hidden.filter(label => label !== m.label));
                   resetFocus();
                 }}>
@@ -403,7 +403,7 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
             <thead><tr><th scope="col">{isSegment ? "Period ended" : "Earnings date"}</th><th scope="col">Value</th>
               <th scope="col">
                 <button type="button" className="kpi-change-toggle" aria-label="Year-over-year change"
-                  title={showYearOverYear ? (isAnnualReport ? "Switch to prior report" : "Switch to QoQ") : "Switch to YoY"}
+                  data-tooltip={showYearOverYear ? (isAnnualReport ? "Switch to prior report" : "Switch to QoQ") : "Switch to YoY"}
                   aria-pressed={showYearOverYear} onClick={() => setShowYearOverYear(value => !value)}>
                   {showYearOverYear ? "YoY" : isAnnualReport ? "Prior report" : "QoQ"} <span aria-hidden="true">⇄</span>
                 </button>
@@ -424,7 +424,7 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
                 </button>
               </th><td>{amount(metric, value)}</td>
               <td className={!change?.fraction ? undefined : change.fraction > 0 ? "stock-positive" : "stock-negative"}
-                title={change && previous ? `${change.basis} · Period ended ${dateFormat.format(previous.time)}` : undefined}>
+                data-tooltip={change && previous ? `${change.basis} · Period ended ${dateFormat.format(previous.time)}` : undefined}>
                 {change ? changeFormat.format(change.fraction)
                   : <span aria-label={previous?.value === 0 ? "Comparison value is zero" : showYearOverYear ? "Year-ago report unavailable" : "No comparison available"}>—</span>}
               </td></tr>;

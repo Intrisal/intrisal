@@ -29,8 +29,8 @@ import {
   LearnIcon,
   ListIcon,
   ProfileIcon,
+  ResearchIcon,
   SearchIcon,
-  SignalHistoryIcon,
   SimulationIcon,
   WatchlistIcon,
   HoldingsIcon,
@@ -139,7 +139,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "home", href: "/home", label: "Home", icon: <HomeIcon /> },
   { id: "learn", href: "/learn", label: "Learn", icon: <LearnIcon /> },
   { id: "simulation", href: "/simulation", label: "Simulation", icon: <SimulationIcon /> },
-  { id: "strong-buys", href: RESEARCH_PATH, label: "Research", icon: <SignalHistoryIcon /> },
+  { id: "strong-buys", href: RESEARCH_PATH, label: "Research", icon: <ResearchIcon /> },
   { id: "watchlist", href: "/mystocks/watchlist", label: "Watchlist", icon: <WatchlistIcon /> },
   { id: "holdings", href: "/mystocks/holdings", label: "Holdings", icon: <HoldingsIcon /> },
 ];
@@ -1080,6 +1080,18 @@ export function Dashboard() {
     }
   }
 
+  function clearRecentSearches() {
+    if (!searchHistoryKey) return;
+    setSearchHistory({ key: searchHistoryKey, rows: [] });
+    try {
+      localStorage.removeItem(searchHistoryKey);
+    } catch {
+      // The in-memory list is already cleared.
+    }
+    inputRef.current?.focus({ preventScroll: true });
+    closeResults();
+  }
+
   function pickResult(tk: string) {
     const name = matches.find(([ticker]) => ticker === tk)?.[1] ?? nameOf(tk);
     rememberSearch(tk, name);
@@ -1285,7 +1297,7 @@ export function Dashboard() {
                           ? "Back to Learn"
                           : "Back"
                 }
-                title="Back"
+                data-tooltip="Back"
                 onClick={leaveStock}
               >
                 <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
@@ -1397,7 +1409,7 @@ export function Dashboard() {
               className="icon-btn"
               id="helpBtn"
               aria-label="View this page’s walkthrough"
-              title="View this page’s walkthrough"
+              data-tooltip="View this page’s walkthrough"
               onClick={() => {
                 setMenu(null);
                 setNotifOpen(false);
@@ -1462,11 +1474,17 @@ export function Dashboard() {
                   onClick={() => setResultsOpen(true)}
                   onKeyDown={onSearchKey}
                 /></div>
-              <div className={"results" + (showSearchMenu ? " open" : "")} id="results" role="listbox"
+              <div className={"results" + (showSearchMenu ? " open" : "")}
                 data-recent={showRecentSearches && recentSearches.length > 0}
-                inert={!showSearchMenu}
-                aria-label={showRecentSearches ? "Recently searched" : "Search results"}>
-                {showRecentSearches && recentSearches.length > 0 && <div className="search-recents-heading" aria-hidden="true">Recently searched</div>}
+                inert={!showSearchMenu}>
+                {showRecentSearches && recentSearches.length > 0 && (
+                  <div className="search-recents-heading">
+                    <span aria-hidden="true">Recently searched</span>
+                    <button type="button" className="search-recents-clear" aria-label="Clear recently searched stocks"
+                      onClick={clearRecentSearches}><span>Clear</span></button>
+                  </div>
+                )}
+                <div id="results" role="listbox" aria-label={showRecentSearches ? "Recently searched" : "Search results"}>
                 {showSearchMenu && matches.length === 0 && <div className="empty" role="status">{searchStatus}</div>}
                 {(showSearchMenu || showRecentSearches) &&
                   matches.map(function (entry, i) {
@@ -1494,6 +1512,7 @@ export function Dashboard() {
                       </div>
                     );
                   })}
+                </div>
               </div>
             </div></div>
             <div className="watch-dock" ref={watchDockRef}>
@@ -1512,8 +1531,8 @@ export function Dashboard() {
                           className={"watch-chip" + (tk === selected ? " selected" : "") + (index > 5 ? " mobile-watch-overflow" : "")}>
                           <span className="coin-wrap">
                             <button type="button" className="coin" aria-label={"View " + tk + " (" + (watchlistNames[tk] ?? nameOf(tk)) + ")"} onClick={() => openStock(tk)}><BrandLogo tk={tk} /></button>
-                            <span className="watch-tooltip" aria-hidden="true">{watchlistNames[tk] ?? nameOf(tk)}</span>
                           </span>
+                          <span className="watch-tooltip" aria-hidden="true">{watchlistNames[tk] ?? nameOf(tk)}</span>
                           <div className="ticker">{tk}</div>
                         </div>
                       ))}
@@ -1589,7 +1608,7 @@ export function Dashboard() {
                     <button type="button" aria-pressed={quarterlyFundamentals} onClick={() => setQuarterlyTicker(selected)}>Quarterly</button>
                   </div>}
                   {showCurrencySwitch && <div className="fundamentals-currency-switch" data-currency={fundamentalsInUsd ? "usd" : "local"} role="group" aria-label="Fundamentals currency">
-                    <button type="button" aria-pressed={!fundamentalsInUsd} title={"Reported in " + fundamentalsCurrency}
+                    <button type="button" aria-pressed={!fundamentalsInUsd} data-tooltip={"Reported in " + fundamentalsCurrency}
                       onClick={() => chooseFundamentalsCurrency(false)}>Local currency</button>
                     <button type="button" aria-pressed={fundamentalsInUsd} onClick={() => chooseFundamentalsCurrency(true)}>USD</button>
                   </div>}
@@ -1600,13 +1619,13 @@ export function Dashboard() {
                   {!isFund && <>
                     <button type="button" aria-pressed={stockAnalysis === "valuation"}
                       aria-disabled={Boolean(analysisUnavailableReason) || undefined}
-                      aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
+                      data-tooltip={analysisUnavailableReason || undefined}
                       onPointerEnter={canUseCompanyAnalysis ? () => setValuationIntent(selected) : undefined}
                       onFocus={canUseCompanyAnalysis ? () => setValuationIntent(selected) : undefined}
                       onClick={canUseCompanyAnalysis ? () => selectAnalysis("valuation") : undefined}>Valuation</button>
                     <button type="button" aria-pressed={stockAnalysis === "fundamental"}
                       aria-disabled={Boolean(analysisUnavailableReason) || undefined}
-                      aria-describedby={analysisUnavailableReason ? "stock-analysis-unavailable" : undefined}
+                      data-tooltip={analysisUnavailableReason || undefined}
                       onPointerEnter={canUseCompanyAnalysis ? () => prefetchFundamentalSnapshot(selected) : undefined}
                       onFocus={canUseCompanyAnalysis ? () => prefetchFundamentalSnapshot(selected) : undefined}
                       onClick={canUseCompanyAnalysis ? () => selectAnalysis("fundamental") : undefined}>Fundamental</button>
@@ -1614,9 +1633,6 @@ export function Dashboard() {
                   {showAdvanced && <button type="button" aria-pressed={stockAnalysis === "advanced"}
                     onPointerEnter={!isFund ? () => void import("@/components/AdvancedKpis").catch(() => {}) : undefined}
                     onClick={() => selectAnalysis("advanced")}>Advanced</button>}
-                  {analysisUnavailableReason && <span className="stock-analysis-tooltip" id="stock-analysis-unavailable" role="tooltip">
-                    {analysisUnavailableReason}
-                  </span>}
                 </div>
                 {stockAnalysis === "graph" && (
                   <div className="stock-analysis-right-controls">

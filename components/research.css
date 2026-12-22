@@ -11,12 +11,12 @@
   width: min(220px, 70cqi);
   max-width: min(220px, 70cqi);
 }
-.research .strong-buys-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; }
-.research .strong-buys-title { max-width: 100%; }
-.research .research-tabs { width: 330px; max-width: 100%; }
-.research .research-tabs button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 0 6px; font-size: 13px; }
+.research .strong-buys-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
+.research .strong-buys-count { flex-basis: 100%; margin: 0; }
 .research .signal-history-controls { flex-wrap: wrap; max-width: 100%; }
-.research .strong-buys-sort-wrap { max-width: 100%; }
+.research .signal-history-filter-button { min-height: 38px; }
+.research .strong-buys-sort-wrap { display: flex; align-items: center; gap: 8px; max-width: 100%; }
+.research .strong-buys-sort-label { position: static; flex: none; font-size: 11px; }
 .research .research-sort { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .research .research-sort::before { width: calc((100% - 10px) / 3); }
 .research .research-sort[data-sort="revenueGrowth"]::before { transform: translateX(calc(200% + 4px)); }
@@ -130,10 +130,8 @@
 }
 @container research (max-width: 859px) {
   .research .strong-buys-head { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .research .strong-buys-title,
   .research .signal-history-controls,
   .research .strong-buys-sort-wrap { width: 100%; }
-  .research .research-tabs { width: 100%; }
   .research .signal-history-controls {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -209,14 +207,13 @@
   .research .stock-signal-tooltip { inset-inline-start: 0; inset-inline-end: auto; }
 }
 @container research (max-width: 560px) {
-  .research .research-tabs button svg { display: none; }
-  .research .research-tabs button { font-size: 12px; min-height: 34px; }
+  .research .strong-buys-sort-label { display: none; }
   .research .signal-history-controls {
     grid-template-columns: minmax(0, 1fr);
     align-items: stretch;
     gap: 8px;
   }
-  .research .signal-history-filter-button { min-height: 36px; padding-inline: 12px; justify-self: start; }
+  .research .signal-history-filter-button { padding-inline: 12px; justify-self: start; }
   .research .research-sort button { font-size: 12px; padding-inline: 6px; white-space: nowrap; }
   .research .strong-buys-row {
     grid-template-columns: 32px minmax(0, 1fr) auto;

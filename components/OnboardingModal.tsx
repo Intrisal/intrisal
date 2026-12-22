@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { headline, sans } from "./landing/publicFonts";
 import styles from "./OnboardingModal.module.css";
 import { HelpIcon } from "@/components/Icons";
@@ -69,6 +69,8 @@ export function OnboardingModal({
   const firstName = userName?.trim().split(/\s+/)[0] || "";
 
   const dialog = useRef<HTMLDialogElement>(null);
+  const helpSource = useRef<HTMLSpanElement>(null);
+  const helpCorner = useRef<HTMLSpanElement>(null);
   const [helpSeconds, setHelpSeconds] = useState(3);
 
   useEffect(() => {
@@ -79,6 +81,24 @@ export function OnboardingModal({
     const timers = [1, 2, 3].map(elapsed =>
       window.setTimeout(() => setHelpSeconds(3 - elapsed), elapsed * 1000));
     return () => timers.forEach(timer => window.clearTimeout(timer));
+  }, [phase]);
+
+  useLayoutEffect(() => {
+    const source = helpSource.current;
+    const corner = helpCorner.current;
+    if (phase !== "help" || !source || !corner || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const start = source.getBoundingClientRect();
+    const end = corner.getBoundingClientRect();
+    const dx = start.left + start.width / 2 - end.left - end.width / 2;
+    const dy = start.top + start.height / 2 - end.top - end.height / 2;
+    const flight = corner.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(.85)`, opacity: 0 },
+      { transform: `translate(${dx * .65}px, ${dy * .9}px) scale(1.18)`, opacity: 1, offset: .3 },
+      { transform: "translate(0, 0) scale(1.18)", offset: .8 },
+      { transform: "translate(0, 0) scale(1)" },
+    ], { duration: 850, delay: 320, easing: "cubic-bezier(.35,0,.25,1)", fill: "backwards" });
+    return () => flight.cancel();
   }, [phase]);
 
   useEffect(() => {
@@ -127,6 +147,9 @@ export function OnboardingModal({
         if (phase === "welcome") finishSetup();
       }}
     >
+      {phase === "help" && (
+        <span ref={helpCorner} className={styles.helpCorner} aria-hidden="true"><HelpIcon /></span>
+      )}
       <div className={styles.panel}>
         <div className={styles.brand}>Intrisal</div>
         <div className={styles.steps}>
@@ -178,7 +201,7 @@ export function OnboardingModal({
                 <strong>Look for the Help button</strong>
                 <span>Top-right corner of Intrisal</span>
               </div>
-              <span className={styles.helpSpotlight} aria-hidden="true"><HelpIcon /></span>
+              <span ref={helpSource} className={styles.helpSpotlight} aria-hidden="true"><HelpIcon /></span>
             </div>
             <small>Use it to get your bearings on a stock page, learn how to read a chart, or revisit a feature at your own pace.</small>
             <button type="button" className={styles.start} onClick={onContinue} disabled={helpSeconds > 0}>

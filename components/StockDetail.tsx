@@ -166,7 +166,7 @@ function SignalHistoryMenu({
             <ul>
               {changes.map((change) => (
                 <li key={`${change.date}-${change.from}-${change.to}`}>
-                  <span className="signal-history-transition" title={change.reasons?.join(" ")}>
+                  <span className="signal-history-transition" data-tooltip={change.reasons?.join(" ")}>
                     <span className={stockSignalClass(change.from)}>{change.from}</span>
                     <span className="signal-history-arrow" aria-hidden="true">→</span>
                     <span className={stockSignalClass(change.to)}>{change.to}</span>
@@ -654,8 +654,8 @@ function PriceChart({
         ) : null}
         {earningsMarkers.length > 0 && <g className="stock-chart-earnings-layer" data-visible={showEarnings} aria-hidden="true">
           {earningsMarkers.map(({ date, x, label }) => (
-            <g key={date} className="stock-chart-earnings-marker" transform={`translate(${x} ${top + 11})`}>
-              <title>Earnings · {label}</title>
+            <g key={date} className="stock-chart-earnings-marker" transform={`translate(${x} ${top + 11})`}
+              data-tooltip={`Earnings · ${label}`}>
               <circle r="9" />
               <text textAnchor="middle" dominantBaseline="central">E</text>
             </g>
@@ -679,7 +679,7 @@ function PriceChart({
           <strong>${fmt(scrub.price, 2)}</strong>
           <span>{CLOSE_DATE_FORMAT.format(new Date(scrub.date + "T00:00:00Z"))}</span>
           {scrub.signal ? (
-            <span className={"stock-chart-tip-signal " + (stockSignalClass(scrub.signal.value) ?? "")} title={scrub.signal.title}>
+            <span className={"stock-chart-tip-signal " + (stockSignalClass(scrub.signal.value) ?? "")} data-tooltip={scrub.signal.title}>
               {scrub.signal.label}
             </span>
           ) : null}
@@ -1022,7 +1022,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
             {range && <div className="stock-chart-controls">
               <div className="stock-chart-filters">
                 <button type="button" className="stock-earnings-filter" aria-pressed={showTotalReturn}
-                  title="Show the value of $100 with dividends reinvested, using adjusted closes"
+                  data-tooltip="Show the value of $100 with dividends reinvested, using adjusted closes"
                   onClick={() => {
                     setScrubIndex(null);
                     setTotalReturnTicker(showTotalReturn ? null : ticker);
@@ -1030,7 +1030,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
                 {!isFund && canShowEarnings && <button type="button" className="stock-earnings-filter"
                   aria-label="Show earnings dates" aria-pressed={showEarnings && earningsInRange.length > 0}
                   disabled={earningsInRange.length === 0}
-                  title={earnings ? (earningsInRange.length ? "Show or hide earnings dates" : "No earnings dates in this range") : "Loading earnings dates"}
+                  data-tooltip={earnings ? (earningsInRange.length ? "Show or hide earnings dates" : "No earnings dates in this range") : "Loading earnings dates"}
                   onClick={() => setShowEarnings(visible => !visible)}>Earnings</button>}
               </div>
               <ChartRangeControl range={range} options={rangeOptions} onChange={(item) => {
@@ -1049,7 +1049,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
                       {" · "}{formatReturn(scrubReturn)}
                     </span>
                     {scrubSignal ? (
-                      <span className={"stock-chart-scrub-signal " + (stockSignalClass(scrubSignal.value) ?? "")} title={scrubSignal.title}>
+                      <span className={"stock-chart-scrub-signal " + (stockSignalClass(scrubSignal.value) ?? "")} data-tooltip={scrubSignal.title}>
                         {" · "}{scrubSignal.label}
                       </span>
                     ) : null}
@@ -1134,11 +1134,11 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
               {signalLoading
                 ? loadingPlaceholder
                 : snapshot?.signalCycleCap
-                  ? <span title="High cyclicality near a peak or entering a downturn" aria-label="Buy capped due to high cyclicality and cycle position">{signal}</span>
+                  ? <span data-tooltip="High cyclicality near a peak or entering a downturn" aria-label="Buy capped due to high cyclicality and cycle position">{signal}</span>
                   : signal === "Buy" || signal === "Strong Buy"
                   ? <SnapshotGlow label={signal} />
                   : snapshot?.signalRiskOverride
-                    ? <span title="High Business Model Risk" aria-label="Sell due to High Business Model Risk">{signal}</span>
+                    ? <span data-tooltip="High Business Model Risk" aria-label="Sell due to High Business Model Risk">{signal}</span>
                     : signal ?? "Data unavailable"}
               {!signalLoading && showSignalWarning && <SignalDataWarning />}
               {!signalLoading && history && history.closes.length > 1 && (
@@ -1191,7 +1191,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
             <div className="stock-etf-assets">
               <dt>Assets</dt>
               <dd className="stock-trend-row">{etfAssets ? (
-                <span title={etfAssets.source}>
+                <span data-tooltip={etfAssets.source}>
                   {new Intl.NumberFormat("en-US", { style: "currency", currency: etfAssets.currency,
                     currencyDisplay: "code", notation: "compact", maximumFractionDigits: 2 }).format(etfAssets.amount)}
                 </span>
@@ -1200,7 +1200,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
             <div>
               <dt>Expense ratio</dt>
               <dd>{etfExpenseRatio ? (
-                <span title={etfExpenseRatio.label + " · " + etfExpenseRatio.source}>
+                <span data-tooltip={etfExpenseRatio.label + " · " + etfExpenseRatio.source}>
                   {etfExpenseRatio.percent.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}%
                 </span>
               ) : etfOverview?.facts !== undefined ? <span className="stock-stat-unavailable">Data unavailable</span> : loadingPlaceholder}</dd>
@@ -1238,7 +1238,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
           <div>
             <dt className="stock-range-heading">
               <span>52-Week Range</span>
-              {gainToHigh !== null && <small title="Gain needed to reach the highest daily close in stored history">
+              {gainToHigh !== null && <small data-tooltip="Gain needed to reach the highest daily close in stored history">
                 (<span className={gainToHigh > 15 ? "stock-positive" : undefined}>{fmt(gainToHigh, 1)}%</span> to all-time high)
               </small>}
             </dt>

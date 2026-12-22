@@ -295,7 +295,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
               {MEDIAN_WINDOWS.map((years) => (
                 <button type="button" key={years} aria-pressed={medianYears === years}
                   disabled={years === 10 && !tenYearMedianAvailable}
-                  title={years === 10 && !tenYearMedianAvailable ? "10-year EV/NOPAT history unavailable" : undefined}
+                  data-tooltip={years === 10 && !tenYearMedianAvailable ? "10-year EV/NOPAT history unavailable" : undefined}
                   onClick={() => setMedianSelection({ ticker, years })}>
                   {years}Y
                 </button>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { LearnLessonId } from "@/lib/learnDecks";
+import { headline, sans } from "./landing/publicFonts";
 import styles from "./LearnInvestorSetup.module.css";
 
 export const investorStyles = {
@@ -51,7 +52,7 @@ export function LearnInvestorSetup({ initialStyle, onFinish }: {
   }, [review]);
 
   return (
-    <section className={styles.setup} aria-labelledby="learn-setup-title">
+    <section className={`${styles.setup} ${headline.variable} ${sans.variable}`} aria-labelledby="learn-setup-title">
       <div className={styles.step}>
         <span>{review ? "Portfolio risk" : "Investing approach"} · {review ? "2 of 2" : "1 of 2"}</span>
         <progress aria-label="Learn setup progress" value={review ? 2 : 1} max={2} />

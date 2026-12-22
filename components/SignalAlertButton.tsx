@@ -89,7 +89,7 @@ export function SignalAlertButton({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={label}
-        title={label}
+        data-tooltip={label}
         onClick={(e) => {
           e.stopPropagation();
           setOpen(true);
