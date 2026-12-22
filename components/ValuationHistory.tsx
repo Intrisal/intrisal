@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ChartReveal } from "@/components/ChartReveal";
-import { availableChartRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
+import { ChartRangeControl, monthsBefore, valuationRanges, type ChartRange } from "@/components/ChartRangeControl";
 import { fittedChartAxis } from "@/lib/chartAxis";
 import { fmt } from "@/lib/market";
 import type { ValuationSnapshot } from "@/lib/companyData";
@@ -106,8 +106,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
     !point || Date.parse(dailyPoints[index + 1].date) - Date.parse(date) > 7 * DAY_MS) : -1;
   const series = dailyAvailable ? dailyPoints.slice(lastDailyBreak + 1, lastDailyIndex + 1).flatMap(({ date, point }) =>
     point ? [{ ...point, date }] : []) : quarterly.map((point) => ({ ...point, value: point.ev_nopat, date: point.quarter }));
-  const ranges = availableChartRanges(series.map(({ date }) => date), RANGE_OPTIONS, (preset) => RANGE_MONTHS[preset],
-    dailyAvailable ? (lastDailyBreak < 0 ? 4 : 0) : 7, dailyAvailable ? 0 : 7);
+  const ranges = valuationRanges(series.map(({ date }) => date), dailyAvailable, lastDailyBreak >= 0);
   const selectedRange = rangeSelection.ticker === ticker ? rangeSelection.range : DEFAULT_CHART_RANGE;
   const visibleRange = ranges.find(({ range }) => range === selectedRange) ?? ranges.at(-1);
   const range = visibleRange?.range;
@@ -169,7 +168,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   const selectedIndex = quarters.findIndex(({ quarter }) => quarter === hovered);
   const active = selectedIndex < 0 ? count - 1 : selectedIndex;
   const values = quarters.map(({ value }) => value);
-  const historyValues = series.map(({ value }) => value);
+  const historyValues = series.slice(ranges.at(-1)?.start ?? 0).map(({ value }) => value);
   const low = Math.min(...historyValues);
   const high = Math.max(...historyValues);
   const latest = quarters[count - 1];

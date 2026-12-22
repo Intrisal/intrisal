@@ -37,6 +37,23 @@ export function availableChartRanges<T extends string | number>(
   return ranges;
 }
 
+// Keep valuation chart bounds independent of the full benchmark inputs.
+export function valuationRanges(dates: readonly string[], daily: boolean, interrupted: boolean) {
+  if (dates.length < 2) return [];
+  const cutoff = monthsBefore(new Date(dates.at(-1)!), 120).getTime();
+  const fullDecade = Date.parse(dates[0]) <= cutoff;
+  const ranges = availableChartRanges(dates, RANGE_OPTIONS, p => RANGE_MONTHS[p],
+    daily ? (interrupted ? 0 : 4) : 7, daily ? 0 : 7)
+    .filter(({ range }) => range !== "MAX" && range !== "10Y");
+  if (!fullDecade) ranges.push({ range: "MAX", start: 0 });
+  else {
+    // Quarterly reports may fall just before the cutoff. Never plot that extra week.
+    const start = dates.findIndex(date => Date.parse(date) >= cutoff);
+    if (start >= 0 && start < dates.length - 1) ranges.push({ range: "10Y", start });
+  }
+  return ranges;
+}
+
 /** Only advertise 10Y after a full decade. Preview responses carry the
  * first stored date separately so the controls stay stable during loading. */
 export function graphRanges<T extends Range>(dates: readonly string[], presets: readonly T[],
