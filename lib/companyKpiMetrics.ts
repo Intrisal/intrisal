@@ -64,6 +64,12 @@ export function advancedMetricName(ticker: string, label: string) {
     name = name.replace(/^Sam'?s Club(?: U\.?S\.?)? Revenue$/i, "Sam's Club US Revenue")
       .replace(/^Walmart U\.?S\.? Revenue$/i, "Walmart US Revenue");
   }
+  if (ticker === "NFLX") {
+    name = name.replace(/\bUCAN\b/i, "US & Canada")
+      .replace(/\bEMEA\b/i, "Europe, Middle East & Africa")
+      .replace(/\bLATAM\b/i, "Latin America")
+      .replace(/\bAPAC\b/i, "Asia Pacific");
+  }
   if (ticker === "AMD") name = name.replace(/^Datacenter Revenue$/i, "Data Center Revenue");
   if (ticker === "INTU") name = name.replace(/^Credit Karma Inc Revenue$/i, "Credit Karma Revenue");
   return name.replace(/\s+/g, " ");

@@ -183,7 +183,8 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
     return () => document.removeEventListener("pointerdown", closeOnOutsidePointer);
   }, [pickerOpen]);
 
-  const filtered = options.filter(m => title(m).toLowerCase().includes(query.trim().toLowerCase()));
+  const metricQuery = query.trim().toLowerCase();
+  const filtered = options.filter(m => title(m).toLowerCase().includes(metricQuery) || m.label.toLowerCase().includes(metricQuery));
   const draftFirst = options.find(m => m.label === draft[0]);
   const isSegment = Boolean(metric && segmentRevenueName(metric.label));
   const { chartSeries, dates, available, range, points, visible, timeline, stackable } = useMemo(() => {

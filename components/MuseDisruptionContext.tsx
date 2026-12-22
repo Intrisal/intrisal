@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { businessRiskScore } from "@/lib/businessRiskScore";
 import {
   businessModelRiskRubricVersion, businessRiskLabels, contextOverviewLimits, deteriorationLabels, disruptionRiskRubricVersion,
   type ContextOverviewField, type MuseTag,
@@ -104,6 +105,7 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
   const isV3 = result.rubricVersion === businessModelRiskRubricVersion;
   const riskTitle = isV3 ? "Business Model Risk" : result.rubricVersion === disruptionRiskRubricVersion ? "Disruption risk" : "Disruption exposure";
   const riskLevel = tag.business_model_risk ?? tag.exposure;
+  const score = isV3 ? businessRiskScore(ticker, riskLevel, tag.tagged_date) : null;
   const exposureAvailable = riskLevel !== "insufficient-data";
   const cycleAvailable = tag.cyclicality !== "insufficient-data";
   if (!exposureAvailable && !cycleAvailable) return watchlist ? <span aria-label="Business Model Risk unavailable">—</span> : fallback;
@@ -155,8 +157,34 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
           <button type="button" aria-label="Close Risk Outlook" onClick={close}>×</button>
         </header>
         <div className="cmp-matchup">
-          <div><small>{riskTitle}</small><b>{risk}</b></div>
-          <div><small>Cyclicality</small><b className="context-cycle-level" data-risk={tag.cyclicality}>{sensitivityLevels[tag.cyclicality]}</b></div>
+          <div>
+            <small>{riskTitle}</small><b>{risk}</b>
+            {score ? (
+              <span className="context-score" role="meter" aria-label="Business Model Risk score"
+                aria-valuemin={1} aria-valuemax={10} aria-valuenow={score.value}
+                aria-valuetext={`${score.value} out of 10${score.estimated ? ", rating-based estimate" : ""}`}>
+                <span className="context-score-caption">
+                  <span>Risk score{score.estimated ? " (est.)" : ""}</span>
+                  <strong>{score.value}/10</strong>
+                </span>
+                <span className="context-score-track" aria-hidden="true">
+                  <i style={{ left: ((score.value - 1) / 9) * 100 + "%" }} />
+                </span>
+              </span>
+            ) : isV3 && <small className="context-score">Score unavailable</small>}
+          </div>
+          <div>
+            <small>Cyclicality</small>
+            <b className="context-cycle-level" data-risk={tag.cyclicality}>{sensitivityLevels[tag.cyclicality]}</b>
+            {cycleAvailable && (
+              <span className="context-score context-cycle-scale" data-risk={tag.cyclicality} aria-hidden="true">
+                <span className="context-score-caption"><span>Low</span><span>Med</span><span>High</span></span>
+                <span className="context-score-track">
+                  <i style={{ left: tag.cyclicality === "high" ? "100%" : tag.cyclicality === "med" ? "50%" : "0%" }} />
+                </span>
+              </span>
+            )}
+          </div>
         </div>
         {riskSummaries.length > 0 && <section className="context-pair">
           {riskSummaries.map(({ field, summary }) => {
