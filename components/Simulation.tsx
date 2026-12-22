@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Poin
 import { BrandLogo } from "@/components/BrandLogo";
 import { ChartReveal } from "@/components/ChartReveal";
 import { SimShareReceiptModal, type SimReceiptData } from "@/components/SimShareReceipt";
+import { SimulationDatePicker } from "@/components/SimulationDatePicker";
 import {
   DEFAULT_SIGNAL_RULE,
   SIM_PRESET_COUNT,
@@ -1591,20 +1592,20 @@ export function SimulationPanels({
           </div>
         </div>
         {sim.range === "Custom" && <div className="sim-custom-dates" role="group" aria-label="Custom simulation dates">
-          <label>Start date
-            <input type="date" value={customDates?.start ?? ""} min={customBounds?.start}
+          <div className="sim-date-field">Start date
+            <SimulationDatePicker label="Start date" value={customDates?.start ?? ""} min={customBounds?.start} clearable
               max={customDates?.end || customBounds?.end} disabled={!customDates}
-              onChange={event => {
-                if (customDates) onSim({ ...sim, customRange: { ...customDates, start: event.target.value } });
+              onChange={start => {
+                if (customDates) onSim({ ...sim, customRange: { ...customDates, start } });
               }} />
-          </label>
-          <label>End date
-            <input type="date" value={customDates?.end ?? ""} min={customDates?.start || customBounds?.start}
+          </div>
+          <div className="sim-date-field">End date
+            <SimulationDatePicker label="End date" value={customDates?.end ?? ""} min={customDates?.start || customBounds?.start} clearable
               max={customBounds?.end} disabled={!customDates}
-              onChange={event => {
-                if (customDates) onSim({ ...sim, customRange: { ...customDates, end: event.target.value } });
+              onChange={end => {
+                if (customDates) onSim({ ...sim, customRange: { ...customDates, end } });
               }} />
-          </label>
+          </div>
           {!customBounds && <p>{loading ? "Loading available dates…" : "Add a holding with price history to choose dates."}</p>}
           {customBounds && !path && <p role="status">Choose a valid date range with at least one trading session.</p>}
         </div>}
@@ -2122,7 +2123,7 @@ function HoldingRow({
       }
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setPickerMode(null);
+      if (event.key === "Escape" && !entryWrapRef.current?.querySelector(".sim-date-calendar:popover-open")) setPickerMode(null);
     }
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -2333,17 +2334,12 @@ function HoldingRow({
                 >
                   ‹
                 </button>
-                <input
-                  type="date"
+                <SimulationDatePicker
                   value={isSimEntryDate(browseDate) ? browseDate : ""}
-                  min={pickerMinDate}
+                  min={pickerMinDate ?? undefined}
                   max={latestClose ?? undefined}
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    if (!isSimEntryDate(value)) return;
-                    setBrowseDate(value);
-                  }}
-                  aria-label={row.ticker + (pickerMode === "exit" ? " custom exit date" : " custom entry date")}
+                  onChange={setBrowseDate}
+                  label={row.ticker + (pickerMode === "exit" ? " custom exit date" : " custom entry date")}
                 />
                 <button
                   type="button"
