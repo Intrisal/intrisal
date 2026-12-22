@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-22 16:50 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-22 17:16 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 > **Unverified at generation time:** row count for signal_notification_events; row count for thirteen_f_portfolios; 13F live coverage (HTTP Error 404: Not Found).
 
@@ -11,7 +11,7 @@
 | Table | Rows |
 |---|---|
 | `tickers` | 925 |
-| `price_history` | 2194208 |
+| `price_history` | 2194582 |
 | `fundamentals_quarterly` | 55165 |
 | `adjusted_eps_history` | 25311 |
 | `valuation_history` | 176 |
@@ -30,7 +30,7 @@
 | `fundamental_projections` | 603 |
 | `current_stock_ratings` | 925 |
 | `stock_valuation_read_models` | 598 |
-| `workflow_runs` | 1512 |
+| `workflow_runs` | 1519 |
 | `workflow_deliveries` | 4 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
@@ -56,7 +56,7 @@ Migration `20261215183708_disruption_evidence.sql` adds the Disruption Watch evi
 
 Migration `20261215203953_muse_disruption_snapshots.sql` adds versioned Muse stock-context snapshots. The active snapshot is published atomically. Reads and writes use the service role. The stock directory and rating tables are independent.
 
-Price history spans **2015-11-30 → 2026-12-21** (2194208 rows).
+Price history spans **2015-11-30 → 2026-12-22** (2194582 rows).
 
 ## Billing and referrals
 
@@ -83,7 +83,7 @@ Supabase held 2,268 stored cash payments across 513 of 925 tracked tickers at th
 
 ## Per-ticker coverage
 
-- **351 Complete · 501 Gaps · 73 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- **67 Complete · 785 Gaps · 73 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
 
