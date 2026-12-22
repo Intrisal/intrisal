@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { WatchlistIcon, SimulationIcon, SignalHistoryIcon } from "../Icons";
-import { AnimatedNumber } from "../AnimatedPrice";
+import { AnimatedNumber, useAnimatedNumber } from "../AnimatedPrice";
 import { stockSignalClass } from "@/lib/stockSignal";
 import Image from "next/image";
 import { GoogleMark } from "./GoogleAuthButton";
@@ -23,6 +23,10 @@ export function Logo({ ticker }: { ticker: string }) {
 
 function Change({ value }: { value: number }) {
   return <span className={value < 0 ? "loss" : "gain"}>{formatPercent(value, 2)}</span>;
+}
+
+function AnimatedChange({ value }: { value: number }) {
+  return <Change value={useAnimatedNumber(value)} />;
 }
 
 function points(values: number[], low: number, high: number) {
@@ -189,23 +193,26 @@ export function ResearchDemo({ children }: { children: React.ReactNode }) {
         <section className="research-window" id="graph-analysis" aria-label="Interactive stock research demo" data-nosnippet="">
           <article className="research-chart">
             <div className="quote-head">
-              <Logo ticker={ticker} />
-              <div><h2>{stock.name}</h2><small>{ticker} · {stock.exchange}</small></div>
+              <Logo key={ticker} ticker={ticker} />
+              <div key={stock.name}><h2>{stock.name}</h2><small>{ticker} · {stock.exchange}</small></div>
               <button type="button" className="quote-signal" aria-expanded={showGuide}
                 aria-controls="sample-guide" onClick={() => setShowGuide(!showGuide)}>
                 <small>Current signal</small>
-                <Signal signal={stock.signal} />
+                <Signal key={ticker} signal={stock.signal} />
               </button>
             </div>
-            <p id="sample-guide" hidden={!showGuide}>
+            <div className="sample-guide-wrap" id="sample-guide" inert={!showGuide}>
+              <div><p key={ticker}>
               In this demo, {ticker} trades {stock.price < stock.shortSma.at(-1)! ? "below" : "at or above"} its
               50-day average of ${formatPrice(stock.shortSma.at(-1)!)} and {stock.price < stock.longSma.at(-1)! ? "below" : "at or above"} its
               200-day average of ${formatPrice(stock.longSma.at(-1)!)}. The full Signal Guide shows which other factors went into a stock’s rating.
-            </p>
+              </p></div>
+            </div>
             <div className="price-row">
-              <strong>${formatPrice(stock.price)}</strong>
-              <Change value={(stock.price / prices[0] - 1) * 100} />
+              <strong>$<AnimatedNumber value={stock.price} format={formatPrice} /></strong>
+              <AnimatedChange value={(stock.price / prices[0] - 1) * 100} />
               <div className="market-options" role="group" aria-label="Chart range">
+                <i aria-hidden="true" style={{ transform: `translateX(${Object.keys(ranges).indexOf(range) * 100}%)` }} />
                 {(Object.keys(ranges) as (keyof typeof ranges)[]).map(key => (
                   <button key={key} aria-pressed={range === key} onClick={() => setRange(key)}>{key}</button>
                 ))}
@@ -216,13 +223,14 @@ export function ResearchDemo({ children }: { children: React.ReactNode }) {
               label={`${stock.name} closing price and moving averages over ${range}`} />
             <div className="plot-legend"><span>Price</span><span>50-day SMA</span><span>200-day SMA</span></div>
             <dl className="quote-stats">
-              <div><dt>Market trend</dt><dd>{bullish ? "Bullish" : "Bearish"}</dd></div>
-              <div><dt>1Y return</dt><dd><Change value={stock.yearReturn} /></dd></div>
-              <div><dt>52-week range</dt><dd>${formatPrice(Math.min(...stock.closes))} – ${formatPrice(Math.max(...stock.closes))}</dd></div>
+              <div><dt>Market trend</dt><dd key={ticker}>{bullish ? "Bullish" : "Bearish"}</dd></div>
+              <div><dt>1Y return</dt><dd><AnimatedChange value={stock.yearReturn} /></dd></div>
+              <div><dt>52-week range</dt><dd>$<AnimatedNumber value={Math.min(...stock.closes)} format={formatPrice} /> – $<AnimatedNumber value={Math.max(...stock.closes)} format={formatPrice} /></dd></div>
             </dl>
           </article>
           <aside className="sample-list" aria-label="Sample watchlist">
             <div className="watch-title"><h3><WatchlistIcon />Watchlist</h3><small>Sample data</small></div>
+            <i className="sample-selection" aria-hidden="true" style={{ transform: `translateY(${DEMO_STOCKS.findIndex(item => item.ticker === ticker) * 100}%)` }} />
             {DEMO_STOCKS.map(item => (
               <button key={item.ticker} aria-pressed={ticker === item.ticker} onClick={() => setTicker(item.ticker)}>
                 <Logo ticker={item.ticker} />

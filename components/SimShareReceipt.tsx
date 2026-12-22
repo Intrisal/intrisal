@@ -191,14 +191,6 @@ function drawReceiptCanvas(
         }
         : { label: "STARTING", value: "$" + fmt(data.capital, 0), color: "#e5e7eb" },
     ];
-    if (showSignal) {
-      const vsBh = primaryValue - endPortfolio;
-      badges.push({
-        label: "VS BUY & HOLD",
-        value: `${vsBh >= 0 ? "+" : "−"}$${fmt(Math.abs(vsBh), 0)}`,
-        color: vsBh >= 0 ? "#4ade80" : "#f87171",
-      });
-    }
     if (showSpy && spyEnd != null) {
       const vsSpy = primaryValue - spyEnd;
       badges.push({
@@ -246,14 +238,6 @@ function drawReceiptCanvas(
     const cards: { label: string; value: string; color: string }[] = [
       { label: "STARTING CAPITAL", value: "$" + fmt(data.capital, 0), color: "#f3f4f6" },
     ];
-    if (showSignal) {
-      const vsBh = primaryValue - endPortfolio;
-      cards.push({
-        label: "VS BUY & HOLD",
-        value: `${vsBh >= 0 ? "+" : "−"}$${fmt(Math.abs(vsBh), 0)}`,
-        color: vsBh >= 0 ? "#4ade80" : "#f87171",
-      });
-    }
     if (showSpy && spyEnd != null) {
       const vsSpy = primaryValue - spyEnd;
       cards.push({
@@ -302,8 +286,7 @@ function drawReceiptCanvas(
   const spyDollars = showSpy && data.spyValues ? data.spyValues.map((v) => v * scale) : null;
 
   const allSeries = [
-    ...portDollars,
-    ...(sigDollars ?? []),
+    ...(sigDollars ?? portDollars),
     ...(spyDollars ?? []),
     data.capital,
   ];
@@ -404,7 +387,6 @@ function drawReceiptCanvas(
   };
 
   if (sigDollars) {
-    drawCurve(portDollars, "rgba(229, 231, 235, 0.65)", wide ? 2.2 : 3.2);
     drawCurve(sigDollars, "#4ade80", wide ? 3 : 4.5, "rgba(74, 222, 128, 0.16)");
   } else {
     drawCurve(portDollars, "#f4f5f7", wide ? 2.8 : 4.2, "rgba(244, 245, 247, 0.12)");
@@ -432,7 +414,6 @@ function drawReceiptCanvas(
 
   if (sigDollars) {
     drawLegend(`Follow Signals ($${fmt(sigEnd ?? 0, 0)})`, "#4ade80");
-    drawLegend(`Buy & Hold ($${fmt(endPortfolio, 0)})`, "rgba(229, 231, 235, 0.7)");
   } else {
     drawLegend(`Portfolio ($${fmt(endPortfolio, 0)})`, "#f4f5f7");
   }
@@ -544,7 +525,7 @@ function buildTextSummary(data: SimReceiptData) {
   const lines = [
     `Intrisal ${data.range} Simulation Receipt`,
     `Holdings: ${holdingsStr}`,
-    `Buy & Hold: $${fmt(data.capital, 0)} → $${fmt(endPortfolio, 2)} (${retPct >= 0 ? "+" : ""}${fmt(retPct, 1)}% · ${fmt(data.path.cagr * 100, 2)}% CAGR)`,
+    ...(!data.followSignals || !data.signalFollow ? [`Portfolio: $${fmt(data.capital, 0)} → $${fmt(endPortfolio, 2)} (${retPct >= 0 ? "+" : ""}${fmt(retPct, 1)}% · ${fmt(data.path.cagr * 100, 2)}% CAGR)`] : []),
   ];
 
   if (data.followSignals && data.signalFollow) {

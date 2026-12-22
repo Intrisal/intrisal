@@ -85,6 +85,21 @@ export function overallValuationGap(evNopatGap: number, adjustedPeGap: number) {
   return { gap, side, label: VALUATION_OVERALL_STATUS[side] };
 }
 
+/** Display assessment for the Valuation tab. */
+export function valuationDisplayStatus(evGap: number | null, peGap: number | null) {
+  if (evGap != null && !Number.isFinite(evGap)) evGap = null;
+  if (peGap != null && !Number.isFinite(peGap)) peGap = null;
+  if (evGap === null && peGap === null) return { label: "Unavailable", side: "unavailable" } as const;
+  if (evGap === null || peGap === null) return { label: "Limited coverage", side: "limited" } as const;
+  const low = Number(Math.min(evGap, peGap).toFixed(10));
+  const high = Number(Math.max(evGap, peGap).toFixed(10));
+  if (low < -VALUATION_FAIR_BAND && high > VALUATION_FAIR_BAND) {
+    return { label: "Mixed", side: "mixed" } as const;
+  }
+  const { label, side } = overallValuationGap(evGap, peGap);
+  return { label, side };
+}
+
 /** Combine optional gaps; returns null when either side is missing. */
 export function overallValuationSide(evNopatGap: number | null, adjustedPeGap: number | null): ValuationOverallSide | null {
   if (evNopatGap == null || adjustedPeGap == null) return null;

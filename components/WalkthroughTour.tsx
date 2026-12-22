@@ -997,8 +997,8 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       id: "sim-follow-signals",
       chapter: "Simulation",
       scopes: ["simulation"],
-      title: "Compare signal rules with buy and hold",
-      body: "Follow Intrisal signals adds a second historical scenario. Choose which signal changes trigger buys or sells and compare the result with holding the same stocks.",
+      title: "Try your signal rules",
+      body: "Follow Intrisal signals shows how your portfolio would have performed using signal-based trades. Choose which signals trigger buys or sells.",
       targets: () => document.querySelector(".sim-signal-picker") ?? document.querySelector(".sim-signal-toggle"),
       cleanup: () => {
         const toggle = document.querySelector<HTMLInputElement>('.sim-signal-toggle input[data-tour-enabled]');

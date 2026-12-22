@@ -113,10 +113,10 @@ export function LandingPage() {
         <ResearchDemo>
           <LandingHeroActions action={action} />
         </ResearchDemo>
+        <SignalReplay />
         <CompanyResearch />
         <RiskProfiles />
         <ToolExplorer />
-        <SignalReplay />
         <LearnDemo />
         <section id="get-started" className="market-close">
           <svg className="closing-trace" aria-hidden="true" viewBox="0 0 1440 360" preserveAspectRatio="none">

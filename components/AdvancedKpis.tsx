@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { DAY_MS, isFiscalQuarterGap, reportedPeriodChange } from "@/lib/fiscalQuarter";
+import { DAY_MS, isFiscalQuarterGap, priorYearReport, reportedPeriodChange } from "@/lib/fiscalQuarter";
 import { ChartRangeControl, monthsBefore, RANGE_MONTHS } from "@/components/ChartRangeControl";
 import { formatValue, metricAxis } from "@/components/Fundamentals";
 import { ExploreChevronIcon, SearchIcon } from "@/components/Icons";
@@ -26,7 +26,7 @@ type Range = (typeof ranges)[number];
 type Metric = CompanyKpiHistory;
 type Mode = "Bars" | "Lines" | "Stacked";
 const palette = ["var(--fundamental-bar)", "#548ef6", "#18ae93", "#aa81ed"];
-const qoq = new Intl.NumberFormat("en-US", {
+const changeFormat = new Intl.NumberFormat("en-US", {
   style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero",
 });
 
@@ -101,6 +101,7 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
   const [hidden, setHidden] = useState<string[]>([]);
   const [report, setReport] = useState("");
   const [reportPickerOpen, setReportPickerOpen] = useState(false);
+  const [showYearOverYear, setShowYearOverYear] = useState(true);
   const reportPickerId = useId();
   const reportPickerRef = useRef<HTMLDivElement>(null);
   const reportToggleRef = useRef<HTMLButtonElement>(null);
@@ -187,6 +188,10 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
   const filtered = options.filter(m => title(m).toLowerCase().includes(metricQuery) || m.label.toLowerCase().includes(metricQuery));
   const draftFirst = options.find(m => m.label === draft[0]);
   const isSegment = Boolean(metric && segmentRevenueName(metric.label));
+  const isAnnualReport = Boolean(metric && isAnnualAdvancedMetric(metric));
+  const reportHistory = useMemo(() => (metric?.dates ?? []).map((date, index) =>
+    ({ date, time: Date.parse(date), value: metric!.values[index] }))
+    .filter(point => Number.isFinite(point.value)), [metric]);
   const { chartSeries, dates, available, range, points, visible, timeline, stackable } = useMemo(() => {
     const chartSeries = active.map(contiguousHistory);
     const reportSeries = chartSeries.find(series => series.label === metric?.label);
@@ -396,11 +401,17 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
         <div className="advanced-kpi-history" key={metric.label + range} tabIndex={0} role="region" aria-label="Reported values">
           <table>
             <thead><tr><th scope="col">{isSegment ? "Period ended" : "Earnings date"}</th><th scope="col">Value</th>
-              <th scope="col">Change</th></tr></thead>
+              <th scope="col">
+                <button type="button" className="kpi-change-toggle" aria-label="Year-over-year change"
+                  title={showYearOverYear ? (isAnnualReport ? "Switch to prior report" : "Switch to QoQ") : "Switch to YoY"}
+                  aria-pressed={showYearOverYear} onClick={() => setShowYearOverYear(value => !value)}>
+                  {showYearOverYear ? "YoY" : isAnnualReport ? "Prior report" : "QoQ"} <span aria-hidden="true">⇄</span>
+                </button>
+              </th></tr></thead>
             <tbody>{visible.slice().reverse().map((point, index) => {
               const { date, value } = point;
-              const previous = points[points.length - 2 - index];
-              const change = reportedPeriodChange(point, previous, isAnnualAdvancedMetric(metric));
+              const previous = showYearOverYear ? priorYearReport(point, reportHistory) : points[points.length - 2 - index];
+              const change = reportedPeriodChange(point, previous, showYearOverYear || isAnnualReport);
               const earningsDate = isSegment ? date : earningsDates[ticker + ":" + date] ?? initialEarningsDates?.[date];
               const onChart = timeline.includes(date) && chartSeries.some(item => item.label === metric.label && item.dates.includes(date));
               return <tr key={date} data-current={date === period}><th scope="row">
@@ -413,9 +424,9 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
                 </button>
               </th><td>{amount(metric, value)}</td>
               <td className={!change?.fraction ? undefined : change.fraction > 0 ? "stock-positive" : "stock-negative"}
-                title={change && previous ? "Compared with period ended " + dateFormat.format(previous.time) : undefined}>
-                {change ? <>{qoq.format(change.fraction)}<small className="kpi-change-basis">{change.basis}</small></>
-                  : <span aria-label={previous?.value === 0 ? "Previous reported value is zero" : "No comparison available"}>—</span>}
+                title={change && previous ? `${change.basis} · Period ended ${dateFormat.format(previous.time)}` : undefined}>
+                {change ? changeFormat.format(change.fraction)
+                  : <span aria-label={previous?.value === 0 ? "Comparison value is zero" : showYearOverYear ? "Year-ago report unavailable" : "No comparison available"}>—</span>}
               </td></tr>;
             })}</tbody>
           </table>

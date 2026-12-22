@@ -44,6 +44,19 @@ export function reportedPeriodChange(
   return { fraction, basis };
 }
 
+export function priorYearReport<T extends { time: number }>(current: T, reports: readonly T[]) {
+  let match: T | undefined;
+  let closest = 16 * DAY_MS;
+  for (const report of reports) {
+    const distance = Math.abs(current.time - report.time - 365.25 * DAY_MS);
+    if (distance <= closest) {
+      closest = distance;
+      match = report;
+    }
+  }
+  return match;
+}
+
 /** Keep only a continuous series ending at the issuer's latest report. */
 export function currentFundamentalHistory(dates: string[], values: number[], latest: string, annual = false) {
   const empty = { dates: [], values: [] };

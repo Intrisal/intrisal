@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPageShell title="Privacy Policy" updated="December 19, 2026">
+    <LegalPageShell title="Privacy Policy" updated="December 22, 2026">
       <p>
         This Privacy Policy explains how Intrisal (“Intrisal,” “we,” “us,” or “our”) collects, uses,
         discloses, and protects information when you visit{" "}
@@ -18,8 +18,7 @@ export default function PrivacyPage() {
         “Service”).
       </p>
       <p>
-        By using the Service, you acknowledge this Policy. If you do not agree, do not use the
-        Service. The operator of the Service under the Intrisal brand is reachable at{" "}
+        The operator of the Service under the Intrisal brand is reachable at{" "}
         <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>.
       </p>
 
@@ -75,9 +74,14 @@ export default function PrivacyPage() {
       <ul>
         <li>Server-synced watchlists associated with your account</li>
         <li>
-          Encrypted holdings vault ciphertext, related vault metadata, and holdings display-currency
-          preference when you enable encrypted sync (Intrisal does not hold your holdings decryption
-          password or recovery key)
+          Signal alert settings, including tickers and signal types you follow, notification
+          read status, and preferences for watchlist email digests
+        </li>
+        <li>
+          Encrypted holdings vault data and metadata used to sync your vault. The encrypted
+          contents can include positions, quantities, cost basis, cash, and allocation targets.
+          We also store your holdings display-currency preference separately. Your browser
+          encrypts and decrypts the vault using credentials it handles locally.
         </li>
         <li>
           Holdings import records, if you import holdings: the source type, any broker label you
@@ -98,8 +102,29 @@ export default function PrivacyPage() {
       <h3>2.5 Browser/local storage</h3>
       <p>
         The Service may store preferences and local product state in your browser, such as theme,
-        onboarding progress, local (non-synced) holdings, simulation presets, and similar settings.
-        Local holdings that never use encrypted sync remain on your device unless you choose sync.
+        onboarding progress, recent searches, and saved simulation presets. Legacy local holdings
+        may remain in browser storage until you remove them or migrate them to an encrypted vault.
+      </p>
+      <p>
+        When you unlock Holdings, we may save an unlock key in this browser so you can return to
+        your holdings while signed in. The browser can use that key to decrypt the vault without
+        asking for the password again. Use Lock Holdings or sign out to end that browser’s
+        unlocked access. You can also clear the site’s data from your browser settings.
+      </p>
+
+      <h3>2.6 Simulations and exports</h3>
+      <p>
+        Your browser calculates simulations and holdings action plans, including when you open a
+        simulation from Holdings. Calculations can use positions, amounts, dates, allocation
+        targets, or rules you enter. The Service sends ticker symbols and related market-data
+        requests to our servers to obtain prices, signals, and research inputs. Saved simulation
+        presets are stored in your browser and may contain portfolio inputs.
+      </p>
+      <p>
+        When you download or copy a holdings card, simulation receipt, or action plan, your browser
+        generates the file or text. Copies can include tickers, allocations, trade history,
+        portfolio values, or results, depending on the feature and settings you choose. Anyone you
+        share a copy with can see the information in it.
       </p>
 
       <h2>3. How we use information</h2>
@@ -109,6 +134,7 @@ export default function PrivacyPage() {
         <li>Provide trials, subscriptions, billing, cancellations, and referral rewards</li>
         <li>Provide, maintain, personalize, and improve the Service</li>
         <li>Sync watchlists and encrypted holdings vaults you choose to store with us</li>
+        <li>Match watchlists and alert settings to signal changes and show in-app notifications</li>
         <li>Secure the Service, prevent fraud and abuse, and enforce our Terms</li>
         <li>Send transactional messages (for example password reset and security notices)</li>
         <li>
@@ -148,7 +174,12 @@ export default function PrivacyPage() {
       <ul>
         <li>
           <strong>Service providers</strong> that host infrastructure and databases (including
-          Supabase), deliver email, or provide security tooling under contractual purpose limits
+          Vercel and Supabase), deliver email, or provide security tooling under contractual
+          purpose limits
+        </li>
+        <li>
+          <strong>Vercel Analytics and Speed Insights</strong> for usage and performance measurements,
+          such as pages visited, device and browser information, and page performance
         </li>
         <li>
           <strong>Stripe</strong> for payment processing, customer portal, invoices, and subscription
@@ -180,20 +211,26 @@ export default function PrivacyPage() {
         security logs, which may be retained for up to several years as required).
       </p>
       <p>
-        Encrypted holdings vaults are deleted when you delete the vault or when your account is
-        deleted, subject to backup rotation. Referral and billing metadata may be retained as needed
+        You can contact us to request deletion of your encrypted holdings vault. Deleting your
+        account also removes its synced vault, subject to backup rotation. Referral and billing metadata may be retained as needed
         to administer rewards and financial records. You may request account deletion by contacting{" "}
         <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>.
+      </p>
+      <p>
+        Deleting a vault removes the synced portfolio. Import records are stored separately.
+        Clear your browser data to remove locally stored presets and other site data. Manage
+        downloaded or shared copies wherever those copies are stored.
       </p>
 
       <h2>7. Security</h2>
       <p>
         We use administrative, technical, and organizational measures designed to protect personal
         information, including hashed passwords, HTTPS encrypted transport in production, access
-        controls, and session integrity checks. Synced holdings are stored as client-side encrypted
-        ciphertext when you enable that feature; anyone with your password, recovery key, or
-        unlocked device access may still obtain access to that data. No method of transmission or
-        storage is completely secure; you use the Service at your own risk.
+        controls, and session integrity checks. Synced holdings are encrypted in your browser
+        before upload. Intrisal does not receive your vault password, recovery key, or browser
+        unlock key. Anyone with access to your unlocked browser can view your holdings. Keep
+        vault credentials and shared copies secure. No method of transmission or storage can
+        guarantee absolute security.
       </p>
 
       <h2>8. Children’s privacy</h2>
@@ -218,6 +255,8 @@ export default function PrivacyPage() {
         <li>Manage or cancel billing through the Stripe customer portal</li>
         <li>Disconnect Google access through your Google account permissions settings</li>
         <li>Clear referral and local-storage data through your browser</li>
+        <li>Contact us to request deletion of your encrypted holdings vault</li>
+        <li>Manage signal alerts in the platform and disable email digests in Billing &amp; Referrals</li>
         <li>Request access, correction, or deletion where applicable law provides those rights</li>
       </ul>
       <p>
@@ -238,9 +277,8 @@ export default function PrivacyPage() {
       <h2>12. Changes</h2>
       <p>
         We may update this Policy from time to time. The “Last updated” date will change when we
-        do. Material changes may be highlighted in the Service or by email where appropriate.
-        Continued use after an update constitutes acceptance of the revised Policy where permitted
-        by law.
+        do. We may notify you of material changes through the Service or by email. Where the
+        law requires consent for a new use or disclosure, we will ask for it.
       </p>
 
       <h2>13. Contact</h2>

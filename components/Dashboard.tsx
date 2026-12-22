@@ -299,6 +299,14 @@ export function Dashboard() {
   const navItems = NAV_ITEMS.filter((item) => showLearn || item.id !== "learn");
   const navIndex = Math.max(0, navItems.findIndex((item) => item.id === routeSection));
   const isStock = section === "stock";
+  // The notice can unmount between analysis tabs. Track its opening for the stock visit here.
+  const graphNotice = useRef({ ticker: "", opened: false });
+  useLayoutEffect(() => {
+    const ticker = isStock ? selected : "";
+    if (graphNotice.current.ticker !== ticker) {
+      graphNotice.current = { ticker, opened: false };
+    }
+  }, [isStock, selected]);
   const isHomeHub = routeSection === "home" && !isStock;
   useEffect(() => {
     if (!isHomeHub) setHomeDigestSettled(false);
@@ -1190,7 +1198,7 @@ export function Dashboard() {
   const stockHasNoData = mightHaveNoData && emptyPriceHistory && emptyFundamentals && emptyValuation;
   const stockUnavailableScope = stockNotFound ? "not-found"
     : stockHasNoData ? "stock"
-    : !isFund && selectedSnapshot && !selectedSnapshotLoading && stockAnalysis === "graph" && emptyPriceHistory ? "graph"
+    : selectedSnapshot && !selectedSnapshotLoading && stockAnalysis === "graph" && emptyPriceHistory ? "graph"
     : !selectedSnapshotLoading && stockAnalysis === "fundamental" &&
       selectedSnapshot?.sources?.fundamentals === "unavailable" && emptyFundamentals ? "fundamental"
     : null;
@@ -1675,6 +1683,11 @@ export function Dashboard() {
               {isStock && selected && stockUnavailableScope ? (
                 <StockUnavailable key={selected} ticker={selected} name={selectedCompanyName} scope={stockUnavailableScope}
                   autoOpen={!sessionLoading && !walkthrough.open && !onboardingPhase && (!billing || billing.hasAccess)}
+                  allowAutoOpen={stockUnavailableScope === "graph" ? () => {
+                    if (graphNotice.current.opened) return false;
+                    graphNotice.current.opened = true;
+                    return true;
+                  } : undefined}
                   onSearch={() => inputRef.current?.focus()} />
               ) : isStock && selected ? (
                 <>

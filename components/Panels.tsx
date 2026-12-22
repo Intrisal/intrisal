@@ -540,7 +540,8 @@ export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, quar
   );
   return (
     <section className="panel panels stock-analysis-panels" data-analysis={mode} data-paired="true" aria-label="Stock valuation">
-      <ValuationOverallSignal evGap={evGap} peGap={peGap} />
+      <ValuationOverallSignal evGap={evGap} peGap={peGap}
+        loading={loading || valuationHistories?.daily === undefined || valuationHistories?.adjustedPe === undefined} />
       <ValuationHistory ticker={selected} snapshot={snapshot} loading={loading} paired dailyHistory={valuationHistories?.daily} onGapChange={onEvGap} />
       <ValuationHistory ticker={selected} snapshot={snapshot} loading={loading} paired adjustedPe peHistory={valuationHistories?.adjustedPe} onGapChange={onPeGap} />
     </section>

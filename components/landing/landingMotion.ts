@@ -130,7 +130,7 @@ export function startLandingMotion(root: HTMLElement, lenis: Lenis) {
       });
     }
 
-    for (const heading of select(".research-inner h2, .market-features h2, .learn-preview h2, .market-close h2")) {
+    for (const heading of select(".company-research .research-inner h2, .market-features h2, .learn-preview h2, .market-close h2")) {
       scene(heading).fromTo(heading, {
         y: travel, opacity: 0.25, clipPath: "inset(-10% -5% 95% -5%)",
       }, {
@@ -138,7 +138,37 @@ export function startLandingMotion(root: HTMLElement, lenis: Lenis) {
       });
     }
 
-    for (const group of select(".kpi-lab, .tool-index, .replay-totals, .lesson-totals")) {
+    // Separate triggers let each part enter on narrow screens where the chart sits below the stats.
+    function revealOnce(selector: string) {
+      return gsap.timeline({
+        defaults: { ease: "power3.out", duration: 0.6, clearProps: "transform,opacity,clipPath" },
+        scrollTrigger: { trigger: select(selector)[0], start: "top 92%", once: true },
+      });
+    }
+
+    revealOnce(".signal-replay .research-kicker")
+      .from(".signal-replay .research-kicker", { opacity: 0, y: 12 })
+      .fromTo(".signal-replay h2", { y: travel / 2, opacity: 0, clipPath: "inset(-10% -5% 100% -5%)" },
+        { y: 0, opacity: 1, clipPath: "inset(-10% -5% -15% -5%)" }, 0.08);
+
+    revealOnce(".benchmark-stat")
+      .from(".benchmark-stat p:first-child", { y: 20, opacity: 0 })
+      .from(".benchmark-stat strong", { scale: 0.88, transformOrigin: "left bottom" }, 0)
+      .from(".benchmark-dots i", { scale: 0.1, opacity: 0, duration: 0.32, stagger: { amount: 0.45 } }, 0.15)
+      .from(".benchmark-stat p:last-of-type, .benchmark-stat small", { y: 10, opacity: 0, stagger: 0.08 }, 0.38);
+
+    revealOnce(".replay-controls")
+      .from(".replay-controls", { y: 14, opacity: 0 })
+      .from(".replay-totals > div", { y: 18, opacity: 0, stagger: 0.1 }, 0.12);
+
+    revealOnce(".replay-plot")
+      .from(".replay-plot small", { opacity: 0, stagger: 0.035, duration: 0.32 })
+      .fromTo(".replay-plot svg", { clipPath: "inset(0 100% 0 0)" },
+        { clipPath: "inset(0 0% 0 0)", ease: "power2.inOut", duration: 0.85 }, 0.08)
+      .from(".replay-endpoint", { scale: 0, opacity: 0, duration: 0.28, ease: "back.out(1.6)" }, 0.87)
+      .from(".replay-summary", { y: 10, opacity: 0 }, 0.65);
+
+    for (const group of select(".kpi-lab, .tool-index, .lesson-totals")) {
       const items = group.querySelectorAll(":scope > button, :scope > div:not(.example-kpi-plot)");
       if (items.length) scene(group).from(items, {
         y: travel * 0.65, opacity: 0.3, stagger: { amount: 0.22 },
@@ -174,7 +204,7 @@ export function startLandingMotion(root: HTMLElement, lenis: Lenis) {
 
     // Reveal the actual series from left to right without changing data heights.
     // Complete on first pass so revisiting or editing a chart always shows all data.
-    for (const plot of select(".replay-plot, .lesson-bars")) {
+    for (const plot of select(".lesson-bars")) {
       const marks = plot.querySelectorAll(":scope > div, :scope > svg");
       gsap.fromTo(marks, {
         clipPath: "inset(0% 100% 0% 0%)",

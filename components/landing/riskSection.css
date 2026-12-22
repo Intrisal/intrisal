@@ -36,7 +36,7 @@
 .risk-art span { position: absolute; bottom: 7%; left: 6%; color: white; background: #090a0dcc; border-radius: 9px; padding: 5px 10px; font-size: 14px; }
 .risk-stage [data-stock=NVDA].risk-art { left: 6%; top: 30%; color: #bef477; background: radial-gradient(circle, #559370, #12352e); }
 .risk-stage [data-stock=AMZN].risk-art { right: 5%; top: 46%; color: #ffb455; background: linear-gradient(135deg, #974822, #39223d); }
-.risk-stage [data-stock=NKE].risk-art { right: 19%; top: 6%; width: min(16vw, 27svh); color: #ff7d82; background: linear-gradient(140deg, #b24c6a, #492c61); }
+.risk-stage [data-stock=NKE].risk-art { right: 19%; top: 6%; width: min(16vw, 27svh); background: radial-gradient(ellipse at 55% 35%, #b34645, #5c1e37 62%, #29182e); }
 .risk-stage .risk-stat { width: clamp(165px, 15vw, 240px); background: #202125; padding: clamp(14px, 1.5vw, 24px); text-align: left; }
 .risk-stat b { display: block; margin-bottom: 10px; color: white; letter-spacing: .07em; }
 .risk-stat .outlook-scale { color: #cdcdd2; font-size: clamp(12px, 1vw, 15px); --level: #ffca69; }

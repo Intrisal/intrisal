@@ -11,11 +11,11 @@ import { signOutAndReload, type SessionUser } from "@/lib/useSessionUser";
 const features = [
   { id: "graph-analysis", label: "Stock analysis", short: "Analysis" },
   { id: "stock-signals", label: "Stock signals", short: "Signals" },
+  { id: "signals", label: "Signal backtest", short: "Backtest" },
   { id: "features", label: "Advanced KPIs", short: "Advanced" },
   { id: "financials", label: "Fundamentals & valuation", short: "Financials" },
   { id: "risk-outlook", label: "Risk Outlook" },
   { id: "tools", label: "Portfolio tools", short: "Tools" },
-  { id: "signals", label: "Signal backtest", short: "Signals" },
   { id: "learn-preview", label: "Learn" },
   { id: "get-started", label: "Get started" },
 ];

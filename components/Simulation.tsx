@@ -515,9 +515,8 @@ function PortfolioChart({
   const spyDollars = spyValues?.map((v) => v * scale) ?? null;
   const signalDollars = signalValues?.map((v) => v * scale) ?? null;
   const compared = [
-    ...dollarValues,
+    ...(signalActive && signalDollars ? signalDollars : dollarValues),
     ...(spyActive && spyDollars ? spyDollars : []),
-    ...(signalActive && signalDollars ? signalDollars : []),
   ];
 
   const min0 = Math.min(...compared, capital);
@@ -634,17 +633,16 @@ function PortfolioChart({
             ) : (
               <path d={area} className="sim-chart-fill" />
             )}
-            <path
+            {!signalActive && <path
               className="sim-chart-portfolio"
               d={d}
               fill="none"
               stroke="var(--ink)"
-              strokeOpacity={signalActive ? 0.3 : 1}
-              strokeWidth={signalActive ? 1.35 : 1.7}
+              strokeWidth="1.7"
               strokeLinejoin="round"
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
-            />
+            />}
             {signalActive && signalD ? (
               <path
                 className="sim-chart-signal"
@@ -671,7 +669,7 @@ function PortfolioChart({
                 vectorEffect="non-scaling-stroke"
               />
             ) : null}
-            <circle cx={lastX} cy={lastY} r={signalActive ? 2.4 : 3} fill="var(--ink)" fillOpacity={signalActive ? 0.45 : 1} />
+            {!signalActive && <circle cx={lastX} cy={lastY} r="3" fill="var(--ink)" />}
             {signalActive && signalDollars ? (
               <circle
                 cx={xAt(signalDollars.length - 1)}
@@ -702,7 +700,7 @@ function PortfolioChart({
           {scrub ? (
             <g className="stock-chart-scrub" aria-hidden="true">
               <line className="stock-chart-crosshair" x1={scrub.x} x2={scrub.x} y1={plotTop} y2={plotBottom} />
-              <circle className="stock-chart-dot sim-chart-dot" cx={scrub.x} cy={scrub.y} r="4.25" />
+              {!signalActive && <circle className="stock-chart-dot sim-chart-dot" cx={scrub.x} cy={scrub.y} r="4.25" />}
               {scrub.signalValue != null ? (
                 <circle
                   className="sim-chart-signal-dot"
@@ -727,10 +725,7 @@ function PortfolioChart({
             className={"stock-chart-tip" + (scrub.x > (plotLeft + plotRight) / 2 ? " is-left" : "")}
             style={{ left: tipLeft }}
           >
-            <strong>${fmt(scrub.value, 2)}</strong>
-            {scrub.signalValue != null ? (
-              <span className="sim-tip-signal">Signals ${fmt(scrub.signalValue, 2)}</span>
-            ) : null}
+            <strong>${fmt(scrub.signalValue ?? scrub.value, 2)}</strong>
             {scrub.spyValue != null ? <span className="sim-tip-spy">SPY ${fmt(scrub.spyValue, 2)}</span> : null}
             <span>{CLOSE_DATE_FORMAT.format(new Date(scrub.date + "T00:00:00Z"))}</span>
           </div>
@@ -738,10 +733,7 @@ function PortfolioChart({
       </div>
       <ul className="sim-chart-legend" aria-label="Chart legend">
         {signalActive ? (
-          <>
-            <li className="sim-legend-signal">Follow signals</li>
-            <li className="sim-legend-portfolio is-muted">Buy &amp; hold</li>
-          </>
+          <li className="sim-legend-signal">Follow signals</li>
         ) : (
           <li className="sim-legend-portfolio">Portfolio</li>
         )}
@@ -1439,13 +1431,13 @@ export function SimulationPanels({
     if (range !== sim.range) onSim({ ...sim, range });
   }
 
-  const endScaled = path?.endValue ?? 100;
+  const endScaled = signalFollow?.endValue ?? path?.endValue ?? 100;
   const endPer100 = contributedScaled > 0 ? (endScaled / contributedScaled) * 100 : 100;
   const endPortfolio = (endScaled / 100) * sim.capital;
   const totalContributed = (contributedScaled / 100) * sim.capital;
   const diffPortfolio = endPortfolio - totalContributed;
   const diffTone = diffPortfolio > 0 ? "stock-positive" : diffPortfolio < 0 ? "stock-negative" : "";
-  const cagr = path?.cagr ?? 0;
+  const cagr = signalFollow?.cagr ?? path?.cagr ?? 0;
   const cagrTone = path ? (cagr > 0 ? "stock-positive" : cagr < 0 ? "stock-negative" : "") : "";
   const showSpyUi = sim.showSpy;
   const spyReady = Boolean(spyStats);
@@ -1469,8 +1461,6 @@ export function SimulationPanels({
   const vsSpyTone = vsSpyAlpha > 0 ? "stock-positive" : vsSpyAlpha < 0 ? "stock-negative" : "";
   const vsBarMax = Math.max(endPortfolio, spyEndPortfolio, 1);
   const signalEndPortfolio = signalFollow ? (signalFollow.endValue / 100) * sim.capital : null;
-  const signalVsBh = signalEndPortfolio != null ? signalEndPortfolio - endPortfolio : 0;
-  const signalVsTone = signalVsBh > 0 ? "stock-positive" : signalVsBh < 0 ? "stock-negative" : "";
   const chartRevealKey = [
     sim.range,
     sim.range === "Custom" ? `${customDates?.start}:${customDates?.end}` : "",
@@ -1481,7 +1471,8 @@ export function SimulationPanels({
   ].join("|");
 
   const canSave = canSaveSimPreset(sim);
-  const canShare = Boolean(path && path.dates.length >= 2 && activeTickers.length > 0);
+  const signalResultsPending = followSignals && (path?.dates.length ?? 0) >= 2 && !signalFollow;
+  const canShare = Boolean(path && path.dates.length >= 2 && activeTickers.length > 0 && !signalResultsPending);
   const receiptData: SimReceiptData | null = canShare && path
     ? {
       capital: sim.capital,
@@ -1629,6 +1620,8 @@ export function SimulationPanels({
             <div className="sim-chart-box">
               {loading && sim.holdings.length > 0 ? (
                 <div className="sim-chart-empty"><p>Loading prices…</p></div>
+              ) : signalResultsPending ? (
+                <div className="sim-chart-empty"><p>Calculating signal results…</p></div>
               ) : (
                 <PortfolioChart
                   values={path?.values?.length ? path.values : [100]}
@@ -1709,9 +1702,6 @@ export function SimulationPanels({
                         </div>
                         <div className="sim-signal-row">
                           <strong>${fmt(signalEndPortfolio, 2)}</strong>
-                          <span className={signalVsTone}>
-                            {signalVsBh >= 0 ? "+" : "−"}${fmt(Math.abs(signalVsBh), 0)} vs B&amp;H
-                          </span>
                         </div>
                         <p className="sim-signal-rule">
                           CAGR {(signalFollow.cagr >= 0 ? "+" : "") + fmt(signalFollow.cagr * 100, 2)}%
@@ -1765,6 +1755,7 @@ export function SimulationPanels({
           </section>
 
           <aside className="sim-side" aria-label="Portfolio results">
+            {!signalResultsPending && <>
             <div className="sim-metrics-shell">
               <div
                 className={"sim-metrics sim-metrics-solo" + (!showSpyUi ? " is-active" : "")}
@@ -1802,7 +1793,7 @@ export function SimulationPanels({
               <div
                 className={"sim-metrics sim-metrics-compare" + (showSpyUi ? " is-active" : "")}
                 aria-hidden={!showSpyUi}
-                aria-label="Portfolio versus SPY buy and hold"
+                aria-label="Portfolio versus the SPY benchmark"
               >
                 <div className="sim-compare-head" aria-hidden="true">
                   <span />
@@ -1893,11 +1884,12 @@ export function SimulationPanels({
 
             <p className="sim-side-note">
               {showSpyUi && spyReady
-                ? "SPY: same capital, buy & hold. Cash earns 0%. Not advice."
+                ? "SPY uses the same starting capital and contribution schedule. Cash earns 0%. Not advice."
                 : showSpyUi
                   ? "Loading SPY…"
                   : "Entry dates buy at that close. Cash earns 0%. Not advice."}
             </p>
+            </>}
           </aside>
         </div>
 

@@ -16,7 +16,7 @@ const notices = {
   },
   graph: {
     title: "Graph Analysis is unavailable",
-    description: "We don’t have price history to chart for this stock yet. You can still explore the other tabs.",
+    description: "We don’t have price history to chart for this ticker yet. You can still explore the other tabs.",
   },
   fundamental: {
     title: "Fundamentals are unavailable",
@@ -24,11 +24,12 @@ const notices = {
   },
 } as const;
 
-export function StockUnavailable({ ticker, name, scope, autoOpen, onSearch }: {
+export function StockUnavailable({ ticker, name, scope, autoOpen, allowAutoOpen, onSearch }: {
   ticker: string;
   name: string;
   scope: keyof typeof notices;
   autoOpen: boolean;
+  allowAutoOpen?: () => boolean;
   onSearch: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -40,9 +41,10 @@ export function StockUnavailable({ ticker, name, scope, autoOpen, onSearch }: {
 
   useEffect(() => {
     if (!autoOpen || opened.current || !dialog.current) return;
+    if (allowAutoOpen && !allowAutoOpen()) return;
     dialog.current.showModal();
     opened.current = true;
-  }, [autoOpen]);
+  }, [autoOpen, allowAutoOpen]);
 
   return <>
     <section className={styles.empty} aria-label={title}>

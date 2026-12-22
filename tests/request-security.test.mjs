@@ -895,6 +895,21 @@ test("Advanced report changes distinguish consecutive quarters from missing quar
   assert.equal(reportedPeriodChange(june, { ...previousSeptember, value: 0 }, false), null);
 });
 
+test("Advanced YoY growth uses the matching report even when intervening quarters are missing", () => {
+  const { priorYearReport, reportedPeriodChange } = load("fiscalQuarter");
+  const point = (date, value) => ({ time: Date.parse(date), value });
+  const current = point("2026-09-30", 30.71);
+  const yearAgo = point("2025-09-27", 15.16);
+  const priorQuarter = point("2026-06-30", 24.77);
+  const match = priorYearReport(current, [yearAgo, priorQuarter]);
+  assert.equal(match, yearAgo);
+  assert.deepEqual(reportedPeriodChange(current, match, true), {
+    fraction: (30.71 - 15.16) / 15.16, basis: "YoY",
+  });
+  assert.equal(priorYearReport(current, [priorQuarter]), undefined);
+  assert.equal(reportedPeriodChange(current, { ...yearAgo, value: 0 }, true), null);
+});
+
 test("quarterly RPO follows the dated table and ignores acquisition footnotes", () => {
   const { reportedObligationTable } = load("remainingPerformanceObligations", { "@/lib/edgar": {} });
   const filing = "Remaining performance obligation consisted of the following (in billions): " +

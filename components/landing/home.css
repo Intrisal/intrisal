@@ -354,8 +354,14 @@ html:has(.intrisal-home)::-webkit-scrollbar-thumb:hover { background-color: #675
   transform: rotate(45deg);
 }
 .quote-signal[aria-expanded=true] .stock-signal-row::after { transform: rotate(225deg); }
-.research-chart #sample-guide { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.55; color: #d5d7d1; }
-.research-window .market-options button[aria-pressed=true] { background: #ffffff20; color: white; }
+.sample-guide-wrap { display: grid; grid-template-rows: 1fr; }
+.sample-guide-wrap[inert] { grid-template-rows: 0fr; opacity: 0; }
+.sample-guide-wrap > div { overflow: hidden; }
+.research-chart #sample-guide p { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.55; color: #d5d7d1; }
+.research-window .market-options { position: relative; display: grid; grid-template-columns: repeat(4,1fr); gap: 0; }
+.research-window .market-options i { position: absolute; inset: 0 auto 0 0; width: 25%; background: #ffffff20; border-radius: 9px; pointer-events: none; }
+.research-window .market-options button[aria-pressed=true] { background: transparent; color: white; }
+.research-chart :is(.price-row, .quote-stats) { font-variant-numeric: tabular-nums; }
 .research-window .price-row { margin: 30px 0 16px; }
 .research-window .price-plot { height: clamp(170px, 14vw, 216px); }
 .research-window .primary-line { stroke-width: 2; }
@@ -371,8 +377,10 @@ html:has(.intrisal-home)::-webkit-scrollbar-thumb:hover { background-color: #675
 .quote-stats dt { color: var(--muted); font-size: 12px; }
 .quote-stats dd { margin: 4px 0 0; font-weight: 500; }
 .sample-list {
+  position: relative;
   border-left: 1px solid var(--line);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto repeat(6,1fr);
   padding-inline: clamp(18px, 1.7vw, 30px);
 }
@@ -391,7 +399,34 @@ html:has(.intrisal-home)::-webkit-scrollbar-thumb:hover { background-color: #675
   transition: background .2s;
 }
 .sample-list button:is(:hover,:focus-visible) { background: #ffffff0f; }
-.sample-list button[aria-pressed=true] { background: #ffffff18; }
+.sample-selection {
+  position: absolute;
+  grid-area: 2 / 1 / 3 / 2;
+  inset: 0;
+  background: #ffffff18;
+  border-radius: 10px;
+  pointer-events: none;
+}
+.sample-list button { position: relative; }
+.sample-list button[aria-pressed=true] { background: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .sample-selection, .research-window .market-options i { transition: transform .36s cubic-bezier(.22,1,.36,1); }
+  .sample-list .market-logo, .sample-list .mini-price { transition: scale .24s ease; }
+  .sample-list button:is(:hover,:focus-visible) :is(.market-logo,.mini-price) { scale: 1.09; }
+  .sample-list button:active .market-logo { scale: .94; }
+  .sample-guide-wrap { transition: grid-template-rows .36s cubic-bezier(.22,1,.36,1), opacity .24s; }
+  .research-window .market-options button, .research-window :is(.gain,.loss) { transition: color .24s, background .2s; }
+  .quote-signal .stock-signal-row::after { transition: transform .28s ease; }
+  .research-chart :is(.quote-head > .market-logo, .quote-head > div, .stock-signal-row, .plot-axis, .sample-guide-wrap p, .quote-stats > div:first-child dd, .plot-cursor) {
+    animation: quote-in .34s cubic-bezier(.22,1,.36,1) backwards;
+  }
+  .research-chart .plot-cursor i { transition: top 60ms linear; }
+  .research-chart .price-plot .plot-reveal { animation-duration: .55s; }
+  @keyframes quote-in {
+    from { opacity: 0; translate: 0 5px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+}
 .sample-list button > span:last-child { text-align: right; }
 .sample-list button small, .sample-list button .gain, .sample-list button .loss { display: block; font-size: 12px; }
 .sample-list .mini-price { width: clamp(44px, 4vw, 62px); height: 23px; }

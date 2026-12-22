@@ -299,18 +299,20 @@ export function RiskProfiles() {
 
 const dateLabel = (date: string) => new Date(date).toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric", timeZone:"UTC" });
 export function SignalReplay() {
-  const [period, setPeriod] = useState(replay.periods[0]);
-  const { signal, spy, hold, first, trades, years } = period;
+  const fillId = useId();
+  const [period, setPeriod] = useState(replay.periods.find(p => p.years === 5) ?? replay.periods[0]);
+  const { signal, spy, first, trades, years } = period;
   const strategies = [
     { id: "signal", label: "Intrisal signals", values: signal },
-    { id: "hold", label: "Buy & hold · same six stocks", values: hold },
     { id: "spy", label: "S&P 500 ETF (SPY)", values: spy },
   ];
-  const values = [...signal, ...spy, ...hold];
+  const values = [...signal, ...spy];
   const interval = years === 1 ? 1000 : 5000;
   const low = Math.floor(Math.min(...values) / interval) * interval;
   const high = Math.ceil(Math.max(...values) / interval) * interval;
   const ticks = Array.from({ length: (high - low) / interval + 1 }, (_, index) => low + index * interval);
+  const plotBottom = (value: number) => (5 + (value - low) / (high - low) * 200) / 2.1 + "%";
+  const signalPoints = line(signal, low, high);
   const result = signal.at(-1)!;
   const difference = (benchmark: number[]) => {
     const delta = result - benchmark.at(-1)!;
@@ -320,47 +322,73 @@ export function SignalReplay() {
   return (
     <section id="signals" className="signal-replay" data-nosnippet="">
       <div className="research-inner">
-        <div className="research-kicker">Intrisal signals · Hypothetical backtest</div>
-        <div className="replay-controls">
-          <h2>Three ways to invest {money.format(replay.initial)}.</h2>
-          <div className="research-switch" role="group" aria-label="Backtest length">
-            {replay.periods.map(p => <button key={p.years} aria-pressed={years === p.years} onClick={() => setPeriod(p)}>{p.years}Y</button>)}
-          </div>
-        </div>
-        <p className="replay-sample">We selected these six stocks in hindsight from 52 candidates because signals beat both benchmarks over all three periods. Other portfolios may perform differently.</p>
+        <div className="research-kicker">Intrisal signals</div>
+        <h2>How hard is it to beat the S&amp;P 500?</h2>
         <div className="replay-body">
-          <div className="replay-totals" aria-live="polite">
-            {strategies.map(({ id, label, values }) => {
-              const ending = values.at(-1)!;
-              return <div key={id} className={`replay-${id}`}>
-                <span>{label}</span>
-                <strong>{money.format(ending)}</strong>
-                <b>{formatPercent(100 * (ending / replay.initial - 1))}</b>
-              </div>;
-            })}
-          </div>
-          <div className="replay-chart">
-            <div className="replay-plot">
-              <svg key={years} viewBox="0 -5 1000 210" preserveAspectRatio="none" aria-label="Monthly portfolio values for Intrisal signals, buy and hold, and SPY" role="img">
-                {strategies.slice().reverse().map(({ id, values }) => (
-                  <polyline key={id} className={`replay-${id}`} points={line(values, low, high)} />
-                ))}
-              </svg>
-              {ticks.map(value => <small key={value} style={{ bottom: (5 + (value - low) / (high - low) * 200) / 2.1 + "%" }}>{money.format(value)}</small>)}
+          <div className="benchmark-stat">
+            <p><strong><span>Only</span> 10.7%</strong> of active U.S. large-cap funds matched or beat the S&amp;P 500 over <b>five years.</b></p>
+            <div className="benchmark-dots" aria-hidden="true">
+              {Array.from({ length: 100 }, (_, index) => <i key={index} />)}
             </div>
-            <div className="research-axis"><span>{dateLabel(first)}</span><span>{dateLabel(replay.end)}</span></div>
+            <p>Over 20 years, the share fell to <b>7.4%.</b></p>
+            <small>Periods ending June 30, 2026 · <a href="https://www.spglobal.com/spdji/en/spiva/article/spiva-us/" target="_blank" rel="noopener noreferrer">SPIVA U.S. Mid-Year 2026</a></small>
           </div>
-        </div>
-        <div className="replay-summary">
-          <p>Signals finished <strong>{difference(hold)}buy and hold</strong> and <strong>{difference(spy)}SPY</strong>.</p>
-          <span>{replay.tickers.join(" · ")}</span>
+          <div className="replay-example">
+            <div className="replay-controls">
+              <div>
+                <h3>Hypothetical backtest</h3>
+                <p>Growth of {money.format(replay.initial)} over {years} {years === 1 ? "year" : "years"}</p>
+              </div>
+              <div className="research-switch replay-periods" role="group" aria-label="Backtest length">
+                <span className="replay-period-thumb" data-position={replay.periods.indexOf(period)} aria-hidden="true" />
+                {replay.periods.map(p => <button key={p.years} aria-pressed={years === p.years} onClick={() => setPeriod(p)}>{p.years}Y</button>)}
+              </div>
+            </div>
+            <div className="replay-totals" aria-live="polite">
+              {strategies.map(({ id, label, values }) => {
+                const ending = values.at(-1)!;
+                return <div key={id} className={`replay-${id}`}>
+                  <span>{label}</span>
+                  <div key={years} className="replay-total-value">
+                    <strong>{money.format(ending)}</strong>
+                    <b>{formatPercent(100 * (ending / replay.initial - 1))}</b>
+                  </div>
+                </div>;
+              })}
+            </div>
+            <div className="replay-chart" key={years}>
+              <div className="replay-plot">
+                <svg viewBox="0 -5 1000 210" preserveAspectRatio="none" aria-label="Monthly portfolio values for Intrisal signals and SPY" role="img">
+                  <defs>
+                    <linearGradient id={fillId} x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--signal-gold)" stopOpacity=".27" />
+                      <stop offset="100%" stopColor="var(--signal-gold)" stopOpacity=".015" />
+                    </linearGradient>
+                  </defs>
+                  <polygon points={`0,200 ${signalPoints} 1000,200`} fill={`url(#${fillId})`} />
+                  {strategies.slice().reverse().map(({ id, values }) => (
+                    <polyline key={id} className={`replay-${id}`} points={id === "signal" ? signalPoints : line(values, low, high)} />
+                  ))}
+                </svg>
+                {ticks.map(value => <small key={value} style={{ bottom: plotBottom(value) }}>{money.format(value)}</small>)}
+                {strategies.map(({ id, values }) => (
+                  <span key={id} className={`replay-endpoint replay-${id}`} style={{ bottom: plotBottom(values.at(-1)!) }} aria-hidden="true" />
+                ))}
+              </div>
+              <div className="research-axis"><span>{dateLabel(first)}</span><span>{dateLabel(replay.end)}</span></div>
+            </div>
+            <div className="replay-summary">
+              <p>Signals finished <strong>{difference(spy)}SPY</strong>.</p>
+              <span>{replay.tickers.join(" · ")}</span>
+            </div>
+          </div>
         </div>
         <div className="replay-disclosure">
-          <p>This hypothetical example uses reconstructed signals. Actual results may differ. Past performance does not predict future returns.</p>
+          <p>We selected six stocks from 52 candidates in hindsight because the reconstructed signals beat SPY in all three periods. Other portfolios may perform differently. Past performance does not predict future returns.</p>
           <Disclosure title="How we calculated it">
-            <p>We tested four combinations of entry and exit rules and chose the six stocks and rule with the largest estimated minimum lead across the six comparisons. All three periods overlap and end on the same date.</p>
-            <p>Each period starts with equal cash allocations to {replay.tickers.join(", ")}. The model invests each allocation at the next close after a Buy or Strong Buy signal and moves it back to cash after a Sell. Hold leaves it unchanged. Cash earns no interest.</p>
-            <p>Intrisal reconstructed historical signals using stored data, which may include later revisions. This run made {trades} trades. Both benchmarks invest at the first close and stay invested. Values use adjusted closing prices, sampled monthly, with no taxes, trading costs or slippage. Stock selection can explain outperformance against SPY.</p>
+            <p>We tested four combinations of entry and exit rules and chose the six stocks and rule with the largest estimated minimum lead against both SPY and holding the same stocks across all three periods. All three periods overlap and end on the same date.</p>
+            <p>Each period starts with {money.format(replay.initial)} split equally among {replay.tickers.join(", ")}. The model invests each allocation at the next close after a Buy or Strong Buy signal and moves it back to cash after a Sell. Hold leaves it unchanged. Cash earns no interest.</p>
+            <p>Intrisal reconstructed historical signals using stored data, which may include later revisions. This run made {trades} trades. The comparison invests the same starting amount in SPY at the first close and holds it throughout. Values use adjusted closing prices, sampled monthly, with no taxes, trading costs or slippage. Stock selection can explain outperformance against SPY.</p>
           </Disclosure>
         </div>
       </div>

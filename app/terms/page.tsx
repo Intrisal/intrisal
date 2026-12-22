@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPageShell title="Terms of Service" updated="December 19, 2026">
+    <LegalPageShell title="Terms of Service" updated="December 22, 2026">
       <p>
         These Terms of Service (“Terms”) are the end-user agreement between you and the operator of
         Intrisal. They govern your access to and use of the Intrisal website, applications, and
@@ -90,6 +90,18 @@ export default function TermsPage() {
         before relying on any holdings figure or plan. Action plans use the targets you set and the
         latest prices available to the Service. Those prices can be delayed or wrong, and the plan
         does not place an order.
+      </p>
+      <p>
+        You can use Holdings to record positions and cash, set allocation targets, and calculate
+        deposit or rebalancing plans using the figures you enter. Verify prices, exchange rates,
+        quantities, cost basis, and allocation targets before relying on a result. Use your
+        broker’s records to confirm your positions, balances, and transactions.
+      </p>
+      <p>
+        For encrypted holdings, keep your vault password and recovery key somewhere safe. Losing
+        both can make the vault inaccessible. Intrisal cannot recover the contents of a vault for
+        you. Lock Holdings when you finish using a shared device. Copies you download, copy to
+        your clipboard, or share may contain readable portfolio or simulation information.
       </p>
 
       <h2>4. Eligibility and accounts</h2>
@@ -198,9 +210,19 @@ export default function TermsPage() {
         missed or late notice as a promise that a signal did not change.
       </p>
       <p>
-        Simulations and historical signal comparisons are hypothetical. They can omit taxes, trading
-        costs, slippage, liquidity, and later data revisions, and they do not predict future
-        results.
+        Simulations, including holdings backtests, signal-following simulations, and examples on
+        the landing page, show hypothetical results. Results depend on the securities, dates,
+        cash flows, trading rules, price history, and benchmarks used. Missing price or signal
+        history can limit the results. Historical signals may be reconstructed with data that was
+        revised after the period shown. Simulations may omit taxes, trading costs, slippage, and
+        liquidity constraints. A simulated trade price may differ from a price you could obtain.
+      </p>
+      <p>
+        Some public examples use securities and rules selected with hindsight. That selection can
+        materially affect the results. A comparison against an ETF such as SPY reflects the
+        simulated ETF investment shown. Third-party statistics about active funds describe a
+        separate population and period. Review each example’s dates, benchmark, and methodology
+        before drawing conclusions.
       </p>
       <p>
         Investor portfolio views are based on public filings, including Form 13F, which can be
@@ -228,11 +250,16 @@ export default function TermsPage() {
 
       <h2>11. Data sources and accuracy</h2>
       <p>
-        Market prices, fundamentals, filings-derived metrics, automatically generated filing
+        Market prices, fundamentals, filing-derived metrics, automatically generated filing
         summaries, and other figures may come from third-party providers, public sources (including
         SEC EDGAR), or derived calculations. Data may be delayed, incomplete, estimated, restated,
         or incorrect. We do not warrant that any figure, signal, chart, summary, ranking, alert, or
         plan is accurate, complete, current, or suitable for any purpose.
+      </p>
+      <p>
+        Signals and risk assessments may change as new data becomes available or as we update
+        the models. Valuation and other research views may indicate mixed or limited coverage
+        when the underlying measures disagree or some inputs are unavailable.
       </p>
       <p>
         You should verify material information independently, including from primary filings and
