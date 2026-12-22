@@ -7,7 +7,7 @@ import { EtfHoldingsPanel } from "@/components/EtfHoldingsPanel";
 import { MuseDisruptionContext, type RiskFactorAvailability } from "@/components/MuseDisruptionContext";
 import { SignalExplanation } from "@/components/SignalExplanation";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
-import { availableChartRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, STOCK_RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
+import { graphRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, STOCK_RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
 import { fmt } from "@/lib/market";
 import { priceChartAxis } from "@/lib/chartAxis";
 import type { GraphOverview } from "@/lib/companyData";
@@ -931,22 +931,8 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     : undefined);
   const cross = currentTrend ? { name: `${currentTrend} Trend` as const, up: currentTrend === "Bullish" } : undefined;
 
-  const ranges = availableChartRanges(chart.dates, STOCK_RANGE_OPTIONS, (preset) => preset === "YTD" ? 0 : RANGE_MONTHS[preset]);
-  const earliest = history?.earliestDate;
-  const rangeOptions = ranges.map(({ range }) => range);
-  // Range availability checks normally require actual samples near the range
-  // start. Offer older ranges using the database's earliest date, then
-  // validate them against the fetched series before drawing.
-  if (history?.hasOlder && earliest && chart.dates.length > 1) {
-    const last = new Date(chart.dates.at(-1)! + "T00:00:00Z");
-    const maxIndex = rangeOptions.indexOf("MAX");
-    if (maxIndex !== -1) rangeOptions.splice(maxIndex, 1);
-    for (const older of ["5Y", "10Y"] as const) {
-      if (Date.parse(earliest) <= monthsBefore(last, RANGE_MONTHS[older]).getTime() + 4 * DAY_MS
-        && !rangeOptions.includes(older)) rangeOptions.push(older);
-    }
-    rangeOptions.push("MAX");
-  }
+  const { ranges, options: rangeOptions } = graphRanges(chart.dates, STOCK_RANGE_OPTIONS, !isFund,
+    history?.hasOlder ? history.earliestDate : undefined);
   const preferredRange = selection?.ticker === ticker ? selection.range : "1Y";
   const pendingRange = history?.hasOlder && (preferredRange === "5Y" || preferredRange === "10Y" || preferredRange === "MAX");
   const visibleRange = ranges.find(({ range }) => range === (pendingRange ? "1Y" : preferredRange)) ?? ranges.at(-1);

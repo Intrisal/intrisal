@@ -155,7 +155,7 @@ def _quarter_end_price_dates(target):
     rows = []
     for start in range(0, len(dates), 120):
         candidates = ",".join(dates[start:start + 120])
-        rows.extend(sb_get("/price_history", {
+        rows.extend(sb_get("/complete_price_history", {
             "select": "date", "ticker": f"eq.{ticker}",
             "date": f"in.({candidates})",
         }))
@@ -240,7 +240,7 @@ def _apply_price_check(fund_pass, pdates):
 def _close_on_or_before(ticker, q):
     """Close on/before a date (single row). Returns None when missing."""
     try:
-        rows = sb_get("/price_history",
+        rows = sb_get("/complete_price_history",
                       {"select": "close", "ticker": f"eq.{ticker}",
                        "date": f"lte.{q}", "order": "date.desc", "limit": "1"})
         return rows[0]["close"] if rows else None
@@ -323,13 +323,13 @@ def build_ticker_rows(fund_rows, eps_rows, tick_rows, etf_set, global_latest,
 
     def live_price_coverage(t):
         try:
-            first = sb_get("/price_history",
+            first = sb_get("/complete_price_history",
                            {"select": "date", "ticker": f"eq.{t}",
                             "limit": "1", "order": "date.asc"})
-            last = sb_get("/price_history",
+            last = sb_get("/complete_price_history",
                           {"select": "date", "ticker": f"eq.{t}",
                            "limit": "1", "order": "date.desc"})
-            n = sb_count("price_history", f"&ticker=eq.{t}")
+            n = sb_count("complete_price_history", f"&ticker=eq.{t}")
             if first and last and (n or 0) > 0:
                 return t, {"first": first[0]["date"], "last": last[0]["date"],
                            "rows": n, "source": "live"}, None
@@ -666,7 +666,7 @@ def main():
         lines.append(f"{'#' * level} {text}\n")
 
     # ------------------------------------------------------------------ counts
-    tables = ["tickers", "price_history", "fundamentals_quarterly",
+    tables = ["tickers", "price_history", "complete_price_history", "fundamentals_quarterly",
               "adjusted_eps_history", "valuation_history",
               "valuation_history_review", "user_watchlists",
               "company_kpi_history", "edgar_filings", "dividend_payment_history",
@@ -690,13 +690,13 @@ def main():
     coverage_path = os.environ.get("INTRISAL_PRICE_COVERAGE_FILE")
     if coverage_path:
         live_prices = json.loads(Path(coverage_path).read_text(encoding="utf-8-sig"))
-        if not live_prices or (counts["price_history"] is not None
-                               and sum(p["rows"] for p in live_prices.values()) != counts["price_history"]):
+        if not live_prices or (counts["complete_price_history"] is not None
+                               and sum(p["rows"] for p in live_prices.values()) != counts["complete_price_history"]):
             raise ValueError("Live price export does not match the database row count")
     else:
         live_prices = market_report("market_price_coverage", {})
-        if live_prices and counts["price_history"] is not None:
-            if sum(p["rows"] for p in live_prices.values()) != counts["price_history"]:
+        if live_prices and counts["complete_price_history"] is not None:
+            if sum(p["rows"] for p in live_prices.values()) != counts["complete_price_history"]:
                 raise ValueError("Price coverage changed during reporting. Retry the snapshot.")
     latest = earliest = None
     if live_prices:
@@ -704,10 +704,10 @@ def main():
         latest = max(p["last"] for p in live_prices.values())
     for _attempt in range(0 if live_prices else 3):
         try:
-            latest = sb_get("/price_history", {"select": "date",
+            latest = sb_get("/complete_price_history", {"select": "date",
                                                "limit": "1",
                                                "order": "date.desc"})[0]["date"]
-            earliest = sb_get("/price_history", {"select": "date",
+            earliest = sb_get("/complete_price_history", {"select": "date",
                                                  "limit": "1",
                                                  "order": "date.asc"})[0]["date"]
             break
@@ -727,7 +727,7 @@ def main():
     for t, expect in [("AAPL", "2011-11-28"), ("ABBV", "2013-01-02"),
                       ("PSX", "2012-04-12")]:
         try:
-            got = sb_get("/price_history", {"select": "date", "ticker": f"eq.{t}",
+            got = sb_get("/complete_price_history", {"select": "date", "ticker": f"eq.{t}",
                                             "limit": "1", "order": "date.asc"})[0]["date"]
             spot.append(f"{t} earliest {got} (file says {expect})"
                         + (" OK" if got == expect else " MISMATCH"))
@@ -1001,9 +1001,13 @@ def main():
     if counts["signal_notification_events"] is not None:
         lines.append("`signal_notification_events` records live rating changes at publication for the "
                      "in-app notification feed. It uses existing tickers and adds no ticker coverage.\n")
+    lines.append("- **Price retention.** Weekly maintenance moves closes older than 11 years relative "
+                 "to each ticker's last close into verified, lossless market_archive batches. "
+                 "The complete_price_history view includes both tiers, with live corrections taking priority. "
+                 "Ticker coverage includes archived dates. Only superseded legacy valuation copies are cleared.")
     if latest and earliest:
         lines.append(f"Price history spans **{earliest} → {latest}** "
-                     f"({counts.get('price_history') or '?'} rows).\n")
+                     f"({counts.get('complete_price_history') or '?'} rows).\n")
 
     # ---------------------------------------------------- billing (app_users)
     exempt_n = sb_count("app_users", "&billing_exempt=is.true")
@@ -1404,10 +1408,6 @@ def main():
     lines.append("- **EV/Sales alongside EV/NOPAT, or drop it?** Unanswered since "
                  "Nov 26, 2026 (EV/NOPAT stays the metric; hidden where TTM "
                  "operating income is negative).")
-    lines.append("- **Price-history cap: 11y vs 15y.** Neil's take Nov 28, 2026: cap "
-                 "at ~11 years (10y display + buffer), since Marketstack Basic only "
-                 "goes back 10y. Still planning, pending the APILayer reply. Nothing "
-                 "the site computes needs more than ~11y.")
     lines.append("- **Estimates source for the site.** Cheapest legitimate display "
                  "licence still to be decided (FMP self-serve plans are personal-use "
                  "only; EODHD Fundamentals feed from €59.99/mo is the cheapest listed "

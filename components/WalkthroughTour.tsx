@@ -535,7 +535,8 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
         await cursor.waitFor(".stock-chart-menu .stock-ranges", 1600);
         await cursor.frameNow();
         const fiveY = () => findButtonByText(".stock-chart-menu .stock-ranges", "5Y");
-        const maxBtn = () => findButtonByText(".stock-chart-menu .stock-ranges", "MAX");
+        const maxBtn = () => findButtonByText(".stock-chart-menu .stock-ranges", "10Y")
+          ?? findButtonByText(".stock-chart-menu .stock-ranges", "MAX");
         const oneY = () => findButtonByText(".stock-chart-menu .stock-ranges", "1Y");
         if (fiveY()) {
           await cursor.wait(260);

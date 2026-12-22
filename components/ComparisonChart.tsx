@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { availableChartRanges, RANGE_MONTHS } from "./ChartRangeControl";
+import { graphRanges } from "./ChartRangeControl";
 import { fmt, isCanadianFund } from "@/lib/market";
 import type { StockHistory } from "@/lib/useMarketData";
 
@@ -24,7 +24,7 @@ export function ComparisonChart({ left, right, loadOlder, loadingOlder }: {
       return [{ date, adjustedA: left.closes[i], adjustedB: right.closes[j],
         priceA: left.rawCloses?.[i], priceB: right.rawCloses?.[j] }];
     });
-    const options = availableChartRanges(sessions.map(s => s.date), periods, p => RANGE_MONTHS[p]);
+    const { ranges: options } = graphRanges(sessions.map(s => s.date), periods, true);
     const selected = options.find(o => o.range === range) ?? options.at(-1);
     const start = selected?.start ?? 0;
     const points = sessions.slice(start).map(({ date, adjustedA, adjustedB, priceA, priceB }) => ({

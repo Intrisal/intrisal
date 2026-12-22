@@ -907,7 +907,7 @@ function priceRows(ticker: string, limit: number, before?: string) {
 }
 
 export async function readPeriodClose(ticker: string, end: string) {
-  const [row] = await rest<Pick<PriceRow, "date" | "close">[]>("price_history", {
+  const [row] = await rest<Pick<PriceRow, "date" | "close">[]>("complete_price_history", {
     ticker: "eq." + ticker, date: "lte." + end, select: "date,close", order: "date.desc", limit: "1",
   });
   return row && row.close > 0 && Date.parse(end) - Date.parse(row.date) <= 7 * 86400000 ? row.close : undefined;
@@ -1096,10 +1096,10 @@ export function readCachedPrices(ticker: string, fullHistory = false): Promise<S
 const readCachedAllTimeClosingHigh = unstable_cache(async (ticker: string, _closeVersion: string) => {
   const filter = { ticker: "eq." + ticker, limit: "1" };
   const [adjusted, unadjusted] = await Promise.all([
-    rest<Pick<PriceRow, "adjusted_close">[]>("price_history", {
+    rest<Pick<PriceRow, "adjusted_close">[]>("complete_price_history", {
       ...filter, select: "adjusted_close", adjusted_close: "gt.0", order: "adjusted_close.desc",
     }),
-    rest<Pick<PriceRow, "close">[]>("price_history", {
+    rest<Pick<PriceRow, "close">[]>("complete_price_history", {
       ...filter, select: "close", adjusted_close: "is.null", close: "gt.0", order: "close.desc",
     }),
   ]);
@@ -1138,7 +1138,7 @@ const cachedMarketSessions = unstable_cache(async () => {
   const dates: string[] = [];
   let before: string | undefined;
   for (;;) {
-    const page = await rest<{ date: string }[]>("price_history", {
+    const page = await rest<{ date: string }[]>("complete_price_history", {
       ticker: "eq.SPY", select: "date", order: "date.desc", limit: "1000",
       ...(before ? { date: "lt." + before } : {}),
     });

@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-22 17:16 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-22 17:24 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 > **Unverified at generation time:** row count for signal_notification_events; row count for thirteen_f_portfolios; 13F live coverage (HTTP Error 404: Not Found).
 
@@ -11,7 +11,8 @@
 | Table | Rows |
 |---|---|
 | `tickers` | 925 |
-| `price_history` | 2194582 |
+| `price_history` | 2189571 |
+| `complete_price_history` | 2194582 |
 | `fundamentals_quarterly` | 55165 |
 | `adjusted_eps_history` | 25311 |
 | `valuation_history` | 176 |
@@ -30,7 +31,7 @@
 | `fundamental_projections` | 603 |
 | `current_stock_ratings` | 925 |
 | `stock_valuation_read_models` | 598 |
-| `workflow_runs` | 1519 |
+| `workflow_runs` | 1521 |
 | `workflow_deliveries` | 4 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
@@ -56,6 +57,7 @@ Migration `20261215183708_disruption_evidence.sql` adds the Disruption Watch evi
 
 Migration `20261215203953_muse_disruption_snapshots.sql` adds versioned Muse stock-context snapshots. The active snapshot is published atomically. Reads and writes use the service role. The stock directory and rating tables are independent.
 
+- **Price retention.** Weekly maintenance moves closes older than 11 years relative to each ticker's last close into verified, lossless market_archive batches. The complete_price_history view includes both tiers, with live corrections taking priority. Ticker coverage includes archived dates. Only superseded legacy valuation copies are cleared.
 Price history spans **2015-11-30 → 2026-12-22** (2194582 rows).
 
 ## Billing and referrals
@@ -173,7 +175,6 @@ Supabase held 2,268 stored cash payments across 513 of 925 tracked tickers at th
 ## Open decisions
 
 - **EV/Sales alongside EV/NOPAT, or drop it?** Unanswered since Nov 26, 2026 (EV/NOPAT stays the metric; hidden where TTM operating income is negative).
-- **Price-history cap: 11y vs 15y.** Neil's take Nov 28, 2026: cap at ~11 years (10y display + buffer), since Marketstack Basic only goes back 10y. Still planning, pending the APILayer reply. Nothing the site computes needs more than ~11y.
 - **Estimates source for the site.** Cheapest legitimate display licence still to be decided (FMP self-serve plans are personal-use only; EODHD Fundamentals feed from €59.99/mo is the cheapest listed price that contains consensus estimates — display rights to confirm in writing).
 - **Marketstack Basic display confirmation** still awaiting APILayer's written reply (Ron's email, Nov 21, 2026). Do not pay until it confirms display to paying users is covered.
 - **Include 6-K tickers or not?** Open. **Forward P/E** still not covered by Marketstack/EDGAR.
