@@ -60,7 +60,8 @@ function load(name, overrides = {}) {
     const key = fileUrl.href;
     if (cache.has(key)) return cache.get(key);
     const require = createRequire(fileUrl);
-    const compiled = ts.transpileModule(readFileSync(fileUrl, "utf8"), {
+    const source = readFileSync(fileUrl, "utf8");
+    const compiled = ts.transpileModule(source, {
       compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
     }).outputText;
     const exports = {};
@@ -70,6 +71,8 @@ function load(name, overrides = {}) {
       if (module.startsWith("@/")) {
         return loadPath(new URL("../" + module.slice(2) + ".ts", import.meta.url));
       }
+      // Static JSON imports use the default export. Plain require calls expect the raw object.
+      if (module.endsWith(".json") && source.includes(`from "${module}" with`)) return { default: require(module) };
       return require(module);
     });
     return exports;
