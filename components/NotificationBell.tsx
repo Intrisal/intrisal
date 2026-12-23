@@ -32,7 +32,19 @@ export function NotificationBell({
 }) {
   const [tab, setTab] = useState<"feed" | "rules">("feed");
   const rootRef = useRef<HTMLDivElement>(null);
+  const viewedFeed = useRef(false);
   const { mounted, closing } = usePresence(open, 170);
+  const { notifications, rules, unreadCount, markAllRead, setRule } = alerts;
+
+  useEffect(() => {
+    if (open) {
+      if (tab === "feed") viewedFeed.current = true;
+      return;
+    }
+    if (!viewedFeed.current) return;
+    viewedFeed.current = false;
+    if (unreadCount > 0) markAllRead();
+  }, [open, tab, unreadCount, markAllRead]);
 
   useEffect(() => {
     if (!open) return;
@@ -51,8 +63,6 @@ export function NotificationBell({
       window.removeEventListener("mousedown", onPointerDown);
     };
   }, [open, onClose]);
-
-  const { notifications, rules, unreadCount, markAllRead, setRule } = alerts;
 
   return (
     <div className="notif-wrap" ref={rootRef}>
@@ -109,14 +119,6 @@ export function NotificationBell({
                 {rules.length > 0 && <span className="notif-tab-count">{rules.length}</span>}
               </button>
             </div>
-            <button
-              type="button"
-              className="notif-mark-read"
-              data-visible={tab === "feed" && unreadCount > 0}
-              onClick={markAllRead}
-            >
-              Mark read
-            </button>
           </header>
 
           <div className="notif-body" key={tab}>

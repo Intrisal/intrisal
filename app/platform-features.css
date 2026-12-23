@@ -1800,23 +1800,6 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   font-weight: 700;
   opacity: 0.85;
 }
-.notif-mark-read {
-  border: 0;
-  background: transparent;
-  color: var(--ink-2);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 8px;
-  white-space: nowrap;
-}
-.notif-mark-read[data-visible="false"] { visibility: hidden; }
-.notif-mark-read:hover {
-  color: var(--ink);
-  background: var(--hover);
-}
 .notif-body {
   overflow-y: auto;
   padding: 8px;
