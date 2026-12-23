@@ -2,7 +2,7 @@ import type { CompanySnapshot } from "@/lib/companyData";
 import { minimumTrailingGrowthByYear, trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isDisplayQuarantinedTicker, isKnownFund } from "@/lib/market";
 import { stockClassification } from "@/lib/sectorCatalog";
-import { readQuoteCatalog } from "@/lib/quoteCatalog";
+import { readQuoteCatalog, readRatingCatalog } from "@/lib/quoteCatalog";
 import { applyRiskOutlookSignal, capSignalWithoutValuation } from "@/lib/stockSignal";
 import { currentRiskAssessments } from "@/lib/currentBusinessRisk";
 import type { MuseTag } from "@/lib/museDisruption";
@@ -28,6 +28,7 @@ export function strongBuyRow(snap: CompanySnapshot) {
     price: snap.price,
     priceAsOf: snap.priceAsOf,
     change: snap.change,
+    adjustedTtmPe: snap.adjustedTtmPe ?? null,
     gap: overall && Number.isFinite(overall.gap) ? overall.gap : null,
     label: overall?.label ?? null,
     marketCapBillions: snap.marketCapBillions != null && Number.isFinite(snap.marketCapBillions)
@@ -161,8 +162,14 @@ export async function getPublishedStrongBuys() {
       if (row) rows.push(row);
     }
   }
+  const ratings = rows.some(row => row.adjustedTtmPe === undefined)
+    ? await readRatingCatalog().catch(() => null) : null;
   return {
-    rows: rows.map(row => ({ ...row, businessRisk: assessments.get(row.ticker)?.level ?? null })),
+    rows: rows.map(row => ({
+      ...row,
+      adjustedTtmPe: row.adjustedTtmPe === undefined ? ratings?.adjustedPe[row.ticker] ?? null : row.adjustedTtmPe,
+      businessRisk: assessments.get(row.ticker)?.level ?? null,
+    })),
     tickerCount: snapshot.ticker_count, computedAt: snapshot.computed_at,
     stale: Date.parse(snapshot.refresh_at) <= Date.now(),
   };

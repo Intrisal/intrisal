@@ -1,3 +1,5 @@
+import { operatingCash } from "@/lib/capitalReturns";
+import { operatingReturn } from "@/lib/roic";
 import { unstable_cache } from "next/cache";
 import { listFinancialFilings, resolveCik, secFetch } from "@/lib/edgar";
 import verifiedReleases from "../data/preliminary-earnings.json";
@@ -10,7 +12,7 @@ const OTHER_DURATION = /(?:six|nine|twelve|6|9|12)[ -]months?\s+ended|(?:24|26|2
 const NON_GAAP = /non[ -]?gaap|adjusted results|reconciliation|constant currency/i;
 
 function text(value: string) {
-  return value.replace(/<[^>]*>/g, " ").replace(/&(?:nbsp|#160|#xA0);/gi, " ")
+  return value.replace(/&#(?:47|x2f);/gi, "/").replace(/<[^>]*>/g, " ").replace(/&(?:nbsp|#160|#xA0);/gi, " ")
     .replace(/&(?:minus|#8722);/gi, "-").replace(/&(?:ndash|mdash|#8211|#8212);/gi, "–")
     .replace(/&#(?:8203|x200b);|\u200b/gi, "").replace(/&dollar;/gi, "$").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
 }
@@ -23,7 +25,7 @@ function numberCell(cell: string) {
 }
 
 // Match two comparable year-end columns. Never assume an absent debt line is zero.
-function averageCapital(html: string, period: string, scale: number) {
+function averageCapital(html: string, period: string, scale: number, sales: (number|null)[]) {
   for (const table of html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)) {
     const title = text(html.slice(Math.max(0, table.index! - 2000), table.index));
     if (!/consolidated balance sheets?/i.test(title) || !/in millions/i.test(title) || scale !== 1e6) continue;
@@ -43,7 +45,7 @@ function averageCapital(html: string, period: string, scale: number) {
     const pairs = [equity, cash, ...debt].map(pair);
     if (!pairs.every(values => values.length === 2 && values.every(v => v != null && v >= 0))) continue;
     const capital = [0, 1].map(i => pairs[0][i]! - pairs[1][i]! + pairs[2][i]! + pairs[3][i]!);
-    if (capital.every(v => v > 0)) return (capital[0] + capital[1]) / 2;
+    if (capital.every(v => v > 0)) return capital.reduce((sum,v,i)=>sum+v+operatingCash(pairs[1][i]!,sales[i] ?? 0),0)/2;
   }
 }
 
@@ -53,7 +55,8 @@ function cashFlow(html: string, period: string) {
       .map(([, row]) => [...row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(([, cell]) => text(cell)).filter(Boolean));
     const header = rows.slice(0, 10).flat().join(" ");
     const title = text(html.slice(Math.max(0, table.index! - 2000), table.index)) + " " + header;
-    const date = header.match(DATE)?.[0];
+    const date = header.replace(/(\b[A-Za-z]+ \d{1,2},)\s*\(in (?:thousands|millions)[^)]*\)\s*(20\d{2})/i, "$1 $2").match(DATE)?.[0]
+      ?? header.match(/\b(?:0?[1-9]|1[012])\/(?:0?[1-9]|[12]\d|3[01])\/20\d{2}\b/)?.[0];
     const scale = /in millions/i.test(title) ? 1e6 : /in thousands/i.test(title) ? 1e3 : 0;
     if (!/statements? of cash flows/i.test(title) || !scale || !date || Date.parse(date + " UTC") !== Date.parse(period)
       || !QUARTER.test(header) || (OTHER_DURATION.test(header) && header.search(OTHER_DURATION) < header.search(QUARTER)) || NON_GAAP.test(header)) continue;
@@ -126,7 +129,11 @@ export function parsePreliminaryEarnings(html: string, source: string, filed: st
     const quarterAt = timeHeading.search(QUARTER);
     const otherAt = timeHeading.search(OTHER_DURATION);
     if (!summaryDate && (quarterAt < 0 || (otherAt !== -1 && otherAt < quarterAt))) continue;
-    const firstDate = summaryDate ?? header.match(DATE)?.[0];
+    // Some releases split the date around the units caption or encode US dates with slashes.
+    const columns = header.replace(/(\b[A-Za-z]+ \d{1,2},)\s*\(in (?:thousands|millions)[^)]*\)\s*(20\d{2})/i, "$1 $2");
+    const named = columns.match(DATE);
+    const numeric = currency === "USD" && columns.match(/\b(?:0?[1-9]|1[012])\/(?:0?[1-9]|[12]\d|3[01])\/20\d{2}\b/);
+    const firstDate = summaryDate ?? (numeric && (!named || numeric.index! < named.index!) ? numeric[0] : named?.[0]);
     if (!firstDate) continue;
     const time = Date.parse(firstDate + " UTC");
     if (!Number.isFinite(time)) continue;
@@ -156,8 +163,9 @@ export function parsePreliminaryEarnings(html: string, source: string, filed: st
     const revenue = firstValue(revenueIndex);
     if (revenue == null || revenue < 0) continue;
     const operatingIncome = scaled(/^(?:income|loss|income \(loss\)|profit) from operations$|^operating (?:income|loss|income \(loss\)|profit)$/i);
-    const netIncome = scaled(/^net (?:income|loss|income \(loss\))(?: attributable to .+)?$/i);
+    const netIncome = scaled(/^net (?:income|earnings|loss|income \(loss\))(?: attributable to .+)?$/i);
     const epsIndex = names.findIndex((name, index) => /^(?:diluted (?:net )?(?:earnings|income|loss) per (?:common )?share|(?:earnings|income|loss) per (?:common )?share\s*[-–:]\s*diluted)$/i.test(name)
+      || (/^net earnings$/i.test(name) && names.slice(Math.max(0, index - 3), index).some(n => /^diluted net earnings per share/i.test(n)))
       || (Boolean(summaryDate) && /^(?:fully )?diluted eps$/i.test(name))
       || (/^net income per share$/i.test(name) && names.slice(Math.max(index - 3, 0), index).some(prior => /^diluted income \(loss\) per share/i.test(prior)))
       || (/^diluted(?: earnings| loss)?$/i.test(name) && names.slice(Math.max(index - 3, 0), index).some((prior) => /^(?:net )?(?:income|earnings|loss|profit).*per (?:common )?share/i.test(prior)) && !names.slice(Math.max(index - 3, 0), index).some(prior => /shares|weighted average/i.test(prior))));
@@ -198,12 +206,14 @@ export function parsePreliminaryEarnings(html: string, source: string, filed: st
     const annualColumn = dates.length - 2;
     if (/twelve months ended|year ended/i.test(header) && [4, 5].includes(dates.length) && dates[annualColumn][0] === firstDate) {
       const annual = (index: number) => index < 0 ? null : numberCell(rows[index].filter(Boolean).slice(1).filter(c => !/^[$€£]$/.test(c))[annualColumn] ?? "");
-      const operating = annual(names.findIndex(n => /^operating income$/i.test(n)));
+      const operating = annual(names.findIndex(n => /^operating (?:income|loss|income \(loss\))$/i.test(n)));
       const pretax = annual(names.findIndex(n => /^income before income taxes$/i.test(n)));
       const tax = annual(names.findIndex(n => /^provision for (?:\(benefit from\) )?income taxes$/i.test(n)));
-      if (operating != null && pretax && pretax > 0 && tax != null && tax >= 0 && tax <= pretax) {
-        const capital = averageCapital(html, periodEnd, scale);
-        if (capital) annualRoic = operating * (1 - tax / pretax) / capital * 100;
+      if (operating != null) {
+        const revenues = rows[revenueIndex].filter(Boolean).slice(1).filter(c => !/^[$€£]$/.test(c));
+        const capital = averageCapital(html, periodEnd, scale, [annual(revenueIndex),numberCell(revenues[annualColumn+1] ?? "")]);
+        const result = capital && operatingReturn(operating, pretax, tax, capital);
+        if (result != null) annualRoic = result * 100;
       }
       const sales = annual(revenueIndex), profit = annual(grossIndex);
       if (sales && sales >= revenue && profit != null && profit <= sales) annualGrossMargin = profit / sales * 100;
@@ -237,7 +247,7 @@ async function readRelease(cik: number, accession: string, filed: string, curren
   return null;
 }
 
-export const readCachedRelease = unstable_cache(readRelease, ["preliminary-earnings-exhibit-v9"], { revalidate: 86400 });
+export const readCachedRelease = unstable_cache(readRelease, ["preliminary-earnings-exhibit-v10"], { revalidate: 86400 });
 
 function fallbackRelease(ticker: string, currency: string, storedPeriod: string) {
   const seed = (verifiedReleases as Record<string, PreliminaryEarnings>)[ticker];
@@ -279,7 +289,7 @@ async function lookupEarnings(ticker: string, currency: string, storedPeriod: st
   return { release: seed, formalAccession, releaseUnavailable };
 }
 
-const readLatestEarnings = unstable_cache(lookupEarnings, ["preliminary-earnings-latest-v13"], { revalidate: 30 });
+const readLatestEarnings = unstable_cache(lookupEarnings, ["preliminary-earnings-latest-v14"], { revalidate: 30 });
 
 // The live feed has already observed a new accession. Never use a stale list of submissions here.
 export async function readNewEarnings(ticker: string, currency: string, storedPeriod: string) {

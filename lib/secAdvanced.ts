@@ -1,6 +1,6 @@
 import type { CompanyKpiHistory } from "./stockStore";
 import { bundledCompanyKpis } from "@/lib/mercadoLibreKpis";
-import { advancedMetricKey, hasRecentAdvancedMetric, isAnnualAdvancedMetric } from "@/lib/companyKpiMetrics";
+import { isHiddenAdvancedMetric, advancedMetricKey, hasRecentAdvancedMetric, isAnnualAdvancedMetric } from "@/lib/companyKpiMetrics";
 
 type Observation = [end: string, billions: number, accession: string];
 type History = [cik: number, series: Record<string, Observation[]>, currency?: CompanyKpiHistory["currency"]];
@@ -29,7 +29,7 @@ export function historicalMetrics(ticker: string): CompanyKpiHistory[] {
 }
 
 export function supplementalMetrics(ticker: string) {
-  return historicalMetrics(ticker).filter(metric => hasRecentAdvancedMetric(metric));
+  return historicalMetrics(ticker).filter(metric => !isHiddenAdvancedMetric(metric.label) && hasRecentAdvancedMetric(metric));
 }
 
 export function withSupplementalMetrics(ticker: string, stored: CompanyKpiHistory[]) {

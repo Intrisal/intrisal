@@ -17,7 +17,7 @@ type Period = (typeof PERIODS)[number] | "MAX";
 const DEFAULT_PERIOD = 15;
 type Unit = "billions" | "perShare" | "percent" | "peopleBillions" | "units" | "countBillions" | "shareCount";
 type Ratios = Awaited<ReturnType<typeof loadFundamentalRatios>>;
-type RatioMetrics = Omit<Ratios, "roicHistory">;
+type RatioMetrics = Omit<Ratios, "roicHistory" | "capitalMetrics" | "nikeDisplay">;
 const CURRENCY_PREFIX: Partial<Record<ReportingCurrency, string>> = {
   USD: "$", EUR: "€", TWD: "NT$", CAD: "C$", GBP: "£", JPY: "¥", CNY: "CN¥",
 };
@@ -486,7 +486,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
                 {quarter && <span>{quarter}{preliminary && " · " + releaseLabel}</span>}
                 <strong className="fundamental-value" data-tooltip={estimated ? "Estimated using historical exchange rates" : undefined}>{headline}</strong>
               </div>
-              {chart(true)}
+              <div className="fundamental-dialog-chart">{chart(true)}</div>
               <div className="fundamental-dialog-footer">
                 <p className="fundamental-range-label">{rangeLabel}</p>
                 {periodControls}
@@ -666,30 +666,61 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
       : "Gross profit divided by revenue",
       "This chart needs at least two periods with revenue and either gross profit or cost of revenue."),
     ratioMetric((reportedPeriods === "annual" ? "" : "TTM ") + "ROIC", "roic",
-      "After-tax operating income divided by average invested capital. Uses estimated EBIT when operating income is unreported.",
+      "After-tax operating income divided by average invested capital. Reserves up to 2% of sales as operating cash for nonfinancial firms and smooths unusual tax rates using prior periods. Operating losses are shown without assuming a tax benefit. Uses estimated EBIT when operating income is unreported.",
       "This chart needs at least two periods with enough earnings and balance sheet data to calculate ROIC."),
+    ...([
+      ["roe", "Return on Equity", "Net income divided by average parent equity for financial companies."],
+      ["roa", "Return on Assets", "Net income divided by average assets for financial companies."],
+    ] as const).flatMap(([key,title,description]) => {
+      const series = ratioState.data?.capitalMetrics?.[key];
+      if (!series || series.ends.length < 2 || series.ends.at(-1) !== formalEnd) return [];
+      return [{ ...ratioMetric((reportedPeriods === "annual" ? "" : "TTM ") + title, "roic", description, ""),
+        dates: series.ends, values: series.values, preliminaryEnd: undefined }];
+    }),
     monetaryMetric(prefix + "Operating Income", "operatingIncome", snapshot.operatingIncomeHistory, "billions"),
   ];
 
   const annual = reportedPeriods === "annual";
+  const reports: Record<string, { annual: boolean; end: string; currency: ReportingCurrency;
+    series: { label: string; dates: string[]; values: number[]; perShare: boolean }[] }> = require("../data/sec-reported-charts.json");
+  const report = reports[ticker];
   const latest = [
     formalEnd, ...Object.values(snapshot.filingDates ?? {}).map(series => series.at(-1) ?? ""),
     annual ? "" : preliminary?.periodEnd ?? "",
   ].sort().at(-1) ?? "";
+  const showReport = report && report.end > formalEnd;
+  const cards = metrics.map(metric => {
+    // A press release may omit cash flows and other filing-only inputs.
+    // Keep the last formal chart, with its actual date, until the filing arrives.
+    const through = preliminary && latest === preliminary.periodEnd && !metric.dates.includes(latest)
+      && formalEnd && formalEnd < latest ? formalEnd : latest;
+    const history = currentFundamentalHistory(metric.dates, metric.values, through, annual);
+    if (showReport && !history.dates.length) return null;
+    const reason = metric.dates.length && !history.dates.length
+      ? metric.dates.includes(through)
+        ? "This chart needs two consecutive reports, including the latest one."
+        : "The latest report is missing data needed for this chart. Older figures are hidden."
+      : undefined;
+    return <MetricCard key={metric.label} {...metric} {...history}
+      unavailableMessage={("unavailableMessage" in metric && metric.unavailableMessage) || reason}
+      frequency={quarterly ? "quarterly" : reportedPeriods} />;
+  });
   return (
-    <div className="fundamental-grid">
-      {metrics.map(metric => {
-        const history = currentFundamentalHistory(metric.dates, metric.values, latest, annual);
-        const reason = metric.dates.length && !history.dates.length
-          ? metric.dates.includes(latest)
-            ? "This chart needs two consecutive reports, including the latest one."
-            : "The latest report is missing data needed for this chart. Older figures are hidden."
-          : undefined;
-        return <MetricCard key={metric.label} {...metric} {...history}
-          unavailableMessage={("unavailableMessage" in metric && metric.unavailableMessage) || reason}
-          frequency={quarterly ? "quarterly" : reportedPeriods} />;
-      })}
-    </div>
+    <>
+      {showReport && <>
+        <p className="fundamental-report-caption">
+          {ticker === "NEE.PN" ? "NextEra Energy issuer financials" : "SEC filings"} &middot; {report.annual ? "Annual" : "Quarterly"} &middot; {report.currency} &middot; Through {report.end}
+        </p>
+        <div className="fundamental-grid">
+          {report.series.map(item => <MetricCard key={item.label} {...item}
+            frequency={report.annual ? "annual" : "quarterly"} currency={report.currency}
+            unit={item.perShare ? "perShare" : "billions"} sourceNote="SEC filings"
+            shareBasis={item.perShare ? "per reported share" : undefined} />)}
+        </div>
+        {cards.some(Boolean) && <p className="fundamental-report-caption">Earlier filing history{formalEnd && " \u00b7 Through " + formalEnd}</p>}
+      </>}
+      {cards.some(Boolean) && <div className="fundamental-grid">{cards}</div>}
+    </>
   );
 }
 

@@ -566,6 +566,10 @@ test("SEC releases for week-based retailers use consolidated revenue, including 
     <tr><td>Diluted</td><td>5.66</td><td>4.50</td></tr></table>`;
   const released = parsePreliminaryEarnings(statement, "https://www.sec.gov/example", "2026-12-10", "USD");
   assert.equal(released?.periodEnd, "2026-11-22");
+  for (const date of ["11&#47;22&#47;2026", "November 22, (In thousands, except per share data) 2026"]) {
+    const numeric = statement.replace("November 22, 2026", date);
+    assert.equal(parsePreliminaryEarnings(numeric, "", "2026-12-10", "USD")?.periodEnd, "2026-11-22");
+  }
   assert.equal(released.revenue, 75_767_000_000);
   assert.equal(released.dilutedEps, 5.66);
   assert.equal(released.operatingIncome, 2_920_000_000);
@@ -755,7 +759,8 @@ test("Fiscal-year ratios use filed totals and only accept late cover shares from
     { ends, values: ends.map(() => 1e-7) }, balances);
   const annual = await run(false);
   assert.deepEqual(annual.capexIntensity.values, [10]);
-  assert.deepEqual(annual.roic.values, [16]);
+  // Closing capital retains 2% of $400 sales. Opening revenue is unavailable.
+  assert.deepEqual(annual.roic.values, [32 / 204 * 100]);
   assert.deepEqual(annual.sharesOutstanding, { ends: [ends[4]], values: [0.123] });
   cover.accn = "different";
   const quarter = await run(true);
@@ -764,14 +769,14 @@ test("Fiscal-year ratios use filed totals and only accept late cover shares from
 
   const tags = facts.facts["us-gaap"];
   tags.LongTermDebt = usd(ends.map(end => ({ end, val: 1 })));
-  assert.deepEqual((await run(false)).roic.values, [16]);
+  assert.deepEqual((await run(false)).roic.values, [32 / 204 * 100]);
 
   delete tags.LongTermDebt;
   delete tags.LongTermDebtAndCapitalLeaseObligations;
   delete tags.LongTermDebtCurrent;
   const debtFree = Object.fromEntries(ends.map(end => [end, { debt: 0, debtStatus: "confirmed_zero" }]));
   assert.deepEqual((await run(false)).roic.values, []);
-  assert.deepEqual((await run(false, debtFree)).roic.values, [32 / 90 * 100]);
+  assert.deepEqual((await run(false, debtFree)).roic.values, [32 / 94 * 100]);
 });
 
 test("Annual EDGAR backfills keep annual history and require comparable same-currency totals", () => {
@@ -843,7 +848,7 @@ test("year-end release ROIC requires comparable capital and distinguishes averag
     row("Total stockholders&#8217; equity", 12161, 11623) + "</table>";
   const parse = text => parsePreliminaryEarnings(text, "", "2026-12-09", "USD");
   assert.equal(parse(html).averageBasicShares, 387000000);
-  assert.equal(parse(html).annualRoic.toFixed(2), "56.46");
+  assert.equal(parse(html).annualRoic.toFixed(2), "54.35");
   assert.equal(parse(html.replace("4743", "unknown")).annualRoic, undefined);
   assert.equal(parse(html.replaceAll("November 28, 2025", "August 28, 2026")).annualRoic, undefined);
 });

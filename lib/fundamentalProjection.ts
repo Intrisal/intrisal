@@ -40,8 +40,8 @@ export async function buildFundamentalProjection(
 
 export async function refreshFundamentalProjection(ticker: string, filing: EdgarFundamentals, force = false, facts?: CompanyFacts) {
   if (!force) {
-    const previous = await readFundamentalProjection(ticker, "source_accession,latest_period,quarterly_charts");
-    if (previous && previous.source_accession === (filing.filingAccession ?? null)
+    const previous = await readFundamentalProjection(ticker, "source_accession,latest_period,quarterly_charts,metrics:charts->capitalMetrics");
+    if (previous?.metrics && previous.source_accession === (filing.filingAccession ?? null)
       && previous.latest_period === (filing.revenue.ends.at(-1) ?? null)
       && (filing.periodFrequency === "annual" || previous.quarterly_charts)) return false;
   }

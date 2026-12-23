@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { unstable_cache } from "next/cache";
-import { listSignalHistoryTickers, readStoredQuotes } from "@/lib/stockStore";
+import { listSignalHistoryTickers, readHoldingsRatingCatalog, readStoredQuotes } from "@/lib/stockStore";
+
+export const readRatingCatalog = unstable_cache(
+  readHoldingsRatingCatalog, ["holdings-rating-catalog-v1"], { revalidate: 300 },
+);
 
 /** An account-independent catalog keeps encrypted holdings symbols off the server. */
 export const readQuoteCatalog = unstable_cache(async () => {

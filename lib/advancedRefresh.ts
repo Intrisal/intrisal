@@ -1,3 +1,4 @@
+import { loadAdvancedKpiDates } from "@/lib/advancedKpiProjection";
 import { unstable_cache } from "next/cache";
 import { advancedFactRows, comparativeRows, mercadoReleaseRows, reportedFlowRows } from "@/lib/advancedUpdates";
 import { companyKpiTicker } from "@/lib/companyKpiMetrics";
@@ -15,16 +16,16 @@ const refreshFacts = unstable_cache(async (ticker: string, cik: number, accessio
   if (facts.facts?.["us-gaap"]?.InterestIncomeExpenseNet || facts.facts?.["us-gaap"]?.PremiumsEarnedNet) {
     rows.push(...reportedFlowRows(ticker, facts, { date, accession }, await readAdvancedComparatives(ticker, date)));
   }
-  await saveAdvancedRows(rows);
   if (!Object.values(facts.facts ?? {}).some(ns => Object.values(ns).some(tag =>
     Object.values(tag.units ?? {}).some(points => points.some(p => p.accn === accession))))) {
     throw new Error("Awaiting matching SEC facts for " + accession);
   }
+  if (await saveAdvancedRows(rows)) await loadAdvancedKpiDates(ticker);
   return true;
-}, ["advanced-balances-v1"], { revalidate: 30 * 86400 });
+}, ["advanced-balances-v2"], { revalidate: 30 * 86400 });
 
 const refreshExhibit = unstable_cache(async (ticker: string, cik: number, accession: string, filed: string, currency: string) => {
-  const history = await readAdvancedComparatives(ticker, filed);
+  const history = [...historicalMetrics(ticker), ...await readAdvancedComparatives(ticker, filed)];
   if (!history.length && ticker !== "MELI") return false;
   for (const url of await earningsExhibitUrls(cik, accession)) {
     const html = await (await secFetch(url)).text();
@@ -33,10 +34,10 @@ const refreshExhibit = unstable_cache(async (ticker: string, cik: number, access
     const rows = ticker === "MELI" ? mercadoReleaseRows(html, filed, url)
       .filter(row => row.period_end > historicalMetrics(ticker).find(m => m.label === row.metric_name)!.dates.at(-1)!)
       : comparativeRows(ticker, html, filed, url, history);
-    await saveAdvancedRows(rows);
+    if (await saveAdvancedRows(rows) || release?.metrics && Object.keys(release.metrics).length) await loadAdvancedKpiDates(ticker);
   }
   return true;
-}, ["advanced-exhibits-v1"], { revalidate: 30 * 86400 });
+}, ["advanced-exhibits-v3"], { revalidate: 30 * 86400 });
 
 export async function refreshAdvancedReports(symbol: string, cik: number, filings: FinancialFiling[], currency: string) {
   let errors = 0;
@@ -72,4 +73,4 @@ export const checkAdvancedIssuer = unstable_cache(async (ticker: string, cik: nu
   });
   return refreshAdvancedReports(ticker, cik, filings, currency);
 
-}, ["advanced-issuer-v1"], { revalidate: 3600 });
+}, ["advanced-issuer-v2"], { revalidate: 3600 });

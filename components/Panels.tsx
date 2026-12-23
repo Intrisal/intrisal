@@ -43,10 +43,10 @@ function AnimatedPercent({ value, decimals, showPlus = value > 0 }: {
 }
 
 function Chg({ c }: { c: number }) {
-  const up = c >= 0;
+  const up = c > 0;
   return (
-    <span className={up ? "chg-up" : "chg-dn"}>
-      {up ? "▲" : "▼"} <AnimatedPercent value={c} decimals={2} showPlus={up} />
+    <span className={up ? "chg-up" : c < 0 ? "chg-dn" : undefined}>
+      {up ? "▲ " : c < 0 ? "▼ " : ""}<AnimatedPercent value={c} decimals={2} showPlus={up} />
     </span>
   );
 }
@@ -107,6 +107,7 @@ export function LineChart({ data, w, h, pad, label }: { data: number[]; w: numbe
 }
 
 const watchMetrics: Record<WatchSortKey, { label: string; subtitle: string }> = {
+  change: { label: "Price", subtitle: "daily % change" },
   signal: { label: "Signal", subtitle: "current rating" },
   value: { label: "Valuation", subtitle: "EV/NOPAT & adj. P/E" },
   risk: { label: "Business Model Risk", subtitle: "from Risk Outlook" },
@@ -125,7 +126,8 @@ function WatchMetricHead({ metric, sort, onSort }: {
   const sorted = metric === sort.key;
   const { label, subtitle } = watchMetrics[metric];
   return <th scope="col" aria-sort={!sorted ? "none" : sort.descending ? "descending" : "ascending"}>
-    <button type="button" onClick={() => onSort(metric)}>
+    <button type="button" onClick={() => onSort(metric)}
+      aria-label={metric === "change" ? "Sort by daily percentage change" : undefined}>
       {label} <span aria-hidden="true">{!sorted ? "↕" : sort.descending ? "↓" : "↑"}</span>
     </button>
     <small>{subtitle}</small>
@@ -176,6 +178,7 @@ function WatchPanel({
     const value = overall && Number.isFinite(overall.gap) ? overall.gap : null;
     return {
       tk, snap, overall, value,
+      change: snap?.change != null && Number.isFinite(snap.change) ? snap.change : null,
       signal: stockSignalRank(snap?.signal),
       risk: riskRanks[tk] ?? null,
       pe: snap?.adjustedTtmPe ?? null,
@@ -194,7 +197,7 @@ function WatchPanel({
   function toggleSort(key: WatchSortKey) {
     setSort((prev) => ({
       key,
-      descending: prev.key === key ? !prev.descending : false,
+      descending: prev.key === key ? !prev.descending : key === "change",
     }));
   }
 
@@ -241,10 +244,7 @@ function WatchPanel({
                   autoFocus
                 />}
               </th>
-              <th scope="col">
-                <span className="watch-price-heading">Price</span>
-                <small>last close</small>
-              </th>
+              <WatchMetricHead metric="change" sort={sort} onSort={toggleSort} />
               <WatchMetricHead metric="signal" sort={sort} onSort={toggleSort} />
               <WatchMetricHead metric="value" sort={sort} onSort={toggleSort} />
               <WatchMetricHead metric="risk" sort={sort} onSort={toggleSort} />

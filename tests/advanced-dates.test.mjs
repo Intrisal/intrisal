@@ -32,3 +32,8 @@ test("partial projections retain existing dates and fill supplemental periods in
   assert.deepEqual(save.mock.calls[0].arguments, ["MS", 2, { earningsDates: expected }]);
   assert.equal(request.mock.callCount(), 1);
 });
+
+test("FactSet uses the announcement date rather than the earlier cover event", () => {
+  const dates = matchAdvancedEarningsDates("FDS", [{dates:["2026-11-30"]}], []);
+  assert.equal(dates.dates["2026-11-30"],"2026-12-17");
+});

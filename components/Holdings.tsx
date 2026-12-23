@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { defaultHoldingColumns, holdingBadgeBits, holdingBadges, holdingColumns, readHoldingColumns, saveHoldingColumns, subscribeHoldingsView } from "@/lib/holdingsView";
+import { allHoldingColumns, defaultHoldingColumns, holdingBadgeBits, holdingBadges, holdingColumnBits, holdingColumns, readHoldingColumns, saveHoldingColumns, subscribeHoldingsView } from "@/lib/holdingsView";
 import { BrandLogo } from "./BrandLogo";
 import { MuseDisruptionContext } from "@/components/MuseDisruptionContext";
 import { SignalDataWarning } from "./SignalDataWarning";
@@ -43,9 +43,14 @@ type QuoteCatalog = {
   quotes: Record<string, StockQuote>;
   names: Record<string, string>;
   signals?: Record<string, { signal: StockSignal; caution: boolean }>;
+  adjustedPe?: Record<string, number>;
 };
 const emptyCatalog: QuoteCatalog = { quotes: {}, names: {} };
 let lastQuoteCatalog = emptyCatalog;
+const holdingViewOptions = [
+  ...[0, 1, 2, 4, 3].map(index => ({ label: holdingColumns[index], bit: holdingColumnBits[index] })),
+  ...holdingBadges.map((label, index) => ({ label, bit: holdingBadgeBits[index] })),
+];
 
 async function requestVault(write?: { revision: string | null; envelope: HoldingsEnvelope }, signal?: AbortSignal): Promise<HoldingsVault | null> {
   const response = await fetch("/api/holdings/vault", {
@@ -498,9 +503,9 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const savedColumns = useSyncExternalStore(subscribeHoldingsView, () => readHoldingColumns(ownerId), () => defaultHoldingColumns);
   const [demoColumns, setDemoColumns] = useState(defaultHoldingColumns);
   const columns = sandbox ? demoColumns : savedColumns;
-  const shown = holdingColumns.map((_, index) => !!(columns & (1 << index)));
+  const shown = holdingColumnBits.map(bit => !!(columns & bit));
   const [showSignals, showBusinessRisk] = holdingBadgeBits.map(bit => !!(columns & bit));
-  const columnTracks = ["minmax(85px, 1.15fr)", "minmax(72px, 1fr)", "minmax(85px, 1fr)", "minmax(48px, .65fr)"];
+  const columnTracks = ["minmax(85px, 1.15fr)", "minmax(72px, 1fr)", "minmax(85px, 1fr)", "minmax(82px, .85fr)", "minmax(48px, .65fr)"];
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const addOptionsId = useId();
@@ -578,7 +583,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [csvImportOpen, setCsvImportOpen] = useState(false);
   const [fx, setFx] = useState<FxRate | null>(null);
   const [fxFailed, setFxFailed] = useState(false);
-  const [{ quotes, names, signals }, setCatalog] = useState<QuoteCatalog>(() => lastQuoteCatalog);
+  const [{ quotes, names, signals, adjustedPe }, setCatalog] = useState<QuoteCatalog>(() => lastQuoteCatalog);
   const [quotesDelayed, setQuotesDelayed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [shareOpen, setShareOpen] = useState(false);
@@ -744,6 +749,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           quotes: { ...lastQuoteCatalog.quotes, ...next.quotes },
           names: { ...lastQuoteCatalog.names, ...next.names },
           signals: next.signals ?? lastQuoteCatalog.signals,
+          adjustedPe: next.adjustedPe ?? lastQuoteCatalog.adjustedPe,
         };
         setCatalog(lastQuoteCatalog);
         setQuotesDelayed(false);
@@ -1297,15 +1303,15 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
             role="group" aria-label="Position display options" data-open={columnsOpen} inert={!columnsOpen}>
             <div className="hold-columns-header">
               <strong>Show in positions</strong>
-              <button type="button" disabled={columns === defaultHoldingColumns} onClick={() => {
-                if (sandbox) setDemoColumns(defaultHoldingColumns);
-                else saveHoldingColumns(ownerId, defaultHoldingColumns);
+              <button type="button" disabled={columns === allHoldingColumns} onClick={() => {
+                if (sandbox) setDemoColumns(allHoldingColumns);
+                else saveHoldingColumns(ownerId, allHoldingColumns);
               }}>Show all</button>
             </div>
             <div className="hold-columns-options">
-              {[...holdingColumns, ...holdingBadges].map((label, index) => (
-                <button type="button" role="switch" key={label} aria-checked={!!(columns & (1 << index))} onClick={() => {
-                  const next = columns ^ (1 << index);
+              {holdingViewOptions.map(({ label, bit }) => (
+                <button type="button" role="switch" key={label} aria-checked={!!(columns & bit)} onClick={() => {
+                  const next = columns ^ bit;
                   if (sandbox) setDemoColumns(next);
                   else saveHoldingColumns(ownerId, next);
                 }}>
@@ -1383,7 +1389,9 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     {ready && !locked && !rows.length && <div className="hold-empty"><h3>Add your first holding</h3>
       <p>Enter shares and a target weight to see how far each position drifts from your plan.</p></div>}
     {rows.length > 0 && <div className="hold-column-head" aria-hidden="true">
-      <span>Holding</span>{holdingColumns.map((label, i) => shown[i] && <span key={label}>{label}</span>)}<span />
+      <span>Holding</span>{holdingColumns.map((label, i) => shown[i] && (
+        <span key={label}>{label === "Adjusted TTM P/E" ? "Adj. P/E" : label}</span>
+      ))}<span />
     </div>}
     {rows.map(row => {
       const weight = !missing && total > 0 && row.value !== null ? row.value / total * 100 : null;
@@ -1395,6 +1403,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       const rowAccount = positionAccount(row);
       const rowKey = holdingEditorKey(row);
       const positionName = row.cash ? `${row.cash} CASH` : row.ticker;
+      const pe = row.cash || isKnownFund(row.ticker) ? undefined : adjustedPe?.[row.ticker];
       const signal = row.cash ? undefined : signals?.[row.ticker];
       const accountTag = !row.cash && rowAccount !== DEFAULT_ACCOUNT
         ? <span className="hold-account-tag">{rowAccount}</span> : null;
@@ -1443,7 +1452,11 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           </div>
           {!row.cash && lower !== upper && <small>{zone} range</small>}
         </div>}
-        {shown[3] && <div className="hold-position-target" aria-label="Target weight">
+        {shown[3] && <div className="hold-position-pe">
+          <small className="hold-mobile-label">Adj. P/E</small>
+          {pe === undefined ? <small>—</small> : <b>{pe.toFixed(1)}x</b>}
+        </div>}
+        {shown[4] && <div className="hold-position-target" aria-label="Target weight">
           <small className="hold-mobile-label">Target</small>
           {row.cash || (row.shares === 0 && row.target === 0) ? <small>—</small> : <b>{percent(row.target)}%</b>}
         </div>}

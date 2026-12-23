@@ -12,6 +12,7 @@ import { refreshReportedObligations, saveReportedSegments } from "@/lib/stockSto
 
 import { readFile } from "node:fs/promises";
 import { unstable_cache } from "next/cache";
+import { normalizedRate } from "@/lib/capitalReturns";
 import { EPS_SPLIT_BASIS_VERSION, extendAnnualFundamentals, fetchEdgarFundamentals, hasTrailingFilingSeries, listFinancialFilings, loadSignalRoic, latestFinancialFiling, loadFormalFilingFacts, resolveCik, splitAdjustedEps, type EdgarFundamentals, type FinancialFiling, type QuarterlySeries, type ReportingCurrency, type RoicSignalPoint } from "@/lib/edgar";
 import { marketstackSymbol } from "@/lib/marketstack";
 import { currentMarketCap } from "@/lib/marketCap";
@@ -73,6 +74,7 @@ export type CompanySnapshot = {
   reportingCurrency?: ReportingCurrency;
   fundamentalFrequency?: "annual" | "quarterly";
   fundamentalEpsShareBasis?: string;
+  fullFilingPublished?: boolean;
   preliminaryEarnings?: PreliminaryEarnings | null;
   projectedFundamentals?: Pick<FundamentalProjection, "charts" | "quarterly_charts" | "quarterly_currency">;
   quarterlyFundamentals?: FundamentalSeries;
@@ -200,7 +202,7 @@ function yoyGrowth(series: QuarterlySeries): number | null {
  * Prefer four consecutive fiscal quarters; if a filing is missing (common for
  * older EPS series), fall back to the latest four quarters that still span ~1Y.
  */
-function rollingTtm(series: QuarterlySeries, requireConsecutive = false): QuarterlySeries {
+export function rollingTtm(series: QuarterlySeries, requireConsecutive = false): QuarterlySeries {
   const ends: string[] = [];
   const values: number[] = [];
   for (let i = 0; i < series.values.length; i++) {
@@ -284,9 +286,9 @@ function withoutFilings(
 
 // Use the immutable filing identity to avoid reparsing Company Facts on every tab switch.
 const snapshotRoic = unstable_cache(
-  (ticker: string, currency: ReportingCurrency, annual: boolean, _accession: string) =>
-    loadSignalRoic(ticker, currency, annual),
-  ["snapshot-roic-v2"], { revalidate: 3600, tags: ["fundamental-ratios"] },
+  (ticker: string, currency: ReportingCurrency, annual: boolean, _accession: string, cik: number) =>
+    loadSignalRoic(ticker, currency, annual, 0, cik),
+  ["snapshot-roic-v5"], { revalidate: 3600, tags: ["fundamental-ratios"] },
 );
 
 async function buildFromEdgar(
@@ -375,7 +377,10 @@ async function buildFromEdgar(
 
   const marketCapBillions = currentMarketCap(ticker, edgar, price);
 
-  const nopat = opTtm != null ? nopatFromOpinc(opTtm) : null;
+  const amounts = (series: QuarterlySeries) => new Map(series.ends.map((d,i)=>[d,series.values[i]]));
+  const rate = normalizedRate(edgar.operatingIncome.ends, edgar.operatingIncome.ends.length-1,
+    amounts(edgar.tax), amounts(edgar.pretax), edgar.periodFrequency === "annual");
+  const nopat = opTtm != null ? nopatFromOpinc(opTtm, rate ?? .21) : null;
   const financialQuarters = valuationReview ? prepareValuationReview(ticker, edgar, null).financialQuarters() : [];
   const latestFinancialReason = financialQuarters.at(-1)?.reason;
   const enterpriseValue =
@@ -433,8 +438,8 @@ async function buildFromEdgar(
     : compatiblePriceCurrency && price != null && price > 0 && dividendPerShare != null ? (dividendPerShare / price) * 100 : null;
   const [converted, signalRoicHistory, indexedFilings] = await Promise.all([
     reportedPeriods || asmlEpsIsTtm ? null : translateFundamentalsToUsd(edgar, fundamentalEpsRaw, false),
-    (edgar.filingAccession ? snapshotRoic(ticker, reportingCurrency, annual, edgar.filingAccession)
-      : loadSignalRoic(ticker, reportingCurrency, annual)).catch(() => []),
+    (edgar.filingAccession ? snapshotRoic(ticker, reportingCurrency, annual, edgar.filingAccession, edgar.cik)
+      : loadSignalRoic(ticker, reportingCurrency, annual, 0, edgar.cik)).catch(() => []),
     readIndexedFinancialFilings(ticker).catch(() => []),
   ]);
   const signalRoic = signalRoicHistory.findLast(({ end }) => end === edgar.revenue.ends.at(-1))?.value ?? null;

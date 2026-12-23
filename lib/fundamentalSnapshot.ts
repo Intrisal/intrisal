@@ -1,5 +1,5 @@
 import { revalidateTag, unstable_cache } from "next/cache";
-import { getCompanySnapshot, refreshCompanyFilings, type CompanySnapshot } from "@/lib/companyData";
+import { rollingTtm, getCompanySnapshot, refreshCompanyFilings, type CompanySnapshot } from "@/lib/companyData";
 import { readPreliminaryEarnings } from "@/lib/preliminaryEarnings";
 import { readPeriodClose, readFundamentalProjection } from "@/lib/stockStore";
 import { valuationCacheTag, valuationFilingsTag } from "@/lib/valuationCache";
@@ -51,11 +51,21 @@ export async function getFundamentalSnapshot(ticker: string, isFund: boolean) {
     const close = await readPeriodClose(ticker, release.periodEnd).catch(() => undefined);
     if (close) release = { ...release, periodClose: close };
   }
+  const nike = ticker === "NKE" ? projected?.charts?.nikeDisplay : undefined;
+  if (nike && nike.operating.ends.at(-1) === period && snapshot.quarterlyFundamentals && snapshot.filingDates) {
+    const ttm = rollingTtm(nike.operating, true);
+    if (ttm.ends.at(-1) === period) {
+      snapshot = { ...snapshot, operatingIncomeHistory: ttm.values, opincBillions: ttm.values.at(-1) ?? null,
+        filingDates: { ...snapshot.filingDates, operatingIncome: ttm.ends },
+        quarterlyFundamentals: { ...snapshot.quarterlyFundamentals, operatingIncome: nike.operating } };
+    }
+  }
   return {
     ...snapshot,
+    fullFilingPublished: Boolean(earnings?.formalAccession),
     preliminaryEarnings: release && release.periodEnd > period ? release : earnings?.releaseUnavailable ? undefined : null,
     projectedFundamentals: projected?.charts && (!period || (projected.latest_period ?? "") >= period) ? {
-      charts: projected.charts,
+      charts: nike?.roic.ends.at(-1) === period ? { ...projected.charts, roic: nike.roic } : projected.charts,
       quarterly_charts: projected.quarterly_charts,
       quarterly_currency: projected.quarterly_currency,
     } : undefined,

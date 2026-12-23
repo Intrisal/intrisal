@@ -65,10 +65,12 @@ test("bundled data has valid sources, ordered dates and finite values", () => {
       assert.ok(period.filed_on >= period.ttm_quarter);
     }
     for (const quarterly of [false, true]) {
-      for (const series of Object.values(supplementalCharts(ticker, {}, quarterly))) {
+      for (const [key,value] of Object.entries(supplementalCharts(ticker, {}, quarterly))) {
+        for (const series of key === "capitalMetrics" ? Object.values(value) : [value]) {
         assert.deepEqual(series.ends, [...new Set(series.ends)].sort());
         assert.equal(series.ends.length, series.values.length);
         assert.ok(series.values.every(Number.isFinite));
+        }
       }
     }
   }
@@ -172,4 +174,18 @@ test("recovered ROIC extends matching histories without overriding newer filings
   assert.equal(supplementalCharts("PLTR", { roic: revised }, false).roic, revised);
   assert.equal(supplementalCharts("PLTR", { roic: tail }, true).roic, tail);
   assert.equal(supplementalCharts("BRK.B", {}, false).roic.ends.at(-1), "2013-03-31");
+});
+
+test("operating losses are negative returns with no assumed tax credit", () => {
+  const { operatingReturn } = require("../lib/roic.ts");
+  assert.equal(operatingReturn(-10, -8, -2, 100), -0.1);
+  assert.equal(operatingReturn(-10, 2, 1, 100), -0.1);
+  assert.equal(operatingReturn(0, 0, null, 100), 0);
+  assert.equal(operatingReturn(10, 10, 2, 100), 0.08);
+  assert.equal(operatingReturn(10, -2, 1, 100), null);
+  assert.equal(operatingReturn(-10, -8, 1, -100), null);
+  assert.equal(operatingReturn(NaN, -8, 1, 100), null);
+  const net = supplementalCharts("NET", {}, false).roic;
+  assert.equal(net.ends.length, 22);
+  assert.equal(net.values.at(-1).toFixed(2), "-10.27");
 });

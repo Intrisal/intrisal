@@ -15,6 +15,7 @@ import {
   publishCurrentStockRating,
   readAdjustedEps,
   readCurrentStockRatings,
+  readCurrentFilingRoic,
   readRecentPriceRows,
   readWatchlistCompanyFields,
   readRecentPriceHistories,
@@ -320,6 +321,7 @@ export async function loadScreenerSnapshots(symbols: string[]): Promise<Record<s
         price, quote?.change ?? null, quote?.date);
       snapshot.signal = rating?.signal ?? null;
       snapshot.signalCaution = rating?.caution ?? false;
+      snapshot.adjustedTtmPe = rating?.adjustedTtmPe ?? null;
       const edgar = company?.edgar_snapshot;
       if (edgar) {
         const revenue = hasTrailingFilingSeries(ticker, edgar) ? edgar.revenue
@@ -414,17 +416,22 @@ async function buildWatchlistSnapshots(
       const factsNotBefore = stored?.edgar_fetched_at ? Date.parse(stored.edgar_fetched_at) - 60_000 : 0;
       const [projection, roicHistory] = await Promise.all([
         loadRatingValuation(ticker),
-        loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual", factsNotBefore)
+        loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual", factsNotBefore, edgar.cik)
           .catch(missingSecHistory),
       ]);
       const peDays = projection.pe;
       const dailyEv = valuation.valuationReview ? projection.ev : [];
       const overallValuation = currentOverallValuation(dailyEv, valuation.valuationPoints, peDays);
+      const end = edgar.revenue.ends.at(-1);
+      // The matching projection uses reviewed sales and balances. Historical
+      // signals still require independently dated filing evidence.
+      const roic = (end && edgar.filingAccession ? await readCurrentFilingRoic(ticker, edgar.filingAccession, end) : null)
+        ?? roicHistory.findLast(point => point.end === end)?.value;
       const signalInputs = stockSignalInputs(
         revenueGrowth,
         signalHistory,
         overallValuation?.side ?? null,
-        roicHistory.findLast(({ end }) => end === edgar.revenue.ends.at(-1))?.value ?? null,
+        roic,
       );
       const signal = signalInputs ? signalFromAverages(...signalInputs) : null;
       rating = {

@@ -74,6 +74,8 @@ type EpsPeriod = {
   quarter: string;
   reported: number | null;
   adjusted: number | null;
+  unusual?: Record<string, number>;
+  unusualPerShare?: number;
   fiscalYearReported?: number | null;
   fiscalYearAdjusted?: number | null;
 };
@@ -168,13 +170,32 @@ export function buildAdjustedEps(ticker: string, filings: FinancialFiling[], fac
     const detectedFactor = factorAtFiling(filed);
     const factor = detectedFactor === 1 && knownSplit && filed < knownSplit ? 20 : detectedFactor;
     const reportedEps = reported.val / factor;
+    // Only after-tax amounts from the same statement and period. Exclude OCI,
+    // pro-forma figures and generic restructuring expenses. Never change GAAP EPS.
+    const unusual: Record<string, number> = {};
+    if (!pilot && reportedShares && !correctedShares && reportedShares > 0 && earnings != null
+        && Math.abs(earnings / reportedShares - reported.val) <= Math.max(.015, Math.abs(reported.val)*.01)) {
+      const impairment = samePeriod(gaap?.GoodwillImpairmentLossNetOfTax?.units?.[currency] ?? []);
+      const disposal = samePeriod(gaap?.DiscontinuedOperationGainLossOnDisposalOfDiscontinuedOperationNetOfTax?.units?.[currency] ?? []);
+      if (impairment && impairment > 0) unusual.goodwill = impairment;
+      if (disposal && !CONTINUING_EPS_TICKERS.has(ticker)) unusual.disposal = -disposal;
+      // Vertex's nondeductible Alpine charge. Do not add back other acquired R&D.
+      if (Number(facts.cik) === 875320 && currency === "USD" &&
+          ((accession === "0000875320-24-000198" && start === "2024-04-01" && quarter === "2024-06-30")
+          || (accession === "0000875320-25-000053" && start === "2024-01-01" && quarter === "2024-12-31"))) {
+        unusual.alpine = 4_400_000_000;
+      }
+    }
     const normalizedShares = dilutedShares != null && dilutedShares > 0 ? dilutedShares * factor : null;
+    const extra = Object.values(unusual).reduce((s,v)=>s+v,0);
+    const base = equityGains === 0 || (equityGains == null && !pilot) ? reportedEps
+      : normalizedShares != null && equityGains != null ? reportedEps - equityGains * (1-taxRate)/normalizedShares : null;
     return {
+      unusual, unusualPerShare: normalizedShares ? extra / normalizedShares : 0,
       reported: reportedEps,
-      adjusted: equityGains === 0 || (equityGains == null && !pilot) ? reportedEps
-        : normalizedShares != null && equityGains != null
-          ? reportedEps - equityGains * (1 - taxRate) / normalizedShares : null,
+      adjusted: base != null && extra && normalizedShares ? base + extra / normalizedShares : base,
       inputs: {
+        ...(extra && { unusualItems: unusual }),
         periodStart: start, dilutedShares: normalizedShares, equityGains: equityGains ?? null,
         taxRate, taxRateMethod: hasEffectiveRate ? "effective" as const : "fallback" as const,
         sharesEstimated: reportedShares == null && normalizedShares != null,
@@ -204,10 +225,24 @@ export function buildAdjustedEps(ticker: string, filings: FinancialFiling[], fac
     const subtractPrior = (key: "reported" | "adjusted") =>
       fullYear?.[key] != null && prior.length === 3 && prior.every((item) => item[key] != null)
         ? fullYear[key] - prior.reduce((sum, item) => sum + item[key]!, 0) : null;
+    // An annual charge already assigned to Q1-Q3 cannot reappear as a
+    // reversing entry in Q4 when the share count or disclosure changes.
+    const priorItems = prior.flatMap(p => Object.entries(p.unusual ?? {}));
+    const annualItems = Object.entries(fullYear?.unusual ?? {});
+    const priorDelta = prior.reduce((s,p)=>s+(p.unusualPerShare ?? 0),0);
+    const remaining = annualItems.reduce((sum,[key,value]) => {
+      const assigned = priorItems.reduce((s,[k,v]) => k===key ? s+v : s,0);
+      // A lower annual impairment can reflect a restatement, not a Q4 gain.
+      return sum + (key === "goodwill" ? Math.max(0,value-assigned) : value-assigned);
+    },0);
+    const inferred = subtractPrior("adjusted");
+    const inferredAdjustment = priorDelta - (fullYear?.unusualPerShare ?? 0)
+      + (fullYear?.inputs.dilutedShares ? remaining / fullYear.inputs.dilutedShares : 0);
     const period = {
+      unusual: quarterValues?.unusual, unusualPerShare: quarterValues?.unusualPerShare,
       quarter,
       reported: quarterValues?.reported ?? subtractPrior("reported"),
-      adjusted: quarterValues?.adjusted ?? subtractPrior("adjusted"),
+      adjusted: quarterValues?.adjusted ?? (inferred == null ? null : inferred + inferredAdjustment),
       fiscalYearReported: fullYear?.reported,
       fiscalYearAdjusted: fullYear?.adjusted,
     };
@@ -372,7 +407,7 @@ export async function buildAdjustedPeHistory(
       marketSplits.push({ date: reverse.date, factor: 1 / reverse.ratio });
     }
   }
-  const earningsHash = valuationInputHash(["audit-adjustment-v1", periods]);
+  const earningsHash = valuationInputHash(["audit-adjustment-v2", periods]);
   const canAppend = prior && prior.adjustedPe.earningsHash === earningsHash && prior.adjustedPe.daily.length > 0;
   const cutoff = new Date(history.asOf);
   cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 10);
@@ -410,7 +445,7 @@ export async function buildAdjustedPeHistory(
   return { daily, latestUnavailable: "Adjusted P/E could not be calculated from the latest price and EPS." };
 }
 
-export const loadAdjustedPeHistory = cacheStockValuation("adjusted-pe-stored-eps-v7", buildAdjustedPeHistory);
+export const loadAdjustedPeHistory = cacheStockValuation("adjusted-pe-stored-eps-v8", buildAdjustedPeHistory);
 
 export async function loadAdjustedPe(ticker: string, prices?: Parameters<typeof buildAdjustedPeHistory>[1]) {
   return (await (prices ? buildAdjustedPeHistory(ticker, prices) : loadAdjustedPeHistory(ticker))).daily;

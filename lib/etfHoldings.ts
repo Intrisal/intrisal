@@ -1,3 +1,4 @@
+import holdingSnapshots from "@/data/etf-overview-snapshots.json";
 import { unstable_cache } from "next/cache";
 import { displayCompanyName, isCanadianFund } from "@/lib/market";
 import { readStoredEtfHoldings, saveStoredEtfHoldings } from "@/lib/stockStore";
@@ -159,8 +160,14 @@ async function issuerFetch(url: string) {
 
 function symbolForIssuerName(name: string, ticker?: string) {
   const key = name.toUpperCase().replace(/[(),]/g, " ").replace(/\.(?=\s|$)/g, "").replace(/\s+/g, " ").trim();
+  const alphabetClass = /^ALPHABET(?: INC)? (?:CL|CLASS) ([AC])$/.exec(key)?.[1];
+  if (alphabetClass) return alphabetClass === "A" ? "GOOGL" : "GOOG";
   return namesToSymbols[key] ?? (ticker === "CIBR" ? cibrAliases[key] : undefined) ?? null;
 }
+
+const reportedSnapshots: Readonly<Partial<Record<string, { data: EtfHoldings | null }>>> = holdingSnapshots;
+const isUnclassifiedAlphabet = (row: EtfHolding) => !row.symbol && /^Alphabet Inc\.?$/i.test(row.name.trim());
+const isAlphabetClass = (row: EtfHolding) => row.symbol === "GOOG" || row.symbol === "GOOGL";
 
 function fillReportedSymbols(data: EtfHoldings | null, ticker: string): EtfHoldings | null {
   if (!data || data.holdings.every(row => row.symbol || row.ounces !== undefined)) return data;
@@ -168,6 +175,11 @@ function fillReportedSymbols(data: EtfHoldings | null, ticker: string): EtfHoldi
     ...data,
     holdings: data.holdings.map(row => {
       if (row.symbol || row.ounces !== undefined) return row;
+      const reference = reportedSnapshots[ticker]?.data;
+      if (isUnclassifiedAlphabet(row) && reference?.asOf === data.asOf && reference.source === data.source) {
+        const match = reference.holdings.find(candidate => isAlphabetClass(candidate) && candidate.weight === row.weight);
+        if (match) return { ...row, name: match.name, symbol: match.symbol };
+      }
       // This Canadian fund holds the Taiwan-listed ordinary shares, not the U.S. ADR.
       if (ticker === "VEQT" && row.name === "Taiwan Semiconductor Manufacturing Co Ltd") {
         return { ...row, symbol: "2330" };
@@ -430,7 +442,23 @@ async function loadIssuerHoldings(ticker: string) {
   return overview;
 }
 
-const issuerHoldings = unstable_cache(loadIssuerHoldings, ["etf-issuer-overview-v3"], { revalidate: 86_400 });
+const issuerHoldings = unstable_cache(async (ticker: string) => {
+  const result = await loadIssuerHoldings(ticker);
+  const data = fillReportedSymbols(result.data, ticker);
+  const underlying = vanguardUnderlying[ticker];
+  if (!data || !underlying || !data.holdings.some(isUnclassifiedAlphabet)) return { ...result, data };
+
+  // The Canadian wrapper reports the underlying portfolio but omits share classes.
+  const reference = (await usVanguardHoldings(underlying).catch(() => null))?.data;
+  if (reference?.asOf !== data.asOf) return { ...result, data };
+  const holdings = data.holdings.map(row => {
+    if (!isUnclassifiedAlphabet(row) || row.weight == null) return row;
+    const matches = reference.holdings.filter(candidate => isAlphabetClass(candidate)
+      && candidate.weight != null && Math.abs(candidate.weight - row.weight!) <= 0.005);
+    return matches.length === 1 ? { ...row, name: matches[0].name, symbol: matches[0].symbol } : row;
+  });
+  return { ...result, data: { ...data, holdings } };
+}, ["etf-issuer-overview-v4"], { revalidate: 86_400 });
 
 const marketstackHoldings = unstable_cache(async (ticker: string) => {
   const report = await requestMarketstackEtfHoldings(ticker);
@@ -485,9 +513,11 @@ export function startEtfOverview(ticker: string) {
   const issuer = startIssuerOverview(ticker);
   const holdings = readStoredEtfHoldings(ticker).catch(() => null).then(async stored => {
     const saved = fillReportedSymbols(stored, ticker);
-    if (ticker === "CIBR" && saved) {
+    if (saved && (ticker === "CIBR" || (vanguardUnderlying[ticker] && saved.holdings.some(isUnclassifiedAlphabet)))) {
       const direct = (await issuer)?.data;
-      if (direct && (direct.asOf > saved.asOf || (direct.asOf === saved.asOf && saved.sourceLabel !== direct.sourceLabel))) {
+      if (direct && (direct.asOf > saved.asOf || (direct.asOf === saved.asOf
+        && (saved.sourceLabel !== direct.sourceLabel
+          || direct.holdings.filter(isUnclassifiedAlphabet).length < saved.holdings.filter(isUnclassifiedAlphabet).length)))) {
         await saveStoredEtfHoldings(ticker, direct).catch(() => undefined);
         return { data: direct, holdingsError: false };
       }

@@ -5,11 +5,15 @@ import type { CompanyKpiHistory } from "@/lib/stockStore";
 // The 8-K cover date reflects an earlier event. The attached release is dated October 21.
 // https://www.sec.gov/Archives/edgar/data/1326801/000162828026066700/meta-09302026xexhibit991.htm
 export function earningsAnnouncementDate(filing: FinancialFiling) {
+  // FactSet's cover date precedes the dated press release by one day.
+  // https://www.sec.gov/Archives/edgar/data/1013237/000162828026079909/fdsq12027earningsrelease.htm
+  if (filing.accession === "0001628280-26-079909") return "2026-12-17";
   return filing.accession === "0001628280-26-066700" ? "2026-10-21" : filing.date;
 }
 
 // Issuer releases verified independently of the SEC posting timestamp.
 const issuerDates: Record<string, Record<string, string>> = {
+  FDS: { "2026-11-30": "2026-12-17" },
   ASML: {
     // Q4 results, SEC 6-K accessions 0000937966-{17,18,19}-000003.
     "2016-12-31": "2017-01-18",

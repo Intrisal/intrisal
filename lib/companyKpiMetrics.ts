@@ -85,6 +85,11 @@ export function isAnnualAdvancedMetric(metric: CompanyKpiHistory) {
   return / \(Annual\)\s*$/i.test(metric.label) || (!segmentRevenueName(metric.label) && isAnnualSeries(metric.dates));
 }
 
+export function isHiddenAdvancedMetric(label: string) {
+  const name = label.trim().replace(/\s*\((annual|quarterly)\)$/i, "");
+  return /^(total assets|accounts receivable(?:,? net)?|trade and other current receivables|inventor(?:y|ies)|goodwill)$/i.test(name);
+}
+
 export function isAdvancedValueMetric(label: string, unit: CompanyKpiHistory["unit"]) {
   return unit !== "percent" && !/\b(?:growth|yoy|cagr|percentage|percent)\b|%/i.test(label);
 }
@@ -104,7 +109,7 @@ function latestReportedAmount(metric: CompanyKpiHistory) {
 export function advancedMetricOptions(ticker: string, metrics: CompanyKpiHistory[]) {
   const unique = new Map<string, CompanyKpiHistory>();
   for (const metric of metrics) {
-    if (!metric.dates.length || !isAdvancedValueMetric(metric.label, metric.unit)) continue;
+    if (!metric.dates.length || isHiddenAdvancedMetric(metric.label) || !isAdvancedValueMetric(metric.label, metric.unit)) continue;
     const key = advancedMetricKey(ticker, metric.label);
     const current = unique.get(key);
     if (current) {

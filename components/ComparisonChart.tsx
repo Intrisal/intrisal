@@ -87,7 +87,7 @@ export function ComparisonChart({ left, right, loadOlder, loadingOlder }: {
       <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
         <path d={`M0 ${y(0)}H1000`} stroke="var(--ink-3)" strokeDasharray="4 6" />
         {(["a", "b"] as const).map(k => <polyline key={k + selected.range} fill="none" vectorEffect="non-scaling-stroke"
-          stroke={`var(--cmp-${k})`} strokeWidth="2" strokeLinejoin="round" pathLength="1"
+          stroke={`var(--cmp-${k})`} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"
           points={lines[k]} />)}
         <path d={`M${x(active)} 0V200`} stroke="var(--ink-3)" />
       </svg>

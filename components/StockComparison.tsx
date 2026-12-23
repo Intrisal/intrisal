@@ -86,7 +86,26 @@ function Identity({ ticker, name, price, change }: { ticker: string; name: strin
   </div>;
 }
 
-type Row = [string, ReactNode, ReactNode];
+function priceCagr(state: HistoryState, years: number, end?: string) {
+  const h = state.history;
+  if (!h || !end) return null;
+  const day = 86400000;
+  const target = new Date(end);
+  target.setUTCFullYear(target.getUTCFullYear() - years);
+  const closeAt = (date: string) => {
+    const i = h.dates.findLastIndex(d => d <= date);
+    if (i < 0 || Date.parse(date) - Date.parse(h.dates[i]) > 7 * day) return null;
+    const price = h.closes[i];
+    return Number.isFinite(price) && price > 0 ? price : null;
+  };
+  const start = closeAt(target.toISOString().slice(0, 10));
+  const finish = closeAt(end);
+  if (!start || !finish) return state.loadingOlder ? "..." : null;
+  const rate = ((finish / start) ** (1 / years) - 1) * 100;
+  return (rate > 0 ? "+" : "") + fmt(rate, 2) + "%";
+}
+
+type Row = [string, ReactNode, ReactNode, ReactNode?];
 function Rows({ title, rows, tickers, children }: {
   title: string; rows: Row[]; tickers: [string, string]; children?: ReactNode;
 }) {
@@ -98,8 +117,8 @@ function Rows({ title, rows, tickers, children }: {
         <th scope="col">{tickers[0]}</th>
         <th scope="col">{tickers[1]}</th>
       </tr></thead>
-      <tbody>{rows.map(([label, a, b]) => <tr key={label}>
-        <th scope="row">{label}</th><td>{a ?? "—"}</td><td>{b ?? "—"}</td>
+      <tbody>{rows.map(([label, a, b, control]) => <tr key={label}>
+        <th scope="row">{control ?? label}</th><td>{a ?? "—"}</td><td>{b ?? "—"}</td>
       </tr>)}</tbody>
     </table>
   </section>;
@@ -237,6 +256,24 @@ export default function StockComparison({ ticker, name, history, valuation, metr
     dialog.current?.scrollTo(0, 0);
     dialog.current?.querySelector<HTMLElement>(other ? ".cmp-id button" : "input")?.focus({ preventScroll: true });
   }, [other]);
+  const [cagrYears, setCagrYears] = useState(1);
+  const end = [history.history?.dates.at(-1), otherHistory.history?.dates.at(-1)].sort()[0];
+  useEffect(() => {
+    if (!end) return;
+    const target = new Date(end);
+    target.setUTCFullYear(target.getUTCFullYear() - cagrYears);
+    for (const state of [history, otherHistory]) {
+      if (state.history?.hasOlder && Date.parse(state.history.dates[0]) > target.getTime()
+          && !state.loadingOlder && !state.error) state.loadOlder();
+    }
+  }, [cagrYears, end, history, otherHistory]);
+  const cagrRow: Row = ["CAGR", priceCagr(history, cagrYears, end), priceCagr(otherHistory, cagrYears, end),
+    <div className="cmp-cagr" key="period">CAGR
+      <div className="cmp-options" role="group" aria-label="Price CAGR period">
+        {[1, 5, 10].map(y => <button type="button" key={y} aria-pressed={cagrYears === y}
+          onClick={() => setCagrYears(y)}>{y}Y</button>)}
+      </div>
+    </div>];
   const first = market(ticker, a, history, valuation);
   const second = market(other, b, otherHistory, otherValuation);
   const rows = (keys: (keyof typeof first)[]): Row[] => keys.map(k => [k, first[k], second[k]]);
@@ -282,7 +319,7 @@ export default function StockComparison({ ticker, name, history, valuation, metr
           : <p role="status">{history.loading || otherHistory.loading ? "Loading returns…" : "Price history unavailable."}</p>}
         {(history.error || otherHistory.error) && <p role="alert">Some prices couldn’t be loaded.</p>}
         {loading && <p role="status">Loading company metrics…</p>}
-        <Rows title="Market snapshot" tickers={[ticker, other]} rows={rows(["Intrisal signal", "Trend", "Market cap", "Dividend yield", "52-week high", "52-week low", "50-day SMA", "200-day SMA", "Latest close"])} />
+        <Rows title="Market snapshot" tickers={[ticker, other]} rows={[cagrRow, ...rows(["Intrisal signal", "Trend", "Market cap", "Dividend yield", "52-week high", "52-week low", "50-day SMA", "200-day SMA", "Latest close"])]} />
         {(allowA || allowB) && <>
           <Rows title="Valuation" tickers={[ticker, other]} rows={rows(["Overall valuation", "Gap vs 5Y medians", "EV / NOPAT", "EV / NOPAT vs 5Y median",
             "Adjusted P/E", "Adj. P/E vs 5Y median", "Trailing P/E", "Debt / equity"])} />

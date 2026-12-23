@@ -1,7 +1,7 @@
 /* Use the panel width so the side docks never squeeze the columns. */
 .research {
   container: research / inline-size;
-  --research-columns: 40px minmax(96px, 1.5fr) 116px minmax(160px, 1.4fr) 90px 110px 92px 84px;
+  --research-columns: 40px minmax(96px, 1.5fr) 116px 90px minmax(160px, 1.4fr) 84px 110px 92px;
   --research-accent: var(--focus);
   --research-control-height: 36px;
   --research-header-inset: clamp(10px, 1.25vw, 16px);
@@ -72,7 +72,7 @@
   text-transform: uppercase;
 }
 .research-columns span:first-child { grid-column: span 2; }
-.research-columns span:nth-last-child(-n+3) { text-align: right; }
+.research-columns > span:not(:first-child) { text-align: center; }
 .research .strong-buys-row { padding-block: 12px; border-radius: 14px; }
 .research .strong-buys-signal .stock-signal-row {
   width: fit-content;
@@ -82,13 +82,13 @@
   padding: 5px 9px;
   font-size: 12px;
 }
-.research .strong-buys-value { justify-items: stretch; gap: 9px; padding-right: 12px; }
+.research .strong-buys-value { justify-items: stretch; gap: 9px; }
 .research .strong-buys-value strong { display: flex; justify-content: space-between; gap: 5px; }
 .research-meter { position: relative; display: block; height: 4px; border-radius: 10px; background: linear-gradient(90deg, var(--valuation-below), var(--line) 50%, var(--valuation-above)); }
 .research-meter i { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 9px; height: 9px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 2px var(--panel); }
 .research .strong-buys-risk .context-rating { font-size: 12px; padding: 4px 9px; }
-.research-cap { display: grid; justify-items: end; font-size: 15px; }
-.research-cap small { color: var(--ink-3); font-size: 11px; }
+.research-pe, .research-cap { display: grid; justify-items: end; font-size: 15px; }
+.research-pe small, .research-cap small { color: var(--ink-3); font-size: 11px; }
 .research .strong-buys-growth strong { font-size: 15px; }
 .research .strong-buys-show-more { margin-top: 0; min-height: 36px; font-size: 13px; }
 .research .strong-buys-watch[data-watched="true"] { background: color-mix(in srgb, var(--stock-green) 8%, transparent); }
@@ -97,7 +97,7 @@
 .research .strong-buys-value,
 .research .strong-buys-growth,
 .research .research-cap,
-.research .strong-buys-price { min-width: 0; }
+.research .research-pe { min-width: 0; }
 .research .strong-buys-value strong { white-space: nowrap; }
 .research-val-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .research-label-short { display: none; }
@@ -167,19 +167,29 @@
 .research-detail li button { color: var(--ink-2); }
 .research-detail li b { color: var(--ink); margin-right: 6px; }
 @container research (min-width: 860px) {
-  .research :is(.strong-buys-risk, .strong-buys-growth, .research-cap) small { display: none; }
+  .research .research-metrics > span {
+    justify-self: center;
+    justify-items: center;
+    text-align: center;
+  }
+  .research .research-metrics > .strong-buys-value {
+    justify-self: stretch;
+    justify-items: stretch;
+    padding-inline: 6px;
+  }
+  .research :is(.strong-buys-risk, .strong-buys-growth, .research-pe, .research-cap) small { display: none; }
 }
 @container research (max-width: 989px) and (min-width: 860px) {
   .research-columns, .research .strong-buys-row {
-    --research-columns: 36px minmax(84px, 1.3fr) 88px minmax(120px, 1.2fr) 78px 88px 72px 76px;
+    --research-columns: 36px minmax(84px, 1.3fr) 88px 78px minmax(120px, 1.2fr) 76px 88px 72px;
   }
   .research-columns, .research .strong-buys-row { column-gap: 10px; padding-inline: 12px; }
   .research .strong-buys-signal .stock-signal-row { padding: 4px 7px; font-size: 11px; }
-  .research .strong-buys-value { padding-right: 6px; }
+  .research .research-metrics > .strong-buys-value { padding-inline: 3px; }
   .research .strong-buys-value strong,
   .research .strong-buys-growth strong,
   .research-cap,
-  .research .strong-buys-price { font-size: 13px; }
+  .research .research-pe { font-size: 13px; }
 }
 @container research (max-width: 859px) {
   .research .strong-buys-head { grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -222,21 +232,21 @@
   .research .strong-buys-row {
     grid-template-columns: 36px minmax(0, 1fr) auto;
     grid-template-areas:
-      "logo identity price"
+      "logo identity identity"
       "metrics metrics metrics";
     gap: 10px 12px;
     padding: 12px 54px 12px 14px;
   }
   .research .strong-buys-logo { grid-area: logo; align-self: center; }
   .research .strong-buys-identity { grid-area: identity; }
-  .research .strong-buys-price { grid-area: price; justify-items: end; align-self: center; }
+  .research .research-pe { grid-area: pe; justify-items: end; align-self: center; }
   .research-metrics {
     display: grid;
     grid-area: metrics;
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      "signal value value"
-      "risk growth cap";
+      "signal risk value"
+      "pe growth cap";
     align-items: center;
     gap: 10px 12px;
     min-width: 0;
@@ -281,7 +291,7 @@
   .research .strong-buys-value strong { font-size: 12px; }
   .research .strong-buys-growth strong,
   .research-cap,
-  .research .strong-buys-price { font-size: 13px; }
+  .research .research-pe { font-size: 13px; }
   .research .strong-buys-risk small,
   .research .strong-buys-growth small,
   .research-cap small { font-size: 10px; }

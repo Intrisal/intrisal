@@ -12,13 +12,17 @@ function readHoldingsView(owner: string): HoldingsView {
   return "detailed";
 }
 
-export const holdingColumns = ["Value", "Gain", "Weight", "Target"] as const;
+export const holdingColumns = ["Value", "Gain", "Weight", "Adjusted TTM P/E", "Target"] as const;
 export const holdingBadges = ["Signals", "Business model risk"] as const;
 
-const defaultColumnMask = (1 << holdingColumns.length) - 1;
-export const holdingBadgeBits = holdingBadges.map((_, index) => 1 << (holdingColumns.length + index));
-const defaultBadgeMask = holdingBadgeBits.reduce((mask, bit) => mask | bit, 0);
-export const defaultHoldingColumns = defaultColumnMask | defaultBadgeMask;
+// Keep the existing bits stable for saved View preferences.
+export const holdingColumnBits = [1, 2, 4, 64, 8] as const;
+export const holdingBadgeBits = [16, 32] as const;
+const legacyColumnMask = 15;
+const defaultColumnMask = holdingColumnBits.reduce<number>((mask, bit) => mask | bit, 0);
+const defaultBadgeMask = holdingBadgeBits.reduce<number>((mask, bit) => mask | bit, 0);
+export const allHoldingColumns = defaultColumnMask | defaultBadgeMask;
+export const defaultHoldingColumns = legacyColumnMask | defaultBadgeMask;
 
 const columnFallback = new Map<string, number>();
 
@@ -27,9 +31,9 @@ export function readHoldingColumns(owner: string): number {
   if (fallbackMask !== undefined) return fallbackMask;
   try {
     const saved = localStorage.getItem(`intrisal.holdings.visibility.${owner}`);
-    if (saved !== null && /^\d+$/.test(saved) && Number(saved) <= defaultHoldingColumns) return Number(saved);
+    if (saved !== null && /^\d+$/.test(saved) && Number(saved) <= allHoldingColumns) return Number(saved);
     const legacy = localStorage.getItem(`intrisal.holdings.columns.${owner}`);
-    if (legacy !== null && /^\d+$/.test(legacy) && Number(legacy) <= defaultColumnMask) {
+    if (legacy !== null && /^\d+$/.test(legacy) && Number(legacy) <= legacyColumnMask) {
       return Number(legacy) | defaultBadgeMask;
     }
   } catch { /* Storage is blocked. */ }

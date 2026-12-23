@@ -1,3 +1,5 @@
+import { capitalMetrics, parentAmounts, normalizedRate, operatingCash } from "@/lib/capitalReturns";
+import { operatingReturn } from "@/lib/roic";
 import { debtByPeriod, supplementalDebt } from "@/lib/secDebt";
 import { ANNUAL_REVENUE_TAGS, mergeInlineFilingFacts, type SegmentFact } from "@/lib/inlineFilingFacts";
 import { priceSplits, rawPriceSplitFactor, sharesOnPriceBasis } from "@/lib/valuationReview";
@@ -1207,6 +1209,12 @@ function annualRevenueAlternates(cik: number) {
   return [];
 }
 
+// A lease-inclusive total replaces debt, never adds to it. Operating leases
+// stay in operating expenses and are not capitalized a second time.
+function consolidatedDebt(debt?: number, inclusive?: number) {
+  return inclusive != null && inclusive >= (debt ?? 0) ? inclusive : debt;
+}
+
 export async function loadFundamentalRatios(ticker: string, currency: ReportingCurrency, includeCapex: boolean, annual = false, history: StockHistory | null = null, quarterly = false, roicOnly = false, priceCurrencyMatches = true, factsNotBefore = 0, filingFacts?: CompanyFacts, storedRevenue?: QuarterlySeries, filingBalances?: EdgarFundamentals["balances"]) {
   const empty = { ends: [], values: [] } satisfies QuarterlySeries;
   const cik = filingFacts?.cik ?? await resolveCik(ticker);
@@ -1234,6 +1242,7 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
   const equity = instants(["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest", "StockholdersEquity", "Equity"]);
   const cash = instants(["CashAndCashEquivalentsAtCarryingValue", "CashAndCashEquivalents"]);
   const periodDebt = roicOnly ? null : debtByPeriod(tag => pickUnit(facts, [tag], [currency]));
+  const leaseDebt = instants(["DebtAndFinanceLeaseObligations", "DebtAndCapitalLeaseObligations"]);
   const totalDebt = instants(["DebtCurrentAndNoncurrent", "DebtLongtermAndShorttermCombinedAmount", "Borrowings"]);
   const combinedLongDebt = instants([
     "LongTermDebt", "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
@@ -1250,6 +1259,30 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
   ]);
   const totalCurrentDebt = instants(["DebtCurrent", "CurrentBorrowings"]);
   const shortDebt = instants(["ShortTermBorrowings", "ShortTermDebtCurrent", "ShorttermBorrowings"]);
+  // Signals can only use a reviewed balance after its actual filing.
+  const signalDebt = new Map<string, number>();
+  const debtFiled = new Map<string, string>();
+  if (roicOnly) {
+    for (const point of pickUnit(facts, ["Assets"], [currency])) {
+      if (point.start || !point.accn || !point.filed) continue;
+      const review = supplementalDebt(ticker, Number(cik), currency, point.end);
+      if (!review || !review.debtSource.replaceAll("-", "").includes(point.accn.replaceAll("-", ""))) continue;
+      signalDebt.set(point.end, review.debt * 1e9);
+      debtFiled.set(point.end, point.filed);
+    }
+  }
+  // Cloudflare presents its notes separately. Require both pieces from
+  // the same filing, including an explicit zero for current maturities.
+  const notes = new Map<string, number>();
+  if (ticker === "NET" && Number(cik) === 1477333 && currency === "USD") {
+    const current = pickUnit(facts, ["ConvertibleDebtCurrent"], [currency]);
+    const long = pickUnit(facts, ["ConvertibleDebtNoncurrent"], [currency]);
+    for (const p of long.filter(p => !p.start && p.accn && p.filed && p.val >= 0)
+      .sort((a, b) => a.filed!.localeCompare(b.filed!))) {
+      const match = current.find(c => c.end === p.end && c.accn === p.accn && !c.start && c.val >= 0);
+      if (match) notes.set(p.end, p.val + match.val);
+    }
+  }
   function reviewedDebt(end: string) {
     // Balance snapshots are in billions, Company Facts amounts in whole units.
     const balance = filingBalances?.[end];
@@ -1272,10 +1305,10 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     const components = long != null || current != null ? (long ?? 0) + (current ?? 0) : null;
     // Some issuers use the combined tag for a lease subtotal. A combined
     // figure below either reported debt component cannot represent both.
-    const useCombined = combined != null && (roicOnly || combined >= Math.max(long ?? 0, reportedCurrent ?? 0));
-    const debt = totalDebt.get(end) ?? (useCombined ? combined + (short ?? 0) : null)
-      ?? components
-      ?? (roicOnly ? null : reviewedDebt(end));
+    const useCombined = combined != null && combined >= Math.max(long ?? 0, reportedCurrent ?? 0);
+    const debt = consolidatedDebt(totalDebt.get(end), leaseDebt.get(end)) ?? (useCombined ? combined + (short ?? 0) : null)
+      ?? components ?? notes.get(end)
+      ?? (roicOnly ? signalDebt.get(end) : reviewedDebt(end));
     return e != null && c != null && debt != null ? e + debt - c : null;
   }
   function trailingCashFlow(tags: string[]) {
@@ -1348,7 +1381,7 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       const expense = tax.get(end);
       if (!pretax.has(end) && expense != null) pretax.set(end, income + expense);
     }
-    if (!roicOnly && ticker === "COST") {
+    if (ticker === "COST") {
       // Costco's 2026-11-22 10-Q tags pretax income as IncomeLossAttributableToParent.
       // Use the filed figure only when it reconciles to net income and tax.
       // https://www.sec.gov/Archives/edgar/data/909832/000090983226000185/cost-20261122.htm
@@ -1452,28 +1485,41 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       period.reduce((result, end) => result + (values.get(end) ?? NaN), 0);
     const grossByEnd = new Map(ends.map((end) =>
       [end, gross.get(end) ?? ((sales.get(end) ?? NaN) - (costs.get(end) ?? NaN))]));
-    const calculateRoic = (period: string[], end: string, i: number) => {
+    const sector = (require("../data/stock-sectors.json") as Record<string,{industry:string;cik:number}>)[ticker];
+    const financial = sector && sector.cik === Number(cik)
+      ? ["Banks","Insurance","Consumer Finance","Capital Markets"].includes(sector.industry)
+      : isFinancial || pickUnit(facts, ["PremiumsEarnedNet","InsuranceRevenue"], [currency]).length > 0;
+    const positions = new Map(ends.map((date,index)=>[date,index]));
+    const invested = (date: string) => {
+      const base = capital(date), index = positions.get(date);
+      if (base == null || base <= 0 || index == null || financial) return base;
+      const dates = ends.slice(Math.max(0,index-(annual ? 0 : 3)),index+1);
+      if (!annual && (dates.length !== 4 || dates.slice(1).some((d,j)=>!isFiscalQuarterGap(daysBetween(dates[j],d) ?? NaN)))) return base;
+      return base + operatingCash(cash.get(date) ?? 0,sum(dates,sales));
+    };
+    const rateAt = (i:number) => normalizedRate(ends,i,tax,pretax,annual);
+    const calculateRoic = (period: string[], end: string, i: number, income = operating) => {
         const previous = ends[i - (annual ? 1 : 4)];
         const gap = previous ? daysBetween(previous, end) : null;
         if (gap == null || gap < 345 || gap > 385) return null;
-        const startCapital = capital(previous);
-        const endCapital = capital(end);
+        const startCapital = invested(previous);
+        const endCapital = invested(end);
         if (startCapital == null || endCapital == null || startCapital <= 0 || endCapital <= 0) return null;
         const operatingPeriod = quarterly ? ends.slice(i - 3, i + 1) : period;
         if (quarterly && ![previous, ...operatingPeriod].slice(1).every((date, j) =>
           isFiscalQuarterGap(daysBetween(j === 0 ? previous : operatingPeriod[j - 1], date) ?? NaN))) return null;
         const pretaxIncome = sum(operatingPeriod, pretax);
-        const taxes = sum(operatingPeriod, tax);
-        if (!(pretaxIncome > 0) || !Number.isFinite(taxes)) return null;
-        const rate = Math.max(0, Math.min(1, taxes / pretaxIncome));
-        return sum(operatingPeriod, operating) * (1 - rate) / ((startCapital + endCapital) / 2);
+        const normalized = rateAt(i);
+        const taxes = normalized == null ? sum(operatingPeriod, tax) : pretaxIncome * normalized;
+        return operatingReturn(sum(operatingPeriod, income), pretaxIncome, taxes,
+          (startCapital + endCapital) / 2);
     };
-    const filingsByEnd = new Map<string, string>();
+    const filingsByEnd = new Map(debtFiled);
     if (roicOnly) {
       // Delay use until all observed source revisions for the relevant periods were available.
       for (const taxonomy of Object.values(facts.facts ?? {})) {
         for (const [tag, fact] of Object.entries(taxonomy)) {
-          if (![...operatingTags, ...taxTags, ...pretaxTags].includes(tag)
+          if (![...operatingTags, ...taxTags, ...pretaxTags].includes(tag) && !/Revenue|Sales/.test(tag)
             && !/Equity|Debt|Borrowing|InterestExpense|CashAndCashEquivalents|CashEquivalentsAtCarryingValue|ContinuingOperations/.test(tag)) continue;
           for (const point of fact.units?.[currency] ?? []) {
             if (point.filed && point.filed > (filingsByEnd.get(point.end) ?? "")) filingsByEnd.set(point.end, point.filed);
@@ -1484,9 +1530,10 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     const roicHistory: RoicSignalPoint[] = [];
     if (roicOnly) ends.forEach((end, i) => {
       const period = annual ? [end] : ends.slice(Math.max(0, i - 3), i + 1);
-      const inputs = ends.slice(Math.max(0, i - (annual ? 1 : 4)), i + 1);
+      const inputs = ends.slice(Math.max(0, i - (annual ? 2 : 11)), i + 1);
       const filed = inputs.map((date) => filingsByEnd.get(date));
-      const available = filed.some((date) => !date) ? "9999-12-31" : filed.sort().at(-1)!;
+      const required = filed.slice(-(annual ? 2 : 5));
+      const available = required.some((date) => !date) ? "9999-12-31" : filed.filter(Boolean).sort().at(-1)!;
       const continuous = annual || (period.length === 4 && period.slice(1).every((date, j) =>
         isFiscalQuarterGap(daysBetween(period[j], date) ?? NaN)));
       const value = continuous ? calculateRoic(period, end, i) : null;
@@ -1528,9 +1575,33 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       }
       return series;
     }
+    // Nike's consolidated statement reports gross profit and total SG&A.
+    // Its reported operating income excludes other income and net interest.
+    // Keep this reconstruction outside rating inputs and valuation histories.
+    let nikeDisplay;
+    if (ticker === "NKE" && Number(cik) === 320187 && !annual && !quarterly && !roicOnly) {
+      const costs = amounts(["SellingGeneralAndAdministrativeExpense"]);
+      const earnings = new Map<string, number>();
+      for (const [date, profit] of gross) {
+        const expense = costs.get(date);
+        if (expense != null && expense >= 0) earnings.set(date, profit - expense);
+      }
+      const dates = ends.filter(d => earnings.has(d));
+      nikeDisplay = {
+        operating: { ends: dates, values: dates.map(d => earnings.get(d)! / 1e9) },
+        roic: build((period, end, i) => calculateRoic(period, end, i, earnings)),
+      };
+    }
     return {
+      ...(nikeDisplay && { nikeDisplay }),
       grossMargin: build((period) => sum(period, sales) > 0 ? sum(period, grossByEnd) / sum(period, sales) : null),
       roic: build(calculateRoic),
+      ...(!roicOnly && !quarterly && { capitalMetrics: financial ? capitalMetrics(ends, annual, financial,
+        parentAmounts(amounts(["NetIncomeLoss","ProfitLossAttributableToOwnersOfParent"]),
+          amounts(["ProfitLoss"]), amounts(["NetIncomeLossAttributableToNoncontrollingInterest"])),
+        parentAmounts(instants(["StockholdersEquity","EquityAttributableToOwnersOfParent"]),
+          instants(["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"]), instants(["MinorityInterest"])),
+        instants(["Assets"])) : {} }),
       roicHistory,
       sharesOutstanding: sharesOutstanding(),
       fcfYield: build((period, end) => {
@@ -1750,7 +1821,7 @@ export function splitAdjustedEps(facts: CompanyFacts, eps: FactPoint[]) {
   const factorAtFiling = (basisDate: string) => resolvedEvents.reduce((total, event) =>
     basisDate < event.date ? total * event.ratio : total, 1);
   const firstObservation = new Map<string, FactPoint>();
-  if (verified.length) {
+  if (resolvedEvents.length) {
     for (const point of eps) {
       const key = periodKey(point);
       const first = firstObservation.get(key);
@@ -1764,7 +1835,11 @@ export function splitAdjustedEps(facts: CompanyFacts, eps: FactPoint[]) {
     const first = firstObservation.get(periodKey(point));
     // Some historical observations reappear unchanged in later filings.
     // An exact duplicate of the original remains on that original basis.
-    const factor = factorAtFiling(first?.val === point.val ? first.filed ?? basisDate : basisDate);
+    const unchangedShares = first && sharesByPeriod.get(periodKey(point))?.some(p =>
+      filingKey(p) === filingKey(first) && sharesByPeriod.get(periodKey(point))?.some(q =>
+        filingKey(q) === filingKey(point) && q.val === p.val));
+    const factor = factorAtFiling(first?.val === point.val && (verified.length || unchangedShares)
+      ? first.filed ?? basisDate : basisDate);
     return factor === 1 ? point : { ...point, val: point.val / factor };
   });
   const basis = resolvedEvents.sort((a, b) => a.date.localeCompare(b.date)).map(({ ratio }) => ratio).join(",") || "1";
@@ -2048,8 +2123,7 @@ export async function fetchEdgarFundamentals(
       : longTerm != null && shortDebt != null ? longTerm + shortDebt
       : noncurrent != null && currentDebt != null && shortDebt != null ? noncurrent + currentDebt + shortDebt
       : null;
-    const rawDebt = (id === "MU" ? totalWithLeases.get(date) ?? total.get(date)
-      : total.get(date) ?? totalWithLeases.get(date)) ?? combinedDebt;
+    const rawDebt = consolidatedDebt(total.get(date), totalWithLeases.get(date)) ?? combinedDebt;
     let debt = rawDebt;
     let debtStatus: DebtStatus = rawDebt == null ? "unknown" : "reported";
     let debtSource = rawDebt == null
@@ -2228,8 +2302,9 @@ export function extendAnnualFundamentals(previous: EdgarFundamentals, facts: Com
   };
 }
 
-export async function loadSignalRoic(ticker: string, currency: ReportingCurrency, annual: boolean, factsNotBefore = 0) {
-  const data = await loadFundamentalRatios(ticker, currency, false, annual, null, false, true, true, factsNotBefore);
+export async function loadSignalRoic(ticker: string, currency: ReportingCurrency, annual: boolean, factsNotBefore = 0, filingCik?: number) {
+  const fallback = filingCik && !(await resolveCik(ticker)) ? await loadCompanyFacts(filingCik, false, factsNotBefore) : undefined;
+  const data = await loadFundamentalRatios(ticker, currency, false, annual, null, false, true, true, factsNotBefore, fallback);
   return data.roicHistory;
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { isHiddenAdvancedMetric } from "@/lib/companyKpiMetrics";
 import { useHoldingsSession } from "./HoldingsSession";
 
 import { StockHoldingBadge } from "@/components/StockHoldingBadge";
@@ -175,6 +176,51 @@ function watchMotionItems(dock: HTMLDivElement) {
     ? ".watch-strip[data-watch-motion]"
     : ".watch-strip [data-watch-motion]";
   return Array.from(dock.querySelectorAll<HTMLElement>(selector));
+}
+
+function PendingFiling({ ticker, company, period, filed }: {
+  ticker: string; company: string; period: string; filed?: boolean;
+}) {
+  const form = ticker === "NKE" ? (period.endsWith("-05-31") ? "10‑K" : "10‑Q") : null;
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: Event) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+  const date = new Date(period).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  return <div className="stock-analysis-right-controls pending-filing" ref={root}>
+    <button className="pending-filing-trigger" type="button" ref={trigger} aria-expanded={open}
+      aria-controls={open ? "pending-filing-details" : undefined} onClick={() => setOpen(!open)}>
+      <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+        <circle cx="10" cy="10" r="8" /><path d="M10 5.5V10l3 2" />
+      </svg>Filing pending
+    </button>
+    {open && <div id="pending-filing-details" className="pending-filing-details">
+      <strong>Why do the quarters differ?</strong>
+      <p>{company} has released earnings for the quarter ended {date}, but some financial details are only available in the full {form === "10‑Q" ? "quarterly filing (10‑Q)" : form === "10‑K" ? "annual filing (10‑K)" : "filing"}.</p>
+      <p>The remaining charts will update automatically {filed
+        ? "when the newly filed figures are available."
+        : <>once {company} publishes its {form ?? "full filing"}.</>}</p>
+    </div>}
+  </div>;
 }
 
 export function Dashboard() {
@@ -1182,7 +1228,7 @@ export function Dashboard() {
   }, [kpiTicker, advancedOpen]);
   const advancedMetrics = walkthrough.open && selected === "NVDA"
     ? DEMO_NVDA_FALLBACK_KPIS : kpis;
-  const showAdvanced = isFund || Boolean(selectedSnapshot?.hasAdvancedKpis || advancedMetrics?.length);
+  const showAdvanced = isFund || (advancedMetrics ? advancedMetrics.some(m => !isHiddenAdvancedMetric(m.label)) : Boolean(selectedSnapshot?.hasAdvancedKpis));
   const canUseCompanyAnalysis = !isFund && !analysisUnavailableReason;
   const mightHaveNoData = isStock && !isFund && !selectedSnapshotLoading &&
     selectedSnapshot?.sources?.fundamentals === "unavailable" &&
@@ -1205,7 +1251,7 @@ export function Dashboard() {
   const graphHistory = useStockHistory(isStock && (stockAnalysis === "graph" || mightHaveNoData) ? selected : "", selectedSnapshot?.priceAsOf);
   const emptyPriceHistory = graphHistory.notFound || (graphHistory.history !== null && graphHistory.history.closes.length === 0);
   const emptyFundamentals = fundamentalRatios.unavailable ||
-    (fundamentalRatios.data !== null && Object.values(fundamentalRatios.data).every(series => !series?.values.length));
+    (fundamentalRatios.data !== null && Object.values(fundamentalRatios.data).every(series => !series || !("values" in series) || !series.values.length));
   const emptyValuation = valuationHistories.daily?.daily.length === 0 && valuationHistories.adjustedPe?.daily.length === 0;
   const stockHasNoData = mightHaveNoData && emptyPriceHistory && emptyFundamentals && emptyValuation;
   const stockUnavailableScope = stockNotFound ? "not-found"
@@ -1634,6 +1680,10 @@ export function Dashboard() {
                     onPointerEnter={!isFund ? () => void import("@/components/AdvancedKpis").catch(() => {}) : undefined}
                     onClick={() => selectAnalysis("advanced")}>Advanced</button>}
                 </div>
+                {stockAnalysis === "fundamental" && !isFund && fullSnapshot?.preliminaryEarnings && (
+                  <PendingFiling key={selected} ticker={selected} company={selectedCompanyName}
+                    period={fullSnapshot.preliminaryEarnings.periodEnd} filed={fullSnapshot.fullFilingPublished} />
+                )}
                 {stockAnalysis === "graph" && (
                   <div className="stock-analysis-right-controls">
                     <button type="button" className="compare-launch" aria-haspopup="dialog" disabled={walkthrough.open}

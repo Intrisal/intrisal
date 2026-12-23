@@ -4,6 +4,7 @@ import { BrandLogo } from "./BrandLogo";
 
 const percent = (value: number) => value < 0.005 ? "<0.01%" : value.toFixed(2) + "%";
 const quarter = (date: string) => "Q" + Math.ceil(Number(date.slice(5, 7)) / 3) + " " + date.slice(0, 4);
+let lastManagers: PeerManager[] | undefined;
 
 function PortfolioCard({ manager, open }: { manager: PeerManager; open: () => void }) {
   const top = manager.holdings.slice(0, 3);
@@ -34,7 +35,7 @@ function PortfolioCard({ manager, open }: { manager: PeerManager; open: () => vo
 export function InvestorPortfolios({ expanded, onExpand, onSelect }: {
   expanded: boolean; onExpand: () => void; onSelect: (ticker: string) => void;
 }) {
-  const [managers, setManagers] = useState<PeerManager[] | null>();
+  const [managers, setManagers] = useState<PeerManager[] | null | undefined>(() => lastManagers);
   const [retry, setRetry] = useState(0);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<PeerManager>();
@@ -47,9 +48,15 @@ export function InvestorPortfolios({ expanded, onExpand, onSelect }: {
         if (!response.ok) throw new Error("Portfolios unavailable");
         const data: { managers: PeerManager[] } = await response.json();
         for (const manager of data.managers) manager.holdings.sort((a, b) => b.weight - a.weight);
-        if (!controller.signal.aborted) setManagers(data.managers.length ? data.managers : null);
+        if (controller.signal.aborted) return;
+        if (data.managers.length) {
+          lastManagers = data.managers;
+          setManagers(data.managers);
+        } else {
+          setManagers(current => current ?? null);
+        }
       })
-      .catch(() => { if (!controller.signal.aborted) setManagers(null); });
+      .catch(() => { if (!controller.signal.aborted) setManagers(current => current ?? null); });
     return () => controller.abort();
   }, [retry]);
 

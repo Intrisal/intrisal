@@ -66,3 +66,37 @@ test("the scheduled catch-up visits the whole universe even with an empty live f
   }
   assert.equal(seen.size, stocks.length);
 });
+
+test("balance releases match prior reported amounts, dates and units before updating", () => {
+  const html = '<table><tr><th>Consolidated Balance Sheets (in millions) 11&#47;30&#47;2026 11&#47;30&#47;2025 Change</th></tr>' +
+    '<tr><td>Cash and equivalents</td><td>5,623</td><td>6,974</td><td>-19</td><td>%</td></tr>' +
+    '<tr><td>Total assets</td></tr><tr><td>Total liabilities and equity</td></tr></table>';
+  const parse = body => comparativeRows("NKE", body, "2026-12-17", "source", historicalMetrics("NKE"));
+  assert.equal(parse(html)[0].value, 5.623);
+  assert.deepEqual(parse(html.replace("6,974","6,975")), []);
+  assert.deepEqual(parse(html.replace("millions","thousands")), []);
+  assert.deepEqual(parse(html.replace("2026","2027")), []);
+});
+
+test("reported-only financials have aligned histories and comparable EPS", () => {
+  const reports = require("../data/sec-reported-charts.json");
+  assert.equal(Object.keys(reports).length, 15);
+  for (const report of Object.values(reports)) {
+    assert.ok(report.series.length);
+    for (const metric of report.series) {
+      assert.equal(metric.dates.at(-1),report.end);
+      assert.equal(metric.dates.length,metric.values.length);
+      assert.ok(metric.values.length >= 2 && metric.values.every(Number.isFinite));
+      assert.equal(metric.accessions.length,metric.values.length);
+      if (metric.perShare) assert.equal(new Set(metric.accessions).size,1);
+    }
+  }
+});
+
+test("Advanced hides selected balances for both annual and quarterly reports", () => {
+  const { advancedMetricOptions } = require("../lib/companyKpiMetrics.ts");
+  const labels = ["Total Assets", "Accounts Receivable", "Inventory", "Goodwill", "Trade and Other Current Receivables"];
+  const sample = historicalMetrics("NKE")[0];
+  const metrics = [...labels, ...labels.map(label => label + " (Annual)"), "Cash and Cash Equivalents"];
+  assert.deepEqual(advancedMetricOptions("NKE", metrics.map(label => ({...sample,label}))).map(m => m.label), ["Cash and Cash Equivalents"]);
+});

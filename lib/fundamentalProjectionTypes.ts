@@ -1,6 +1,6 @@
 import type { loadFundamentalRatios } from "@/lib/edgar";
 
-export type FundamentalCharts = Omit<Awaited<ReturnType<typeof loadFundamentalRatios>>, "roicHistory">;
+export type FundamentalCharts = Omit<Awaited<ReturnType<typeof loadFundamentalRatios>>, "roicHistory" | "capitalMetrics"> & { capitalMetrics?: import("./capitalReturns").CapitalMetrics };
 export type FundamentalProjection = {
   ticker: string;
   source_accession: string | null;

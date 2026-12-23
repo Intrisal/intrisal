@@ -1,3 +1,4 @@
+import { normalizedRate } from "@/lib/capitalReturns";
 import { restoreDebt } from "@/lib/secDebt";
 import { supplementalCharts, supplementalPe } from "@/lib/secSupplement";
 import { cachedMarketData, readMarketBlocks, rememberMarketData } from "@/lib/marketReadCache";
@@ -36,7 +37,7 @@ export type AdjustedEpsRecord = {
   inputs: {
     periodStart: string; dilutedShares: number | null; equityGains: number | null;
     taxRate: number | null; taxRateMethod: "effective" | "fallback" | null; sharesEstimated: boolean;
-    adjustmentSource?: string; annual: boolean; currency?: ReportingCurrency; quarterFx?: Record<string, number>;
+    unusualItems?: Record<string, number>; adjustmentSource?: string; annual: boolean; currency?: ReportingCurrency; quarterFx?: Record<string, number>;
   } | null;
 };
 export type CompanyKpiHistory = {
@@ -280,7 +281,26 @@ export async function saveAdvancedRows(rows: import("./advancedUpdates").Advance
   const created = await rest<{ ticker: string }[]>("company_kpi_history",
     { on_conflict: "ticker,metric_name,period_end", select: "ticker" },
     rows, "POST", "resolution=ignore-duplicates,return=representation");
-  return created.length;
+  // Only replace matched preliminary balances. Keep reviewed and formal rows intact.
+  const formal = rows.filter(row => row.source_name === "SEC EDGAR Company Facts");
+  let updated = 0;
+  if (formal.length && created.length < rows.length) {
+    const ticker = formal[0].ticker;
+    const releases = await rest<{metric_name: string; period_end: string}[]>("company_kpi_history", {
+      ticker: "eq." + ticker, source_name: "eq.SEC earnings release", select: "metric_name,period_end",
+      period_end: "gte." + formal.map(row => row.period_end).sort()[0],
+    });
+    for (const release of releases) {
+      const row = formal.find(r => r.ticker === ticker && r.period_end === release.period_end && r.metric_name === release.metric_name);
+      if (!row || !row.currency) continue;
+      const changed = await rest<{ticker: string}[]>("company_kpi_history", {
+        ticker: "eq." + ticker, metric_name: "eq." + row.metric_name, period_end: "eq." + row.period_end,
+        source_name: "eq.SEC earnings release", currency: "eq." + row.currency, unit: "eq." + row.unit, select: "ticker",
+      }, row, "PATCH", "return=representation");
+      updated += changed.length;
+    }
+  }
+  return created.length + updated;
 }
 
 export async function saveReleaseMetrics(ticker: string, release: import("./preliminaryEarningsTypes").PreliminaryEarnings) {
@@ -373,27 +393,32 @@ export async function readCurrentStockRatings(tickers: string[]) {
   });
 }
 
-export async function readCurrentSignalCatalog() {
+export async function readHoldingsRatingCatalog() {
   type Row = { ticker: string; signal: import("@/lib/stockSignal").StockSignal | null; caution: boolean | null;
-    overall_valuation: CurrentStockRating["overallValuation"] };
+    overall_valuation: CurrentStockRating["overallValuation"]; adjusted_pe: number | null };
   const signals: Record<string, { signal: NonNullable<Row["signal"]>; caution: boolean }> = {};
+  const adjustedPe: Record<string, number> = {};
   for (let offset = 0; ; offset += 500) {
     const page = await rest<Row[]>("current_stock_ratings", {
-      select: "ticker,signal:rating->>signal,caution:rating->caution,overall_valuation:rating->overallValuation",
+      select: "ticker,signal:rating->>signal,caution:rating->caution,overall_valuation:rating->overallValuation,adjusted_pe:rating->adjustedTtmPe",
       order: "ticker.asc", offset: String(offset), limit: "500",
     });
     const funds = await fundRatingsWithoutValuation(page.map(row => ({
       ticker: row.ticker, signal: row.signal, hasValuation: Boolean(row.overall_valuation),
     })));
     for (const row of page) {
-      if (row.signal && !isDisplayQuarantinedTicker(row.ticker)) {
+      if (isDisplayQuarantinedTicker(row.ticker)) continue;
+      if (row.adjusted_pe !== null && Number.isFinite(row.adjusted_pe) && row.adjusted_pe > 0) {
+        adjustedPe[row.ticker] = row.adjusted_pe;
+      }
+      if (row.signal) {
         signals[row.ticker] = {
           signal: funds.has(row.ticker) ? row.signal : capSignalWithoutValuation(row.signal, Boolean(row.overall_valuation)),
           caution: row.caution ?? false,
         };
       }
     }
-    if (page.length < 500) return signals;
+    if (page.length < 500) return { signals, adjustedPe };
   }
 }
 
@@ -511,11 +536,24 @@ async function upsert(table: string, key: string, rows: object[]) {
   }
 }
 
+// Current ratings only. Chart values lack the release dates required for backtests.
+export async function readCurrentFilingRoic(ticker: string, accession: string, end: string) {
+  const [row] = await rest<{ roic: FundamentalProjection["charts"]["roic"] | null }[]>(
+    "fundamental_projections", {
+      ticker: "eq." + ticker, source_accession: "eq." + accession, latest_period: "eq." + end,
+      select: "roic:charts->roic", limit: "1",
+    });
+  const series = row?.roic;
+  if (!series || series.ends.length !== series.values.length || series.ends.at(-1) !== end) return null;
+  const value = series.values.at(-1);
+  return Number.isFinite(value) ? value : null;
+}
+
 export async function readFundamentalProjection(
-  ticker: string, select: "charts" | "quarterly_charts,quarterly_currency,latest_period" | "source_accession,latest_period,quarterly_charts"
+  ticker: string, select: "charts" | "quarterly_charts,quarterly_currency,latest_period" | "source_accession,latest_period,quarterly_charts,metrics:charts->capitalMetrics"
     | "charts,quarterly_charts,quarterly_currency,latest_period",
 ) {
-  const [row] = await rest<Partial<FundamentalProjection>[]>("fundamental_projections",
+  const [row] = await rest<(Partial<FundamentalProjection> & {metrics?: import("./capitalReturns").CapitalMetrics})[]>("fundamental_projections",
     { ticker: "eq." + ticker, select, limit: "1" });
   if (row?.charts) row.charts = supplementalCharts(ticker, row.charts, false);
   if (row?.quarterly_charts) row.quarterly_charts = supplementalCharts(ticker, row.quarterly_charts, true);
@@ -875,7 +913,17 @@ export async function saveIndexedFinancialFilings(ticker: string, cik: number, f
       filing_url: `https://www.sec.gov/Archives/edgar/data/${issuerCik}/${filing.accession.replaceAll("-", "")}/${encodeURIComponent(filing.document)}`,
     }];
   });
-  if (rows.length) await rest("edgar_filings", { on_conflict: "accession_number" }, rows, "POST", "resolution=ignore-duplicates,return=minimal");
+  const insert = (batch: typeof rows) => rest("edgar_filings", { on_conflict: "accession_number" }, batch, "POST", "resolution=ignore-duplicates,return=minimal");
+  if (!rows.length) return;
+  try {
+    await insert(rows);
+  } catch (error) {
+    // Legacy schemas reject 40-F, which otherwise rolls back the entire 6-K batch.
+    const supported = rows.filter(row => row.form !== "40-F");
+    if (!(error instanceof StoreError) || error.status !== 400 || supported.length === rows.length || !supported.length) throw error;
+    await insert(supported);
+    console.warn("Deferred 40-F indexing for " + ticker + " pending the filing form migration");
+  }
 }
 
 export async function trackedFilingIssuers() {
@@ -1269,13 +1317,8 @@ export function calculateValuations(edgar: EdgarFundamentals, history: StockHist
     if (!balance || balance.cash === null || debt === null || balance.shares === null) continue;
     const close = history.rawCloses?.[index];
     if (close == null) continue;
-    const ev = close * balance.shares + debt - balance.cash;
-    const sum = (metric: Map<string, number>) => window.every((date) => metric.has(date))
-      ? window.reduce((total, date) => total + (metric.get(date) ?? 0), 0) : null;
-    const taxSum = sum(tax);
-    const pretaxSum = sum(pretax);
-    const effectiveRate = taxSum !== null && pretaxSum !== null && pretaxSum > 0 ? taxSum / pretaxSum : 0.21;
-    const rate = effectiveRate >= 0 && effectiveRate <= 1 ? effectiveRate : 0.21;
+    const ev = close * balance.shares + debt - balance.cash - (balance.sti ?? 0);
+    const rate = normalizedRate(ends, i, tax, pretax) ?? 0.21;
     const nopat = values.slice(i - 3, i + 1).reduce((total, value) => total + value, 0) * (1 - rate);
     if (ev > 0 && nopat > 0) points.push({ quarter, close, ev, nopat, ev_nopat: ev / nopat });
   }

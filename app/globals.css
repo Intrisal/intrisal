@@ -1695,6 +1695,8 @@
       }
       .watch-table-wrap { overflow-x: auto; overflow-y: hidden; }
       .watch-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+      .watch-panel .watch-table .chg-up { color: var(--stock-green); }
+      .watch-panel .watch-table .chg-dn { color: var(--stock-red); }
       .watch-table th, .watch-table td { padding: 16px 8px; text-align: center; border-bottom: 1px solid var(--line); }
       @media (min-width: 1400px) {
         .watch-table :is(th, td):not(.watch-remove-cell) { padding-inline: 12px; }
@@ -4923,6 +4925,7 @@
         background: var(--panel-2); border-color: var(--line);
       }
       .fundamental-period-toggle button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+      .fundamental-report-caption { margin: 18px 0 10px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
       .fundamental-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 18px; }
       :is(.fundamental-card, .fundamental-dialog, .advanced-kpis) { --fundamental-bar: #a3670b; }
       [data-theme="dark"] :is(.fundamental-card, .fundamental-dialog, .advanced-kpis) { --fundamental-bar: #f6b644; }
@@ -5075,8 +5078,8 @@
         width: min(1100px, calc(100% - 32px)); max-width: none;
         max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow: auto;
         overscroll-behavior: contain;
-        border: 1px solid var(--line-strong); border-radius: 18px;
-        background: #11151d; color: var(--ink); box-shadow: var(--shadow);
+        border: 1px solid var(--line); border-radius: 24px;
+        background: var(--panel); color: var(--ink); box-shadow: var(--shadow);
         opacity: 0;
         transform: translateY(12px) scale(0.985);
         transition:
@@ -5100,21 +5103,51 @@
         transition: background-color 220ms ease, overlay 220ms allow-discrete, display 220ms allow-discrete;
       }
       .fundamental-dialog[open]::backdrop { background: rgb(0 0 0 / 72%); }
+      [data-theme="light"] .fundamental-dialog {
+        --fundamental-bar: #c78a19;
+        --hover: #fbf1d6;
+        --focus: #a8730c;
+        background: var(--panel);
+        box-shadow: 0 24px 72px rgb(38 30 15 / 24%), 0 4px 16px rgb(38 30 15 / 10%);
+      }
+      [data-theme="light"] .fundamental-dialog[open]::backdrop { background: rgb(38 30 15 / 32%); }
+      [data-theme="light"] :is(.fundamental-card, .fundamental-dialog) .fundamental-chart-action {
+        background: var(--panel);
+      }
+      [data-theme="light"] :is(.fundamental-card, .fundamental-dialog) .fundamental-chart-action:is(:hover, :focus-visible) {
+        background: #fbf1d6;
+        border-color: #c78a19;
+      }
+      [data-theme="light"] :is(.fundamental-card, .fundamental-dialog) .fundamental-chart-action:focus-visible {
+        outline: 2px solid #a8730c;
+        outline-offset: 2px;
+      }
       @starting-style {
         .fundamental-dialog[open]::backdrop { background: rgb(0 0 0 / 0%); }
       }
       .fundamental-dialog-content { padding: clamp(14px, 2.5vw, 28px); }
+      .fundamental-dialog-chart {
+        margin-top: 16px;
+        padding: clamp(4px, 1vw, 12px);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: color-mix(in srgb, var(--panel-2) 55%, var(--panel));
+      }
       .fundamental-dialog h2 { margin: 0; font-size: clamp(19px, 2.3vw, 28px); line-height: 1.2; }
       .fundamental-dialog-value {
         display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px;
         margin-top: 14px; color: var(--ink-2); font-size: 13px;
       }
       .fundamental-dialog-value .fundamental-value { margin: 0; color: var(--ink); }
+      .fundamental-dialog-chart .fundamental-plot {
+        margin: 0 auto;
+        max-height: max(200px, calc(100dvh - 280px));
+      }
       .fundamental-dialog .fundamental-plot line { vector-effect: non-scaling-stroke; }
       .fundamental-dialog .fundamental-plot text { font-size: 5.5px; }
       .fundamental-dialog { font-family: var(--font-display), system-ui, sans-serif; }
       .fundamental-dialog-footer {
-        width: min(100%, 580px); margin: 8px auto 0;
+        width: min(100%, 580px); margin: 16px auto 0;
         text-align: center;
       }
       .fundamental-dialog-footer .fundamental-range-label {

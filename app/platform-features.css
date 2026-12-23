@@ -1692,6 +1692,15 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   outline: 2px solid #e7ad24;
   outline-offset: 2px;
 }
+[data-theme="light"] :is(.company-description-toggle, .compare-launch, .stock-alert-button):is(:hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: color-mix(in srgb, #f6c84f 58%, var(--line));
+  background: color-mix(in srgb, #f6c84f 22%, var(--panel));
+  color: var(--ink);
+}
+[data-theme="light"] :is(.company-description-toggle, .compare-launch, .stock-alert-button):focus-visible {
+  outline: 2px solid #e7ad24;
+  outline-offset: 2px;
+}
 .stock-holding-drift { padding: 2px 5px; border-radius: 999px; background: var(--hover); }
 .stock-holding-drift[data-status="Over"] { color: var(--stock-red, #a92d28); }
 .stock-holding-drift[data-status="Under"] { color: var(--stock-amber, #8a550b); }
@@ -2478,7 +2487,7 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   transition: background .2s, border-color .2s;
 }
 .stock-signal-heading .signal-explanation-trigger:hover { background: var(--hover); border-color: var(--ink-2); }
-.cmp.signal-explanation { width: min(660px, 94vw); }
+.cmp.signal-explanation { width: min(660px, 94vw); outline: none; }
 .signal-explanation .cmp-top { margin-bottom: 0; }
 .signal-explanation-factors {
   display: grid;
@@ -2532,4 +2541,27 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   color: var(--cmp-a);
   background: color-mix(in srgb, var(--cmp-a) 12%, transparent);
   border-color: color-mix(in srgb, var(--cmp-a) 30%, var(--line));
+}
+
+.pending-filing { position: relative; z-index: 5; }
+.pending-filing-trigger {
+  display: inline-flex; align-items: center; gap: 6px; padding: 0 11px; height: 32px;
+  white-space: nowrap; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 12px; font-weight: 600; color: var(--ink);
+  background: color-mix(in srgb, var(--btn-bg) 12%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--btn-bg) 42%, var(--line));
+  transition: background .18s, color .18s;
+}
+.pending-filing-trigger:is(:hover,[aria-expanded=true]) { background: var(--btn-bg); color: var(--btn-ink); }
+.pending-filing-details {
+  position: absolute; right: 0; top: calc(100% + 9px);
+  width: min(300px, calc(100vw - 40px)); padding: 16px 18px;
+  text-align: left; background: var(--panel); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 36px #0003;
+  font-size: 15px; line-height: 1.45;
+}
+.pending-filing-details p { margin: 8px 0 0; color: var(--ink-2); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) {
+  .pending-filing-details { animation: filing-reveal .18s ease-out; }
+  @keyframes filing-reveal { from { opacity: 0; transform: translateY(-5px); } }
 }

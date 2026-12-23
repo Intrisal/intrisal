@@ -758,7 +758,7 @@ body:has(#holdings-view) { overflow-x: clip; }
   .hold-position-actions-cell { grid-area: 1 / 2; }
   .hold-position-value { overflow-wrap: anywhere; }
   .hold-position-gain { text-align: start; overflow-wrap: anywhere; }
-  .hold-position :is(.hold-position-weight, .hold-position-target) {
+  .hold-position :is(.hold-position-weight, .hold-position-pe, .hold-position-target) {
     align-self: stretch;
     align-content: start;
     padding-top: 8px;

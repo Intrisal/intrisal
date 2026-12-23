@@ -37,21 +37,33 @@ export function supplementalEps(ticker: string, filing: EdgarFundamentals, eps: 
 const reviewedRoic: Record<string, QuarterlySeries> = require("../data/sec-roic.json");
 
 export function supplementalCharts(ticker: string, charts: FundamentalCharts, quarterly: boolean) {
+  // Existing projections predate these optional charts. The UI also checks
+  // each series against the latest reported period before displaying it.
+  if (!quarterly && !charts.capitalMetrics) {
+    const initial: Record<string, NonNullable<FundamentalCharts["capitalMetrics"]>> = require("../data/sec-capital-metrics.json");
+    if (initial[ticker]) charts = { ...charts, capitalMetrics: initial[ticker] };
+  }
+  // Older projections can still contain retired capital metrics.
+  if (charts.capitalMetrics) {
+    const { roe, roa } = charts.capitalMetrics;
+    charts = { ...charts, capitalMetrics: { ...(roe && { roe }), ...(roa && { roa }) } };
+  }
   const recovered = reviewedRoic[ticker];
   const existing = charts.roic;
   // Prefer fresh filings. Only extend a shorter cached series when the
-  // complete overlapping suffix still agrees with the reviewed history.
+  // overlapping periods agree, allowing the updated loss tax convention.
   if (!quarterly && recovered && (!existing?.ends.length ||
       (existing.ends.length < recovered.ends.length && existing.ends.every((date, i) => {
-        const offset = recovered.ends.length - existing.ends.length + i;
-        return recovered.ends[offset] === date && recovered.values[offset] === existing.values[i];
+        const offset = recovered.ends.indexOf(date);
+        return offset >= 0 && (Math.abs(recovered.values[offset] - existing.values[i]) < 1e-7
+          || (recovered.values[offset] <= 0 && existing.values[i] <= 0));
       })))) {
     charts = { ...charts, roic: recovered };
   }
   const extra = data[ticker]?.[quarterly ? "quarterly" : "charts"];
   if (!extra) return charts;
   const result = { ...charts };
-  for (const key of Object.keys(extra) as (keyof FundamentalCharts)[]) {
+  for (const key of Object.keys(extra) as (Exclude<keyof FundamentalCharts, "capitalMetrics" | "nikeDisplay">)[]) {
     if (!charts[key]?.ends.length) result[key] = extra[key]!;
   }
   return result;

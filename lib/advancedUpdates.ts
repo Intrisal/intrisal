@@ -105,6 +105,12 @@ export function comparativeRows(ticker: string, html: string, filed: string, url
     .replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
   const key = (s: string) => s.toLowerCase().replace(/\s*\(\d+\)|\s*\(in millions\)|:$/g, "").trim();
   const aliases: Record<string,string[]> = {
+    "accounts receivable": ["accounts receivable, net"],
+    "net property and equipment": ["property, plant and equipment, net"],
+    "cash and cash equivalents": ["cash and equivalents"],
+    "long-term debt, excluding current portion": ["long-term debt"],
+    "long-term operating lease liabilities": ["operating lease liabilities"],
+    "inventory": ["inventories"],
     "monthly active platform consumers": ["mapcs", "monthly active platform consumers (mapcs)"],
     "monthly active users": ["maus", "total maus"],
     "ad-supported monthly active users": ["ad-supported maus"],
@@ -115,16 +121,26 @@ export function comparativeRows(ticker: string, html: string, filed: string, url
   for (const table of html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)) {
     const rows = [...table[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
       .map(([, row]) => [...row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(([,cell]) => clean(cell)).filter(Boolean));
-    const header = rows.slice(0, 4).flat().join(" ");
-    const dates = header.match(/(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2},? 20\d\d/gi);
-    if (!dates || dates.length !== 2 || !/(?:three months|quarter) ended/i.test(header) ||
+    const caption = clean(html.slice(Math.max(0, table.index! - 1500), table.index));
+    const header = rows.slice(0, 8).flat().join(" ").replace(/&#(?:47|x2f);/gi, "/");
+    const balance = /consolidated balance sheets?/i.test(header + " " + caption)
+      && rows.some(([name]) => /^total assets$/i.test(name))
+      && rows.some(([name]) => /^total liabilities and/i.test(name));
+    const heading = balance ? header.replace(/(\b[A-Za-z]+ \d{1,2},? )([12]\d{3}) (20\d\d)\b/, "$1$2 $1$3") : header;
+    const dates = heading.match(/(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2},? 20\d\d|\b\d{1,2}\/\d{1,2}\/20\d\d\b/gi);
+    if (!dates || dates.length !== 2 || (!balance && !/(?:three months|quarter) ended/i.test(header)) ||
         /year ended|(?:six|nine|twelve) months|constant currency|non-gaap/i.test(header)) continue;
     const [end, prior] = dates.map(date => Date.parse(date + " UTC"));
     const age = (Date.parse(filed) - end) / DAY_MS;
-    if (!(age >= 0 && age <= 120 && Math.abs((end - prior) / DAY_MS - 365) <= 8)) continue;
+    const gap = (end - prior) / DAY_MS;
+    if (!(age >= 0 && age <= 120 && (balance ? gap >= 70 && gap <= 380 : Math.abs(gap - 365) <= 8))) continue;
+    const units = header.match(/in (millions|thousands)/i) ?? caption.match(/in (millions|thousands)/i);
+    const balanceScale = units?.[1].toLowerCase() === "millions" ? 1e-3 : 1e-6;
     const period_end = new Date(end).toISOString().slice(0,10);
     for (const metric of history) {
       if (metric.label.endsWith(" (Annual)") || metric.unit === "percent" || metric.dates.includes(period_end)) continue;
+      if (balance !== Object.hasOwn(concepts, metric.label)) continue;
+      if (balance && (metric.unit !== "billions" || metric.currency !== "USD" || !units)) continue;
       const last = metric.values[metric.dates.indexOf(new Date(prior).toISOString().slice(0,10))];
       if (!(last > 0)) continue;
       const label = key(metric.label);
@@ -132,8 +148,9 @@ export function comparativeRows(ticker: string, html: string, filed: string, url
       for (const [name, ...cells] of rows) {
         if (!name || !names.has(key(name))) continue;
         const pair = cells.filter(cell => !/^[$€£]$/.test(cell)).map(cell => cell.replace(/[,$€£]/g, ""));
+        if (balance && /change/i.test(header) && pair.length === 4 && pair.at(-1) === "%") pair.splice(2);
         if (pair.length !== 2 || !pair.every(v => /^\d+(?:\.\d+)?$/.test(v))) continue;
-        const scales = metric.unit === "units" ? [1] : [1, 1e-3, 1e-6, 1e-9];
+        const scales = balance ? [balanceScale] : metric.unit === "units" ? [1] : [1, 1e-3, 1e-6, 1e-9];
         const scale = scales.find(s => Math.abs(Number(pair[1]) * s - last) <= last * 1e-6);
         if (!scale || !Number.isFinite(Number(pair[0]))) continue;
         const value = Number(pair[0]) * scale;

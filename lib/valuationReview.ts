@@ -1,3 +1,4 @@
+import { normalizedRate } from "@/lib/capitalReturns";
 import type { EdgarFundamentals, QuarterlySeries } from "@/lib/edgar";
 import type { StockHistory } from "@/lib/marketstack";
 import type { ValuationPoint } from "@/lib/stockStore";
@@ -118,15 +119,7 @@ export function prepareValuationReview(ticker: string, edgar: EdgarFundamentals,
     if (window.slice(1).some((date, i) => !isFiscalQuarterGap((Date.parse(date) - Date.parse(window[i])) / DAY_MS))) {
       return { reason: "nonconsecutive operating quarters" } as const;
     }
-    const sum = (metric: Map<string, number>) => {
-      const data = window.map((date) => metric.get(date));
-      return data.reduce<number | null>((total, value) => total != null && value != null && Number.isFinite(value)
-        ? total + value : null, 0);
-    };
-    const taxSum = sum(tax);
-    const pretaxSum = sum(pretax);
-    const rate = taxSum != null && pretaxSum != null && pretaxSum > 0
-      ? Math.min(0.35, Math.max(0, taxSum / pretaxSum)) : 0.21;
+    const rate = normalizedRate(ends, index, tax, pretax) ?? 0.21;
     const operatingIncome = values.slice(index - 3, index + 1);
     if (operatingIncome.length !== 4 || !operatingIncome.every(Number.isFinite)) {
       return { reason: "invalid NOPAT data" } as const;

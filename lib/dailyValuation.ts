@@ -102,7 +102,7 @@ export async function buildDailyValuationHistory(
     includeForeignAnnual: true,
     includeSixK: true,
   });
-  const filingHash = valuationInputHash([edgar, filings]);
+  const filingHash = valuationInputHash(["normalized-tax-v1", edgar, filings]);
   const sessionHash = valuationInputHash(marketDates.filter(date => date <= history.asOf));
   const canAppend = prior && prior.daily.daily.length > 0 && prior.daily.filingHash === filingHash
     && prior.daily.sessionHash === valuationInputHash(marketDates.filter(date => date <= prior.asOf));
@@ -111,7 +111,7 @@ export async function buildDailyValuationHistory(
   return { ...continuousDailyHistory(daily, history.asOf, marketDates, history.dates[0]), filingHash, sessionHash };
 }
 
-export const loadDailyValuationHistory = cacheStockValuation("daily-valuation-v6", buildDailyValuationHistory);
+export const loadDailyValuationHistory = cacheStockValuation("daily-valuation-v7", buildDailyValuationHistory);
 
 export async function loadDailyValuation(ticker: string, prices?: ReturnType<typeof readCachedPrices>) {
   return (await (prices ? buildDailyValuationHistory(ticker, prices) : loadDailyValuationHistory(ticker))).daily;

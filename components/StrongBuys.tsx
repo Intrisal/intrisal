@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { AnimatedNumber, AnimatedPrice } from "@/components/AnimatedPrice";
+import { AnimatedNumber } from "@/components/AnimatedPrice";
 import { BrandLogo } from "@/components/BrandLogo";
 import { InvestorPortfolios } from "./InvestorPortfolios";
 import "./research.css";
@@ -26,6 +26,7 @@ export type StrongBuyRow = {
   minimumRevenueGrowthByYears?: (number | null)[];
   price: number | null;
   change: number | null;
+  adjustedTtmPe?: number | null;
   gap: number | null;
   label: string | null;
   marketCapBillions: number | null;
@@ -528,8 +529,8 @@ export function StrongBuysPanel({
       ) : rows.length ? (
         <ul className="strong-buys-list">
           <li className="research-columns" aria-hidden="true">
-            <span>Company</span><span>Signal</span><span>Valuation</span><span>Risk Outlook</span>
-            <span>TTM rev. growth</span><span>Market cap</span><span>Price</span>
+            <span>Company</span><span>Signal</span><span>Risk Outlook</span><span>Valuation</span>
+            <span>Adj. P/E</span><span>TTM rev. growth</span><span>Market cap</span>
           </li>
           {rows.slice(0, visibleCount).map((row, index) => (
               <li key={row.ticker} className="strong-buys-list-item">
@@ -553,6 +554,12 @@ export function StrongBuysPanel({
                         {row.caution ? <SignalDataWarning /> : null}
                       </span>
                     </span>
+                    <span className="strong-buys-risk">
+                      <span className="context-trigger context-rating" data-risk={row.businessRisk ?? "insufficient-data"}>
+                        {businessRiskLabels[row.businessRisk ?? "insufficient-data"]}
+                      </span>
+                      <small><span className="research-label-full">Risk Outlook</span><span className="research-label-short">Risk</span></small>
+                    </span>
                     <span className="strong-buys-value" data-side={row.gap == null ? undefined : row.gap < -10 ? "below" : row.gap > 10 ? "above" : "fair"}>
                       {row.label && row.gap != null ? <>
                         <strong><span className="research-val-label">{row.label}</span> <GapPercent value={row.gap} /></strong>
@@ -561,11 +568,9 @@ export function StrongBuysPanel({
                         </i>
                       </> : <small className="strong-buys-muted">No valuation</small>}
                     </span>
-                    <span className="strong-buys-risk">
-                      <span className="context-trigger context-rating" data-risk={row.businessRisk ?? "insufficient-data"}>
-                        {businessRiskLabels[row.businessRisk ?? "insufficient-data"]}
-                      </span>
-                      <small><span className="research-label-full">Risk Outlook</span><span className="research-label-short">Risk</span></small>
+                    <span className="research-pe">
+                      <strong>{row.adjustedTtmPe != null && Number.isFinite(row.adjustedTtmPe) ? row.adjustedTtmPe.toFixed(1) + "x" : "—"}</strong>
+                      <small>Adj. P/E</small>
                     </span>
                     <span className="strong-buys-growth" data-growth={row.revenueGrowth == null ? "unavailable" : row.revenueGrowth >= 0 ? "positive" : "negative"}>
                       <strong>{row.revenueGrowth == null ? "Unavailable" : <GapPercent value={row.revenueGrowth} />}</strong>
@@ -575,20 +580,6 @@ export function StrongBuysPanel({
                       <strong>{row.marketCapBillions != null ? formatMarketCap(row.marketCapBillions) : "—"}</strong>
                       <small><span className="research-label-full">Market cap</span><span className="research-label-short">Mkt cap</span></small>
                     </span>
-                  </span>
-                  <span className="strong-buys-price">
-                    {row.price != null ? (
-                      <>
-                        <AnimatedPrice price={row.price} />
-                        {row.change != null ? (
-                          <small className={row.change >= 0 ? "chg-up" : "chg-dn"}>
-                            {row.change >= 0 ? "+" : ""}{fmt(row.change, 2)}%
-                          </small>
-                        ) : null}
-                      </>
-                    ) : (
-                      <small className="strong-buys-muted">—</small>
-                    )}
                   </span>
                 </button>
                 <button type="button" className="strong-buys-watch"

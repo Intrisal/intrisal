@@ -179,7 +179,7 @@ export async function computeSignalHistory(ticker: string, limit = 5, businessRi
     revenueEnds = revenue.ends;
     const [indexed, roic, review, pe] = await Promise.all([
       readIndexedFinancialFilings(ticker).catch(() => []),
-      loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual").catch(() => []),
+      loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual", 0, edgar.cik).catch(() => []),
       readValuationReview(ticker),
       adjustedPeDays(ticker, historyRaw),
     ]);
