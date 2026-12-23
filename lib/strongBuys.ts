@@ -1,5 +1,5 @@
 import type { CompanySnapshot } from "@/lib/companyData";
-import { trailingGrowth } from "@/lib/fiscalQuarter";
+import { minimumTrailingGrowthByYear, trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isDisplayQuarantinedTicker, isKnownFund } from "@/lib/market";
 import { stockClassification } from "@/lib/sectorCatalog";
 import { readQuoteCatalog } from "@/lib/quoteCatalog";
@@ -24,6 +24,7 @@ export function strongBuyRow(snap: CompanySnapshot) {
     name: displayCompanyName(snap.ticker, snap.name),
     signal: snap.signal,
     revenueGrowth,
+    minimumRevenueGrowthByYears: minimumTrailingGrowthByYear(snap.revenueHistory, snap.filingDates?.revenue ?? []),
     price: snap.price,
     priceAsOf: snap.priceAsOf,
     change: snap.change,

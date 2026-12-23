@@ -1867,6 +1867,9 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
 .notif-item-btn:hover {
   background: var(--hover);
 }
+[data-theme="light"] .notif-item .notif-item-btn:hover {
+  background: color-mix(in srgb, #f6c653 25%, var(--panel));
+}
 .notif-item-copy {
   flex: 1;
   min-width: 0;

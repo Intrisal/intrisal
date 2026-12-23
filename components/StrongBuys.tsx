@@ -23,6 +23,7 @@ export type StrongBuyRow = {
   name: string;
   signal: "Strong Buy" | "Buy" | "Hold" | "Sell";
   revenueGrowth: number | null;
+  minimumRevenueGrowthByYears?: (number | null)[];
   price: number | null;
   change: number | null;
   gap: number | null;
@@ -102,6 +103,7 @@ let rememberedFilters = {
   includeCaution: true,
   revenueGrowthEnabled: false,
   minimumRevenueGrowth: 5,
+  revenueGrowthYears: 1,
 };
 
 export function StrongBuysPanel({
@@ -138,6 +140,7 @@ export function StrongBuysPanel({
   const [selectedIndustry, setSelectedIndustry] = useState(rememberedFilters.selectedIndustry);
   const [includeCaution, setIncludeCaution] = useState(rememberedFilters.includeCaution);
   const [revenueGrowthEnabled, setRevenueGrowthEnabled] = useState(rememberedFilters.revenueGrowthEnabled);
+  const [revenueGrowthYears, setRevenueGrowthYears] = useState(rememberedFilters.revenueGrowthYears);
   const [minimumRevenueGrowth, setMinimumRevenueGrowth] = useState(rememberedFilters.minimumRevenueGrowth);
   const filtersRef = useRef<HTMLDivElement>(null);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
@@ -146,10 +149,10 @@ export function StrongBuysPanel({
   useEffect(() => {
     rememberedFilters = {
       sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry,
-      includeCaution, revenueGrowthEnabled, minimumRevenueGrowth,
+      includeCaution, revenueGrowthEnabled, minimumRevenueGrowth, revenueGrowthYears,
     };
   }, [sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry,
-    includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
+    includeCaution, revenueGrowthEnabled, minimumRevenueGrowth, revenueGrowthYears]);
 
   useEffect(() => {
     function onPointerDown(event: PointerEvent) {
@@ -256,19 +259,21 @@ export function StrongBuysPanel({
     )) setSelectedIndustry("");
   }
 
-  const rows = useMemo(() => sortStrongBuys(allRows.filter((row) =>
-    selectedSignals.has(row.signal)
+  const rows = useMemo(() => sortStrongBuys(allRows.filter((row) => {
+    const growth = revenueGrowthYears === 1
+      ? row.revenueGrowth : row.minimumRevenueGrowthByYears?.[revenueGrowthYears - 2];
+    return selectedSignals.has(row.signal)
       && selectedRisks.has(row.businessRisk ?? "insufficient-data")
       && (!selectedSectors.size || selectedSectors.has(row.sector ?? "Unclassified"))
       && (!selectedIndustry || row.industry === selectedIndustry)
       && (includeCaution || !row.caution)
-      && (!revenueGrowthEnabled || (row.revenueGrowth != null && row.revenueGrowth >= minimumRevenueGrowth)),
-  ), sort), [allRows, sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
+      && (!revenueGrowthEnabled || (growth != null && growth >= minimumRevenueGrowth));
+  }), sort), [allRows, sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth, revenueGrowthYears]);
   const stillBootstrapping = result === null;
 
   useEffect(() => {
     setVisibleCount(PREVIEW_SIZE);
-  }, [sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth]);
+  }, [sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth, revenueGrowthYears]);
 
   const usesDefaultSignals = selectedSignals.size === DEFAULT_SIGNAL_FILTERS.length
     && DEFAULT_SIGNAL_FILTERS.every((signal) => selectedSignals.has(signal));
@@ -289,6 +294,7 @@ export function StrongBuysPanel({
     setIncludeCaution(true);
     setRevenueGrowthEnabled(false);
     setMinimumRevenueGrowth(5);
+    setRevenueGrowthYears(1);
   }
 
   return (
@@ -395,8 +401,17 @@ export function StrongBuysPanel({
                     <span className="signal-history-switch-track" aria-hidden="true" />
                   </label>
                   {revenueGrowthEnabled && <div className="signal-history-revenue-filter">
+                    <label className="signal-history-growth-period">
+                      <span>Growth period</span>
+                      <select value={revenueGrowthYears} onChange={event => setRevenueGrowthYears(Number(event.target.value))}>
+                        <option value={1}>1 year (YoY)</option>
+                        {Array.from({ length: 9 }, (_, index) => index + 2).map(years =>
+                          <option key={years} value={years}>{years} years</option>
+                        )}
+                      </select>
+                    </label>
                     <div className="signal-history-slider-heading">
-                      <span>At least</span>
+                      <span>At least{revenueGrowthYears > 1 ? " every year" : ""}</span>
                       <strong>{minimumRevenueGrowth}%</strong>
                     </div>
                     <input
@@ -410,6 +425,8 @@ export function StrongBuysPanel({
                       onChange={(event) => setMinimumRevenueGrowth(Number(event.target.value))}
                     />
                     <div className="signal-history-range-labels"><span>0%</span><span>100%+</span></div>
+                    {revenueGrowthYears > 1 && !allRows.some(row => row.minimumRevenueGrowthByYears) &&
+                      <small>Historical growth will be available after the Research data refresh.</small>}
                   </div>}
                 </div>
                 <div className="signal-history-filter-section">

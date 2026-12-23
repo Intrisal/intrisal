@@ -25,6 +25,26 @@ export function trailingGrowth(values: number[], dates: string[] = []) {
   return Number.isFinite(growth) ? growth : null;
 }
 
+/** Lowest year-over-year TTM growth across consecutive fiscal years. */
+export function minimumTrailingGrowthByYear(values: number[], dates: string[]) {
+  const minimums: (number | null)[] = Array(9).fill(null);
+  if (values.length !== dates.length) return minimums;
+
+  let current = dates.length - 1;
+  let minimum = Infinity;
+  for (let year = 1; year <= 10; year++) {
+    const end = Date.parse(dates[current] ?? "");
+    const prior = dates.findIndex(date => Math.abs((end - Date.parse(date)) / DAY_MS - 365.25) <= 16);
+    if (prior < 0 || values[prior] <= 0) break;
+    const growth = (values[current] / values[prior] - 1) * 100;
+    if (!Number.isFinite(growth)) break;
+    minimum = Math.min(minimum, growth);
+    if (year >= 2) minimums[year - 2] = minimum;
+    current = prior;
+  }
+  return minimums;
+}
+
 // Covers 16- and 17-week fiscal fourth quarters, including 53-week years.
 export function isFiscalQuarterGap(days: number) {
   return Number.isFinite(days) && days >= 70 && days <= 120;

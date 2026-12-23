@@ -1379,6 +1379,17 @@
         margin-top: 3px; padding: 8px 10px; border: 1px solid var(--line);
         border-radius: 10px; background: var(--panel-2);
       }
+      .signal-history-growth-period {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 6px 10px; margin-bottom: 10px; color: var(--ink-2); font-size: 12px;
+      }
+      .signal-history-growth-period select {
+        padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px;
+        background: var(--panel); color: var(--ink); font: inherit; cursor: pointer;
+      }
+      .signal-history-growth-period select:is(:focus, :focus-visible) {
+        outline: none; box-shadow: none; border-color: var(--line);
+      }
       .signal-history-slider-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ink-2); font-size: 12px; }
       .signal-history-slider-heading strong { color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
       .signal-history-range { display: block; width: 100%; margin: 5px 0; accent-color: var(--accent); cursor: pointer; }
@@ -2024,8 +2035,12 @@
         to { opacity: 1; transform: none; }
       }
       @keyframes sim-check-exit {
-        from { opacity: 1; transform: none; }
-        to { opacity: 0; transform: translateY(8px) scale(.99); }
+        from { opacity: 1; }
+        80%, to { opacity: 0; }
+      }
+      @keyframes sim-check-backdrop-enter {
+        from { opacity: 0; }
+        to { opacity: 1; }
       }
       @keyframes sim-check-backdrop-exit {
         from { opacity: 1; }
@@ -2033,9 +2048,9 @@
       }
       @media (prefers-reduced-motion: no-preference) {
         dialog.sim-check[open] { animation: sim-check-enter .25s ease-out both; }
-        dialog.sim-check[open]::backdrop { animation: sim-check-backdrop-exit .25s ease-out reverse both; }
-        dialog.sim-check[open][data-closing] { animation: sim-check-exit .3s ease-in-out both; }
-        dialog.sim-check[open][data-closing]::backdrop { animation: sim-check-backdrop-exit .3s ease-in-out both; }
+        dialog.sim-check[open]::backdrop { animation: sim-check-backdrop-enter .25s ease-out both; }
+        dialog.sim-check[open][data-closing] { animation: sim-check-exit .26s ease-out both; }
+        dialog.sim-check[open][data-closing]::backdrop { animation: sim-check-backdrop-exit .26s ease-out both; }
         dialog.sim-check[data-closing] .sim-check-card { pointer-events: none; }
         .sim-check-card, .sim-check-card p, .sim-check-pair { animation: sim-check-enter .3s ease-out backwards; }
         .sim-check-pair { animation-delay: .09s; }
@@ -3864,10 +3879,12 @@
         border: 1px solid var(--line);
         box-shadow: var(--shadow);
       }
-      html:not([data-theme="dark"]) .stock-detail.panel,
       html:not([data-theme="dark"]) .panel {
         border-color: var(--line);
-        box-shadow: var(--shadow);
+        box-shadow: 0 18px 48px rgb(24 20 14 / 16%), 0 4px 12px rgb(24 20 14 / 7%);
+      }
+      html[data-theme="dark"] .panel {
+        --panel-shadow: 0 18px 48px rgb(0 0 0 / 62%), 0 4px 12px rgb(0 0 0 / 38%);
       }
       html:not([data-theme="dark"]) .sim input[type="number"],
       html:not([data-theme="dark"]) .sim input[type="text"] {
@@ -3900,10 +3917,14 @@
         color: var(--ink);
       }
 
-      [data-theme="dark"] :is(.panel, .search-bar, .sidenav-dock, .layout:not(.home) .watch-strip, .watch-list, .icon-btn, .list-tile, .strong-buys-sort) {
+      [data-theme="dark"] .panel,
+      [data-theme="dark"] :is(.search-bar, .sidenav-dock, .layout:not(.home) .watch-strip, .watch-list, .icon-btn, .list-tile, .strong-buys-sort) {
         background: var(--glass-fill);
         border: 1px solid var(--glass-stroke);
         box-shadow: var(--glass-shadow);
+      }
+      html[data-theme="dark"] .panel {
+        box-shadow: var(--panel-shadow);
       }
       [data-theme="dark"] :is(.menu, .results, .nav-label, .fundamental-dialog, .stock-chart-tip, .signal-history-menu, .search-explore-menu) {
         background: var(--glass-fill);
@@ -4632,7 +4653,9 @@
       @media (pointer: coarse) {
         .valuation-median-control button { min-height: 44px; min-width: 44px; }
       }
+      .valuation-plot-wrap { position: relative; min-width: 0; }
       .valuation-plot { display: block; width: 100%; height: auto; overflow: visible; }
+      .stock-chart-tip.valuation-chart-tip { max-width: calc(50% - 14px); }
       @media (prefers-reduced-motion: no-preference) {
         .chart-reveal-window {
           transform-box: fill-box;
@@ -4664,7 +4687,6 @@
       .valuation-legend span { display: inline-flex; align-items: center; gap: 6px; }
       .valuation-legend span::before { content: ""; width: 16px; border-top: 2px solid var(--valuation-trace); }
       .valuation-legend span + span::before { border-top: 1px dashed var(--ink-2); }
-      .valuation-hover-value { margin-inline-start: auto; color: var(--ink); font-variant-numeric: tabular-nums; }
       .valuation-strip { display: grid; grid-template-columns: repeat(40, minmax(0, 1fr)); gap: 2px; height: clamp(34px, 6vw, 62px); }
       .valuation-strip button {
         display: flex; align-items: flex-end; min-width: 0; padding: 0;
@@ -5157,12 +5179,14 @@
       }
       .panel.stock-detail {
         display: grid; grid-template-columns: minmax(0, 1fr) clamp(196px, 20%, 248px);
-        min-height: 0; padding: 0; border-top: 4px solid var(--stock-gold);
+        min-height: 0; padding: 0;
       }
       .stock-chart-panel { min-width: 0; padding: clamp(15px, 2vw, 26px); }
       .stock-snapshot {
         min-width: 0; padding: clamp(15px, 1.6vw, 22px);
         border-inline-start: 1px solid var(--line);
+        border-start-end-radius: inherit;
+        border-end-end-radius: inherit;
       }
       .stock-chart-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
       .stock-chart-return {
@@ -5572,7 +5596,10 @@
 
       @media (max-width: 760px) {
         .panel.stock-detail { grid-template-columns: minmax(0, 1fr); }
-        .stock-snapshot { border-inline-start: 0; border-top: 1px solid var(--line); }
+        .stock-snapshot {
+          border-inline-start: 0; border-top: 1px solid var(--line);
+          border-start-end-radius: 0; border-end-start-radius: inherit;
+        }
         .stock-chart text { font-size: 20px; }
       }
       @media (max-width: 480px) {
