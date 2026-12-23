@@ -99,6 +99,9 @@ export function prepareValuationReview(ticker: string, edgar: EdgarFundamentals,
   const basis = history ? sharesOnPriceBasis(edgar, history) : null;
   const reportedDebt = Object.keys(edgar.balances).sort().flatMap((date) => {
     const balance = edgar.balances[date];
+    // The filing supplement verifies a single date. Never use it to
+    // fill a different quarter, even when the amount was zero.
+    if (balance?.debtSource?.startsWith("SEC period only ")) return [];
     const status = balance?.debtStatus ?? (balance?.debt == null ? "unknown" : "reported");
     const debt = status === "confirmed_zero" ? 0 : status === "reported" ? balance?.debt : null;
     return debt != null && Number.isFinite(debt) && debt >= 0 ? [{ date, debt }] : [];

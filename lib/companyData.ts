@@ -286,7 +286,7 @@ function withoutFilings(
 const snapshotRoic = unstable_cache(
   (ticker: string, currency: ReportingCurrency, annual: boolean, _accession: string) =>
     loadSignalRoic(ticker, currency, annual),
-  ["snapshot-roic-v1"], { revalidate: 3600, tags: ["fundamental-ratios"] },
+  ["snapshot-roic-v2"], { revalidate: 3600, tags: ["fundamental-ratios"] },
 );
 
 async function buildFromEdgar(

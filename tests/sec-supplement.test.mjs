@@ -97,3 +97,79 @@ test("reverse splits normalize only raw closes and never create P/E for losses",
     assert.deepEqual(history.daily.map(day => day.pe), [19, 18, null]);
   }
 });
+
+test("SEC debt recovery requires complete, same-filing amounts", () => {
+  const { debtByPeriod } = require("../lib/secDebt.ts");
+  const point = (end, val, accn) => ({ end, val, accn });
+  const tags = {
+    LongTermDebt: [point("a", 3e9, "1"), point("b", 1e9, "2"), point("c", 2e9, "3")],
+    ShortTermBorrowings: [point("a", 1e9, "1"), point("b", 1e9, "1")],
+    Borrowings: [point("d", 5e9, "4")],
+  };
+  const result = debtByPeriod(tag => tags[tag] ?? []);
+  assert.equal(result.get("a").debt, 4);
+  assert.equal(result.get("d").debt, 5);
+  assert.equal(result.size, 2);
+});
+
+test("Vertex ROIC recovery respects period, currency, issuer and reported debt", () => {
+  const { restoreDebt, supplementalDebt } = require("../lib/secDebt.ts");
+  const end = "2025-09-30";
+  assert.equal(supplementalDebt("VRTX", 875320, "USD", end).debt, 0);
+  assert.equal(supplementalDebt("VRTX", 1, "USD", end), undefined);
+  assert.equal(supplementalDebt("VRTX", 875320, "CAD", end), undefined);
+  assert.equal(supplementalDebt("VRTX", 875320, "USD", "2026-09-30"), undefined);
+  const f = { cik: 875320, balances: { [end]: { debt: 1 } } };
+  assert.equal(restoreDebt("VRTX", f).balances[end].debt, 1);
+  const charts = supplementalCharts("VRTX", {}, false);
+  assert.equal(charts.roic.ends.at(-1), "2026-09-30");
+  assert.equal(charts.roic.values.at(-1).toFixed(2), "21.92");
+  const newer = { roic: { ends: ["2026-12-31"], values: [20] } };
+  assert.deepEqual(supplementalCharts("VRTX", newer, false).roic, newer.roic);
+});
+
+test("period debt matches the original SEC components with no duplicate supplements", () => {
+  const data = require("../data/sec-period-debt.json");
+  const previous = require("../data/sec-debt.json");
+  const { supplementalDebt } = require("../lib/secDebt.ts");
+  for (const [ticker, { cik, currency, balances }] of Object.entries(data)) {
+    for (const [end, [amount, source, evidence]] of Object.entries(balances)) {
+      assert.equal(previous[ticker]?.balances[end], undefined);
+      assert.ok(Number.isFinite(amount) && amount >= 0);
+      assert.match(source, /^(https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/|\d{10}-\d{2}-\d{6}$)/);
+      if (source.startsWith("https:")) assert.ok(source.includes("/" + cik + "/"));
+      if (amount === 0) assert.match(evidence, /^No outstanding borrowings/);
+      if (source.endsWith(".htm") && amount > 0) {
+        const [, values, scale] = evidence.match(/\(([0-9. +]+)\) × (\d+)$/);
+        const total = values.split(" + ").reduce((sum, value) => sum + Number(value), 0);
+        assert.equal(Math.round(total * Number(scale)) / 1e9, amount);
+      }
+      assert.equal(supplementalDebt(ticker, cik, currency, end).debt, amount);
+      assert.equal(supplementalDebt(ticker, cik + 1, currency, end), undefined);
+      assert.equal(supplementalDebt(ticker, cik, "XXX", end), undefined);
+    }
+  }
+});
+
+test("a period-specific balance cannot be carried into a later gap", () => {
+  const { restoreDebt } = require("../lib/secDebt.ts");
+  const { prepareValuationReview } = require("../lib/valuationReview.ts");
+  const ends = ["2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30", "2026-12-31"];
+  const series = { ends, values: ends.map(() => 1) };
+  const filing = restoreDebt("GM", {
+    cik: 1467858, operatingIncome: series, pretax: series, tax: series,
+    balances: Object.fromEntries(ends.map(end => [end, { cash: 1, shares: 1, debt: null }])),
+  });
+  assert.equal(filing.balances["2026-09-30"].debt, 128.743);
+  assert.equal(prepareValuationReview("GM", filing, null).financialQuarters().at(-1).reason, "missing debt");
+});
+
+test("recovered ROIC extends matching histories without overriding newer filings or revisions", () => {
+  const series = require("../data/sec-roic.json").PLTR;
+  const tail = { ends: series.ends.slice(-6), values: series.values.slice(-6) };
+  assert.equal(supplementalCharts("PLTR", { roic: tail }, false).roic.ends.length, 12);
+  const revised = { ...tail, values: tail.values.map(value => value + 1) };
+  assert.equal(supplementalCharts("PLTR", { roic: revised }, false).roic, revised);
+  assert.equal(supplementalCharts("PLTR", { roic: tail }, true).roic, tail);
+  assert.equal(supplementalCharts("BRK.B", {}, false).roic.ends.at(-1), "2013-03-31");
+});

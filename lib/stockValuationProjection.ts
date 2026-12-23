@@ -25,7 +25,7 @@ const readPublishedProjection = unstable_cache(async (ticker: string, revision: 
     throw new Error("Valuation projection changed during refresh");
   }
   return row.valuation_projection;
-}, ["published-stock-valuation-v2"], { revalidate: 3600 });
+}, ["published-stock-valuation-v3"], { revalidate: 3600 });
 
 export async function loadStockValuation(ticker: string, refreshInputs = false, checkedVersion?: Awaited<ReturnType<typeof readStockValuationVersion>>): Promise<StockValuationProjection> {
   // Check the small revision before reading a potentially multi-year chart payload.

@@ -1,0 +1,952 @@
+{
+  "ETN": {
+    "cik": 1551182,
+    "currency": "USD",
+    "balances": {
+      "2011-12-31": [
+        3.773,
+        "0001551182-13-000035",
+        "LongTermDebt ShortTermBorrowings"
+      ]
+    }
+  },
+  "FDX": {
+    "cik": 1048911,
+    "currency": "USD",
+    "balances": {
+      "2026-05-31": [
+        24.969,
+        "0001048911-26-000105",
+        "DebtAndCapitalLeaseObligations"
+      ]
+    }
+  },
+  "GOOG": {
+    "cik": 1652044,
+    "currency": "USD",
+    "balances": {
+      "2014-12-31": [
+        5.001,
+        "0001652044-16-000022",
+        "LongTermDebtNoncurrent DebtCurrent"
+      ]
+    }
+  },
+  "GOOGL": {
+    "cik": 1652044,
+    "currency": "USD",
+    "balances": {
+      "2014-12-31": [
+        5.001,
+        "0001652044-16-000022",
+        "LongTermDebtNoncurrent DebtCurrent"
+      ]
+    }
+  },
+  "HDB": {
+    "cik": 1144967,
+    "currency": "INR",
+    "balances": {
+      "2018-03-31": [
+        1712.108,
+        "0001193125-19-207751",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2019-03-31": [
+        1698.611,
+        "0001193125-20-205311",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2020-03-31": [
+        1403.9359,
+        "0001193125-21-226470",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2021-03-31": [
+        1414.0223,
+        "0001193125-22-206623",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2022-03-31": [
+        2108.501,
+        "0001193125-23-177990",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2023-03-31": [
+        3144.3339,
+        "0001193125-24-187406",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2024-03-31": [
+        7962.5091,
+        "0001193125-25-158722",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2025-03-31": [
+        7172.1763,
+        "0001193125-25-158722",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2012-03-31": [
+        291.0094,
+        "0001193125-13-306595",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2013-03-31": [
+        440.8369,
+        "0001193125-14-288396",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2010-03-31": [
+        174.0194,
+        "0001193125-11-260793",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2011-03-31": [
+        169.9739,
+        "0001193125-12-319190",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2009-03-31": [
+        94.8358,
+        "0001193125-10-221046",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2014-03-31": [
+        545.9841,
+        "0001193125-15-272714",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2016-03-31": [
+        775.8759,
+        "0001193125-17-242366",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2017-03-31": [
+        1053.1863,
+        "0001193125-18-225979",
+        "LongTermDebt ShortTermBorrowings"
+      ]
+    }
+  },
+  "IREN": {
+    "cik": 1878848,
+    "currency": "USD",
+    "balances": {
+      "2022-12-31": [
+        0.111979,
+        "0001140361-23-007261",
+        "Borrowings"
+      ]
+    }
+  },
+  "ITUB": {
+    "cik": 1132597,
+    "currency": "BRL",
+    "balances": {
+      "2010-12-31": [
+        207.809,
+        "0001144204-11-040321",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2008-12-31": [
+        91.949,
+        "0001144204-10-032612",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2009-12-31": [
+        139.701,
+        "0001144204-11-040321",
+        "LongTermDebt ShortTermBorrowings"
+      ]
+    }
+  },
+  "KEY": {
+    "cik": 91576,
+    "currency": "USD",
+    "balances": {
+      "2012-12-31": [
+        7.134,
+        "0001193125-14-069018",
+        "LongTermDebt ShortTermBorrowings"
+      ]
+    }
+  },
+  "MUFG": {
+    "cik": 67088,
+    "currency": "JPY",
+    "balances": {
+      "2011-03-31": [
+        21844.925,
+        "0001193125-12-309692",
+        "LongTermDebt ShortTermBorrowings"
+      ]
+    }
+  },
+  "NOK": {
+    "cik": 924613,
+    "currency": "EUR",
+    "balances": {
+      "2025-12-31": [
+        3.413,
+        "0001628280-26-015034",
+        "Borrowings"
+      ]
+    }
+  },
+  "PMCB": {
+    "cik": 1157075,
+    "currency": "USD",
+    "balances": {
+      "2011-04-30": [
+        0.002372144,
+        "0001262463-12-000081",
+        "LongTermDebt ShortTermBorrowings"
+      ],
+      "2012-01-31": [
+        0.002461981,
+        "0001262463-12-000081",
+        "LongTermDebt ShortTermBorrowings"
+      ]
+    }
+  },
+  "TM": {
+    "cik": 1094517,
+    "currency": "JPY",
+    "balances": {
+      "2010-03-31": [
+        7015.409,
+        "0001193125-11-191732",
+        "DebtAndCapitalLeaseObligations"
+      ],
+      "2011-03-31": [
+        6449.22,
+        "0001193125-12-281223",
+        "DebtAndCapitalLeaseObligations"
+      ],
+      "2012-03-31": [
+        6042.277,
+        "0001193125-13-268044",
+        "DebtAndCapitalLeaseObligations"
+      ],
+      "2013-03-31": [
+        7337.824,
+        "0001193125-13-268044",
+        "DebtAndCapitalLeaseObligations"
+      ],
+      "2019-03-31": [
+        15895.918,
+        "0001193125-20-177015",
+        "LongTermDebt ShortTermBorrowings"
+      ]
+    }
+  },
+  "VTRS": {
+    "cik": 1792044,
+    "currency": "USD",
+    "balances": {
+      "2019-12-31": [
+        12.6719,
+        "0001792044-21-000009",
+        "LongTermDebtNoncurrent DebtCurrent"
+      ]
+    }
+  },
+  "ALAB": {
+    "cik": 1736297,
+    "currency": "USD",
+    "balances": {
+      "2024-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1736297/000173629724000018/alab-20240630.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2024-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1736297/000173629724000043/alab-20240930.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2024-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1736297/000173629725000003/alab-20241231.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1736297/000173629725000031/alab-20250331.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1736297/000173629725000098/alab-20250630.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1736297/000173629725000147/alab-20250930.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1736297/000173629726000010/alab-20251231.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1736297/000173629726000020/alab-20260331.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1736297/000173629726000035/alab-20260630.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1736297/000173629726000045/alab-20260930.htm",
+        "Balance sheet and financing cash flows"
+      ]
+    }
+  },
+  "ALGN": {
+    "cik": 1097149,
+    "currency": "USD",
+    "balances": {
+      "2024-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714924000049/algn-20240630.htm",
+        "Credit facility disclosures"
+      ],
+      "2024-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714924000060/algn-20240930.htm",
+        "Credit facility disclosures"
+      ],
+      "2024-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714925000012/algn-20241231.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714925000034/algn-20250331.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714925000064/algn-20250630.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714925000079/algn-20250930.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714926000014/algn-20251231.htm",
+        "Credit facility disclosures"
+      ],
+      "2026-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714926000040/algn-20260331.htm",
+        "Credit facility disclosures"
+      ],
+      "2026-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714926000060/algn-20260630.htm",
+        "Credit facility disclosures"
+      ],
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714926000081/algn-20260930.htm",
+        "Credit facility disclosures"
+      ]
+    }
+  },
+  "ANET": {
+    "cik": 1596532,
+    "currency": "USD",
+    "balances": {
+      "2024-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1596532/000159653224000279/anet-20240630.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2024-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1596532/000159653224000368/anet-20240930.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2024-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1596532/000159653225000028/anet-20241231.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1596532/000159653225000106/anet-20250331.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1596532/000159653225000216/anet-20250630.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1596532/000159653225000286/anet-20250930.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1596532/000159653226000013/anet-20251231.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1596532/000159653226000078/anet-20260331.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1596532/000159653226000175/anet-20260630.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1596532/000159653226000254/anet-20260930.htm",
+        "Balance sheet and financing cash flows"
+      ]
+    }
+  },
+  "GRMN": {
+    "cik": 1121788,
+    "currency": "USD",
+    "balances": {
+      "2024-06-29": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017024088230/grmn-20240629.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2024-09-28": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017024118582/grmn-20240928.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2024-12-28": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017025022760/grmn-20241228.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-03-29": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017025060555/grmn-20250329.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-06-28": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017025099877/grmn-20250628.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-09-27": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000119312525254605/grmn-20250927.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-12-27": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000119312526056028/grmn-20251227.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-03-28": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000119312526188908/grmn-20260328.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-06-27": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000119312526322114/grmn-20260627.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-09-26": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000119312526435070/grmn-20260926.htm",
+        "Balance sheet and financing cash flows"
+      ]
+    }
+  },
+  "LULU": {
+    "cik": 1397187,
+    "currency": "USD",
+    "balances": {
+      "2026-11-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1397187/000139718726000150/lulu-20261101.htm",
+        "Credit facility disclosures"
+      ]
+    }
+  },
+  "MPWR": {
+    "cik": 1280452,
+    "currency": "USD",
+    "balances": {
+      "2024-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1280452/000143774924024477/mpwr20240630_10q.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2024-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1280452/000143774924033608/mpwr20240930_10q.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2024-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1280452/000143774925005903/mpwr20241231_10k.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1280452/000143774925014522/mpwr20250331_10q.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1280452/000143774925024602/mpwr20250630_10q.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1280452/000143774925033332/mpwr20250930_10q.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1280452/000143774926006113/mpwr20251231_10k.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1280452/000143774926014647/mpwr20260331_10q.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1280452/000162828026053275/mpwr-20260630.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1280452/000162828026069440/mpwr-20260930.htm",
+        "Balance sheet and financing cash flows"
+      ]
+    }
+  },
+  "PLTR": {
+    "cik": 1321655,
+    "currency": "USD",
+    "balances": {
+      "2024-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165524000135/pltr-20240630.htm",
+        "Credit facility disclosures"
+      ],
+      "2024-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165524000209/pltr-20240930.htm",
+        "Credit facility disclosures"
+      ],
+      "2024-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165525000022/pltr-20241231.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165525000066/pltr-20250331.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165525000106/pltr-20250630.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165525000131/pltr-20250930.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000011/pltr-20251231.htm",
+        "Credit facility disclosures"
+      ],
+      "2026-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000028/pltr-20260331.htm",
+        "Credit facility disclosures"
+      ],
+      "2026-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000041/pltr-20260630.htm",
+        "Credit facility disclosures"
+      ],
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000048/pltr-20260930.htm",
+        "Credit facility disclosures"
+      ]
+    }
+  },
+  "RDDT": {
+    "cik": 1713445,
+    "currency": "USD",
+    "balances": {
+      "2024-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1713445/000171344524000054/rddt-20240630.htm",
+        "Facility availability plus letters of credit equals commitment"
+      ],
+      "2024-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1713445/000171344524000102/rddt-20240930.htm",
+        "Facility availability plus letters of credit equals commitment"
+      ],
+      "2024-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1713445/000171344525000018/rddt-20241231.htm",
+        "Facility availability plus letters of credit equals commitment"
+      ],
+      "2025-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1713445/000171344525000102/rddt-20250331.htm",
+        "Facility availability plus letters of credit equals commitment"
+      ],
+      "2025-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1713445/000171344525000196/rddt-20250630.htm",
+        "Facility availability plus letters of credit equals commitment"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1713445/000171344525000227/rddt-20250930.htm",
+        "Facility availability plus letters of credit equals commitment"
+      ],
+      "2025-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1713445/000171344526000022/rddt-20251231.htm",
+        "Facility availability plus letters of credit equals commitment"
+      ],
+      "2026-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1713445/000171344526000069/rddt-20260331.htm",
+        "Facility availability plus letters of credit equals commitment"
+      ],
+      "2026-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1713445/000171344526000100/rddt-20260630.htm",
+        "Facility availability plus letters of credit equals commitment"
+      ],
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1713445/000171344526000116/rddt-20260930.htm",
+        "Facility availability plus letters of credit equals commitment"
+      ]
+    }
+  },
+  "TPL": {
+    "cik": 1811074,
+    "currency": "USD",
+    "balances": {
+      "2024-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107424000049/tpl-20240630.htm",
+        "Credit facility disclosures"
+      ],
+      "2024-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107424000061/tpl-20240930.htm",
+        "Credit facility disclosures"
+      ],
+      "2024-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107425000044/tpl-20241231.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107425000060/tpl-20250331.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107425000077/tpl-20250630.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107425000096/tpl-20250930.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107426000018/tpl-20251231.htm",
+        "Credit facility disclosures"
+      ],
+      "2026-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107426000035/tpl-20260331.htm",
+        "Credit facility disclosures"
+      ],
+      "2026-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107426000058/tpl-20260630.htm",
+        "Credit facility disclosures"
+      ],
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107426000077/tpl-20260930.htm",
+        "Credit facility disclosures"
+      ]
+    }
+  },
+  "VEEV": {
+    "cik": 1393052,
+    "currency": "USD",
+    "balances": {
+      "2024-07-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305224000062/veev-20240731.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2024-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305224000075/veev-20241031.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-01-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305225000022/veev-20250131.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-04-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305225000042/veev-20250430.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-07-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305225000067/veev-20250731.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305225000078/veev-20251031.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-01-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305226000014/veev-20260131.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-04-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305226000026/veev-20260430.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-07-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305226000036/veev-20260731.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305226000050/veev-20261031.htm",
+        "Balance sheet and financing cash flows"
+      ]
+    }
+  },
+  "ZM": {
+    "cik": 1585521,
+    "currency": "USD",
+    "balances": {
+      "2024-07-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1585521/000158552124000181/zm-20240731.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2024-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1585521/000158552124000260/zm-20241031.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-01-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1585521/000158552125000042/zm-20250131.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-04-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1585521/000158552125000090/zm-20250430.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-07-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1585521/000158552125000141/zm-20250731.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2025-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1585521/000158552125000202/zm-20251031.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-01-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1585521/000158552126000030/zm-20260131.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-04-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1585521/000158552126000071/zm-20260430.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-07-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1585521/000158552126000121/zm-20260731.htm",
+        "Balance sheet and financing cash flows"
+      ],
+      "2026-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1585521/000158552126000173/zm-20261031.htm",
+        "Balance sheet and financing cash flows"
+      ]
+    }
+  },
+  "VRTX": {
+    "cik": 875320,
+    "currency": "USD",
+    "balances": {
+      "2020-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532020000030/vrtx-20200630.htm",
+        "Credit facility disclosures"
+      ],
+      "2020-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532020000043/vrtx-20200930.htm",
+        "Credit facility disclosures"
+      ],
+      "2020-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532021000006/vrtx-20201231.htm",
+        "Credit facility disclosures"
+      ],
+      "2021-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532021000015/vrtx-20210331.htm",
+        "Credit facility disclosures"
+      ],
+      "2021-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532021000027/vrtx-20210630.htm",
+        "Credit facility disclosures"
+      ],
+      "2021-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532021000033/vrtx-20210930.htm",
+        "Credit facility disclosures"
+      ],
+      "2021-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532022000007/vrtx-20211231.htm",
+        "Credit facility disclosures"
+      ],
+      "2022-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532022000014/vrtx-20220331.htm",
+        "Credit facility disclosures"
+      ],
+      "2022-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532022000030/vrtx-20220630.htm",
+        "Credit facility disclosures"
+      ],
+      "2022-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532022000038/vrtx-20220930.htm",
+        "Credit facility disclosures"
+      ],
+      "2022-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532023000007/vrtx-20221231.htm",
+        "Credit facility disclosures"
+      ],
+      "2023-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532023000012/vrtx-20230331.htm",
+        "Credit facility disclosures"
+      ],
+      "2023-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532023000021/vrtx-20230630.htm",
+        "Credit facility disclosures"
+      ],
+      "2023-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532023000031/vrtx-20230930.htm",
+        "Credit facility disclosures"
+      ],
+      "2023-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532024000062/vrtx-20231231.htm",
+        "Credit facility disclosures"
+      ],
+      "2024-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532024000139/vrtx-20240331.htm",
+        "Credit facility disclosures"
+      ],
+      "2024-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532024000198/vrtx-20240630.htm",
+        "Credit facility disclosures"
+      ],
+      "2024-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532024000223/vrtx-20240930.htm",
+        "Credit facility disclosures"
+      ],
+      "2024-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532025000053/vrtx-20241231.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532025000192/vrtx-20250331.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532025000216/vrtx-20250630.htm",
+        "Credit facility disclosures"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532025000232/vrtx-20250930.htm",
+        "Credit facility disclosures"
+      ],
+      "2026-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532026000173/vrtx-20260331.htm",
+        "Credit facility disclosures"
+      ],
+      "2026-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/875320/000087532026000259/vrtx-20260630.htm",
+        "Balance sheet and financing cash flows before July loan agreement"
+      ]
+    }
+  }
+}

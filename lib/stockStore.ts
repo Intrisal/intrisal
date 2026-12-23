@@ -1,3 +1,4 @@
+import { restoreDebt } from "@/lib/secDebt";
 import { supplementalCharts, supplementalPe } from "@/lib/secSupplement";
 import { cachedMarketData, readMarketBlocks, rememberMarketData } from "@/lib/marketReadCache";
 import { recordResponse } from "@/lib/workflowUsage";
@@ -623,13 +624,17 @@ export async function readAdjustedEpsAccessionsSince(since: string) {
   }
 }
 
+function withReviewedDebt(row: StoredTicker) {
+  return row.edgar_snapshot ? { ...row, edgar_snapshot: restoreDebt(row.ticker, row.edgar_snapshot) } : row;
+}
+
 export async function readTicker(ticker: string) {
   const [row] = await rest<StoredTicker[]>("tickers", {
     select: "ticker,name,cik,edgar_snapshot,edgar_fetched_at,prices_fetched_at",
     ticker: "eq." + ticker,
     limit: "1",
   });
-  return row;
+  return row && withReviewedDebt(row);
 }
 
 const reviewedCompanyDescriptions: Partial<Record<string, Omit<CompanyDescription, "name">>> = reviewedDescriptions;
@@ -986,7 +991,7 @@ export async function readTickers(tickers: string[]) {
   return rest<StoredTicker[]>("tickers", {
     select: "ticker,name,cik,edgar_snapshot,edgar_fetched_at,prices_fetched_at",
     ticker: tickerInFilter(tickers),
-  });
+  }).then(rows => rows.map(withReviewedDebt));
 }
 
 export function readWatchlistCompanyFields(tickers: string[]) {

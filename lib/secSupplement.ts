@@ -33,7 +33,21 @@ export function supplementalEps(ticker: string, filing: EdgarFundamentals, eps: 
   return { ends, values: ends.map(end => values.get(end)!) };
 }
 
+// Precomputed with loadFundamentalRatios for existing empty projections.
+const reviewedRoic: Record<string, QuarterlySeries> = require("../data/sec-roic.json");
+
 export function supplementalCharts(ticker: string, charts: FundamentalCharts, quarterly: boolean) {
+  const recovered = reviewedRoic[ticker];
+  const existing = charts.roic;
+  // Prefer fresh filings. Only extend a shorter cached series when the
+  // complete overlapping suffix still agrees with the reviewed history.
+  if (!quarterly && recovered && (!existing?.ends.length ||
+      (existing.ends.length < recovered.ends.length && existing.ends.every((date, i) => {
+        const offset = recovered.ends.length - existing.ends.length + i;
+        return recovered.ends[offset] === date && recovered.values[offset] === existing.values[i];
+      })))) {
+    charts = { ...charts, roic: recovered };
+  }
   const extra = data[ticker]?.[quarterly ? "quarterly" : "charts"];
   if (!extra) return charts;
   const result = { ...charts };

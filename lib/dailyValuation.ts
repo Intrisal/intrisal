@@ -111,7 +111,7 @@ export async function buildDailyValuationHistory(
   return { ...continuousDailyHistory(daily, history.asOf, marketDates, history.dates[0]), filingHash, sessionHash };
 }
 
-export const loadDailyValuationHistory = cacheStockValuation("daily-valuation-v5", buildDailyValuationHistory);
+export const loadDailyValuationHistory = cacheStockValuation("daily-valuation-v6", buildDailyValuationHistory);
 
 export async function loadDailyValuation(ticker: string, prices?: ReturnType<typeof readCachedPrices>) {
   return (await (prices ? buildDailyValuationHistory(ticker, prices) : loadDailyValuationHistory(ticker))).daily;

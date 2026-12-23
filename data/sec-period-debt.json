@@ -1,0 +1,3380 @@
+{
+  "TXT": {
+    "cik": 217346,
+    "currency": "USD",
+    "balances": {
+      "2026-10-03": [
+        3.804,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734626000044/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (355 + 3110 + 339) × 1000000"
+      ],
+      "2026-07-04": [
+        3.805,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734626000036/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (355 + 3111 + 339) × 1000000"
+      ],
+      "2026-04-04": [
+        3.805,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734626000012/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (355 + 3111 + 339) × 1000000"
+      ],
+      "2025-09-27": [
+        3.734,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734625000077/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (356 + 3038 + 340) × 1000000"
+      ],
+      "2025-06-28": [
+        3.734,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734625000068/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (356 + 3038 + 340) × 1000000"
+      ],
+      "2025-03-29": [
+        3.734,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734625000046/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (356 + 3038 + 340) × 1000000"
+      ],
+      "2024-09-28": [
+        3.582,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734624000092/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (357 + 2884 + 341) × 1000000"
+      ],
+      "2024-06-29": [
+        3.583,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734624000084/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (357 + 2884 + 342) × 1000000"
+      ],
+      "2024-03-30": [
+        3.517,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734624000052/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (357 + 2818 + 342) × 1000000"
+      ],
+      "2023-09-30": [
+        3.531,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734623000033/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (357 + 2824 + 350) × 1000000"
+      ],
+      "2023-07-01": [
+        3.536,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734623000023/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (357 + 2825 + 354) × 1000000"
+      ],
+      "2023-04-01": [
+        3.55,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734623000014/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (357 + 2826 + 367) × 1000000"
+      ],
+      "2022-10-01": [
+        3.563,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734622000025/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (7 + 3176 + 380) × 1000000"
+      ],
+      "2022-07-02": [
+        3.566,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734622000021/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (7 + 3177 + 382) × 1000000"
+      ],
+      "2022-04-02": [
+        3.655,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734622000016/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (7 + 3178 + 470) × 1000000"
+      ],
+      "2021-10-02": [
+        3.772,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734621000060/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (7 + 3180 + 585) × 1000000"
+      ],
+      "2021-07-03": [
+        3.833,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734621000055/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (7 + 3182 + 644) × 1000000"
+      ],
+      "2021-04-03": [
+        4.093,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734621000036/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (257 + 3183 + 653) × 1000000"
+      ],
+      "2020-10-03": [
+        4.724,
+        "https://www.sec.gov/Archives/edgar/data/217346/000021734620000069/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (859 + 3199 + 666) × 1000000"
+      ],
+      "2020-07-04": [
+        4.732,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465920088960/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (1107 + 2955 + 670) × 1000000"
+      ],
+      "2020-04-04": [
+        5.034,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465920055073/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (1396 + 2956 + 682) × 1000000"
+      ],
+      "2019-09-28": [
+        4.172,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465919055774/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (568 + 2909 + 695) × 1000000"
+      ],
+      "2019-06-29": [
+        4.07,
+        "https://www.sec.gov/Archives/edgar/data/217346/000141057819000544/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (457 + 2910 + 703) × 1000000"
+      ],
+      "2019-03-30": [
+        3.886,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465919023385/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (363 + 2812 + 711) × 1000000"
+      ],
+      "2018-09-29": [
+        3.866,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465918063918/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (9 + 3069 + 788) × 1000000"
+      ],
+      "2018-06-30": [
+        3.888,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465918047226/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (9 + 3070 + 809) × 1000000"
+      ],
+      "2018-03-31": [
+        3.918,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465918026597/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (16 + 3083 + 819) × 1000000"
+      ],
+      "2017-09-30": [
+        4.283,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465917064241/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (364 + 3078 + 841) × 1000000"
+      ],
+      "2017-07-01": [
+        4.004,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465917047241/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (362 + 2774 + 868) × 1000000"
+      ],
+      "2017-04-01": [
+        4.115,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465917026335/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (462 + 2768 + 885) × 1000000"
+      ],
+      "2016-10-01": [
+        3.822,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465916152425/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (126 + 2777 + 919) × 1000000"
+      ],
+      "2016-07-02": [
+        3.912,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465916134869/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (278 + 2785 + 849) × 1000000"
+      ],
+      "2016-04-02": [
+        3.997,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465916114825/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (309 + 2800 + 888) × 1000000"
+      ],
+      "2015-10-03": [
+        3.772,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465915073479/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (414 + 2391 + 967) × 1000000"
+      ],
+      "2015-07-04": [
+        3.884,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465915054257/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (263 + 2650 + 971) × 1000000"
+      ],
+      "2014-06-28": [
+        4.257,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465914052989/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (358 + 2686 + 1213) × 1000000"
+      ],
+      "2014-03-29": [
+        4.472,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465914033439/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|debt (543 + 2682 + 1247) × 1000000"
+      ],
+      "2013-09-28": [
+        3.298,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465913077516/R4.htm",
+        "current portion of long-term debt and short-term debt|long-term debt|debt (104 + 1916 + 1278) × 1000000"
+      ],
+      "2013-06-29": [
+        3.609,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465913056273/R4.htm",
+        "current portion of long-term debt and short-term debt|long-term debt|debt (374 + 1904 + 1331) × 1000000"
+      ],
+      "2013-03-30": [
+        3.733,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465913032739/R4.htm",
+        "current portion of long-term debt and short-term debt|long-term debt|debt (426 + 1749 + 1558) × 1000000"
+      ],
+      "2012-09-29": [
+        4.073,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465912071046/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (521 + 1817 + 1735) × 1000000"
+      ],
+      "2012-06-30": [
+        4.126,
+        "https://www.sec.gov/Archives/edgar/data/217346/000110465912051224/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (507 + 1809 + 1810) × 1000000"
+      ],
+      "2012-03-31": [
+        4.314,
+        "https://www.sec.gov/Archives/edgar/data/217346/000119312512184508/R4.htm",
+        "current portion of long-term debt|long-term debt|debt (464 + 2013 + 1837) × 1000000"
+      ],
+      "2011-10-01": [
+        5.433,
+        "https://www.sec.gov/Archives/edgar/data/217346/000095012311092910/R3.htm",
+        "short term and current portion of long-term debt|long-term debt|debt (589 + 2473 + 2371) × 1000000"
+      ],
+      "2011-07-02": [
+        5.042,
+        "https://www.sec.gov/Archives/edgar/data/217346/000095012311070043/R3.htm",
+        "short term and current portion of long-term debt|long-term debt|debt (351 + 2192 + 2499) × 1000000"
+      ]
+    }
+  },
+  "AES": {
+    "cik": 874761,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        33.264,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476126000156/R2.htm",
+        "short-term debt|long-term debt|short-term debt|long-term debt (0 + 6361 + 2950 + 23953) × 1000000"
+      ],
+      "2026-06-30": [
+        32.117,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476126000144/R2.htm",
+        "short-term debt|long-term debt|short-term debt|long-term debt (300 + 5800 + 3162 + 22855) × 1000000"
+      ],
+      "2026-03-31": [
+        30.999,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476126000120/R2.htm",
+        "short-term debt|long-term debt|short-term debt|long-term debt (919 + 5252 + 2281 + 22547) × 1000000"
+      ],
+      "2025-09-30": [
+        30.849,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476125000084/R2.htm",
+        "short-term debt|long-term debt|short-term debt|long-term debt (1442000000 + 4804000000 + 2944000000 + 21659000000) × 1"
+      ],
+      "2025-06-30": [
+        30.271,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476125000075/R2.htm",
+        "short-term debt|long-term debt|short-term debt|long-term debt (990000000 + 4802000000 + 2727000000 + 21752000000) × 1"
+      ],
+      "2025-03-31": [
+        30.576,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476125000035/R2.htm",
+        "short-term debt|long-term debt|short-term debt|long-term debt (1177000000 + 4801000000 + 2990000000 + 21608000000) × 1"
+      ],
+      "2023-06-30": [
+        26.543,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476123000071/R2.htm",
+        "recourse debt|non-recourse debt|recourse debt|non-recourse debt (500000000 + 2445000000 + 4976000000 + 18622000000) × 1"
+      ],
+      "2023-03-31": [
+        24.831,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476123000039/R2.htm",
+        "recourse debt|non-recourse debt|recourse debt|non-recourse debt (500000000 + 1737000000 + 4081000000 + 18513000000) × 1"
+      ],
+      "2020-03-31": [
+        21.09,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476120000027/R2.htm",
+        "recourse debt|non-recourse debt|recourse debt|non-recourse debt (498 + 1725 + 3507 + 15360) × 1000000"
+      ],
+      "2015-09-30": [
+        20.698,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476115000062/R2.htm",
+        "recourse debt|non-recourse debt|recourse debt|non-recourse debt (0 + 2300 + 5107 + 13291) × 1000000"
+      ]
+    }
+  },
+  "BRK.A": {
+    "cik": 1067983,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        130.783,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (45767 + 85016) × 1000000"
+      ],
+      "2026-06-30": [
+        128.599,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312526341032/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (43302 + 85297) × 1000000"
+      ],
+      "2026-03-31": [
+        128.886,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312526202243/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (42835 + 86051) × 1000000"
+      ],
+      "2025-12-31": [
+        129.081,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312526083899/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (45763 + 83318) × 1000000"
+      ],
+      "2025-09-30": [
+        127.243,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312525261548/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (45617 + 81626) × 1000000"
+      ],
+      "2025-06-30": [
+        127.02,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017025101578/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (45040 + 81980) × 1000000"
+      ],
+      "2025-03-31": [
+        125.927,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017025063112/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (44461 + 81466) × 1000000"
+      ],
+      "2024-12-31": [
+        124.762,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017025025210/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (44885 + 79877) × 1000000"
+      ],
+      "2024-09-30": [
+        124.507,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017024120241/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (43651 + 80856) × 1000000"
+      ],
+      "2024-06-30": [
+        123.628,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017024090305/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (41940 + 81688) × 1000000"
+      ],
+      "2024-03-31": [
+        122.754,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017024053185/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (40723 + 82031) × 1000000"
+      ],
+      "2023-12-31": [
+        128.271,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017024019719/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (42692 + 85579) × 1000000"
+      ],
+      "2023-09-30": [
+        124.781,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017023058993/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (40941 + 83840) × 1000000"
+      ],
+      "2023-06-30": [
+        125.347,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017023038705/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (41389 + 83958) × 1000000"
+      ],
+      "2023-03-31": [
+        123.624,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017023018438/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (41436 + 82188) × 1000000"
+      ],
+      "2022-09-30": [
+        116.496,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017022022287/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (41535 + 74961) × 1000000"
+      ],
+      "2022-06-30": [
+        119.081,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459022028282/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (42640 + 76441) × 1000000"
+      ],
+      "2022-03-31": [
+        119.661,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459022016907/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (44890 + 74771) × 1000000"
+      ],
+      "2021-09-30": [
+        114.965,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459021055032/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (39645 + 75320) × 1000000"
+      ],
+      "2021-06-30": [
+        115.223,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459021042312/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (40561 + 74662) × 1000000"
+      ],
+      "2021-03-31": [
+        114.531,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459021022703/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (39556 + 74975) × 1000000"
+      ],
+      "2020-12-31": [
+        116.895,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459021009611/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (41522 + 75373) × 1000000"
+      ],
+      "2020-09-30": [
+        107.691,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459020052144/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (38891 + 68800) × 1000000"
+      ],
+      "2020-06-30": [
+        106.689,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459020038544/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (38243 + 68446) × 1000000"
+      ],
+      "2020-03-31": [
+        104.233,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459020020599/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (37486 + 66747) × 1000000"
+      ],
+      "2019-12-31": [
+        103.368,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459020005874/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (37590 + 65778) × 1000000"
+      ],
+      "2019-09-30": [
+        102.194,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095012319009995/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (37176 + 65018) × 1000000"
+      ],
+      "2019-06-30": [
+        99.907,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459019028491/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (36025 + 63882) × 1000000"
+      ],
+      "2019-03-31": [
+        97.193,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312519137433/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (33847 + 63346) × 1000000"
+      ],
+      "2018-12-31": [
+        97.49,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312519048926/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (34975 + 62515) × 1000000"
+      ],
+      "2018-09-30": [
+        97.64,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312518317734/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (24271 + 62599 + 10770) × 1000000"
+      ],
+      "2018-06-30": [
+        96.773,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312518238892/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (25158 + 62664 + 8951) × 1000000"
+      ],
+      "2018-03-31": [
+        99.085,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312518153460/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (25663 + 62667 + 10755) × 1000000"
+      ],
+      "2017-12-31": [
+        102.587,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312518057033/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (27324 + 62178 + 13085) × 1000000"
+      ],
+      "2017-09-30": [
+        101.49,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312517332829/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (27262 + 61147 + 13081) × 1000000"
+      ],
+      "2017-06-30": [
+        102.27,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312517248832/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (27781 + 60701 + 13788) × 1000000"
+      ],
+      "2017-03-31": [
+        103.956,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312517160889/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (27416 + 60925 + 15615) × 1000000"
+      ],
+      "2016-12-31": [
+        101.644,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312517056969/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (27175 + 59085 + 15384) × 1000000"
+      ],
+      "2016-09-30": [
+        101.798,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312516760194/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (27514 + 58811 + 15473) × 1000000"
+      ],
+      "2016-06-30": [
+        101.413,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312516673492/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (27567 + 58595 + 15251) × 1000000"
+      ],
+      "2016-03-31": [
+        101.539,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312516582004/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (28073 + 58110 + 15356) × 1000000"
+      ],
+      "2015-12-31": [
+        84.289,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312516483023/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (14599 + 57739 + 11951) × 1000000"
+      ],
+      "2015-09-30": [
+        84.911,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312515370187/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (14556 + 57872 + 12483) × 1000000"
+      ],
+      "2015-06-30": [
+        84.578,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312515283231/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (14746 + 57269 + 12563) × 1000000"
+      ],
+      "2014-09-30": [
+        74.812,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312514403605/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (12328 + 49694 + 12790) × 1000000"
+      ],
+      "2014-06-30": [
+        74.087,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312514291724/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (12410 + 48840 + 12837) × 1000000"
+      ],
+      "2014-03-31": [
+        73.223,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312514180321/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (12448 + 47751 + 13024) × 1000000"
+      ],
+      "2013-09-30": [
+        65.749,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312513423169/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13023 + 40016 + 12710) × 1000000"
+      ],
+      "2013-03-31": [
+        63.249,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312513199397/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13399 + 36890 + 12960) × 1000000"
+      ],
+      "2012-12-31": [
+        62.736,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312513087679/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13535 + 36156 + 13045) × 1000000"
+      ],
+      "2012-09-30": [
+        62.509,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312512449402/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13405 + 35732 + 13372) × 1000000"
+      ],
+      "2012-06-30": [
+        61.132,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000115752312004238/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13531 + 34148 + 13453) × 1000000"
+      ],
+      "2012-03-31": [
+        61.835,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000115752312002551/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13635 + 34523 + 13677) × 1000000"
+      ],
+      "2011-12-31": [
+        60.384,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312512079022/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13768 + 32580 + 14036) × 1000000"
+      ],
+      "2011-09-30": [
+        60.484,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000115752311006500/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13748 + 32644 + 14092) × 1000000"
+      ],
+      "2011-06-30": [
+        56.717,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000115752311004793/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (10161 + 32276 + 14280) × 1000000"
+      ]
+    }
+  },
+  "BRK.B": {
+    "cik": 1067983,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        130.783,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (45767 + 85016) × 1000000"
+      ],
+      "2026-06-30": [
+        128.599,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312526341032/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (43302 + 85297) × 1000000"
+      ],
+      "2026-03-31": [
+        128.886,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312526202243/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (42835 + 86051) × 1000000"
+      ],
+      "2025-12-31": [
+        129.081,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312526083899/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (45763 + 83318) × 1000000"
+      ],
+      "2025-09-30": [
+        127.243,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312525261548/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (45617 + 81626) × 1000000"
+      ],
+      "2025-06-30": [
+        127.02,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017025101578/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (45040 + 81980) × 1000000"
+      ],
+      "2025-03-31": [
+        125.927,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017025063112/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (44461 + 81466) × 1000000"
+      ],
+      "2024-12-31": [
+        124.762,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017025025210/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (44885 + 79877) × 1000000"
+      ],
+      "2024-09-30": [
+        124.507,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017024120241/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (43651 + 80856) × 1000000"
+      ],
+      "2024-06-30": [
+        123.628,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017024090305/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (41940 + 81688) × 1000000"
+      ],
+      "2024-03-31": [
+        122.754,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017024053185/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (40723 + 82031) × 1000000"
+      ],
+      "2023-12-31": [
+        128.271,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017024019719/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (42692 + 85579) × 1000000"
+      ],
+      "2023-09-30": [
+        124.781,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017023058993/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (40941 + 83840) × 1000000"
+      ],
+      "2023-06-30": [
+        125.347,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017023038705/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (41389 + 83958) × 1000000"
+      ],
+      "2023-03-31": [
+        123.624,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017023018438/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (41436 + 82188) × 1000000"
+      ],
+      "2022-09-30": [
+        116.496,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095017022022287/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (41535 + 74961) × 1000000"
+      ],
+      "2022-06-30": [
+        119.081,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459022028282/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (42640 + 76441) × 1000000"
+      ],
+      "2022-03-31": [
+        119.661,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459022016907/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (44890 + 74771) × 1000000"
+      ],
+      "2021-09-30": [
+        114.965,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459021055032/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (39645 + 75320) × 1000000"
+      ],
+      "2021-06-30": [
+        115.223,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459021042312/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (40561 + 74662) × 1000000"
+      ],
+      "2021-03-31": [
+        114.531,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459021022703/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (39556 + 74975) × 1000000"
+      ],
+      "2020-12-31": [
+        116.895,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459021009611/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (41522 + 75373) × 1000000"
+      ],
+      "2020-09-30": [
+        107.691,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459020052144/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (38891 + 68800) × 1000000"
+      ],
+      "2020-06-30": [
+        106.689,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459020038544/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (38243 + 68446) × 1000000"
+      ],
+      "2020-03-31": [
+        104.233,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459020020599/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (37486 + 66747) × 1000000"
+      ],
+      "2019-12-31": [
+        103.368,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459020005874/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (37590 + 65778) × 1000000"
+      ],
+      "2019-09-30": [
+        102.194,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000095012319009995/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (37176 + 65018) × 1000000"
+      ],
+      "2019-06-30": [
+        99.907,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000156459019028491/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (36025 + 63882) × 1000000"
+      ],
+      "2019-03-31": [
+        97.193,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312519137433/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (33847 + 63346) × 1000000"
+      ],
+      "2018-12-31": [
+        97.49,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312519048926/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings (34975 + 62515) × 1000000"
+      ],
+      "2018-09-30": [
+        97.64,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312518317734/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (24271 + 62599 + 10770) × 1000000"
+      ],
+      "2018-06-30": [
+        96.773,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312518238892/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (25158 + 62664 + 8951) × 1000000"
+      ],
+      "2018-03-31": [
+        99.085,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312518153460/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (25663 + 62667 + 10755) × 1000000"
+      ],
+      "2017-12-31": [
+        102.587,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312518057033/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (27324 + 62178 + 13085) × 1000000"
+      ],
+      "2017-09-30": [
+        101.49,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312517332829/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (27262 + 61147 + 13081) × 1000000"
+      ],
+      "2017-06-30": [
+        102.27,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312517248832/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (27781 + 60701 + 13788) × 1000000"
+      ],
+      "2017-03-31": [
+        103.956,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312517160889/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (27416 + 60925 + 15615) × 1000000"
+      ],
+      "2016-12-31": [
+        101.644,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312517056969/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (27175 + 59085 + 15384) × 1000000"
+      ],
+      "2016-09-30": [
+        101.798,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312516760194/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (27514 + 58811 + 15473) × 1000000"
+      ],
+      "2016-06-30": [
+        101.413,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312516673492/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (27567 + 58595 + 15251) × 1000000"
+      ],
+      "2016-03-31": [
+        101.539,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312516582004/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (28073 + 58110 + 15356) × 1000000"
+      ],
+      "2015-12-31": [
+        84.289,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312516483023/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (14599 + 57739 + 11951) × 1000000"
+      ],
+      "2015-09-30": [
+        84.911,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312515370187/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (14556 + 57872 + 12483) × 1000000"
+      ],
+      "2015-06-30": [
+        84.578,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312515283231/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (14746 + 57269 + 12563) × 1000000"
+      ],
+      "2014-09-30": [
+        74.812,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312514403605/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (12328 + 49694 + 12790) × 1000000"
+      ],
+      "2014-06-30": [
+        74.087,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312514291724/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (12410 + 48840 + 12837) × 1000000"
+      ],
+      "2014-03-31": [
+        73.223,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312514180321/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (12448 + 47751 + 13024) × 1000000"
+      ],
+      "2013-09-30": [
+        65.749,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312513423169/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13023 + 40016 + 12710) × 1000000"
+      ],
+      "2013-03-31": [
+        63.249,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312513199397/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13399 + 36890 + 12960) × 1000000"
+      ],
+      "2012-12-31": [
+        62.736,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312513087679/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13535 + 36156 + 13045) × 1000000"
+      ],
+      "2012-09-30": [
+        62.509,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312512449402/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13405 + 35732 + 13372) × 1000000"
+      ],
+      "2012-06-30": [
+        61.132,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000115752312004238/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13531 + 34148 + 13453) × 1000000"
+      ],
+      "2012-03-31": [
+        61.835,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000115752312002551/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13635 + 34523 + 13677) × 1000000"
+      ],
+      "2011-12-31": [
+        60.384,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000119312512079022/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13768 + 32580 + 14036) × 1000000"
+      ],
+      "2011-09-30": [
+        60.484,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000115752311006500/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (13748 + 32644 + 14092) × 1000000"
+      ],
+      "2011-06-30": [
+        56.717,
+        "https://www.sec.gov/Archives/edgar/data/1067983/000115752311004793/R2.htm",
+        "notes payable and other borrowings|notes payable and other borrowings|notes payable and other borrowings (10161 + 32276 + 14280) × 1000000"
+      ]
+    }
+  },
+  "CAT": {
+    "cik": 18230,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        45.201,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823026000057/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|long-term debt due within one year|long-term debt due after one year (4855 + 8144 + 21552 + 36 + 10614) × 1000000"
+      ],
+      "2026-06-30": [
+        45.146,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823026000046/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|long-term debt due within one year|long-term debt due after one year (5046 + 8026 + 21384 + 35 + 10655) × 1000000"
+      ],
+      "2026-03-31": [
+        43.066,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823026000021/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|long-term debt due within one year|long-term debt due after one year (4729 + 7660 + 19971 + 35 + 10671) × 1000000"
+      ],
+      "2025-09-30": [
+        41.534,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823025000048/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|long-term debt due within one year|long-term debt due after one year (4509 + 9257 + 17067 + 32 + 10669) × 1000000"
+      ],
+      "2025-06-30": [
+        40.748,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823025000040/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|long-term debt due within one year|long-term debt due after one year (4485 + 8285 + 17294 + 30 + 10654) × 1000000"
+      ],
+      "2025-03-31": [
+        38.588,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823025000016/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|long-term debt due within one year|long-term debt due after one year (3454 + 9286 + 17201 + 29 + 8618) × 1000000"
+      ],
+      "2024-09-30": [
+        37.901,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823024000053/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|long-term debt due within one year|long-term debt due after one year (3725 + 8346 + 17150 + 46 + 8634) × 1000000"
+      ],
+      "2024-06-30": [
+        37.311,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823024000045/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|long-term debt due within one year|long-term debt due after one year (5298 + 8132 + 15299 + 45 + 8537) × 1000000"
+      ],
+      "2024-03-31": [
+        37.853,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823024000020/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|long-term debt due within one year|long-term debt due after one year (3568 + 8409 + 16292 + 1045 + 8539) × 1000000"
+      ],
+      "2023-09-30": [
+        37.139,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823023000056/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|short-term borrowings|long-term debt due within one year|long-term debt due after one year (0 + 1043 + 8470 + 4218 + 7619 + 15789) × 1000000"
+      ],
+      "2023-06-30": [
+        37.699,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823023000047/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|short-term borrowings|long-term debt due within one year|long-term debt due after one year (0 + 1043 + 8535 + 5548 + 8123 + 14450) × 1000000"
+      ],
+      "2023-03-31": [
+        37.038,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823023000022/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|short-term borrowings|long-term debt due within one year|long-term debt due after one year (0 + 37 + 9558 + 5841 + 6287 + 15315) × 1000000"
+      ],
+      "2022-09-30": [
+        36.525,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823022000223/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|short-term borrowings|long-term debt due within one year|long-term debt due after one year (3 + 120 + 9479 + 4199 + 6694 + 16030) × 1000000"
+      ],
+      "2022-06-30": [
+        36.962,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823022000183/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|short-term borrowings|long-term debt due within one year|long-term debt due after one year (0 + 124 + 9589 + 5002 + 5617 + 16630) × 1000000"
+      ],
+      "2022-03-31": [
+        37.584,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823022000112/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|short-term borrowings|long-term debt due within one year|long-term debt due after one year (0 + 127 + 9636 + 4501 + 7679 + 15641) × 1000000"
+      ],
+      "2021-09-30": [
+        36.784,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823021000260/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|short-term borrowings|long-term debt due within one year|long-term debt due after one year (0 + 48 + 9759 + 3247 + 6335 + 17395) × 1000000"
+      ],
+      "2021-06-30": [
+        37.585,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823021000221/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|short-term borrowings|long-term debt due within one year|long-term debt due after one year (4 + 50 + 9752 + 3421 + 7906 + 16452) × 1000000"
+      ],
+      "2021-03-31": [
+        38.18,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823021000151/R4.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|short-term borrowings|long-term debt due within one year|long-term debt due after one year (0 + 1301 + 9751 + 3625 + 6898 + 16605) × 1000000"
+      ],
+      "2020-09-30": [
+        38.126,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823020000297/R5.htm",
+        "short-term borrowings|long-term debt due within one year|long-term debt due after one year|short-term borrowings|long-term debt due within one year|long-term debt due after one year (0 + 1397 + 9742 + 2660 + 7962 + 16365) × 1000000"
+      ],
+      "2020-06-30": [
+        38.622,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823020000214/R6.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (13 + 4301 + 1395 + 6006 + 9729 + 17178) × 1000000"
+      ],
+      "2020-03-31": [
+        37.093,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823020000155/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (0 + 4789 + 143 + 7792 + 8998 + 15371) × 1000000"
+      ],
+      "2019-09-30": [
+        37.906,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823019000281/R6.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (0 + 4268 + 25 + 8025 + 9134 + 16454) × 1000000"
+      ],
+      "2019-06-30": [
+        36.278,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823019000224/R6.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (0 + 5266 + 13 + 6235 + 7657 + 17107) × 1000000"
+      ],
+      "2019-03-31": [
+        35.782,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823019000153/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (4 + 5586 + 13 + 5939 + 7650 + 16590) × 1000000"
+      ],
+      "2018-09-30": [
+        35.773,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823018000293/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (59 + 4462 + 10 + 5801 + 7991 + 17450) × 1000000"
+      ],
+      "2018-06-30": [
+        36.169,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823018000229/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (35 + 6185 + 9 + 6241 + 7982 + 15717) × 1000000"
+      ],
+      "2018-03-31": [
+        35.315,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823018000136/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (7 + 5726 + 8 + 6409 + 7980 + 15185) × 1000000"
+      ],
+      "2017-09-30": [
+        35.924,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823017000305/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (11 + 5459 + 5 + 5614 + 8820 + 16015) × 1000000"
+      ],
+      "2017-06-30": [
+        37.192,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823017000245/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (5 + 6775 + 5 + 6592 + 8815 + 15000) × 1000000"
+      ],
+      "2017-03-31": [
+        38.282,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823017000145/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (436 + 7385 + 505 + 6231 + 8804 + 14921) × 1000000"
+      ],
+      "2016-09-30": [
+        37.11,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823016000715/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (263 + 6702 + 553 + 5970 + 8432 + 15190) × 1000000"
+      ],
+      "2016-06-30": [
+        38.323,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823016000630/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (263 + 7220 + 1055 + 5805 + 8434 + 15546) × 1000000"
+      ],
+      "2016-03-31": [
+        38.363,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823016000512/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (13 + 7804 + 568 + 5508 + 8914 + 15556) × 1000000"
+      ],
+      "2015-09-30": [
+        37.543,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823015000324/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (12 + 6068 + 516 + 5739 + 8997 + 16211) × 1000000"
+      ],
+      "2015-06-30": [
+        38.32,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823015000266/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (14 + 6226 + 12 + 4623 + 9497 + 17948) × 1000000"
+      ],
+      "2014-09-30": [
+        39.282,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823014000386/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (7 + 4429 + 509 + 6157 + 9498 + 18682) × 1000000"
+      ],
+      "2014-06-30": [
+        40.243,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823014000285/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (20 + 5534 + 509 + 6873 + 9495 + 17812) × 1000000"
+      ],
+      "2014-03-31": [
+        38.091,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823014000177/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (18 + 4497 + 759 + 6016 + 7998 + 18803) × 1000000"
+      ],
+      "2013-09-30": [
+        39.537,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823013000443/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (290 + 5557 + 1110 + 6565 + 7951 + 18064) × 1000000"
+      ],
+      "2013-06-30": [
+        39.551,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823013000363/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (392 + 5119 + 1112 + 7248 + 7949 + 17731) × 1000000"
+      ],
+      "2013-03-31": [
+        40.486,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823013000239/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (667 + 4315 + 1111 + 7153 + 8668 + 18572) × 1000000"
+      ],
+      "2012-09-30": [
+        39.852,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823012000506/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (607 + 4460 + 1266 + 6993 + 9010 + 17516) × 1000000"
+      ],
+      "2012-06-30": [
+        39.316,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823012000409/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (592 + 4455 + 1269 + 5739 + 9169 + 18092) × 1000000"
+      ],
+      "2012-03-31": [
+        35.953,
+        "https://www.sec.gov/Archives/edgar/data/18230/000001823012000280/R5.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (696 + 4078 + 555 + 5433 + 8411 + 16780) × 1000000"
+      ],
+      "2011-09-30": [
+        34.289,
+        "https://www.sec.gov/Archives/edgar/data/18230/000110465911060986/R2.htm",
+        "short-term borrowings|short-term borrowings|long-term debt due within one year|long-term debt due within one year|long-term debt due after one year|long-term debt due after one year (366 + 3548 + 72 + 3522 + 8903 + 17878) × 1000000"
+      ]
+    }
+  },
+  "DIOD": {
+    "cik": 29002,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0.404509,
+        "https://www.sec.gov/Archives/edgar/data/29002/000119312526450082/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (21029 + 1571 + 381909) × 1000"
+      ],
+      "2026-06-30": [
+        0.040469,
+        "https://www.sec.gov/Archives/edgar/data/29002/000119312526335450/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (18560 + 1611 + 20298) × 1000"
+      ],
+      "2026-03-31": [
+        0.055386,
+        "https://www.sec.gov/Archives/edgar/data/29002/000119312526212380/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (30047 + 1635 + 23704) × 1000"
+      ],
+      "2025-12-31": [
+        0.05593,
+        "https://www.sec.gov/Archives/edgar/data/29002/000119312526044918/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (30264 + 1442 + 24224) × 1000"
+      ],
+      "2025-09-30": [
+        0.058022,
+        "https://www.sec.gov/Archives/edgar/data/29002/000119312525270081/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (33167 + 4758 + 20097) × 1000"
+      ],
+      "2025-06-30": [
+        0.053978,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017025105233/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (27562 + 1551 + 24865) × 1000"
+      ],
+      "2025-03-31": [
+        0.051564,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017025067170/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (31044 + 1373 + 19147) × 1000"
+      ],
+      "2024-12-31": [
+        0.052088,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017025021400/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (31429 + 1096 + 19563) × 1000"
+      ],
+      "2024-09-30": [
+        0.057867,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017024123507/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (35704 + 1446 + 20717) × 1000"
+      ],
+      "2024-06-30": [
+        0.046675,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017024094180/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (26343 + 1344 + 18988) × 1000"
+      ],
+      "2024-03-31": [
+        0.069837,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017024057252/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (48928 + 1270 + 19639) × 1000"
+      ],
+      "2023-12-31": [
+        0.062083,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017024013363/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (40685 + 4419 + 16979) × 1000"
+      ],
+      "2023-09-30": [
+        0.053198,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017023061252/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (29429 + 1124 + 22645) × 1000"
+      ],
+      "2023-06-30": [
+        0.089453,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017023039946/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (33729 + 1149 + 54575) × 1000"
+      ],
+      "2023-03-31": [
+        0.12546,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017023019848/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (34651 + 1173 + 89636) × 1000"
+      ],
+      "2022-12-31": [
+        0.185443,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017023002499/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (36280 + 1693 + 147470) × 1000"
+      ],
+      "2022-09-30": [
+        0.295691,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017022022711/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (35258 + 9259 + 251174) × 1000"
+      ],
+      "2022-06-30": [
+        0.265155,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017022014837/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (25907 + 9336 + 229912) × 1000"
+      ],
+      "2022-03-31": [
+        0.231671,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017022007447/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (28031 + 11102 + 192538) × 1000"
+      ],
+      "2021-12-31": [
+        0.301023,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017022001438/R2.htm",
+        "line of credit|current portion of long-term debt|long-term debt, net of current portion (18068 + 17381 + 265574) × 1000"
+      ],
+      "2021-09-30": [
+        0.252094,
+        "https://www.sec.gov/Archives/edgar/data/29002/000095017021002856/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (15690 + 18404 + 218000) × 1000"
+      ],
+      "2021-06-30": [
+        0.301297,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459021041719/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (60239 + 18346 + 222712) × 1000"
+      ],
+      "2021-03-31": [
+        0.412984,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459021025107/R2.htm",
+        "lines of credit|current portion of long-term debt|long-term debt, net of current portion (67624 + 18353 + 327007) × 1000"
+      ],
+      "2020-12-31": [
+        0.450602,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459021007008/R2.htm",
+        "line of credit|current portion of long-term debt|long-term debt, net of current portion (140563 + 21860 + 288179) × 1000"
+      ],
+      "2020-03-31": [
+        0.094084,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459020024331/R2.htm",
+        "line of credit|current portion of long-term debt|long-term debt, net of current portion (13397 + 34676 + 46011) × 1000"
+      ],
+      "2019-09-30": [
+        0.136557,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459019039855/R2.htm",
+        "line of credit|current portion of long-term debt|long-term debt, net of current portion (17086 + 31532 + 87939) × 1000"
+      ],
+      "2019-06-30": [
+        0.187361,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459019028824/R2.htm",
+        "line of credit|current portion of long-term debt|long-term debt, net of current portion (15454 + 29988 + 141919) × 1000"
+      ],
+      "2019-03-31": [
+        0.228111,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459019016602/R2.htm",
+        "line of credit|current portion of long-term debt|long-term debt, net of current portion (12330 + 28403 + 187378) × 1000"
+      ],
+      "2018-12-31": [
+        0.22401,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459019003715/R2.htm",
+        "line of credit|current portion of long-term debt|long-term debt, net of current portion (10254 + 27613 + 186143) × 1000"
+      ],
+      "2018-09-30": [
+        0.178555,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459018027530/R2.htm",
+        "line of credit|current portion of long-term debt|long-term debt, net of current portion (12283 + 26285 + 139987) × 1000"
+      ],
+      "2018-06-30": [
+        0.190106,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459018020014/R2.htm",
+        "line of credit|current portion of long-term debt|long-term debt, net of current portion (4268 + 23717 + 162121) × 1000"
+      ],
+      "2018-03-31": [
+        0.226266,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459018011878/R2.htm",
+        "line of credit|current portion of long-term debt|long-term debt, net of current portion (4466 + 21876 + 199924) × 1000"
+      ],
+      "2017-09-30": [
+        0.325754,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459017022306/R2.htm",
+        "current portion of long-term debt|long-term debt, net of current portion (19067 + 306687) × 1000"
+      ],
+      "2017-06-30": [
+        0.401231,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459017016557/R2.htm",
+        "current portion of long-term debt|long-term debt, net of current portion (17895 + 383336) × 1000"
+      ],
+      "2017-03-31": [
+        0.416431,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459017009927/R2.htm",
+        "current portion of long-term debt|long-term debt, net of current portion (15938 + 400493) × 1000"
+      ],
+      "2016-09-30": [
+        0.417352,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459016028703/R2.htm",
+        "current portion of long-term debt|long-term debt, net of current portion (10300 + 407052) × 1000"
+      ],
+      "2016-06-30": [
+        0.410181,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459016023701/R2.htm",
+        "current portion of long-term debt|long-term debt, net of current portion (10290 + 399891) × 1000"
+      ],
+      "2016-03-31": [
+        0.450238,
+        "https://www.sec.gov/Archives/edgar/data/29002/000156459016018043/R2.htm",
+        "current portion of long-term debt|long-term debt, net of current portion (10290 + 439948) × 1000"
+      ]
+    }
+  },
+  "ET": {
+    "cik": 1276187,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        68.85,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618726000070/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (12 + 68838) × 1000000"
+      ],
+      "2025-12-31": [
+        68.333,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618726000013/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (25 + 68308) × 1000000"
+      ],
+      "2025-09-30": [
+        63.104,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618725000119/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (8 + 63096) × 1000000"
+      ],
+      "2024-12-31": [
+        59.76,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618725000018/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (8 + 59752) × 1000000"
+      ],
+      "2023-12-31": [
+        52.388,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618724000024/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (1008 + 51380) × 1000000"
+      ],
+      "2023-09-30": [
+        48.081,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618723000093/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (1006 + 47075) × 1000000"
+      ],
+      "2023-06-30": [
+        48.131,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618723000059/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (3459 + 44672) × 1000000"
+      ],
+      "2023-03-31": [
+        47.231,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618723000035/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (2 + 47229) × 1000000"
+      ],
+      "2022-12-31": [
+        48.262,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618723000014/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (2 + 48260) × 1000000"
+      ],
+      "2021-12-31": [
+        49.702,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618722000020/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (680 + 49022) × 1000000"
+      ],
+      "2021-09-30": [
+        45.471,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618721000079/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (678 + 44793) × 1000000"
+      ],
+      "2020-12-31": [
+        51.438,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618721000034/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (21 + 51417) × 1000000"
+      ],
+      "2020-03-31": [
+        50.332,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618720000020/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (33 + 50299) × 1000000"
+      ],
+      "2019-09-30": [
+        46.854,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618719000051/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (14 + 46840) × 1000000"
+      ],
+      "2019-03-31": [
+        46.53,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618719000021/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (157 + 46373) × 1000000"
+      ],
+      "2018-09-30": [
+        44.772,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618718000066/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (2655 + 42117) × 1000000"
+      ],
+      "2018-06-30": [
+        44.633,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618718000045/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (160 + 44473) × 1000000"
+      ],
+      "2016-09-30": [
+        41.241,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618716000234/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (1221 + 40020) × 1000000"
+      ],
+      "2016-06-30": [
+        39.514,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618716000216/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (1013 + 38501) × 1000000"
+      ],
+      "2016-03-31": [
+        38.331,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618716000165/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (930 + 37401) × 1000000"
+      ],
+      "2015-09-30": [
+        36.347,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618715000094/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (15 + 36332) × 1000000"
+      ],
+      "2015-06-30": [
+        34.81,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618715000056/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (15 + 34795) × 1000000"
+      ],
+      "2014-09-30": [
+        29.853,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618714000060/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (1345 + 28508) × 1000000"
+      ],
+      "2014-06-30": [
+        27.197,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618714000046/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (1346 + 25851) × 1000000"
+      ],
+      "2014-03-31": [
+        26.293,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618714000021/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (1388 + 24905) × 1000000"
+      ],
+      "2013-12-31": [
+        23.199,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618714000009/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (637 + 22562) × 1000000"
+      ],
+      "2013-03-31": [
+        22.954,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618713000032/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (611 + 22343) × 1000000"
+      ],
+      "2012-12-31": [
+        22.053,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618713000010/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (613 + 21440) × 1000000"
+      ],
+      "2012-09-30": [
+        18.140086,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618712000047/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (614418 + 17525668) × 1000"
+      ],
+      "2012-06-30": [
+        18.073385,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618712000036/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (113921 + 17959464) × 1000"
+      ],
+      "2012-03-31": [
+        17.500322,
+        "https://www.sec.gov/Archives/edgar/data/1276187/000127618712000018/R2.htm",
+        "current maturities of long-term debt|long-term debt, less current maturities (109127 + 17391195) × 1000"
+      ]
+    }
+  },
+  "F": {
+    "cik": 37996,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        163.082,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799626000191/R4.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (4154 + 19535 + 49159 + 90234) × 1000000"
+      ],
+      "2026-06-30": [
+        160.967,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799626000156/R4.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (4381 + 19238 + 46956 + 90392) × 1000000"
+      ],
+      "2026-03-31": [
+        157.126,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799626000086/R4.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (3268 + 16327 + 47523 + 90008) × 1000000"
+      ],
+      "2025-12-31": [
+        163.336,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/R5.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (5550 + 16369 + 51752 + 89665) × 1000000"
+      ],
+      "2025-09-30": [
+        161.94,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799625000186/R4.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (3918 + 17857 + 53710 + 86455) × 1000000"
+      ],
+      "2025-06-30": [
+        157.727,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799625000147/R4.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (3591 + 16742 + 53281 + 84113) × 1000000"
+      ],
+      "2025-03-31": [
+        155.27,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799625000072/R4.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (4286 + 16644 + 50154 + 84186) × 1000000"
+      ],
+      "2024-12-31": [
+        158.522,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799625000013/R4.htm",
+        "total debt payable within one year|long-term debt and lease obligation|total debt payable within one year|long-term debt and lease obligation (53193 + 84675 + 1756 + 18898) × 1000000"
+      ],
+      "2024-09-30": [
+        157.258,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799624000185/R4.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (1526 + 19071 + 52038 + 84623) × 1000000"
+      ],
+      "2024-06-30": [
+        150.901,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799624000144/R4.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (1712 + 18694 + 48853 + 81642) × 1000000"
+      ],
+      "2024-03-31": [
+        149.415,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799624000075/R4.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (727 + 19430 + 49063 + 80195) × 1000000"
+      ],
+      "2023-12-31": [
+        149.231,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799624000009/R5.htm",
+        "total debt payable within one year|long-term debt and lease obligation|total debt payable within one year|long-term debt and lease obligation (49192 + 80095 + 477 + 19467) × 1000000"
+      ],
+      "2023-09-30": [
+        142.662,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799623000068/R5.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (437 + 19333 + 48201 + 74691) × 1000000"
+      ],
+      "2023-06-30": [
+        143.236,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799623000050/R5.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (410 + 19169 + 48931 + 74726) × 1000000"
+      ],
+      "2023-03-31": [
+        139.292,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799623000029/R5.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (522 + 19190 + 47528 + 72052) × 1000000"
+      ],
+      "2022-12-31": [
+        138.969,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799623000012/R6.htm",
+        "total debt payable within one year|long-term debt and lease obligation|total debt payable within one year|long-term debt and lease obligation (49434 + 69605 + 730 + 19200) × 1000000"
+      ],
+      "2022-09-30": [
+        128.329,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799622000073/R5.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (1212 + 19073 + 42838 + 65206) × 1000000"
+      ],
+      "2022-06-30": [
+        128.827,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799622000048/R5.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (1533 + 17833 + 42286 + 67175) × 1000000"
+      ],
+      "2022-03-31": [
+        135.601,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799622000024/R5.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (2927 + 17158 + 45359 + 70157) × 1000000"
+      ],
+      "2021-12-31": [
+        138.092,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799622000013/R6.htm",
+        "total debt payable within one year|long-term debt and lease obligation|total debt payable within one year|long-term debt and lease obligation (46517 + 71200 + 3175 + 17200) × 1000000"
+      ],
+      "2021-09-30": [
+        144.572,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799621000086/R5.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (1849 + 23767 + 45474 + 73482) × 1000000"
+      ],
+      "2021-06-30": [
+        146.917,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799621000058/R5.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (2136 + 23776 + 43876 + 77129) × 1000000"
+      ],
+      "2021-03-31": [
+        152.672,
+        "https://www.sec.gov/Archives/edgar/data/37996/000003799621000026/R5.htm",
+        "debt payable within one year|long-term debt|debt payable within one year|long-term debt (1061 + 24819 + 48410 + 78382) × 1000000"
+      ]
+    }
+  },
+  "GM": {
+    "cik": 1467858,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        128.743,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785826000059/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (529 + 15270 + 42939 + 70005) × 1000000"
+      ],
+      "2026-06-30": [
+        127.697,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785826000051/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (514 + 15465 + 36498 + 75220) × 1000000"
+      ],
+      "2026-03-31": [
+        127.756,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785826000035/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (406 + 15522 + 35888 + 75940) × 1000000"
+      ],
+      "2025-12-31": [
+        130.277,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785826000013/R5.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (656 + 15591 + 35012 + 79018) × 1000000"
+      ],
+      "2025-09-30": [
+        132.503,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785825000143/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (424 + 15690 + 36053 + 80336) × 1000000"
+      ],
+      "2025-06-30": [
+        135.731,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785825000121/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (1687 + 15512 + 36627 + 81905) × 1000000"
+      ],
+      "2025-03-31": [
+        132.678,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785825000096/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (2166 + 13474 + 33768 + 83270) × 1000000"
+      ],
+      "2024-12-31": [
+        129.732,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785825000032/R5.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (2141 + 13327 + 37291 + 76973) × 1000000"
+      ],
+      "2024-09-30": [
+        127.851,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785824000117/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (944 + 15540 + 35218 + 76149) × 1000000"
+      ],
+      "2024-06-30": [
+        126.436,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785824000102/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (922 + 15409 + 37176 + 72929) × 1000000"
+      ],
+      "2024-03-31": [
+        122.237,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785824000076/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (35598 + 70312 + 378 + 15949) × 1000000"
+      ],
+      "2023-12-31": [
+        121.741,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785824000031/R5.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (428 + 15985 + 38540 + 66788) × 1000000"
+      ],
+      "2023-09-30": [
+        118.873,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785823000107/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (38256 + 64259 + 396 + 15962) × 1000000"
+      ],
+      "2023-06-30": [
+        118.043,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785823000098/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (36224 + 65394 + 444 + 15981) × 1000000"
+      ],
+      "2023-03-31": [
+        114.421,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785823000075/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (36585 + 61482 + 425 + 15929) × 1000000"
+      ],
+      "2022-12-31": [
+        114.699,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785823000029/R5.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (36819 + 60036 + 1959 + 15885) × 1000000"
+      ],
+      "2022-09-30": [
+        112.607,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785822000114/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (34634 + 59190 + 450 + 18333) × 1000000"
+      ],
+      "2022-06-30": [
+        110.387,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785822000094/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (31644 + 61960 + 662 + 16121) × 1000000"
+      ],
+      "2022-03-31": [
+        109.805,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785822000078/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (32300 + 60613 + 737 + 16155) × 1000000"
+      ],
+      "2021-12-31": [
+        109.379,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785822000034/R5.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (33257 + 59304 + 463 + 16355) × 1000000"
+      ],
+      "2021-09-30": [
+        108.953,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785821000152/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (34343 + 57762 + 476 + 16372) × 1000000"
+      ],
+      "2021-06-30": [
+        110.888,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785821000142/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (33294 + 60276 + 896 + 16422) × 1000000"
+      ],
+      "2021-03-31": [
+        111.247,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785821000117/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (33922 + 59773 + 1146 + 16406) × 1000000"
+      ],
+      "2020-12-31": [
+        109.894,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785821000037/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (35637 + 56788 + 1276 + 16193) × 1000000"
+      ],
+      "2020-09-30": [
+        117.566,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785820000128/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (33502 + 55320 + 2271 + 26473) × 1000000"
+      ],
+      "2020-06-30": [
+        127.173,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785820000113/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (37313 + 54939 + 2710 + 32211) × 1000000"
+      ],
+      "2020-03-31": [
+        126.5,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785820000069/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (43331 + 52858 + 1730 + 28581) × 1000000"
+      ],
+      "2019-12-31": [
+        103.324,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785820000028/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (35503 + 53435 + 1897 + 12489) × 1000000"
+      ],
+      "2019-09-30": [
+        104.466,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785819000121/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (31884 + 57244 + 2890 + 12448) × 1000000"
+      ],
+      "2019-06-30": [
+        106.561,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785819000107/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (30659 + 60455 + 2490 + 12957) × 1000000"
+      ],
+      "2019-03-31": [
+        107.084,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785819000084/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (31273 + 60858 + 1999 + 12954) × 1000000"
+      ],
+      "2018-12-31": [
+        104.951,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785819000033/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (30956 + 60032 + 935 + 13028) × 1000000"
+      ],
+      "2018-09-30": [
+        102.34,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785818000104/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (27950 + 58427 + 2915 + 13048) × 1000000"
+      ],
+      "2018-06-30": [
+        98.259,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785818000089/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (25457 + 58983 + 2807 + 11012) × 1000000"
+      ],
+      "2018-03-31": [
+        98.818,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785818000068/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (25006 + 58514 + 4341 + 10957) × 1000000"
+      ],
+      "2017-12-31": [
+        94.219,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785818000022/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (24450 + 56267 + 2515 + 10987) × 1000000"
+      ],
+      "2017-09-30": [
+        92.673,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785817000133/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (24480 + 54558 + 1127 + 12508) × 1000000"
+      ],
+      "2017-06-30": [
+        89.089,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785817000103/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (28942 + 49537 + 1066 + 9544) × 1000000"
+      ],
+      "2017-03-31": [
+        90.901,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785817000070/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (32351 + 47598 + 1350 + 9602) × 1000000"
+      ],
+      "2016-12-31": [
+        84.628,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785817000028/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (27861 + 46015 + 1167 + 9585) × 1000000"
+      ],
+      "2016-09-30": [
+        79.1,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785816000363/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (24362 + 43986 + 1012 + 9740) × 1000000"
+      ],
+      "2016-06-30": [
+        75.32,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785816000341/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (20199 + 44301 + 1031 + 9789) × 1000000"
+      ],
+      "2016-03-31": [
+        71.149,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785816000317/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (20756 + 39615 + 832 + 9946) × 1000000"
+      ],
+      "2014-09-30": [
+        41.105,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785814000247/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (578 + 6753 + 12808 + 20966) × 1000000"
+      ],
+      "2014-06-30": [
+        40.076,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785814000213/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (610 + 6864 + 15193 + 17409) × 1000000"
+      ],
+      "2014-03-31": [
+        37.767,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785814000125/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (522 + 6687 + 14327 + 16231) × 1000000"
+      ],
+      "2013-09-30": [
+        32.123,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785813000135/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (9653 + 14022 + 1786 + 6662) × 1000000"
+      ],
+      "2013-06-30": [
+        26.748,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785813000106/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (699 + 3263 + 9262 + 13524) × 1000000"
+      ],
+      "2013-03-31": [
+        18.424,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785813000075/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (1756000000 + 3419000000 + 5216000000 + 8033000000) × 1"
+      ],
+      "2012-12-31": [
+        16.05,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785813000025/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (1748000000 + 3424000000 + 3770000000 + 7108000000) × 1"
+      ],
+      "2012-09-30": [
+        16.653,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785812000060/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (2277 + 3314 + 4001 + 7061) × 1000000"
+      ],
+      "2012-06-30": [
+        14.793,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785812000047/R4.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (1360 + 3783 + 3732 + 5918) × 1000000"
+      ],
+      "2012-03-31": [
+        14.224,
+        "https://www.sec.gov/Archives/edgar/data/1467858/000146785812000029/R3.htm",
+        "short-term debt and current portion of long-term debt|long-term debt|short-term debt and current portion of long-term debt|long-term debt (1557 + 3828 + 3793 + 5046) × 1000000"
+      ]
+    }
+  },
+  "NVR": {
+    "cik": 906163,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0.907659,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616326000104/R2.htm",
+        "senior notes (907659) × 1000"
+      ],
+      "2026-06-30": [
+        0.908162,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616326000093/R2.htm",
+        "senior notes (908162) × 1000"
+      ],
+      "2026-03-31": [
+        0.908662,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616326000040/R2.htm",
+        "senior notes (908662) × 1000"
+      ],
+      "2025-12-31": [
+        0.90916,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616326000018/R3.htm",
+        "senior notes (909160) × 1000"
+      ],
+      "2025-09-30": [
+        0.909654,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616325000121/R2.htm",
+        "senior notes (909654) × 1000"
+      ],
+      "2025-06-30": [
+        0.910145,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616325000089/R2.htm",
+        "senior notes (910145) × 1000"
+      ],
+      "2025-03-31": [
+        0.910633,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616325000054/R2.htm",
+        "senior notes (910633) × 1000"
+      ],
+      "2024-12-31": [
+        0.911118,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616325000011/R3.htm",
+        "senior notes (911118) × 1000"
+      ],
+      "2024-09-30": [
+        0.911599,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616324000123/R2.htm",
+        "senior notes (911599) × 1000"
+      ],
+      "2024-06-30": [
+        0.912078,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616324000109/R2.htm",
+        "senior notes (912078) × 1000"
+      ],
+      "2024-03-31": [
+        0.912554,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616324000071/R2.htm",
+        "senior notes (912554) × 1000"
+      ],
+      "2023-12-31": [
+        0.913027,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616324000033/R3.htm",
+        "senior notes (913027) × 1000"
+      ],
+      "2023-09-30": [
+        0.913496,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616323000155/R2.htm",
+        "senior notes (913496) × 1000"
+      ],
+      "2023-06-30": [
+        0.913963,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616323000108/R2.htm",
+        "senior notes (913963) × 1000"
+      ],
+      "2023-03-31": [
+        0.914427,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616323000048/R2.htm",
+        "senior notes (914427) × 1000"
+      ],
+      "2022-12-31": [
+        0.914888,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616323000023/R3.htm",
+        "senior notes (914888) × 1000"
+      ],
+      "2022-09-30": [
+        0.915346,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616322000104/R2.htm",
+        "senior notes (915346) × 1000"
+      ],
+      "2022-06-30": [
+        0.915801,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616322000074/R2.htm",
+        "senior notes (915801) × 1000"
+      ],
+      "2022-03-31": [
+        1.515964,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616322000030/R2.htm",
+        "senior notes (1515964) × 1000"
+      ],
+      "2021-12-31": [
+        1.516255,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616322000008/R3.htm",
+        "senior notes (1516255) × 1000"
+      ],
+      "2021-09-30": [
+        1.516544,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616321000099/R2.htm",
+        "senior notes (1516544) × 1000"
+      ],
+      "2021-06-30": [
+        1.51683,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616321000084/R2.htm",
+        "senior notes (1516830) × 1000"
+      ],
+      "2021-03-31": [
+        1.517114,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616321000056/R2.htm",
+        "senior notes (1517114) × 1000"
+      ],
+      "2020-12-31": [
+        1.517395,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616321000017/R2.htm",
+        "senior notes (1517395) × 1000"
+      ],
+      "2020-09-30": [
+        1.517982,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616320000090/R2.htm",
+        "senior notes (1517982) × 1000"
+      ],
+      "2020-06-30": [
+        1.193962,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616320000075/R2.htm",
+        "senior notes (1193962) × 1000"
+      ],
+      "2020-03-31": [
+        0.598456,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616320000054/R2.htm",
+        "senior notes (598456) × 1000"
+      ],
+      "2019-12-31": [
+        0.598301,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616320000026/R2.htm",
+        "senior notes (598301) × 1000"
+      ],
+      "2019-09-30": [
+        0.598146,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616319000153/R2.htm",
+        "senior notes (598146) × 1000"
+      ],
+      "2019-06-30": [
+        0.597991,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616319000116/R2.htm",
+        "senior notes (597991) × 1000"
+      ],
+      "2019-03-31": [
+        0.597836,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616319000070/R2.htm",
+        "senior notes (597836) × 1000"
+      ],
+      "2018-12-31": [
+        0.597681,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616319000029/R2.htm",
+        "senior notes (597681) × 1000"
+      ],
+      "2018-09-30": [
+        0.597527,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616318000123/R2.htm",
+        "senior notes (597527) × 1000"
+      ],
+      "2018-06-30": [
+        0.597373,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616318000106/R2.htm",
+        "senior notes (597373) × 1000"
+      ],
+      "2018-03-31": [
+        0.59722,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616318000026/R2.htm",
+        "senior notes (597220) × 1000"
+      ],
+      "2017-12-31": [
+        0.597066,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616318000007/R2.htm",
+        "senior notes (597066) × 1000"
+      ],
+      "2017-09-30": [
+        0.596913,
+        "https://www.sec.gov/Archives/edgar/data/906163/000090616317000009/R2.htm",
+        "senior notes (596913) × 1000"
+      ],
+      "2017-06-30": [
+        0.59676,
+        "https://www.sec.gov/Archives/edgar/data/906163/000156459017014370/R2.htm",
+        "senior notes (596760) × 1000"
+      ],
+      "2017-03-31": [
+        0.596607,
+        "https://www.sec.gov/Archives/edgar/data/906163/000156459017007726/R2.htm",
+        "senior notes (596607) × 1000"
+      ],
+      "2016-12-31": [
+        0.596455,
+        "https://www.sec.gov/Archives/edgar/data/906163/000156459017001623/R2.htm",
+        "senior notes (596455) × 1000"
+      ],
+      "2016-09-30": [
+        0.596303,
+        "https://www.sec.gov/Archives/edgar/data/906163/000156459016026452/R2.htm",
+        "senior notes (596303) × 1000"
+      ],
+      "2016-06-30": [
+        0.596151,
+        "https://www.sec.gov/Archives/edgar/data/906163/000156459016021704/R2.htm",
+        "senior notes (596151) × 1000"
+      ],
+      "2016-03-31": [
+        0.595999,
+        "https://www.sec.gov/Archives/edgar/data/906163/000156459016017128/R2.htm",
+        "senior notes (595999) × 1000"
+      ]
+    }
+  },
+  "PCAR": {
+    "cik": 75362,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        14.9591,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312526436124/R3.htm",
+        "commercial paper and bank loans|term notes (4559.1 + 10400) × 1000000"
+      ],
+      "2026-06-30": [
+        14.6964,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312526323642/R3.htm",
+        "commercial paper and bank loans|term notes (4788.9 + 9907.5) × 1000000"
+      ],
+      "2026-03-31": [
+        14.9456,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312526191499/R3.htm",
+        "commercial paper and bank loans|term notes (4756.1 + 10189.5) × 1000000"
+      ],
+      "2025-12-31": [
+        15.6363,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312526057025/R4.htm",
+        "commercial paper and bank loans|term notes (4989.5 + 10646.8) × 1000000"
+      ],
+      "2025-09-30": [
+        15.8514,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312525258509/R3.htm",
+        "commercial paper and bank loans|term notes (5078.4 + 10773) × 1000000"
+      ],
+      "2025-06-30": [
+        15.9386,
+        "https://www.sec.gov/Archives/edgar/data/75362/000095017025100887/R3.htm",
+        "commercial paper and bank loans|term notes (5100.8 + 10837.8) × 1000000"
+      ],
+      "2025-03-31": [
+        15.655,
+        "https://www.sec.gov/Archives/edgar/data/75362/000095017025061813/R3.htm",
+        "commercial paper and bank loans|term notes (5687.4 + 9967.6) × 1000000"
+      ],
+      "2024-12-31": [
+        15.895,
+        "https://www.sec.gov/Archives/edgar/data/75362/000095017025023145/R4.htm",
+        "commercial paper and bank loans|term notes (6003.8 + 9891.2) × 1000000"
+      ],
+      "2024-09-30": [
+        15.5199,
+        "https://www.sec.gov/Archives/edgar/data/75362/000095017024118960/R3.htm",
+        "commercial paper and bank loans|term notes (5496.6 + 10023.3) × 1000000"
+      ],
+      "2024-06-30": [
+        14.405,
+        "https://www.sec.gov/Archives/edgar/data/75362/000095017024088553/R3.htm",
+        "commercial paper and bank loans|term notes (5251.8 + 9153.2) × 1000000"
+      ],
+      "2024-03-31": [
+        14.0297,
+        "https://www.sec.gov/Archives/edgar/data/75362/000095017024052081/R3.htm",
+        "commercial paper and bank loans|term notes (4914.8 + 9114.9) × 1000000"
+      ],
+      "2023-12-31": [
+        14.2345,
+        "https://www.sec.gov/Archives/edgar/data/75362/000095017024017900/R4.htm",
+        "commercial paper and bank loans|term notes (5609.9 + 8624.6) × 1000000"
+      ],
+      "2023-09-30": [
+        12.9256,
+        "https://www.sec.gov/Archives/edgar/data/75362/000095017023058179/R3.htm",
+        "commercial paper and bank loans|term notes (5019.2 + 7906.4) × 1000000"
+      ],
+      "2023-06-30": [
+        12.5901,
+        "https://www.sec.gov/Archives/edgar/data/75362/000095017023037133/R3.htm",
+        "commercial paper and bank loans|term notes (4637 + 7953.1) × 1000000"
+      ],
+      "2023-03-31": [
+        11.9158,
+        "https://www.sec.gov/Archives/edgar/data/75362/000156459023006847/R3.htm",
+        "commercial paper and bank loans|term notes (3858.8 + 8057) × 1000000"
+      ],
+      "2022-12-31": [
+        11.4716,
+        "https://www.sec.gov/Archives/edgar/data/75362/000156459023002203/R4.htm",
+        "commercial paper and bank loans|term notes (3604.9 + 7866.7) × 1000000"
+      ],
+      "2022-09-30": [
+        10.3779,
+        "https://www.sec.gov/Archives/edgar/data/75362/000156459022035704/R3.htm",
+        "commercial paper and bank loans|term notes (3295.6 + 7082.3) × 1000000"
+      ],
+      "2022-06-30": [
+        10.5643,
+        "https://www.sec.gov/Archives/edgar/data/75362/000156459022027473/R3.htm",
+        "commercial paper and bank loans|term notes (3270.5 + 7293.8) × 1000000"
+      ],
+      "2022-03-31": [
+        10.86,
+        "https://www.sec.gov/Archives/edgar/data/75362/000156459022017431/R3.htm",
+        "commercial paper and bank loans|term notes (3762.6 + 7097.4) × 1000000"
+      ],
+      "2021-09-30": [
+        9.8551,
+        "https://www.sec.gov/Archives/edgar/data/75362/000156459021053170/R3.htm",
+        "commercial paper and bank loans|term notes (3005.6 + 6849.5) × 1000000"
+      ],
+      "2021-06-30": [
+        10.5686,
+        "https://www.sec.gov/Archives/edgar/data/75362/000156459021039777/R3.htm",
+        "commercial paper and bank loans|term notes (3409.9 + 7158.7) × 1000000"
+      ],
+      "2021-03-31": [
+        10.5647,
+        "https://www.sec.gov/Archives/edgar/data/75362/000156459021022825/R3.htm",
+        "commercial paper and bank loans|term notes (3042.9 + 7521.8) × 1000000"
+      ],
+      "2020-09-30": [
+        10.3924,
+        "https://www.sec.gov/Archives/edgar/data/75362/000156459020049631/R3.htm",
+        "commercial paper and bank loans|term notes (2615.9 + 7776.5) × 1000000"
+      ],
+      "2020-06-30": [
+        10.3966,
+        "https://www.sec.gov/Archives/edgar/data/75362/000156459020035572/R3.htm",
+        "commercial paper and bank loans|term notes (2979.8 + 7416.8) × 1000000"
+      ],
+      "2020-03-31": [
+        11.1385,
+        "https://www.sec.gov/Archives/edgar/data/75362/000156459020020820/R3.htm",
+        "commercial paper and bank loans|term notes (3912.5 + 7226) × 1000000"
+      ],
+      "2019-12-31": [
+        11.2227,
+        "https://www.sec.gov/Archives/edgar/data/75362/000156459020005276/R4.htm",
+        "commercial paper and bank loans|term notes (4110.2 + 7112.5) × 1000000"
+      ],
+      "2017-12-31": [
+        8.8794,
+        "https://www.sec.gov/Archives/edgar/data/75362/000156459018002675/R4.htm",
+        "commercial paper and bank loans|term notes (2933.9 + 5945.5) × 1000000"
+      ],
+      "2017-09-30": [
+        8.832,
+        "https://www.sec.gov/Archives/edgar/data/75362/000156459017021522/R3.htm",
+        "commercial paper and bank loans|term notes (2865.1 + 5966.9) × 1000000"
+      ],
+      "2017-06-30": [
+        8.5441,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312517248773/R3.htm",
+        "commercial paper and bank loans|term notes (2888.9 + 5655.2) × 1000000"
+      ],
+      "2017-03-31": [
+        8.3655,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312517158733/R3.htm",
+        "commercial paper and bank loans|term notes (2516.1 + 5849.4) × 1000000"
+      ],
+      "2016-12-31": [
+        8.4752,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312517050405/R4.htm",
+        "commercial paper and bank loans|term notes (2447.5 + 6027.7) × 1000000"
+      ],
+      "2016-09-30": [
+        8.5303,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312516760179/R3.htm",
+        "commercial paper and bank loans|term notes (2516 + 6014.3) × 1000000"
+      ],
+      "2016-06-30": [
+        8.4444,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312516670077/R3.htm",
+        "commercial paper and bank loans|term notes (2426.3 + 6018.1) × 1000000"
+      ],
+      "2016-03-31": [
+        8.5773,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312516577596/R3.htm",
+        "commercial paper and bank loans|term notes (2754.7 + 5822.6) × 1000000"
+      ],
+      "2015-12-31": [
+        8.5915,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312516465258/R4.htm",
+        "commercial paper and bank loans|term notes (2796.5 + 5795) × 1000000"
+      ],
+      "2015-09-30": [
+        8.6801,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312515368291/R3.htm",
+        "commercial paper and bank loans|term notes (2536.4 + 6143.7) × 1000000"
+      ],
+      "2015-06-30": [
+        8.5706,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312515281040/R3.htm",
+        "commercial paper and bank loans|term notes (2656.4 + 5914.2) × 1000000"
+      ],
+      "2012-12-31": [
+        7.8801,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312513080215/R4.htm",
+        "long-term debt|commercial paper and bank loans|term notes (150 + 3562.7 + 4167.4) × 1000000"
+      ],
+      "2012-09-30": [
+        7.6643,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312512457500/R3.htm",
+        "long-term debt|commercial paper and bank loans|term notes (150 + 3371.3 + 4143) × 1000000"
+      ],
+      "2012-06-30": [
+        7.4003,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312512344247/R3.htm",
+        "long-term debt|commercial paper and bank loans|term notes (150 + 3381.5 + 3868.8) × 1000000"
+      ],
+      "2012-03-31": [
+        7.0835,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312512224972/R3.htm",
+        "long-term debt|commercial paper and bank loans|term notes (150 + 3964.8 + 2968.7) × 1000000"
+      ],
+      "2011-06-30": [
+        5.883,
+        "https://www.sec.gov/Archives/edgar/data/75362/000119312511214310/R3.htm",
+        "current portion of long-term debt|long-term debt|commercial paper and bank loans|term notes (24.4 + 150 + 3475.1 + 2233.5) × 1000000"
+      ]
+    }
+  },
+  "CDNS": {
+    "cik": 813672,
+    "currency": "USD",
+    "balances": {
+      "2026-06-30": [
+        2.4822,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367226000092/R2.htm",
+        "long-term debt (2482200) × 1000"
+      ],
+      "2026-03-31": [
+        2.90617,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367226000047/R2.htm",
+        "revolving credit facility|long-term debt (425000 + 2481170) × 1000"
+      ],
+      "2025-09-30": [
+        2.479142,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367225000148/R2.htm",
+        "long-term debt (2479142) × 1000"
+      ],
+      "2025-06-30": [
+        2.478145,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367225000113/R2.htm",
+        "long-term debt (2478145) × 1000"
+      ],
+      "2025-03-31": [
+        2.477159,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367225000051/R2.htm",
+        "long-term debt (2477159) × 1000"
+      ],
+      "2024-12-31": [
+        2.476183,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367225000024/R3.htm",
+        "current portion of long-term debt|long-term debt (0 + 2476183) × 1000"
+      ],
+      "2024-09-30": [
+        2.82519,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367224000192/R2.htm",
+        "current portion of long-term debt|long-term debt (349958 + 2475232) × 1000"
+      ],
+      "2024-06-30": [
+        1.348667,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367224000155/R2.htm",
+        "current portion of long-term debt|long-term debt (349732 + 998935) × 1000"
+      ],
+      "2024-03-31": [
+        0.649312,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367224000092/R2.htm",
+        "current portion of long-term debt|long-term debt (349507 + 299805) × 1000"
+      ],
+      "2023-12-31": [
+        0.649056,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367224000034/R3.htm",
+        "revolving credit facility|current portion of long-term debt|long-term debt (0 + 349285 + 299771) × 1000"
+      ],
+      "2023-09-30": [
+        0.648801,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367223000068/R2.htm",
+        "revolving credit facility|long-term debt (0 + 648801) × 1000"
+      ],
+      "2023-06-30": [
+        0.648551,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367223000041/R2.htm",
+        "revolving credit facility|long-term debt (0 + 648551) × 1000"
+      ],
+      "2023-03-31": [
+        0.678301,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367223000025/R2.htm",
+        "revolving credit facility|long-term debt (30000 + 648301) × 1000"
+      ],
+      "2022-12-31": [
+        0.748078,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367223000011/R3.htm",
+        "revolving credit facility|long-term debt (100000 + 648078) × 1000"
+      ],
+      "2022-10-01": [
+        0.797799,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367222000054/R2.htm",
+        "revolving credit facility|long-term debt (150000 + 647799) × 1000"
+      ],
+      "2022-07-02": [
+        0.347999,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367222000037/R2.htm",
+        "long-term debt (347999) × 1000"
+      ],
+      "2022-04-02": [
+        0.347792,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367222000022/R2.htm",
+        "long-term debt (347792) × 1000"
+      ],
+      "2022-01-01": [
+        0.347588,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367222000012/R3.htm",
+        "long-term debt (347588) × 1000"
+      ],
+      "2021-10-02": [
+        0.347385,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367221000037/R2.htm",
+        "long-term debt (347385) × 1000"
+      ],
+      "2021-07-03": [
+        0.347186,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367221000028/R2.htm",
+        "long-term debt (347186) × 1000"
+      ],
+      "2021-04-03": [
+        0.346988,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367221000016/R2.htm",
+        "long-term debt (346988) × 1000"
+      ],
+      "2021-01-02": [
+        0.346793,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367221000009/R2.htm",
+        "revolving credit facility|long-term debt (0 + 346793) × 1000"
+      ],
+      "2020-09-26": [
+        0.696584,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367220000027/R2.htm",
+        "revolving credit facility|long-term debt (350000 + 346584) × 1000"
+      ],
+      "2020-06-27": [
+        0.696394,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367220000020/R2.htm",
+        "revolving credit facility|long-term debt (350000 + 346394) × 1000"
+      ],
+      "2020-03-28": [
+        0.696205,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367220000013/R2.htm",
+        "revolving credit facility|long-term debt (350000 + 346205) × 1000"
+      ],
+      "2019-12-28": [
+        0.346019,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367220000007/R2.htm",
+        "revolving credit facility|long-term debt (0 + 346019) × 1000"
+      ],
+      "2019-09-28": [
+        0.345833,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367219000027/R2.htm",
+        "revolving credit facility|long-term debt (0 + 345833) × 1000"
+      ],
+      "2019-06-29": [
+        0.345652,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367219000022/R2.htm",
+        "revolving credit facility|long-term debt (0 + 345652) × 1000"
+      ],
+      "2019-03-30": [
+        0.39547,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367219000014/R2.htm",
+        "revolving credit facility|long-term debt (50000 + 345470) × 1000"
+      ],
+      "2018-12-29": [
+        0.445291,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367219000008/R2.htm",
+        "revolving credit facility|long-term debt (100000 + 345291) × 1000"
+      ],
+      "2018-09-29": [
+        0.345113,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367218000025/R2.htm",
+        "revolving credit facility|long-term debt (0 + 345113) × 1000"
+      ],
+      "2017-09-30": [
+        0.644146,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367217000023/R2.htm",
+        "revolving credit facility|long-term debt (0 + 644146) × 1000"
+      ],
+      "2017-07-01": [
+        0.643927,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367217000017/R2.htm",
+        "revolving credit facility|long-term debt (0 + 643927) × 1000"
+      ],
+      "2017-04-01": [
+        0.693709,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367217000011/R2.htm",
+        "revolving credit facility|long-term debt (50000 + 643709) × 1000"
+      ],
+      "2016-12-31": [
+        0.693493,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367217000006/R2.htm",
+        "revolving credit facility|long-term debt (50000 + 643493) × 1000"
+      ],
+      "2016-10-01": [
+        0.693277,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367216000056/R2.htm",
+        "revolving credit facility|long-term debt (50000 + 643277) × 1000"
+      ],
+      "2016-07-02": [
+        0.693073,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367216000050/R2.htm",
+        "revolving credit facility|long-term debt (50000 + 643073) × 1000"
+      ],
+      "2016-04-02": [
+        0.692862,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367216000045/R2.htm",
+        "revolving credit facility|long-term debt (50000 + 642862) × 1000"
+      ],
+      "2015-10-03": [
+        0.34876,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367215000032/R2.htm",
+        "convertible notes|long-term debt (0 + 348760) × 1000"
+      ],
+      "2015-07-04": [
+        0.348733,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367215000024/R2.htm",
+        "convertible notes|long-term debt (0 + 348733) × 1000"
+      ],
+      "2014-06-28": [
+        0.433333,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367214000021/R2.htm",
+        "revolving credit facility|convertible notes (100000 + 333333) × 1000"
+      ],
+      "2013-09-28": [
+        0.513837,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367213000027/R2.htm",
+        "revolving credit facility|convertible notes (50000 + 463837) × 1000"
+      ],
+      "2013-06-29": [
+        0.558179,
+        "https://www.sec.gov/Archives/edgar/data/813672/000081367213000021/R2.htm",
+        "revolving line of credit|convertible notes (100000 + 458179) × 1000"
+      ]
+    }
+  },
+  "ALGN": {
+    "cik": 1097149,
+    "currency": "USD",
+    "balances": {
+      "2014-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714915000005/algn-20141231x10k.htm",
+        "No outstanding borrowings: December 31, 2014"
+      ],
+      "2018-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714919000009/algn-20181231x10k.htm",
+        "No outstanding borrowings: December 31, 2018"
+      ],
+      "2019-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714919000022/algn-20190331.htm",
+        "No outstanding borrowings: March 31, 2019"
+      ],
+      "2019-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714919000032/algn-20190630.htm",
+        "No outstanding borrowings: June 30, 2019"
+      ],
+      "2019-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714919000036/algn-20190930.htm",
+        "No outstanding borrowings: September 30, 2019"
+      ],
+      "2020-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714920000025/algn-20200331.htm",
+        "No outstanding borrowings: March 31, 2020"
+      ],
+      "2020-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714920000049/algn-20200630.htm",
+        "No outstanding borrowings: June 30, 2020"
+      ],
+      "2020-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714920000052/algn-20200930.htm",
+        "No outstanding borrowings: September 30, 2020"
+      ],
+      "2021-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714921000027/algn-20210331.htm",
+        "No outstanding borrowings: March 31, 2021"
+      ],
+      "2021-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714921000054/algn-20210630.htm",
+        "No outstanding borrowings: June 30, 2021"
+      ],
+      "2021-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714921000073/algn-20210930.htm",
+        "No outstanding borrowings: September 30, 2021"
+      ],
+      "2022-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714922000036/algn-20220331.htm",
+        "No outstanding borrowings: March 31, 2022"
+      ],
+      "2022-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714922000054/algn-20220630.htm",
+        "No outstanding borrowings: June 30, 2022"
+      ],
+      "2022-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714922000067/algn-20220930.htm",
+        "No outstanding borrowings: September 30, 2022"
+      ],
+      "2023-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714923000046/algn-20230331.htm",
+        "No outstanding borrowings: March 31, 2023"
+      ],
+      "2023-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714923000059/algn-20230630.htm",
+        "No outstanding borrowings: June 30, 2023"
+      ],
+      "2023-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714923000082/algn-20230930.htm",
+        "No outstanding borrowings: September 30, 2023"
+      ],
+      "2024-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714924000033/algn-20240331.htm",
+        "No outstanding borrowings: March 31, 2024"
+      ],
+      "2019-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714920000008/algn-20191231x10k.htm",
+        "No outstanding borrowings: December 31, 2019"
+      ],
+      "2020-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714921000007/algn-20201231.htm",
+        "No outstanding borrowings: December 31, 2020"
+      ],
+      "2021-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714922000011/algn-20211231.htm",
+        "No outstanding borrowings: December 31, 2021"
+      ],
+      "2022-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714923000013/algn-20221231.htm",
+        "No outstanding borrowings: December 31, 2022"
+      ],
+      "2023-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1097149/000109714924000011/algn-20231231.htm",
+        "No outstanding borrowings: December 31, 2023"
+      ]
+    }
+  },
+  "CMG": {
+    "cik": 1058090,
+    "currency": "USD",
+    "balances": {
+      "2020-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809020000031/cmg-20200630x10q.htm",
+        "No outstanding borrowings: June 30, 2020"
+      ],
+      "2020-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809020000041/cmg-20200930x10q.htm",
+        "No outstanding borrowings: September 30, 2020"
+      ],
+      "2021-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809021000022/cmg-20210331x10q.htm",
+        "No outstanding borrowings: March 31, 2021"
+      ],
+      "2021-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809021000039/cmg-20210630x10q.htm",
+        "No outstanding borrowings: June 30, 2021"
+      ],
+      "2021-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000156276221000375/cmg-20210930x10q.htm",
+        "No outstanding borrowings: September 30, 2021"
+      ],
+      "2022-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809022000027/cmg-20220331x10q.htm",
+        "No outstanding borrowings: March 31, 2022"
+      ],
+      "2022-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809022000036/cmg-20220630x10q.htm",
+        "No outstanding borrowings: June 30, 2022"
+      ],
+      "2022-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809022000043/cmg-20220930x10q.htm",
+        "No outstanding borrowings: September 30, 2022"
+      ],
+      "2023-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809023000020/cmg-20230331x10q.htm",
+        "No outstanding borrowings: March 31, 2023"
+      ],
+      "2023-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809023000030/cmg-20230630x10q.htm",
+        "No outstanding borrowings: June 30, 2023"
+      ],
+      "2023-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809023000041/cmg-20230930x10q.htm",
+        "No outstanding borrowings: September 30, 2023"
+      ],
+      "2024-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809024000015/cmg-20240331.htm",
+        "No outstanding borrowings: March 31, 2024"
+      ],
+      "2024-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809024000032/cmg-20240630.htm",
+        "No outstanding borrowings: June 30, 2024"
+      ],
+      "2024-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809024000050/cmg-20240930.htm",
+        "No outstanding borrowings: September 30, 2024"
+      ],
+      "2025-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809025000031/cmg-20250331.htm",
+        "No outstanding borrowings: March 31, 2025"
+      ],
+      "2025-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809025000056/cmg-20250630.htm",
+        "No outstanding borrowings: June 30, 2025"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809025000088/cmg-20250930.htm",
+        "No outstanding borrowings: September 30, 2025"
+      ],
+      "2026-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809026000028/cmg-20260331.htm",
+        "No outstanding borrowings: March 31, 2026"
+      ],
+      "2026-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809026000066/cmg-20260630.htm",
+        "No outstanding borrowings: June 30, 2026"
+      ],
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1058090/000105809026000104/cmg-20260930.htm",
+        "No outstanding borrowings: September 30, 2026"
+      ]
+    }
+  },
+  "JOUT": {
+    "cik": 788329,
+    "currency": "USD",
+    "balances": {
+      "2018-06-29": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036118035711/form10q.htm",
+        "No outstanding borrowings: June 29, 2018"
+      ],
+      "2018-09-28": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036118044715/form10k.htm",
+        "No outstanding borrowings: September 28, 2018"
+      ],
+      "2018-12-28": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036119002373/form10q.htm",
+        "No outstanding borrowings: December 28, 2018"
+      ],
+      "2019-03-29": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036119008361/form10q.htm",
+        "No outstanding borrowings: March 29, 2019"
+      ],
+      "2019-06-28": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036119014098/form10q.htm",
+        "No outstanding borrowings: June 28, 2019"
+      ],
+      "2019-09-27": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036119022062/form10k.htm",
+        "No outstanding borrowings: September 27, 2019"
+      ],
+      "2019-12-27": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036120001962/form10q.htm",
+        "No outstanding borrowings: December 27, 2019"
+      ],
+      "2020-03-27": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036120010697/form10q.htm",
+        "No outstanding borrowings: March 27, 2020"
+      ],
+      "2026-01-02": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036126004135/jout-20260102.htm",
+        "No outstanding borrowings: January 2, 2026"
+      ],
+      "2026-04-03": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036126019996/jout-20260403.htm",
+        "No outstanding borrowings: April 3, 2026"
+      ],
+      "2026-07-03": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000078832926000016/jout-20260703.htm",
+        "No outstanding borrowings: July 3, 2026"
+      ],
+      "2026-10-02": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000078832926000021/jout-20261002.htm",
+        "No outstanding borrowings: October 2, 2026"
+      ],
+      "2020-10-02": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036120028143/jout-20201002.htm",
+        "No outstanding borrowings: October 2, 2020"
+      ],
+      "2021-01-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036121003598/jout-20210101.htm",
+        "No outstanding borrowings: January 1, 2021"
+      ],
+      "2021-04-02": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036121016403/jout-20210402.htm",
+        "No outstanding borrowings: April 2, 2021"
+      ],
+      "2021-07-02": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036121027514/jout-20210702.htm",
+        "No outstanding borrowings: July 2, 2021"
+      ],
+      "2021-10-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036121041217/jout-20211001.htm",
+        "No outstanding borrowings: October 1, 2021"
+      ],
+      "2021-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036122003869/brhc10033350_10q.htm",
+        "No outstanding borrowings: December 31, 2021"
+      ],
+      "2022-04-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036122018280/jout-20220401.htm",
+        "No outstanding borrowings: April 1, 2022"
+      ],
+      "2022-07-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036122028309/jout-20220701.htm",
+        "No outstanding borrowings: July 1, 2022"
+      ],
+      "2022-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036122045097/jout-20220930.htm",
+        "No outstanding borrowings: September 30, 2022"
+      ],
+      "2022-12-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036123004374/jout-20221230.htm",
+        "No outstanding borrowings: December 30, 2022"
+      ],
+      "2023-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036123023131/jout-20230331.htm",
+        "No outstanding borrowings: March 31, 2023"
+      ],
+      "2023-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036123037830/jout-20230630.htm",
+        "No outstanding borrowings: June 30, 2023"
+      ],
+      "2023-09-29": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036123056923/jout-20230929.htm",
+        "No outstanding borrowings: September 29, 2023"
+      ],
+      "2023-12-29": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036124005249/jout-20231229.htm",
+        "No outstanding borrowings: December 29, 2023"
+      ],
+      "2024-03-29": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036124024242/jout-20240329.htm",
+        "No outstanding borrowings: March 29, 2024"
+      ],
+      "2024-06-28": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036124035733/jout-20240628.htm",
+        "No outstanding borrowings: June 28, 2024"
+      ],
+      "2024-09-27": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036124049014/jout-20240927.htm",
+        "No outstanding borrowings: September 27, 2024"
+      ],
+      "2024-12-27": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036125002853/jout-20241227.htm",
+        "No outstanding borrowings: December 27, 2024"
+      ],
+      "2025-03-28": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036125017047/jout-20250328.htm",
+        "No outstanding borrowings: March 28, 2025"
+      ],
+      "2025-06-27": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036125028318/jout-20250627.htm",
+        "No outstanding borrowings: June 27, 2025"
+      ],
+      "2025-10-03": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/788329/000114036125045348/jout-20251003.htm",
+        "No outstanding borrowings: October 3, 2025"
+      ]
+    }
+  },
+  "MNST": {
+    "cik": 865752,
+    "currency": "USD",
+    "balances": {
+      "2013-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465914015320/a14-2841_110k.htm",
+        "No outstanding borrowings: December 31, 2013"
+      ],
+      "2014-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465915015731/a14-25746_110k.htm",
+        "No outstanding borrowings: December 31, 2014"
+      ],
+      "2015-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465916100960/a15-23471_110k.htm",
+        "No outstanding borrowings: December 31, 2015"
+      ],
+      "2016-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465917013048/a17-4132_110k.htm",
+        "No outstanding borrowings: December 31, 2016"
+      ],
+      "2017-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465918014057/a18-1123_110k.htm",
+        "No outstanding borrowings: December 31, 2017"
+      ],
+      "2018-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465919011581/a19-30117_110k.htm",
+        "No outstanding borrowings: December 31, 2018"
+      ],
+      "2025-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465926020831/mnst-20251231x10k.htm",
+        "No outstanding borrowings: December 31, 2025"
+      ],
+      "2026-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465926057398/mnst-20260331x10q.htm",
+        "No outstanding borrowings: March 31, 2026"
+      ],
+      "2026-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465926092193/mnst-20260630x10q.htm",
+        "No outstanding borrowings: June 30, 2026"
+      ],
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465926123503/mnst-20260930x10q.htm",
+        "No outstanding borrowings: September 30, 2026"
+      ],
+      "2019-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465920027209/mnst-20191231x10kb9432b.htm",
+        "No outstanding borrowings: December 31, 2019"
+      ],
+      "2020-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465921029943/mnst-20201231x10k.htm",
+        "No outstanding borrowings: December 31, 2020"
+      ],
+      "2021-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465922028182/mnst-20211231x10k.htm",
+        "No outstanding borrowings: December 31, 2021"
+      ],
+      "2022-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465923027245/mnst-20221231x10k.htm",
+        "No outstanding borrowings: December 31, 2022"
+      ]
+    }
+  },
+  "PLTR": {
+    "cik": 1321655,
+    "currency": "USD",
+    "balances": {
+      "2021-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000095012321010430/d175251d10q.htm",
+        "No outstanding borrowings: June 30, 2021"
+      ],
+      "2021-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000119312521323920/d178745d10q.htm",
+        "No outstanding borrowings: September 30, 2021"
+      ],
+      "2022-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165522000006/pltr-20220331.htm",
+        "No outstanding borrowings: March 31, 2022"
+      ],
+      "2022-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165522000016/pltr-20220630.htm",
+        "No outstanding borrowings: June 30, 2022"
+      ],
+      "2022-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165522000032/pltr-20220930.htm",
+        "No outstanding borrowings: September 30, 2022"
+      ],
+      "2023-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165523000044/pltr-20230331.htm",
+        "No outstanding borrowings: March 31, 2023"
+      ],
+      "2023-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165523000090/pltr-20230630.htm",
+        "No outstanding borrowings: June 30, 2023"
+      ],
+      "2023-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165523000118/pltr-20230930.htm",
+        "No outstanding borrowings: September 30, 2023"
+      ],
+      "2024-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165524000071/pltr-20240331.htm",
+        "No outstanding borrowings: March 31, 2024"
+      ],
+      "2022-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165523000011/pltr-20221231.htm",
+        "No outstanding borrowings: December 31, 2022"
+      ],
+      "2023-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1321655/000132165524000022/pltr-20231231.htm",
+        "No outstanding borrowings: December 31, 2023"
+      ]
+    }
+  },
+  "SHEL": {
+    "cik": 1306965,
+    "currency": "USD",
+    "balances": {
+      "2020-06-30": [
+        104.99,
+        "0001306965-20-000020",
+        "LongtermBorrowings + CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
+      ]
+    }
+  },
+  "SPOT": {
+    "cik": 1639920,
+    "currency": "EUR",
+    "balances": {
+      "2025-12-31": [
+        1.458,
+        "0001628280-26-006874",
+        "LongtermBorrowings + CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
+      ]
+    }
+  },
+  "TPL": {
+    "cik": 1811074,
+    "currency": "USD",
+    "balances": {
+      "2023-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107423000041/tpl-20230630.htm",
+        "No outstanding borrowings: June 30, 2023"
+      ],
+      "2023-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107423000053/tpl-20230930.htm",
+        "No outstanding borrowings: September 30, 2023"
+      ],
+      "2024-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107424000031/tpl-20240331.htm",
+        "No outstanding borrowings: March 31, 2024"
+      ],
+      "2023-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107424000015/tpl-20231231.htm",
+        "No outstanding borrowings: December 31, 2023"
+      ]
+    }
+  },
+  "TRI": {
+    "cik": 1075124,
+    "currency": "USD",
+    "balances": {
+      "2018-06-30": [
+        7.531,
+        "0001193125-18-246086",
+        "LongtermBorrowings + CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
+      ],
+      "2020-06-30": [
+        3.819,
+        "0001193125-20-213749",
+        "LongtermBorrowings + CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
+      ]
+    }
+  },
+  "TTE": {
+    "cik": 879764,
+    "currency": "USD",
+    "balances": {
+      "2017-12-31": [
+        52.436,
+        "0001308179-18-000062",
+        "LongtermBorrowings + CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
+      ],
+      "2018-12-31": [
+        53.435,
+        "0001634621-19-000019",
+        "LongtermBorrowings + CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
+      ],
+      "2019-12-31": [
+        62.592,
+        "0001193125-20-080490",
+        "LongtermBorrowings + CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
+      ],
+      "2020-12-31": [
+        77.302,
+        "0001104659-21-044245",
+        "LongtermBorrowings + CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
+      ],
+      "2021-12-31": [
+        64.547,
+        "0001104659-22-037947",
+        "LongtermBorrowings + CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
+      ],
+      "2022-12-31": [
+        60.766,
+        "0001104659-23-036495",
+        "LongtermBorrowings + CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
+      ],
+      "2023-12-31": [
+        50.068,
+        "0001104659-24-040994",
+        "LongtermBorrowings + CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
+      ],
+      "2024-12-31": [
+        53.557,
+        "0001104659-25-029751",
+        "LongtermBorrowings + CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
+      ],
+      "2025-12-31": [
+        61.033,
+        "0001104659-26-035876",
+        "LongtermBorrowings + CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings"
+      ]
+    }
+  },
+  "ULTA": {
+    "cik": 1403568,
+    "currency": "USD",
+    "balances": {
+      "2013-05-04": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312513254753/d535909d10q.htm",
+        "No outstanding borrowings: May 4, 2013"
+      ],
+      "2013-08-03": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312513365298/d582936d10q.htm",
+        "No outstanding borrowings: August 3, 2013"
+      ],
+      "2013-11-02": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312513463551/d623534d10q.htm",
+        "No outstanding borrowings: November 2, 2013"
+      ],
+      "2014-02-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312514127781/d661459d10k.htm",
+        "No outstanding borrowings: February 1, 2014"
+      ],
+      "2014-05-03": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312514231957/d725605d10q.htm",
+        "No outstanding borrowings: May 3, 2014"
+      ],
+      "2014-08-02": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312514339142/d779314d10q.htm",
+        "No outstanding borrowings: August 2, 2014"
+      ],
+      "2014-11-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312514433486/d823754d10q.htm",
+        "No outstanding borrowings: November 1, 2014"
+      ],
+      "2015-01-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312515115602/d842591d10k.htm",
+        "No outstanding borrowings: January 31, 2015"
+      ],
+      "2015-05-02": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312515213217/d914024d10q.htm",
+        "No outstanding borrowings: May 2, 2015"
+      ],
+      "2015-08-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312515311849/d67045d10q.htm",
+        "No outstanding borrowings: August 1, 2015"
+      ],
+      "2015-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312515394322/d26958d10q.htm",
+        "No outstanding borrowings: October 31, 2015"
+      ],
+      "2016-01-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312516523101/d101485d10k.htm",
+        "No outstanding borrowings: January 30, 2016"
+      ],
+      "2016-04-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312516611186/d194350d10q.htm",
+        "No outstanding borrowings: April 30, 2016"
+      ],
+      "2016-07-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312516691686/d208916d10q.htm",
+        "No outstanding borrowings: July 30, 2016"
+      ],
+      "2016-10-29": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312516782523/d287538d10q.htm",
+        "No outstanding borrowings: October 29, 2016"
+      ],
+      "2017-01-28": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312517099261/d329810d10k.htm",
+        "No outstanding borrowings: January 28, 2017"
+      ],
+      "2017-04-29": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312517191202/d383633d10q.htm",
+        "No outstanding borrowings: April 29, 2017"
+      ],
+      "2017-07-29": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000119312517274347/d377957d10q.htm",
+        "No outstanding borrowings: July 29, 2017"
+      ],
+      "2017-10-28": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837017009136/ulta-20171028x10q.htm",
+        "No outstanding borrowings: October 28, 2017"
+      ],
+      "2018-02-03": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837018002733/ulta-20180203x10k.htm",
+        "No outstanding borrowings: February 3, 2018"
+      ],
+      "2018-05-05": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837018005078/ulta-20180505x10q.htm",
+        "No outstanding borrowings: May 5, 2018"
+      ],
+      "2018-08-04": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837018007310/ulta-20180804x10q.htm",
+        "No outstanding borrowings: August 4, 2018"
+      ],
+      "2018-11-03": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837018009611/ulta-20181103x10q.htm",
+        "No outstanding borrowings: November 3, 2018"
+      ],
+      "2019-02-02": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837019002739/ulta-20190202x10k.htm",
+        "No outstanding borrowings: February 2, 2019"
+      ],
+      "2019-05-04": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837019005390/ulta-20190504x10q.htm",
+        "No outstanding borrowings: May 4, 2019"
+      ],
+      "2021-05-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837021007802/ulta-20210501x10q.htm",
+        "No outstanding borrowings: May 1, 2021"
+      ],
+      "2022-04-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837022009401/ulta-20220430x10q.htm",
+        "No outstanding borrowings: April 30, 2022"
+      ],
+      "2023-04-29": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837023010464/ulta-20230429x10q.htm",
+        "No outstanding borrowings: April 29, 2023"
+      ],
+      "2024-05-04": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837024008777/ulta-20240504x10q.htm",
+        "No outstanding borrowings: May 4, 2024"
+      ],
+      "2025-02-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837025003810/ulta-20250201x10k.htm",
+        "No outstanding borrowings: February 1, 2025"
+      ],
+      "2025-05-03": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837025008243/ulta-20250503x10q.htm",
+        "No outstanding borrowings: May 3, 2025"
+      ],
+      "2019-08-03": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837019008397/ulta-20190803x10q.htm",
+        "No outstanding borrowings: August 3, 2019"
+      ],
+      "2019-11-02": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837019011366/ulta-20191102x10qdf6081.htm",
+        "No outstanding borrowings: November 2, 2019"
+      ],
+      "2020-02-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837020003272/ulta-20200201x10k11b4b7.htm",
+        "No outstanding borrowings: February 1, 2020"
+      ],
+      "2020-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837020014169/ulta-20201031x10q.htm",
+        "No outstanding borrowings: October 31, 2020"
+      ],
+      "2021-01-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837021003523/ulta-20210130x10k.htm",
+        "No outstanding borrowings: January 30, 2021"
+      ],
+      "2021-07-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837021012066/ulta-20210731x10q.htm",
+        "No outstanding borrowings: July 31, 2021"
+      ],
+      "2021-10-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837021016478/ulta-20211030x10q.htm",
+        "No outstanding borrowings: October 30, 2021"
+      ],
+      "2022-01-29": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837022004330/ulta-20220129x10k.htm",
+        "No outstanding borrowings: January 29, 2022"
+      ],
+      "2022-07-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837022013983/ulta-20220730x10q.htm",
+        "No outstanding borrowings: July 30, 2022"
+      ],
+      "2022-10-29": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837022018318/ulta-20221029x10q.htm",
+        "No outstanding borrowings: October 29, 2022"
+      ],
+      "2023-01-28": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837023004581/ulta-20230128x10k.htm",
+        "No outstanding borrowings: January 28, 2023"
+      ],
+      "2023-07-29": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837023015253/ulta-20230729x10q.htm",
+        "No outstanding borrowings: July 29, 2023"
+      ],
+      "2024-02-03": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837024003941/ulta-20240203x10k.htm",
+        "No outstanding borrowings: February 3, 2024"
+      ],
+      "2024-08-03": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1403568/000155837024012542/ulta-20240803x10q.htm",
+        "No outstanding borrowings: August 3, 2024"
+      ]
+    }
+  }
+}

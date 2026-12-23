@@ -1,3 +1,4 @@
+import { debtByPeriod, supplementalDebt } from "@/lib/secDebt";
 import { ANNUAL_REVENUE_TAGS, mergeInlineFilingFacts, type SegmentFact } from "@/lib/inlineFilingFacts";
 import { priceSplits, rawPriceSplitFactor, sharesOnPriceBasis } from "@/lib/valuationReview";
 import type { StockHistory } from "@/lib/marketstack";
@@ -1232,6 +1233,7 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
   }
   const equity = instants(["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest", "StockholdersEquity", "Equity"]);
   const cash = instants(["CashAndCashEquivalentsAtCarryingValue", "CashAndCashEquivalents"]);
+  const periodDebt = roicOnly ? null : debtByPeriod(tag => pickUnit(facts, [tag], [currency]));
   const totalDebt = instants(["DebtCurrentAndNoncurrent", "DebtLongtermAndShorttermCombinedAmount", "Borrowings"]);
   const combinedLongDebt = instants([
     "LongTermDebt", "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
@@ -1248,6 +1250,16 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
   ]);
   const totalCurrentDebt = instants(["DebtCurrent", "CurrentBorrowings"]);
   const shortDebt = instants(["ShortTermBorrowings", "ShortTermDebtCurrent", "ShorttermBorrowings"]);
+  function reviewedDebt(end: string) {
+    // Balance snapshots are in billions, Company Facts amounts in whole units.
+    const balance = filingBalances?.[end];
+    const amount = periodDebt?.get(end)?.debt ?? (balance?.debtStatus === "unknown" ? undefined : balance?.debt);
+    if (amount == null) {
+      const review = supplementalDebt(ticker, Number(cik), currency, end);
+      return review ? review.debt * 1e9 : null;
+    }
+    return amount >= 0 ? amount * 1e9 : null;
+  }
   function capital(end: string) {
     const e = equity.get(end);
     const c = cash.get(end);
@@ -1261,9 +1273,9 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     // Some issuers use the combined tag for a lease subtotal. A combined
     // figure below either reported debt component cannot represent both.
     const useCombined = combined != null && (roicOnly || combined >= Math.max(long ?? 0, reportedCurrent ?? 0));
-    const verifiedZero = filingBalances?.[end]?.debtStatus === "confirmed_zero" && filingBalances[end].debt === 0;
     const debt = totalDebt.get(end) ?? (useCombined ? combined + (short ?? 0) : null)
-      ?? components ?? (!roicOnly && verifiedZero ? 0 : null);
+      ?? components
+      ?? (roicOnly ? null : reviewedDebt(end));
     return e != null && c != null && debt != null ? e + debt - c : null;
   }
   function trailingCashFlow(tags: string[]) {
@@ -1990,6 +2002,7 @@ export async function fetchEdgarFundamentals(
     }
     return map;
   };
+  const periodDebt = debtByPeriod(tag => pickUnit(facts, [tag], money));
   const [total, long, current, short, cashByDate, cashCombinedByDate, cashFallbackByDate, sharesByDate] =
     [debtTotal, debtLong, debtCurrent, shortBorrowings, cashPts, cashCombinedPts, cashFallbackPts, sharePts].map(byDate);
   const alternativeLong = byDate(pickBestInstantUnit(facts, [
@@ -2059,6 +2072,16 @@ export async function fetchEdgarFundamentals(
       debt = 0;
       debtStatus = "confirmed_zero";
       debtSource = "SEC 10-K: https://www.sec.gov/Archives/edgar/data/1035267/000103526717000021/isrg-20161231x10k.htm; https://www.sec.gov/Archives/edgar/data/1035267/000103526726000010/isrg-20251231.htm";
+    }
+    const recovered = periodDebt.get(date);
+    if (debt == null && recovered) {
+      debt = recovered.debt;
+      debtStatus = "reported";
+      debtSource = recovered.debtSource;
+    }
+    if (debt == null) {
+      const reviewed = supplementalDebt(id, Number(cik), reportingCurrency, date);
+      if (reviewed) ({ debt, debtStatus, debtSource } = reviewed);
     }
     const rawCash = cashByDate.get(date);
     const combinedCash = rawCash == null ? cashCombinedByDate.get(date) : undefined;

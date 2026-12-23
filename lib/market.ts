@@ -70,6 +70,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   ["RGTI", "Rigetti Computing", "NASDAQ"],
   ["IONQ", "IonQ", "NYSE"],
   ["IREN", "IREN", "NASDAQ"],
+  ["VRTX", "Vertex Pharmaceuticals", "NASDAQ"],
   ["T.TO", "TELUS", "TSX"],
 ];
 
