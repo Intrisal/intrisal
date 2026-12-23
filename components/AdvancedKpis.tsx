@@ -5,7 +5,7 @@ import { DAY_MS, isFiscalQuarterGap, priorYearReport, reportedPeriodChange } fro
 import { ChartRangeControl, monthsBefore, RANGE_MONTHS } from "@/components/ChartRangeControl";
 import { formatValue, metricAxis } from "@/components/Fundamentals";
 import { ExploreChevronIcon, SearchIcon } from "@/components/Icons";
-import { advancedMetricOptions, advancedMetricName, isAnnualAdvancedMetric, companyKpiTicker, segmentRevenueName } from "@/lib/companyKpiMetrics";
+import { advancedMetricOptions, advancedMetricName, isAnnualAdvancedMetric, companyKpiTicker } from "@/lib/companyKpiMetrics";
 import type { CompanyKpiHistory } from "@/lib/stockStore";
 
 const preferredMetric: Record<string, string> = {
@@ -87,7 +87,8 @@ function contiguousHistory(metric: Metric): Metric {
 export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker: string; metrics: CompanyKpiHistory[]; initialEarningsDates?: Record<string, string> }) {
   const options = useMemo(() => advancedMetricOptions(ticker, metrics), [ticker, metrics]);
   const storageKey = "intrisal:advanced:" + ticker;
-  const first = options.find(m => m.label === preferredMetric[companyKpiTicker(ticker)]) ?? options[0];
+  const first = options.find(m => m.label === preferredMetric[companyKpiTicker(ticker)])
+    ?? options.find(metric => metric.sourceNote !== "SEC EDGAR Company Facts") ?? options[0];
   const [preference, setPreference] = useState<Preference>({ labels: first ? [first.label] : [], mode: "Bars" });
   useLayoutEffect(() => {
     const saved = readPreference(storageKey, options);
@@ -187,7 +188,6 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
   const metricQuery = query.trim().toLowerCase();
   const filtered = options.filter(m => title(m).toLowerCase().includes(metricQuery) || m.label.toLowerCase().includes(metricQuery));
   const draftFirst = options.find(m => m.label === draft[0]);
-  const isSegment = Boolean(metric && segmentRevenueName(metric.label));
   const isAnnualReport = Boolean(metric && isAnnualAdvancedMetric(metric));
   const reportHistory = useMemo(() => (metric?.dates ?? []).map((date, index) =>
     ({ date, time: Date.parse(date), value: metric!.values[index] }))
@@ -219,7 +219,7 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
 
 
   useEffect(() => {
-    if (initialEarningsDates === undefined || isSegment || !period || release !== undefined || earningsDates[dateKey] === null) return;
+    if (initialEarningsDates === undefined || !period || release !== undefined || earningsDates[dateKey] === null) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       const url = "/api/stock/" + encodeURIComponent(ticker) + "/kpis?earningsPeriod=" + encodeURIComponent(period);
@@ -234,7 +234,7 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [ticker, period, dateKey, release, earningsDates, initialEarningsDates, isSegment]);
+  }, [ticker, period, dateKey, release, earningsDates, initialEarningsDates]);
 
   if (!metric || !period) return <p className="panel" role="status">KPI data unavailable.</p>;
   function resetFocus() {
@@ -400,7 +400,7 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
         {!visible.length && <p className="advanced-hint">No reports in this range.</p>}
         <div className="advanced-kpi-history" key={metric.label + range} tabIndex={0} role="region" aria-label="Reported values">
           <table>
-            <thead><tr><th scope="col">{isSegment ? "Period ended" : "Earnings date"}</th><th scope="col">Value</th>
+            <thead><tr><th scope="col">Earnings date</th><th scope="col">Value</th>
               <th scope="col">
                 <button type="button" className="kpi-change-toggle" aria-label="Year-over-year change"
                   data-tooltip={showYearOverYear ? (isAnnualReport ? "Switch to prior report" : "Switch to QoQ") : "Switch to YoY"}
@@ -412,7 +412,7 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
               const { date, value } = point;
               const previous = showYearOverYear ? priorYearReport(point, reportHistory) : points[points.length - 2 - index];
               const change = reportedPeriodChange(point, previous, showYearOverYear || isAnnualReport);
-              const earningsDate = isSegment ? date : earningsDates[ticker + ":" + date] ?? initialEarningsDates?.[date];
+              const earningsDate = earningsDates[ticker + ":" + date] ?? initialEarningsDates?.[date];
               const onChart = timeline.includes(date) && chartSeries.some(item => item.label === metric.label && item.dates.includes(date));
               return <tr key={date} data-current={date === period}><th scope="row">
                 <button type="button" aria-pressed={date === period}
@@ -420,7 +420,10 @@ export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker
                   disabled={!onChart}
                   onClick={() => setPinned(date)}>
                   {earningsDate ? <time dateTime={earningsDate}>{dateFormat.format(Date.parse(earningsDate))}</time>
-                    : <span aria-label="Earnings date unavailable">—</span>}
+                    : <span data-tooltip="Earnings date unavailable. Showing fiscal period end.">
+                        <time dateTime={date}>{dateFormat.format(Date.parse(date))}</time>
+                        <small style={{ display: "block" }}>Period end</small>
+                      </span>}
                 </button>
               </th><td>{amount(metric, value)}</td>
               <td className={!change?.fraction ? undefined : change.fraction > 0 ? "stock-positive" : "stock-negative"}

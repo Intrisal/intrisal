@@ -24,7 +24,7 @@ const metrics = [
   ["Total Payment Transactions", "countBillions"],
 ] as const;
 
-export const mercadoLibreKpis: CompanyKpiHistory[] = metrics.map(([label, unit], index) => ({
+const mercadoLibreKpis: CompanyKpiHistory[] = metrics.map(([label, unit], index) => ({
   label,
   unit,
   currency: unit === "billions" ? "USD" : null,
@@ -36,3 +36,7 @@ export const mercadoLibreKpis: CompanyKpiHistory[] = metrics.map(([label, unit],
     release: true,
   })),
 }));
+
+export function bundledCompanyKpis(ticker: string): readonly CompanyKpiHistory[] {
+  return ticker === "MELI" ? mercadoLibreKpis : [];
+}

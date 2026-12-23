@@ -1,22 +1,17 @@
 import { NextResponse } from "next/server";
 import { issuerEarningsDate } from "@/lib/advancedEarningsDates";
 import { loadAdvancedKpiDates, readEarningsDate } from "@/lib/advancedKpiProjection";
-import { segmentRevenueName } from "@/lib/companyKpiMetrics";
 import { readPreliminaryEarnings } from "@/lib/preliminaryEarnings";
 import { normalizeTicker } from "@/lib/market";
 import { readCompanyKpiSeries } from "@/lib/stockStore";
-import { mercadoLibreKpis } from "@/lib/mercadoLibreKpis";
+import { withSupplementalMetrics } from "@/lib/secAdvanced";
 
 export async function GET(request: Request, { params }: { params: Promise<{ ticker: string }> }) {
   const ticker = normalizeTicker((await params).ticker);
   try {
     const query = new URL(request.url).searchParams;
 
-    const series = readCompanyKpiSeries(ticker).then(stored => {
-      if (ticker !== "MELI") return stored;
-      const labels = new Set(stored.map(metric => metric.label.toLowerCase()));
-      return [...stored, ...mercadoLibreKpis.filter(metric => !labels.has(metric.label.toLowerCase()))];
-    });
+    const series = readCompanyKpiSeries(ticker).then(stored => withSupplementalMetrics(ticker, stored));
     const datesRequested = query.has("includeDates") || query.has("earningsDates");
     const dates = datesRequested ? loadAdvancedKpiDates(ticker, series).catch(() => ({})) : {};
     const metrics = [...await series];
@@ -44,7 +39,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     if (query.has("earningsDates")) return NextResponse.json({ earningsDates });
     if (!period) return NextResponse.json({ metrics, ...(datesRequested ? { earningsDates } : {}) });
     if (earningsDates[period]) return NextResponse.json({ earningsDate: earningsDates[period] });
-    const metric = metrics.find(metric => !segmentRevenueName(metric.label) && metric.dates.includes(period));
+    const metric = metrics.find(metric => metric.dates.includes(period));
     const earningsDate = metric ? issuerEarningsDate(ticker, period) ??
       (await loadAdvancedKpiDates(ticker, metrics).catch(() => null))?.[period] ??
       await readEarningsDate(ticker, period, metric.currency ?? "USD") : null;

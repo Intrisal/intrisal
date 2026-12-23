@@ -543,7 +543,7 @@ export const EPS_SHARE_CLASSES: Record<string, string> = {
   ASTS: "us-gaap:CommonClassAMember", BAM: "us-gaap:CommonClassAMember",
   BKR: "us-gaap:CommonClassAMember", CVNA: "us-gaap:CommonClassAMember",
   ERIE: "us-gaap:CommonClassAMember", HSY: "us-gaap:CommonStockMember",
-  STZ: "us-gaap:CommonClassAMember",
+  JOUT: "us-gaap:CommonClassAMember", STZ: "us-gaap:CommonClassAMember",
 };
 
 export async function loadFormalFilingFacts(cik: number, filing: FormalFiling, recent: FinancialFiling[] = [], segments?: SegmentFact[], ticker?: string) {
@@ -1216,6 +1216,7 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
   ]);
   const grossTags = ["GrossProfit"];
   const costTags = ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold", "CostOfSales"];
+  if (["CTSH", "DASH", "EFX", "GDDY", "IONQ", "IQV", "IRM", "LIN", "UBER"].includes(ticker)) costTags.push("CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization");
   const operatingTags = ["OperatingIncomeLoss", "ProfitLossFromOperatingActivities"];
   const taxTags = ["IncomeTaxExpenseBenefit", "IncomeTaxExpenseContinuingOperations", "IncomeTaxExpenseContinuingOperationsNet", "IncomeTaxExpenseBenefitContinuingOperations"];
   const pretaxTags = ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest", "IncomeLossFromContinuingOperationsBeforeIncomeTaxes",
@@ -1574,7 +1575,7 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
         (tags) => new Map([...annualAmounts(tags)].filter(([end, fact]) => revenue.get(end)?.start === fact.start)
           .map(([end, fact]) => [end, fact.val]))),
       profitMargin: annualRatio(annualAmounts(["NetIncomeLoss", "ProfitLossAttributableToOwnersOfParent", "ProfitLoss"])),
-      capexIntensity: includeCapex ? annualRatio(annualAmounts(CAPEX_CONCEPTS), true) : empty,
+      capexIntensity: includeCapex ? annualRatio(annualAmounts(capexTags), true) : empty,
     };
   }
   // Use the same reviewed quarterly amounts as the stock snapshot for chart denominators.
@@ -2183,7 +2184,7 @@ export function extendAnnualFundamentals(previous: EdgarFundamentals, facts: Com
   }
 
   const cfo = fiscalValues(["NetCashProvidedByUsedInOperatingActivities", "CashFlowsFromUsedInOperatingActivities"], currency);
-  const capex = fiscalValues(CAPEX_CONCEPTS, currency);
+  const capex = fiscalValues([...CAPEX_CONCEPTS, "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"], currency);
   const freeCashFlow = new Map([...cfo].flatMap(([date, value]) => {
     const spend = capex.get(date);
     return spend === undefined ? [] : [[date, value - Math.abs(spend)] as const];

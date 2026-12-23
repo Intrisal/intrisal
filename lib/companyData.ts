@@ -1,3 +1,4 @@
+import { recoverValuationInputs, supplementalEps, supplementTrailingEps } from "@/lib/secSupplement";
 import type { PreliminaryEarnings } from "@/lib/preliminaryEarningsTypes";
 import { readNewEarnings } from "@/lib/preliminaryEarnings";
 import type { FundamentalProjection } from "@/lib/fundamentalProjectionTypes";
@@ -15,7 +16,7 @@ import { EPS_SPLIT_BASIS_VERSION, extendAnnualFundamentals, fetchEdgarFundamenta
 import { marketstackSymbol } from "@/lib/marketstack";
 import { currentMarketCap } from "@/lib/marketCap";
 import { displayCompanyName, isDisplayQuarantinedTicker, isKnownFund, normalizeTicker } from "@/lib/market";
-import { calculateValuations, hasStockStore, isStoredFund, markFilingsChecked, readAdjustedEps, readIndexedFinancialFilings, readPrices, readQuarterlyFundamentals, readStoredQuotes, readTicker, readValuationReview, readValuations, saveFundamentals, saveIndexedFinancialFilings, saveValuationReview, saveValuations, type CurrentValuation, type ValuationPoint } from "@/lib/stockStore";
+import { calculateValuations, hasStockStore, isStoredFund, markFilingsChecked, readAdjustedEps, readReportedTrailingEps, readIndexedFinancialFilings, readPrices, readQuarterlyFundamentals, readStoredQuotes, readTicker, readValuationReview, readValuations, saveFundamentals, saveIndexedFinancialFilings, saveValuationReview, saveValuations, type CurrentValuation, type ValuationPoint } from "@/lib/stockStore";
 import { canReviewValuation, prepareValuationReview, resolveValuationDisplay } from "@/lib/valuationReview";
 import { DAY_MS, filingAvailability, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 import { translateFundamentalsToUsd } from "@/lib/fundamentalsFx";
@@ -130,6 +131,7 @@ export type CompanySnapshot = {
   operatingIncomeHistory: number[];
   epsHistory: number[];
   fundamentalEpsHistory?: number[];
+  recoveredEpsEnds?: string[];
   fcfHistory: number[];
   filingDates?: { revenue: string[]; operatingIncome: string[]; eps: string[]; fcf: string[] };
   fundamentalEpsDates?: string[];
@@ -298,6 +300,7 @@ async function buildFromEdgar(
   currentValuation: CurrentValuation | null,
   reportedQuarterEps?: QuarterlySeries,
   storedName?: string | null,
+  reportedPeriodsEps?: Awaited<ReturnType<typeof readReportedTrailingEps>>,
 ): Promise<CompanySnapshot> {
   const annual = edgar.periodFrequency === "annual";
   const reportedPeriods = annual ? "annual" : ticker === "SKHY" && edgar.periodFrequency === "quarterly" ? "quarterly" : undefined;
@@ -315,10 +318,35 @@ async function buildFromEdgar(
       ? { ends: eps.ends.slice(), values: eps.values.slice() }
       : rollingTtm(eps, requireConsecutive);
   }
-  let fundamentalEpsRaw = eps;
+  let fundamentalEpsRaw = supplementalEps(ticker, edgar, eps);
   let fundamentalEpsHistory = reportedPeriods && eps ? eps : epsHistory;
   if (eps && !alreadyTrailing && !requireConsecutive) fundamentalEpsHistory = rollingTtm(eps, true);
   let fundamentalEpsBasis: CompanySnapshot["fundamentalEpsBasis"] = eps?.values.length ? "diluted" : undefined;
+  if (fundamentalEpsRaw && fundamentalEpsRaw !== eps) {
+    fundamentalEpsHistory = annual ? fundamentalEpsRaw : rollingTtm(fundamentalEpsRaw, true);
+    fundamentalEpsBasis = "diluted";
+  }
+  if (ticker === "UBER" && eps && !alreadyTrailing && edgar.epsSplitBasisVersion === 3) {
+    // Three-month GAAP diluted EPS from Uber's SEC 8-K exhibits. Stored quarters take priority.
+    const quarters = new Map<string, number>([
+      // 0001543151-21-000008 and 0001543151-22-000004
+      ["2019-12-31", -0.64], ["2020-12-31", -0.54], ["2021-12-31", 0.44],
+      // 0001543151-24-000008 and 0001543151-26-000011
+      ["2022-12-31", 0.29], ["2023-12-31", 0.66], ["2025-12-31", 0.14],
+    ]);
+    eps.ends.forEach((end, index) => quarters.set(end, eps.values[index]));
+    const ends = [...quarters.keys()].sort();
+    fundamentalEpsRaw = { ends, values: ends.map(end => quarters.get(end)!) };
+    fundamentalEpsHistory = rollingTtm(fundamentalEpsRaw, true);
+  }
+  let recoveredEpsEnds: string[] | undefined;
+  if (!reportedPeriods && !alreadyTrailing && reportedPeriodsEps && edgar.reportingCurrency === "USD" && eps
+    && !edgar.epsSplitBasis?.startsWith("Listed ADS")) {
+    const original = new Set(fundamentalEpsHistory.ends);
+    fundamentalEpsHistory = supplementTrailingEps(fundamentalEpsHistory, reportedPeriodsEps, edgar.revenue.ends.at(-1) ?? "");
+    recoveredEpsEnds = fundamentalEpsHistory.ends.filter(end => !original.has(end));
+    if (fundamentalEpsHistory.values.length) fundamentalEpsBasis = "diluted";
+  }
   if (!reportedPeriods && !fundamentalEpsHistory.values.length && reportedQuarterEps?.values.length) {
     const reportedTtm = rollingTtm(reportedQuarterEps, true);
     if (reportedTtm.values.length) {
@@ -432,7 +460,7 @@ async function buildFromEdgar(
     signalRoic,
     signalRoicHistory,
     signalRevenueAvailable: filingAvailability(indexedFilings),
-    fundamentalEpsShareBasis: edgar.epsSplitBasis?.startsWith("Listed ADS") || (ticker === "BABA" && annual) ? "per ADS" : undefined,
+    fundamentalEpsShareBasis: annual && fundamentalEpsRaw !== eps ? "per ordinary share" : edgar.epsSplitBasis?.startsWith("Listed ADS") || (ticker === "BABA" && annual) ? "per ADS" : undefined,
     usdFundamentals,
     quarterlyFundamentals: alreadyTrailing ? undefined : {
       revenue: edgar.revenue, operatingIncome: edgar.operatingIncome, fcf: edgar.freeCashFlow,
@@ -478,6 +506,7 @@ async function buildFromEdgar(
     operatingIncomeHistory: (reportedPeriods ? edgar.operatingIncome : operatingHistory).values,
     epsHistory: epsHistory.values,
     fundamentalEpsHistory: fundamentalEpsHistory.values,
+    recoveredEpsEnds,
     fcfHistory: (reportedPeriods ? edgar.freeCashFlow : cashFlowHistory).values,
     filingDates: {
       revenue: (reportedPeriods ? edgar.revenue : revenueHistory).ends,
@@ -538,9 +567,18 @@ async function loadSnapshot(id: string, knownFund: boolean): Promise<CompanySnap
   }
 
   let reportedQuarterEps: QuarterlySeries | undefined;
+  let reportedPeriodsEps: Awaited<ReturnType<typeof readReportedTrailingEps>> | undefined;
+  const latest = edgar?.revenue.ends.at(-1);
+  const missingTrailing = edgar && latest && edgar.reportingCurrency === "USD" && !edgar.periodFrequency
+    && !hasTrailingFilingSeries(id, edgar) && canUseDilutedEps(id, edgar)
+    && rollingTtm(edgar.dilutedEps, true).ends.slice(-2).join() !== edgar.revenue.ends.slice(-2).join();
+  if (!useStage && !isFund && edgar && missingTrailing && dilutedEpsTtm(id, edgar).values.length) {
+    reportedPeriodsEps = await readReportedTrailingEps(id).catch(() => undefined);
+  }
   if (!useStage && !isFund && edgar && edgar.periodFrequency !== "annual" && !dilutedEpsTtm(id, edgar).values.length) {
     try {
       const records = await readAdjustedEps(id);
+      reportedPeriodsEps = records;
       const reported = records.flatMap(({ source_quarter, reported_quarter_eps }) =>
         source_quarter && reported_quarter_eps != null && Number.isFinite(reported_quarter_eps)
           ? [{ date: source_quarter, value: reported_quarter_eps }] : [])
@@ -580,7 +618,7 @@ async function loadSnapshot(id: string, knownFund: boolean): Promise<CompanySnap
   const change = quote?.change ?? null;
   const storedName = stored?.name ?? edgar?.entityName ?? null;
   const snapshot = edgar
-    ? await buildFromEdgar(id, edgar, price, change, priceSource, valuations, valuationReview, revised?.current ?? null, reportedQuarterEps, storedName)
+    ? await buildFromEdgar(id, recoverValuationInputs(id, edgar), price, change, priceSource, valuations, valuationReview, revised?.current ?? null, reportedQuarterEps, storedName, reportedPeriodsEps)
     : withoutFilings(id, price, change, priceSource, storedName);
   return { ...snapshot, isFund, priceAsOf: quote?.date };
 }

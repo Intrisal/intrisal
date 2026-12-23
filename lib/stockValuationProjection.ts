@@ -1,7 +1,8 @@
+import { needsOperatingReview } from "@/lib/secSupplement";
 import { cachedMarketData, rememberMarketData } from "@/lib/marketReadCache";
 import { unstable_cache } from "next/cache";
 import { buildAdjustedPeHistory } from "@/lib/adjustedPe";
-import { buildDailyValuationHistory } from "@/lib/dailyValuation";
+import { buildDailyValuationHistory, loadDailyValuationHistory } from "@/lib/dailyValuation";
 import { SecRequestError } from "@/lib/edgar";
 import { readPrices, readRatingSeries, readStockValuationProjection, readStockValuationVersion, saveStockValuationProjection, type StockValuationProjection } from "@/lib/stockStore";
 import { canAppendValuation, pricePrefixHash } from "@/lib/valuationAppend";
@@ -33,7 +34,13 @@ export async function loadStockValuation(ticker: string, refreshInputs = false, 
   }))(ticker);
   if (version && version.valuation_revision === version.revision) {
     const published = await readPublishedProjection(ticker, version.revision).catch(() => null);
-    if (published) return published;
+    if (published) {
+      if (needsOperatingReview(ticker) && !published.daily.daily.length) {
+        const daily = await loadDailyValuationHistory(ticker).catch(() => null);
+        if (daily?.daily.length) return { ...published, daily };
+      }
+      return published;
+    }
   }
   // A stale chart is only an optimization for a refresh. On a cold
   // worker rebuild from validated prices rather than downloading a stale chart.

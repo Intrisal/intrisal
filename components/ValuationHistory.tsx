@@ -149,7 +149,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
       {currentUnavailable && `${snapshot.valuationPriceAsOf ? " · " : ""}${currentUnavailable.detail}`}
     </p>
   );
-  if (!range || count < 2 || median == null) return (
+  if (!range || count < 2 || (!adjustedPe && median == null)) return (
     <article className={panelClass} aria-labelledby={id + "-title"}>
       <GapReporter gap={null} onGapChange={onGapChange} />
       <h3 id={id + "-title"}>{metric}</h3>
@@ -174,7 +174,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   const currentComparison = adjustedPe ? (peHistory?.latestUnavailable ? null : peDays.at(-1)?.pe)
     : dailyAvailable ? latest.value : review ? snapshot?.evNopat : null;
   const comparison = currentComparison ?? latestQuarter?.ev_nopat;
-  const difference = comparison == null ? 0 : (comparison / median - 1) * 100;
+  const difference = comparison == null || median == null ? 0 : (comparison / median - 1) * 100;
   // Keep the exact boundaries inclusive despite floating-point noise.
   const comparisonPercent = Number(difference.toFixed(10));
   const valuationSide = comparisonPercent < -FAIR_VALUE_PERCENT ? "below"
@@ -188,7 +188,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
       : currentCannotCalculate ? "Can’t calculate" : "Data unavailable";
   const tickIndexes = [...new Set(Array.from({ length: 5 }, (_, i) => Math.round(i * (count - 1) / 4)))];
 
-  const { min, max, step: tickStep } = fittedChartAxis(Math.min(median, ...values), Math.max(median, ...values), 7);
+  const { min, max, step: tickStep } = fittedChartAxis(Math.min(median ?? Infinity, ...values), Math.max(median ?? -Infinity, ...values), 7);
   const tickDecimals = tickStep.toFixed(12).replace(/0+$/, "").split(".")[1]?.length ?? 0;
   const yTicks = Array.from({ length: Math.round((max - min) / tickStep) + 1 }, (_, index) => {
     const value = Number((min + index * tickStep).toFixed(tickDecimals));
@@ -223,7 +223,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
     ...visibleGaps.map(({ quarter }) => ({ quarter, x: dateX(Date.parse(quarter)), gap: true })),
   ].sort((a, b) => a.x - b.x);
   const y = (value: number) => bottom - ((value - min) / (max - min)) * (bottom - top);
-  const baseline = y(median);
+  const baseline = median == null ? bottom : y(median);
   const segments: { start: number; end: number; path: string }[] = [];
   for (const [index, value] of values.entries()) {
     const segment = segments.at(-1);
@@ -244,7 +244,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   const fill = segments.map(({ start, end, path }) => `${path} L ${x(end)} ${baseline} H ${x(start)} Z`).join(" ");
   const firstBenchmarkPeDate = adjustedPe ? benchmarkSample.find(({ value }) => value != null && Number.isFinite(value))?.date : undefined;
   const historyNotes = adjustedPe ? [
-    firstBenchmarkPeDate && Date.parse(firstBenchmarkPeDate) - benchmarkStart > 31 * DAY_MS &&
+    median != null && firstBenchmarkPeDate && Date.parse(firstBenchmarkPeDate) - benchmarkStart > 31 * DAY_MS &&
       `${medianLabel} uses data from ${VALUATION_MONTH_FORMAT.format(Date.parse(firstBenchmarkPeDate))}`,
   ].filter(Boolean) : [
     currentComparison == null && !currentCannotCalculate && "Badge uses latest quarter-end EV/NOPAT",
@@ -261,7 +261,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
             <h3 id={id + "-title"}>{metric}</h3>
             <div className="valuation-status-row" data-side={hasComparison ? valuationSide : "fair"}>
               <strong className="valuation-status">{headline}</strong>
-              {hasComparison && <span className="valuation-badge">
+              {hasComparison && median != null && <span className="valuation-badge">
                 {difference > 0 ? "+" : ""}
                 {fmt(difference, 1)}% vs {medianLabel}
               </span>}
@@ -282,7 +282,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
               <time dateTime={latest.quarter}>{VALUATION_CLOSE_FORMAT.format(Date.parse(latest.quarter))}</time>
             </p>
           ) : currentMultiple}
-          <div className="valuation-median">
+          {(median != null || tenYearMedianAvailable) && <div className="valuation-median">
             <span>Median</span>
             <div className="valuation-median-control" data-window={medianYears} role="group" aria-label={metric + " median window"}>
               {MEDIAN_WINDOWS.map((years) => (
@@ -294,7 +294,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
         </div>
       </div>
       {historyNotes.length > 0 && <p className="valuation-caption">{historyNotes.join(" · ")}</p>}
@@ -305,7 +305,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
         className="valuation-plot"
         viewBox={`0 0 ${PLOT_WIDTH} ${height}`}
         role="img"
-        aria-label={`${ticker} ${metric} over ${count} ${dailyAvailable ? "trading days" : "quarters"} with a dashed ${medianYears}-year ${medianFrequency} median`}
+        aria-label={`${ticker} ${metric} over ${count} ${dailyAvailable ? "trading days" : "quarters"}${median == null ? "" : ` with a dashed ${medianYears}-year ${medianFrequency} median`}`}
         onPointerLeave={() => setHovered(null)}
       >
         <defs>
@@ -344,10 +344,10 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
             {quarterLabelFromEnd(quarters[index].quarter).slice(-4)}
           </text>
         ))}
-        <line className="valuation-average" x1={left} x2={right} y1={baseline} y2={baseline} />
+        {median != null && <line className="valuation-average" x1={left} x2={right} y1={baseline} y2={baseline} />}
         <ChartReveal key={range} quick={range !== "10Y"} left={left} right={right} top={top} bottom={bottom}>
-          <path className="valuation-area" data-side="above" d={fill} clipPath={`url(#${id}-above)`} />
-          <path className="valuation-area" data-side="below" d={fill} clipPath={`url(#${id}-below)`} />
+          {median != null && <path className="valuation-area" data-side="above" d={fill} clipPath={`url(#${id}-above)`} />}
+          {median != null && <path className="valuation-area" data-side="below" d={fill} clipPath={`url(#${id}-below)`} />}
           <path className="valuation-line" d={line} />
           {segments.filter(({ start, end }) => start === end).map(({ start }) => (
             <circle key={start} className="valuation-point" cx={x(start)} cy={y(values[start])} r={2.5} />
@@ -400,13 +400,13 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
 
       <div className="valuation-legend">
         <span>{metric} by {dailyAvailable ? "trading day" : "quarter"}</span>
-        <span>{medianYears}Y {medianFrequency} median · {multiple(median)}</span>
+        {median != null && <span>{medianYears}Y {medianFrequency} median · {multiple(median)}</span>}
       </div>
       <div className="valuation-footer">
         <dl className="valuation-context">
           <div>
             <dt>{medianLabel}</dt>
-            <dd>{multiple(median)}</dd>
+            <dd>{median == null ? "Unavailable" : multiple(median)}</dd>
           </div>
           <div>
             <dt>Historical range</dt>

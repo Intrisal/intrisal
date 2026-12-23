@@ -284,7 +284,8 @@ export function searchMatchScore(query: string, ticker: string, name: string) {
 }
 
 /** Optional denylist for search/screener/signals. Currently empty (owner request). */
-const DISPLAY_QUARANTINE = new Set<string>([]);
+// Series N debentures share the issuer's CIK, but not its common-stock EPS.
+const DISPLAY_QUARANTINE = new Set(["NEE-PN", "NEE.PN", "NEE.PRN"]);
 
 export function isDisplayQuarantinedTicker(ticker: string) {
   return DISPLAY_QUARANTINE.has(normalizeTicker(ticker));

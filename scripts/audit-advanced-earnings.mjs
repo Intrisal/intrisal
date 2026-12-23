@@ -19,6 +19,7 @@ require.extensions[".ts"] = (module, file) => module._compile(ts.transpileModule
 
 const { listFinancialFilings, resolveCik } = require("../lib/edgar.ts");
 const { readCompanyKpiSeries } = require("../lib/stockStore.ts");
+const { withSupplementalMetrics } = require("../lib/secAdvanced.ts");
 const { matchAdvancedEarningsDates } = require("../lib/advancedEarningsDates.ts");
 const tickers = [...new Set(readFileSync("DB_TICKERS.csv", "utf8").split(/\r?\n/)
   .filter(line => line.includes(",Stock,")).map(line => line.split(",")[0]))];
@@ -30,7 +31,7 @@ const selected = filter.length ? tickers.filter(ticker => filter.includes(ticker
 for (let i = 0; i < selected.length; i += 8) {
   await Promise.all(selected.slice(i, i + 8).map(async ticker => {
     try {
-      const metrics = await readCompanyKpiSeries(ticker);
+      const metrics = withSupplementalMetrics(ticker, await readCompanyKpiSeries(ticker));
       const periods = [...new Set(metrics.flatMap(metric => metric.dates))].sort();
       if (!periods.length) return;
       const cik = await resolveCik(ticker);

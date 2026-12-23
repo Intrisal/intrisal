@@ -360,6 +360,18 @@ export async function buildAdjustedPeHistory(
   // Stored EPS is on the latest share basis. Only adjust closes for splits
   // that are still present in the raw price series, excluding dividends.
   const marketSplits = priceSplits(history);
+  // GRPN moved more than the automatic split detector's daily threshold.
+  // PMCB's 1-for-19 is outside its usual ratios. Verify both close series
+  // before converting to the share basis used by the SEC earnings records.
+  const reverse = ticker === "GRPN" ? { date: "2020-06-11", ratio: 20 }
+    : ticker === "PMCB" ? { date: "2026-11-13", ratio: 19 } : null;
+  if (reverse && !marketSplits.some(split => split.date === reverse.date)) {
+    const i = history.dates.indexOf(reverse.date);
+    const before = history.rawCloses?.[i - 1], after = history.rawCloses?.[i];
+    if (before && after && Math.abs(history.closes[i - 1] / before * after / history.closes[i] - reverse.ratio) < 0.01) {
+      marketSplits.push({ date: reverse.date, factor: 1 / reverse.ratio });
+    }
+  }
   const earningsHash = valuationInputHash(["audit-adjustment-v1", periods]);
   const canAppend = prior && prior.adjustedPe.earningsHash === earningsHash && prior.adjustedPe.daily.length > 0;
   const cutoff = new Date(history.asOf);

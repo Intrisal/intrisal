@@ -10,6 +10,16 @@ export function earningsAnnouncementDate(filing: FinancialFiling) {
 
 // Issuer releases verified independently of the SEC posting timestamp.
 const issuerDates: Record<string, Record<string, string>> = {
+  ASML: {
+    // Q4 results, SEC 6-K accessions 0000937966-{17,18,19}-000003.
+    "2016-12-31": "2017-01-18",
+    "2017-12-31": "2018-01-17",
+    "2018-12-31": "2019-01-23",
+  },
+  MS: {
+    // https://www.morganstanley.com/content/dam/msdotcom/en/about-us-ir/shareholder/2q2019.pdf
+    "2019-06-30": "2019-07-18",
+  },
   META: {
     // https://investor.atmeta.com/investor-news/press-release-details/2012/Facebook-Reports-Second-Quarter-2012-Results/default.aspx
     "2012-06-30": "2012-07-26",
@@ -63,11 +73,17 @@ export function matchAdvancedEarningsDates(ticker: string, metrics: CompanyKpiHi
   for (const report of filings) {
     if (report.earningsRelease || report.sixK || !report.filed || !periods.has(report.date) || direct[report.date]) continue;
     const reportDay = Date.parse(report.filed);
-    // Pair an exact fiscal-period report with an unambiguous adjacent Item 2.02 release.
-    const nearby = new Set(releases.map(earningsAnnouncementDate).filter(date => date > report.date
-      && Date.parse(date) <= reportDay && Date.parse(date) >= reportDay - 86_400_000));
-    const [date] = nearby;
-    if (nearby.size === 1 && (!inferred[report.date] || date < inferred[report.date])) inferred[report.date] = date;
+    // Keep the original adjacent-release match. For companies filing weeks
+    // later, widen only when there is a single Item 2.02 in the cycle.
+    const end = Date.parse(report.date);
+    const cycle = new Set(releases.map(earningsAnnouncementDate).filter(date => date > report.date
+      && Date.parse(date) <= reportDay));
+    const adjacent = [...cycle].filter(date => Date.parse(date) >= reportDay - 86_400_000);
+    const [only] = cycle;
+    const unambiguous = cycle.size === 1 && reportDay - end <= 90 * 86_400_000
+      && Date.parse(only) - end >= 7 * 86_400_000;
+    const date = adjacent.length === 1 ? adjacent[0] : unambiguous ? only : undefined;
+    if (date && (!inferred[report.date] || date < inferred[report.date])) inferred[report.date] = date;
   }
   for (const period of periods) {
     const date = includeBackfill ? issuerEarningsDate(ticker, period) : issuerDates[ticker]?.[period];

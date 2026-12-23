@@ -1,5 +1,5 @@
 import type { CompanyKpiHistory } from "./stockStore";
-import { DAY_MS, isAnnualSeries } from "./fiscalQuarter";
+import { DAY_MS, isAnnualSeries } from "@/lib/fiscalQuarter";
 
 const segmentRevenueSuffix = / Segment Revenue(?: \(Annual\))?$/;
 

@@ -1,3 +1,4 @@
+import { supplementalCharts, supplementalPe } from "@/lib/secSupplement";
 import { cachedMarketData, readMarketBlocks, rememberMarketData } from "@/lib/marketReadCache";
 import { recordResponse } from "@/lib/workflowUsage";
 import type { SegmentFact } from "@/lib/inlineFilingFacts";
@@ -259,6 +260,28 @@ export async function hasCompanyKpis(ticker: string) {
   return (await readCompanyKpiSeries(ticker)).length > 0;
 }
 
+export async function readAdvancedComparatives(ticker: string, filed: string) {
+  const before = (days: number) => new Date(Date.parse(filed) - days * 86400000).toISOString().slice(0,10);
+  const rows = await rest<{metric_name: string; unit: CompanyKpiHistory["unit"]; currency: ReportingCurrency | null;
+    period_end: string; value: number}[]>("company_kpi_history", {
+    ticker: "eq." + ticker, select: "metric_name,unit,currency,period_end,value",
+    and: "(period_end.gte." + before(494) + ",period_end.lte." + before(357) + ")",
+    metric_name: "not.like.* Segment Revenue*", unit: "neq.percent",
+  });
+  return rows.map(row => ({
+    label: row.metric_name, unit: row.unit, currency: row.currency,
+    dates: [row.period_end], values: [row.value], sourceNote: "Prior-year comparison",
+  }));
+}
+
+export async function saveAdvancedRows(rows: import("./advancedUpdates").AdvancedRow[]) {
+  if (!rows.length) return 0;
+  const created = await rest<{ ticker: string }[]>("company_kpi_history",
+    { on_conflict: "ticker,metric_name,period_end", select: "ticker" },
+    rows, "POST", "resolution=ignore-duplicates,return=representation");
+  return created.length;
+}
+
 export async function saveReleaseMetrics(ticker: string, release: import("./preliminaryEarningsTypes").PreliminaryEarnings) {
   if (companyKpiTicker(ticker) !== ticker || !release.metrics || !Object.keys(release.metrics).length) return;
   const rows = await rest<{metric_name: string; period_end: string}[]>("company_kpi_history", {
@@ -493,6 +516,8 @@ export async function readFundamentalProjection(
 ) {
   const [row] = await rest<Partial<FundamentalProjection>[]>("fundamental_projections",
     { ticker: "eq." + ticker, select, limit: "1" });
+  if (row?.charts) row.charts = supplementalCharts(ticker, row.charts, false);
+  if (row?.quarterly_charts) row.quarterly_charts = supplementalCharts(ticker, row.quarterly_charts, true);
   return row ?? null;
 }
 
@@ -509,13 +534,28 @@ export async function saveFundamentalProjection(projection: FundamentalProjectio
   if (!inserted.length) await update();
 }
 
-export function readAdjustedEps(ticker: string) {
-  return rest<Pick<AdjustedEpsRecord, "source_accession" | "filed_on" | "source_quarter" | "reported_quarter_eps" | "ttm_quarter" | "reported_ttm_eps" | "adjusted_ttm_eps">[]>(
+// Do not download adjustment inputs to repair a reported EPS chart.
+export async function readReportedTrailingEps(ticker: string) {
+  const rows = await rest<Pick<AdjustedEpsRecord, "ttm_quarter" | "reported_ttm_eps">[]>(
+    "adjusted_eps_history", {
+      select: "ttm_quarter,reported_ttm_eps", ticker: "eq." + ticker,
+      reported_ttm_eps: "not.is.null", order: "filed_on.asc,source_accession.asc",
+    });
+  return rows.length ? rows : supplementalPe(ticker);
+}
+
+export async function readAdjustedEps(ticker: string) {
+  const stored = await rest<Pick<AdjustedEpsRecord, "source_accession" | "filed_on" | "source_quarter" | "reported_quarter_eps" | "ttm_quarter" | "reported_ttm_eps" | "adjusted_ttm_eps">[]>(
     "adjusted_eps_history", {
       select: "source_accession,filed_on,source_quarter,reported_quarter_eps,ttm_quarter,reported_ttm_eps,adjusted_ttm_eps",
       ticker: "eq." + ticker, order: "filed_on.asc,source_quarter.asc,source_accession.asc",
     },
   );
+  const backfill = supplementalPe(ticker);
+  if (!backfill.length) return stored;
+  const dates = new Set(stored.map(row => row.source_quarter));
+  return [...stored, ...backfill.filter(row => !dates.has(row.source_quarter))]
+    .sort((a,b) => a.filed_on.localeCompare(b.filed_on) || a.source_quarter.localeCompare(b.source_quarter));
 }
 
 export async function insertAdjustedEps(rows: AdjustedEpsRecord[]) {

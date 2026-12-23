@@ -19,6 +19,7 @@ require.extensions[".ts"] = (module, file) => module._compile(ts.transpileModule
 
 const { listFinancialFilings, resolveCik, secFetch } = require("../lib/edgar.ts");
 const { readCompanyKpiSeries } = require("../lib/stockStore.ts");
+const { withSupplementalMetrics } = require("../lib/secAdvanced.ts");
 const { matchAdvancedEarningsDates } = require("../lib/advancedEarningsDates.ts");
 
 const args = process.argv.slice(2);
@@ -155,7 +156,7 @@ const errors = [];
 for (let offset = 0; offset < tickers.length; offset += 6) {
   await Promise.all(tickers.slice(offset, offset + 6).map(async ticker => {
     try {
-      const metrics = await readCompanyKpiSeries(ticker);
+      const metrics = withSupplementalMetrics(ticker, await readCompanyKpiSeries(ticker));
       const all = [...new Set(metrics.flatMap(metric => metric.dates))].sort();
       if (!all.length) return;
       const cik = await resolveCik(ticker);

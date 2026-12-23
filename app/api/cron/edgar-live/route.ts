@@ -1,8 +1,11 @@
 import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
+import { checkAdvancedIssuer } from "@/lib/advancedRefresh";
 import { canRefreshCompanyFilings } from "@/lib/companyData";
 import { readCurrentSecFilings } from "@/lib/currentSecFilings";
 import { refreshFormalEarnings } from "@/lib/fundamentalSnapshot";
+import { isKnownFund, isDisplayQuarantinedTicker } from "@/lib/market";
+import { advancedRotation } from "@/lib/advancedUpdates";
 import { monitoredCron } from "@/lib/monitoredCron";
 import { readNewEarnings } from "@/lib/preliminaryEarnings";
 import { saveReleaseMetrics, hasStockStore, requestStrongBuysRefresh, trackedFilingIssuers } from "@/lib/stockStore";
@@ -45,7 +48,17 @@ async function run() {
       && filing.published >= Date.parse(issuer.period) + 70 * 86_400_000
       ? [{ ticker: issuer.ticker, kind: "release" as const, accession: filing.accession, published: filing.published, period: issuer.period, currency: issuer.currency ?? "USD" }] : [];
   });
-  const jobs = [...formal, ...exhibits].sort((a, b) => b.published - a.published);
+  const stocks = issuers.filter(({ ticker }) => !isKnownFund(ticker) && !isDisplayQuarantinedTicker(ticker) && ticker !== "TEST");
+  const advanced = stocks.flatMap(issuer => {
+    const cik = Number(issuer.cik);
+    const filing = [periodic.get(cik), releases.get(cik)].sort((a,b) => (b?.published ?? 0) - (a?.published ?? 0))[0];
+    return filing ? [{ ...issuer, cik, kind: "advanced" as const, published: filing.published, trigger: filing.accession }] : [];
+  });
+  const jobs = [...[...formal, ...exhibits].sort((a, b) => b.published - a.published), ...advanced];
+  for (const issuer of advancedRotation(stocks, startedAt)) {
+    if (advanced.some(job => job.ticker === issuer.ticker)) continue;
+    jobs.push({ ...issuer, cik: Number(issuer.cik), kind: "advanced", published: 0, trigger: "rotation" });
+  }
   let attempted = 0;
   let updated = 0;
   let errors = failedFeeds;
@@ -53,7 +66,9 @@ async function run() {
     while (attempted < jobs.length && Date.now() - startedAt < 40_000) {
       const job = jobs[attempted++];
       try {
-        if (job.kind === "release") {
+        if (job.kind === "advanced") {
+          errors += await checkAdvancedIssuer(job.ticker, job.cik, job.currency ?? "USD", job.trigger);
+        } else if (job.kind === "release") {
           await warmRelease(job.ticker, job.currency, job.period, job.accession);
         } else {
           const status = await refreshFormalEarnings(job.ticker, job.accession);

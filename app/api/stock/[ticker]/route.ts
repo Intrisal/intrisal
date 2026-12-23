@@ -2,8 +2,9 @@ import { after, NextResponse } from "next/server";
 import { getCompanySnapshot, type GraphOverview } from "@/lib/companyData";
 import { getFundamentalSnapshot } from "@/lib/fundamentalSnapshot";
 import { lookupStockKind } from "@/lib/edgar";
-import { exchangeOf, isKnownFund, normalizeTicker } from "@/lib/market";
+import { exchangeOf, isKnownFund, isDisplayQuarantinedTicker, normalizeTicker } from "@/lib/market";
 import { hasCompanyKpis, hasStockStore, readGraphOverview, readRecentPriceHistory, readStoredStockKind, saveGraphOverview, type CurrentStockRating } from "@/lib/stockStore";
+import { supplementalMetrics } from "@/lib/secAdvanced";
 import { loadCurrentStockRatings } from "@/lib/watchlistMetrics";
 import { currentRiskSignalRules } from "@/lib/currentBusinessRisk";
 import { applyRiskOutlookSignal, capSignalWithoutValuation, fundSignalAt, sanitizeHistory, type SignalFactorAvailability } from "@/lib/stockSignal";
@@ -26,7 +27,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, { params }: { params: Promise<{ ticker: string }> }) {
   const ticker = normalizeTicker((await params).ticker);
-  if (!/^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/.test(ticker)) {
+  if (isDisplayQuarantinedTicker(ticker) || !/^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/.test(ticker)) {
     return NextResponse.json({ error: "Invalid ticker" }, { status: 400 });
   }
   const headers = { "Cache-Control": "private, no-store" };
@@ -59,6 +60,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     const rating = savedOverview.rating;
     return NextResponse.json(applyRiskOutlookSignal({
       ...projection,
+      hasAdvancedKpis: projection.hasAdvancedKpis || supplementalMetrics(ticker).length > 0 ||
+        await hasCompanyKpis(ticker).catch(() => false),
       ...(rating && { signal: capSignalWithoutValuation(rating.signal, Boolean(rating.overallValuation)), signalCaution: rating.caution }),
       signalFactors: signalFactors(rating, availability), businessRiskHistory,
     }, riskRule), { headers });
@@ -76,7 +79,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   }
   const [snapshot, hasAdvancedKpis, ratings, { history: businessRiskHistory, rule: riskRule, availability }] = await Promise.all([
     view === "fundamental" ? getFundamentalSnapshot(ticker, isFund) : getCompanySnapshot(ticker, isFund),
-    !isFund && hasStockStore() ? hasCompanyKpis(ticker).catch(() => undefined) : false,
+    supplementalMetrics(ticker).length > 0 ? true
+      : !isFund && hasStockStore() ? hasCompanyKpis(ticker).catch(() => undefined) : false,
     loadCurrentStockRatings([ticker]).catch((error) => {
       console.error("Could not read current rating for " + ticker, error);
       return null;

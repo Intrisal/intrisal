@@ -1,3 +1,4 @@
+import { recoverValuationInputs } from "@/lib/secSupplement";
 import { unstable_cache } from "next/cache";
 import { listFinancialFilings } from "@/lib/edgar";
 import { DAY_MS } from "@/lib/fiscalQuarter";
@@ -77,7 +78,7 @@ export async function buildDailyValuationHistory(
   prior?: { asOf: string; daily: DailyValuationProjection },
 ): Promise<DailyValuationProjection> {
   const stored = await readTicker(ticker);
-  const edgar = stored?.edgar_snapshot;
+  const edgar = stored?.edgar_snapshot && recoverValuationInputs(ticker, stored.edgar_snapshot);
   const cik = edgar?.cik ?? stored?.cik;
   if (isStoredFund(stored)) return { daily: [], unavailable: { reason: "EV/NOPAT history is unavailable for funds." } };
   if (!cik || !edgar) return { daily: [], unavailable: { reason: "Company financial filings are missing." } };
@@ -110,7 +111,7 @@ export async function buildDailyValuationHistory(
   return { ...continuousDailyHistory(daily, history.asOf, marketDates, history.dates[0]), filingHash, sessionHash };
 }
 
-export const loadDailyValuationHistory = cacheStockValuation("daily-valuation-v4", buildDailyValuationHistory);
+export const loadDailyValuationHistory = cacheStockValuation("daily-valuation-v5", buildDailyValuationHistory);
 
 export async function loadDailyValuation(ticker: string, prices?: ReturnType<typeof readCachedPrices>) {
   return (await (prices ? buildDailyValuationHistory(ticker, prices) : loadDailyValuationHistory(ticker))).daily;

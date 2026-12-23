@@ -214,8 +214,8 @@ export function parsePreliminaryEarnings(html: string, source: string, filed: st
   return null;
 }
 
-async function readRelease(cik: number, accession: string, filed: string, currency: string) {
-  if (!/^\d{10}-\d{2}-\d{6}$/.test(accession)) return null;
+export async function earningsExhibitUrls(cik: number, accession: string) {
+  if (!/^\d{10}-\d{2}-\d{6}$/.test(accession)) return [];
   const directory = SEC_ARCHIVE + cik + "/" + accession.replaceAll("-", "") + "/";
   const index = await (await secFetch(directory + accession + "-index.htm")).text();
   const links = [...index.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)]
@@ -226,7 +226,11 @@ async function readRelease(cik: number, accession: string, filed: string, curren
       const url = new URL(href, directory).href;
       return url.startsWith(directory) && /^[\w.-]+\.html?$/i.test(url.slice(directory.length)) ? [url] : [];
     });
-  for (const url of links.slice(0, 4)) {
+  return links.slice(0, 4);
+}
+
+async function readRelease(cik: number, accession: string, filed: string, currency: string) {
+  for (const url of await earningsExhibitUrls(cik, accession)) {
     const release = parsePreliminaryEarnings(await (await secFetch(url)).text(), url, filed, currency);
     if (release) return release;
   }

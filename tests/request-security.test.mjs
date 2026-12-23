@@ -312,9 +312,10 @@ test("live Risk Outlook overrides cached Graph Analysis and watchlist signals to
         overview_projection: {
         ...overview, ticker, isFund: ticker === "VOO",
       } }),
+      hasCompanyKpis: async ticker => ticker === "TE",
       readRecentPriceHistory: async () => ({ dates: Array(200).fill(""), closes: [...Array(199).fill(100), 80] }),
     },
-    "@/lib/market": { normalizeTicker: value => value, isKnownFund: ticker => ticker === "VOO" },
+    "@/lib/market": { normalizeTicker: value => value, isDisplayQuarantinedTicker: () => false, isKnownFund: ticker => ticker === "VOO" },
     "@/lib/companyData": {},
     "@/lib/watchlistMetrics": {},
     "@/lib/edgar": {},
@@ -331,6 +332,7 @@ test("live Risk Outlook overrides cached Graph Analysis and watchlist signals to
   const params = { params: Promise.resolve({ ticker: "TE" }) };
   const watchlistRequest = new Request("http://localhost/api/fundamentals?symbols=TE,PWR&view=watchlist&compact");
   const graph = await (await stock.GET(graphRequest, params)).json();
+  assert.equal(graph.hasAdvancedKpis, true);
   const { snapshots } = await (await watchlist.GET(watchlistRequest)).json();
   assert.equal(graph.signal, "Sell");
   assert.equal(graph.signalRiskOverride, true);

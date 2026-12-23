@@ -1,6 +1,7 @@
 "use client";
 
 import { FundamentalCardSkeleton, FundamentalLoading } from "@/components/FundamentalLoading";
+import uberMargins from "@/data/uber-gross-margin.json";
 import { useFundamentalRatios, type FundamentalRatioState } from "@/lib/useFundamentalRatios";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
@@ -552,7 +553,9 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
   const dates = snapshot.filingDates;
   function ratioMetric(label: string, key: keyof RatioMetrics, formula: string, historyRequirement: string) {
     const view = quarterly && key !== "roic" ? quarterlyRatios : ratioState;
-    const series = view.data?.[key];
+    const storedSeries = view.data?.[key];
+    const series = ticker === "UBER" && key === "grossMargin" && !storedSeries?.ends.length
+      ? (quarterly ? uberMargins.quarterly : uberMargins.ttm) : storedSeries;
     let next: number | undefined;
     if (series && preliminary && preliminary.currency === localCurrency && preliminary.revenue > 0
       && (series.ends.at(-1) ?? "") < preliminary.periodEnd && (key === "grossMargin" || key === "capexIntensity")) {
@@ -636,7 +639,9 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
       ...monetaryMetric(prefix + (snapshot.fundamentalEpsBasis === "basic" ? "Basic EPS" : "Diluted EPS"), "eps", snapshot.fundamentalEpsHistory ?? snapshot.epsHistory, "perShare"),
       shareBasis: snapshot.fundamentalEpsShareBasis ?? (usd?.epsPerAdr ? "per ADR" : ticker === "TSM" ? "per ordinary share" : undefined),
       estimatedEnds: usd?.estimatedEpsEnds,
-      sourceNote: snapshot.fundamentalEpsBasis === "basic" ? "SEC filings · basic EPS fallback" : usd?.epsPerAdr ? "SEC filings · reported ADR EPS where available" : isUsdView ? "SEC filings · historical FX" : "SEC filings",
+      sourceNote: !quarterly && !isUsdView && snapshot.recoveredEpsEnds?.length
+        ? "SEC filings · Includes trailing EPS derived from annual and interim reports."
+        : snapshot.fundamentalEpsBasis === "basic" ? "SEC filings · basic EPS fallback" : usd?.epsPerAdr ? "SEC filings · reported ADR EPS where available" : isUsdView ? "SEC filings · historical FX" : "SEC filings",
     },
     monetaryMetric(prefix + "Free Cash Flow", "fcf", snapshot.fcfHistory, "billions"),
     {
@@ -656,7 +661,9 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
       "This chart needs at least two periods with both capital spending and revenue."),
     ratioMetric(prefix + "Free Cash Flow Yield", "fcfYield", "Free cash flow divided by fiscal period-end market cap. Uses weighted average shares when period-end shares are unavailable.",
       "This chart needs at least two periods with free cash flow and enough price and share data to calculate market cap."),
-    ratioMetric(prefix + "Gross Margin", "grossMargin", "Gross profit divided by revenue",
+    ratioMetric(prefix + "Gross Margin", "grossMargin", ["CTSH", "DASH", "EFX", "GDDY", "IONQ", "IQV", "IRM", "LIN", "UBER"].includes(ticker)
+      ? "Revenue minus cost of revenue, divided by revenue. Reported cost of revenue excludes depreciation and amortization."
+      : "Gross profit divided by revenue",
       "This chart needs at least two periods with revenue and either gross profit or cost of revenue."),
     ratioMetric((reportedPeriods === "annual" ? "" : "TTM ") + "ROIC", "roic",
       "After-tax operating income divided by average invested capital. Uses estimated EBIT when operating income is unreported.",
