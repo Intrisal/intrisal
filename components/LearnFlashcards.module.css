@@ -247,6 +247,13 @@
   transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
+.investingStyleButton {
+  min-height: 28px;
+  padding: 3px 10px;
+  background: transparent;
+  font-size: .75rem;
+}
+
 .deckTab:hover {
   border-color: var(--ink-3);
   color: var(--ink);

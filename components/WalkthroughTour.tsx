@@ -853,7 +853,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
           const base = prev.length ? prev : DEMO_PEER_STOCKS.slice(0, 3);
           return ["NVDA", ...base.filter((tk) => tk !== "NVDA")].slice(0, 4);
         });
-        driver.setSim({ capital: 10_000, holdings: [], range: "5Y", showSpy: false });
+        driver.setSim({ capital: 10_000, holdings: [], range: "5Y" });
         await cursor.click('#navList a[data-section="simulation"]', { triggerDomClick: false });
         driver.goSection("simulation");
         const addWatchBtn = await cursor.waitFor("button.sim-watchlist-button", 2200);
@@ -905,7 +905,6 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
           capital: 10_000,
           holdings: [{ ticker: "NVDA", amount: 2_000 }],
           range: "5Y",
-          showSpy: false,
         });
         const slider = await cursor.waitFor('input.sim-holding-slider[aria-label="NVDA allocation percent"]', 1600);
         await cursor.frameNow();
@@ -941,9 +940,9 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Simulation",
       scopes: ["full", "simulation"],
       title: "Compare against the S&P 500 (SPY)",
-      body: "Turn on Benchmark vs SPY to see whether your portfolio would have outperformed a standard S&P 500 index fund.",
+      body: "Choose SPY from the Benchmark dropdown to see whether your portfolio would have outperformed a standard S&P 500 index fund.",
       targets: () => [
-        document.querySelector("label.sim-benchmark"),
+        document.querySelector(".sim-benchmark-select"),
         document.querySelector(".sim-metrics"),
         document.querySelector(".sim-vs-spy"),
       ],
@@ -954,14 +953,13 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
           capital: 10_000,
           holdings: [{ ticker: "NVDA", amount: 10_000 }],
           range: "5Y",
-          showSpy: false,
         });
-        const bench = await cursor.waitFor("label.sim-benchmark", 1600);
+        const bench = await cursor.waitFor(".sim-benchmark-select", 1600);
         await cursor.frameNow();
         if (bench && !cursor.isCancelled()) {
           await cursor.wait(400);
-          await cursor.click("label.sim-benchmark", { triggerDomClick: false });
-          driver.setSim((prev) => ({ ...prev, showSpy: true }));
+          await cursor.click(".sim-benchmark-select", { triggerDomClick: false });
+          driver.setSim((prev) => ({ ...prev, benchmark: "SPY" }));
           await cursor.wait(350);
           await cursor.frameNow();
         }
@@ -1044,7 +1042,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
           capital: 10_000,
           holdings: [{ ticker: "NVDA", amount: 10_000 }],
           range: "5Y",
-          showSpy: true,
+          benchmark: "SPY",
         });
         const saveBtn = await cursor.waitFor("button.sim-preset-save", 1600);
         await cursor.frameNow();

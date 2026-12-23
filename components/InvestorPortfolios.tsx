@@ -71,7 +71,7 @@ export function InvestorPortfolios({ expanded, onExpand, onSelect }: {
         </div>
         {expanded ? <input type="search" aria-label="Search managers or holdings" placeholder="Search managers or holdings"
           value={query} onChange={event => setQuery(event.target.value)} />
-          : managers && <button type="button" className="manager-link" onClick={onExpand}>View all portfolios →</button>}
+          : managers && <button type="button" className="manager-view-all" onClick={onExpand}>View all portfolios <span aria-hidden="true">→</span></button>}
       </header>
       {managers === undefined && <p role="status">Loading portfolios…</p>}
       {managers === null && <p role="alert">Portfolios are unavailable. <button type="button" className="manager-link"

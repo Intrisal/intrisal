@@ -1881,6 +1881,7 @@
         font: inherit; font-size: 12.5px; font-weight: 600; padding: 6px 13px; min-height: 34px; cursor: pointer;
       }
       .range-row button[aria-pressed="true"] { background: var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-bg); }
+      .sim-workspace { --sim-header-control-height: 26px; }
       .sim-ranges {
         position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 2px; width: max-content; padding: 3px; border: 1px solid var(--line); border-radius: 999px;
@@ -1896,7 +1897,7 @@
       .sim-ranges[data-range="10Y"]::before { transform: translateX(calc(300% + 6px)); }
       .sim-ranges[data-range="Custom"]::before { transform: translateX(calc(400% + 8px)); }
       .sim-ranges button {
-        position: relative; z-index: 1; min-width: 44px; min-height: 26px; padding: 4px 8px;
+        position: relative; z-index: 1; min-width: 44px; height: var(--sim-header-control-height); min-height: 0; padding: 4px 8px;
         border: 0; border-radius: 999px; background: transparent; color: var(--ink-2);
         transition: color 0.2s ease;
       }
@@ -1980,6 +1981,70 @@
         letter-spacing: 0.14em;
         text-transform: uppercase;
       }
+      .sim-market-trigger {
+        border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
+        color: var(--ink); padding: 5px 12px; font: 650 12px var(--font-display), sans-serif;
+        cursor: pointer; transition: background .2s, border-color .2s;
+      }
+      .sim-market-trigger:hover { background: var(--panel-2); border-color: var(--ink-3); }
+      dialog.sim-check { --edge: color-mix(in srgb, var(--ink) 16%, transparent); }
+      dialog.sim-check .sim-check-close {
+        position: absolute; right: 14px; top: 14px; width: 34px; height: 34px;
+        justify-content: center; color: var(--ink); background: transparent; border: 1px solid var(--edge);
+        border-radius: 50%; font-size: 22px;
+      }
+      dialog.sim-check h2 { font-size: clamp(32px, 5vw, 43px); text-wrap: balance; }
+      .sim-check-funds {
+        display: grid; grid-template-columns: repeat(4, 1fr); margin: 24px auto 10px;
+        border-radius: 28px; padding: 4px; border: 1px solid var(--edge);
+      }
+      dialog.sim-check .sim-check-funds button {
+        justify-content: center; padding: 7px 0; border-radius: 24px; border: 0;
+        background: transparent; color: var(--muted); font-size: 14px; font-weight: 650;
+      }
+      dialog.sim-check .sim-check-funds button[aria-pressed="true"] { background: var(--market-action); color: #21221f; }
+      dialog.sim-check p { font-size: 14px; }
+      .sim-check-fields { display: grid; gap: 16px; text-align: left; margin-top: 24px; font-size: 14px; font-weight: 600; }
+      dialog.sim-check .sim-check-fields :is(input,.sim-date-trigger) {
+        width: 100%; margin-top: 6px; height: 46px; padding: 0 14px; border: 1px solid var(--edge);
+        border-radius: 13px; color: var(--ink); background: transparent; font: 500 16px var(--sans),sans-serif;
+      }
+      .sim-check-result { margin-top: 24px; font-size: 19px; }
+      .sim-check-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+      .sim-check-pair div { padding: 16px 4px; border: 1px solid var(--edge); border-radius: 18px; font-size: 14px; }
+      .sim-check-pair div:first-child { background: color-mix(in srgb, var(--market-action) 13%, transparent); }
+      .sim-check-pair b { display: block; font-size: clamp(20px, 5vw, 30px); overflow-wrap: anywhere; }
+      .sim-check-card h3 { margin: 26px 0 0; font-size: 16px; }
+      .sim-check-card .sim-check-funds { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 12px; }
+      dialog.sim-check .sim-check-back { margin: 12px auto 0; padding: 8px; border: none; background: transparent; color: var(--muted); font-size: 14px; }
+      .sim-check-card small { display: block; margin-top: 12px; color: var(--muted); }
+      .sim-check-card button:disabled { opacity: .55; }
+      @keyframes sim-check-enter {
+        from { opacity: 0; transform: translateY(12px) scale(.98); }
+        to { opacity: 1; transform: none; }
+      }
+      @keyframes sim-check-exit {
+        from { opacity: 1; transform: none; }
+        to { opacity: 0; transform: translateY(8px) scale(.99); }
+      }
+      @keyframes sim-check-backdrop-exit {
+        from { opacity: 1; }
+        to { opacity: 0; }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        dialog.sim-check[open] { animation: sim-check-enter .25s ease-out both; }
+        dialog.sim-check[open]::backdrop { animation: sim-check-backdrop-exit .25s ease-out reverse both; }
+        dialog.sim-check[open][data-closing] { animation: sim-check-exit .3s ease-in-out both; }
+        dialog.sim-check[open][data-closing]::backdrop { animation: sim-check-backdrop-exit .3s ease-in-out both; }
+        dialog.sim-check[data-closing] .sim-check-card { pointer-events: none; }
+        .sim-check-card, .sim-check-card p, .sim-check-pair { animation: sim-check-enter .3s ease-out backwards; }
+        .sim-check-pair { animation-delay: .09s; }
+        dialog.sim-check .sim-check-card button:not(.sim-date-calendar *) {
+          transition: background .22s, color .22s, transform .2s, box-shadow .2s;
+        }
+        .sim-check-card button:enabled:hover { transform: translateY(-1px); }
+        .sim-check-card button:enabled:active { transform: scale(.96); }
+      }
       .sim-top-tools {
         display: flex;
         flex-wrap: wrap;
@@ -2030,7 +2095,8 @@
         align-items: center;
         justify-content: center;
         min-width: 34px;
-        height: 28px;
+        height: var(--sim-header-control-height);
+        min-height: 0;
         padding: 0 10px;
         border: 0;
         border-radius: 999px;
@@ -2076,7 +2142,9 @@
       }
       .sim-preset-save-wrap { position: relative; }
       .sim-preset-save {
-        height: 28px;
+        display: block;
+        height: var(--sim-header-control-height);
+        min-height: 0;
         padding: 0 11px;
         border: 0;
         border-radius: 999px;
@@ -2950,9 +3018,43 @@
       .sim-frequency-menu button:is(:hover, [aria-pressed="true"]) {
         background: color-mix(in srgb, #417ad5 17%, var(--panel));
       }
+      .sim-benchmark-picker .sim-benchmark-select {
+        height: 36px;
+        padding-inline: 11px;
+        border-radius: 999px;
+        background: var(--panel);
+        color: var(--ink);
+        font-weight: 700;
+      }
+      .sim-benchmark-select strong {
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--btn-bg) 16%, var(--panel));
+        font-size: 11px;
+      }
+      .sim-benchmark-picker .sim-frequency-menu {
+        inset-inline: 0 auto;
+        width: min(228px, 70vw);
+        transform-origin: top left;
+      }
+      .sim-benchmark-picker .sim-frequency-menu button {
+        min-height: 40px;
+        font-weight: 700;
+        transition: background-color 150ms ease;
+      }
+      .sim-benchmark-picker .sim-frequency-menu small {
+        display: block;
+        margin-top: 2px;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--ink-2);
+      }
+      .sim-benchmark-picker .sim-frequency-menu button:is(:hover, [aria-pressed="true"]) {
+        background: color-mix(in srgb, var(--btn-bg) 18%, var(--panel));
+      }
       .sim-frequency button:focus-visible { outline: 2px solid #417ad5; outline-offset: 2px; }
       @media (prefers-reduced-motion: reduce) {
-        .sim-dca-cadence svg, .sim-frequency-menu { transition: none; }
+        .sim-dca-cadence svg, .sim-frequency-menu, .sim-benchmark-picker .sim-frequency-menu button { transition: none; }
       }
 
       .sim-add-row {
@@ -3591,8 +3693,6 @@
         line-height: 1.4;
       }
 
-      .layout.simulation .search-dock { max-width: 680px; }
-      .layout.simulation .wordmark { margin-bottom: 8px; }
       .layout.simulation .panels { margin-top: 12px; }
       /* The workspace can load after the shell, so animate it when it mounts. */
       .layout.simulation .section-stage,

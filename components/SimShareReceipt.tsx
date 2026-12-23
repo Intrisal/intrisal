@@ -8,6 +8,7 @@ import {
   type PortfolioPath,
   type SignalFollowResult,
   type SignalFollowRule,
+  type SimBenchmark,
   type SimDcaCadence,
   type SimHolding,
   type SimRange,
@@ -23,9 +24,9 @@ export type SimReceiptData = {
   range: SimRange;
   holdings: SimHolding[];
   path: PortfolioPath;
-  showSpy: boolean;
-  spyValues: number[] | null;
-  spyStats: Pick<PortfolioPath, "endValue" | "difference" | "cagr" | "years"> | null;
+  benchmark?: SimBenchmark;
+  benchmarkValues: number[] | null;
+  benchmarkStats: Pick<PortfolioPath, "endValue" | "difference" | "cagr" | "years"> | null;
   followSignals: boolean;
   signalFollow: SignalFollowResult | null;
   signalRule?: SignalFollowRule;
@@ -115,12 +116,12 @@ function drawReceiptCanvas(
   const cagrPct = data.path.cagr * 100;
 
   const showSignal = Boolean(data.followSignals && data.signalFollow && data.signalFollow.values.length === data.path.values.length);
-  const showSpy = Boolean(data.showSpy && data.spyValues && data.spyValues.length === data.path.values.length && data.spyStats);
+  const showBenchmark = Boolean(data.benchmark && data.benchmarkValues && data.benchmarkValues.length === data.path.values.length && data.benchmarkStats);
 
   const sigEnd = showSignal && data.signalFollow ? data.signalFollow.endValue * scale : null;
   const sigDiff = sigEnd != null ? sigEnd - basis : null;
   const sigRetPct = sigDiff != null && basis > 0 ? (sigDiff / basis) * 100 : null;
-  const spyEnd = showSpy && data.spyStats ? data.spyStats.endValue * scale : null;
+  const benchmarkEnd = showBenchmark && data.benchmarkStats ? data.benchmarkStats.endValue * scale : null;
 
   const firstDate = data.path.dates[0] ?? "";
   const lastDate = data.path.dates.at(-1) ?? "";
@@ -191,12 +192,12 @@ function drawReceiptCanvas(
         }
         : { label: "STARTING", value: "$" + fmt(data.capital, 0), color: "#e5e7eb" },
     ];
-    if (showSpy && spyEnd != null) {
-      const vsSpy = primaryValue - spyEnd;
+    if (showBenchmark && benchmarkEnd != null) {
+      const vsBenchmark = primaryValue - benchmarkEnd;
       badges.push({
-        label: "VS SPY",
-        value: `${vsSpy >= 0 ? "+" : "−"}$${fmt(Math.abs(vsSpy), 0)}`,
-        color: vsSpy >= 0 ? "#4ade80" : "#f87171",
+        label: `VS ${data.benchmark}`,
+        value: `${vsBenchmark >= 0 ? "+" : "−"}$${fmt(Math.abs(vsBenchmark), 0)}`,
+        color: vsBenchmark >= 0 ? "#4ade80" : "#f87171",
       });
     }
     let rx = W - pad;
@@ -238,12 +239,12 @@ function drawReceiptCanvas(
     const cards: { label: string; value: string; color: string }[] = [
       { label: "STARTING CAPITAL", value: "$" + fmt(data.capital, 0), color: "#f3f4f6" },
     ];
-    if (showSpy && spyEnd != null) {
-      const vsSpy = primaryValue - spyEnd;
+    if (showBenchmark && benchmarkEnd != null) {
+      const vsBenchmark = primaryValue - benchmarkEnd;
       cards.push({
-        label: "VS S&P 500 (SPY)",
-        value: `${vsSpy >= 0 ? "+" : "−"}$${fmt(Math.abs(vsSpy), 0)}`,
-        color: vsSpy >= 0 ? "#4ade80" : "#f87171",
+        label: `VS ${data.benchmark}`,
+        value: `${vsBenchmark >= 0 ? "+" : "−"}$${fmt(Math.abs(vsBenchmark), 0)}`,
+        color: vsBenchmark >= 0 ? "#4ade80" : "#f87171",
       });
     }
     const gap = 16;
@@ -283,11 +284,11 @@ function drawReceiptCanvas(
 
   const portDollars = data.path.values.map((v) => v * scale);
   const sigDollars = showSignal && data.signalFollow ? data.signalFollow.values.map((v) => v * scale) : null;
-  const spyDollars = showSpy && data.spyValues ? data.spyValues.map((v) => v * scale) : null;
+  const benchmarkDollars = showBenchmark && data.benchmarkValues ? data.benchmarkValues.map((v) => v * scale) : null;
 
   const allSeries = [
     ...(sigDollars ?? portDollars),
-    ...(spyDollars ?? []),
+    ...(benchmarkDollars ?? []),
     data.capital,
   ];
   const min0 = Math.min(...allSeries);
@@ -329,14 +330,14 @@ function drawReceiptCanvas(
   ctx.stroke();
   ctx.restore();
 
-  // SPY line.
-  if (spyDollars) {
+  // Benchmark line.
+  if (benchmarkDollars) {
     ctx.save();
     ctx.setLineDash([6, 6]);
     ctx.strokeStyle = "rgba(156, 163, 175, 0.65)";
     ctx.lineWidth = wide ? 2 : 3;
     ctx.beginPath();
-    spyDollars.forEach((v, i) => {
+    benchmarkDollars.forEach((v, i) => {
       const px = xAt(i);
       const py = yAt(v);
       if (i === 0) ctx.moveTo(px, py);
@@ -417,8 +418,8 @@ function drawReceiptCanvas(
   } else {
     drawLegend(`Portfolio ($${fmt(endPortfolio, 0)})`, "#f4f5f7");
   }
-  if (spyDollars && spyEnd != null) {
-    drawLegend(`SPY ($${fmt(spyEnd, 0)})`, "#9ca3af", true);
+  if (benchmarkDollars && benchmarkEnd != null) {
+    drawLegend(`${data.benchmark} ($${fmt(benchmarkEnd, 0)})`, "#9ca3af", true);
   }
 
   // Holdings pills section.
@@ -541,9 +542,9 @@ function buildTextSummary(data: SimReceiptData) {
       lines.push(`${trade.date} · ${trade.ticker} · ${trade.side === "buy" ? "Bought" : "Sold"} at ${close} · ${reason}`);
     }
   }
-  if (data.showSpy && data.spyStats) {
-    const spyEnd = data.spyStats.endValue * scale;
-    lines.push(`SPY Benchmark: $${fmt(spyEnd, 2)}`);
+  if (data.benchmark && data.benchmarkStats) {
+    const benchmarkEnd = data.benchmarkStats.endValue * scale;
+    lines.push(`${data.benchmark} Benchmark: $${fmt(benchmarkEnd, 2)}`);
   }
   lines.push("intrisal.com");
   return lines.join("\n");

@@ -34,13 +34,21 @@ export type SimHolding = {
   exitDate?: string | null;
 };
 
+export const SIM_BENCHMARKS = ["SPY", "QQQ", "VOO", "VFV"] as const;
+export type SimBenchmark = (typeof SIM_BENCHMARKS)[number];
+
+// Both rates are quoted in Canadian dollars per US dollar.
+export function benchmarkFxFactor(target: "USD" | "CAD", initial: number, final: number) {
+  return target === "CAD" ? final / initial : initial / final;
+}
+
 export type SimState = {
   /** Total starting capital in dollars. Unassigned dollars stay in cash. */
   capital: number;
   holdings: SimHolding[];
   range: SimRange;
   customRange?: SimDateRange;
-  showSpy: boolean;
+  benchmark?: SimBenchmark;
   followSignals?: boolean;
   signalRule?: SignalFollowRule;
   /** Optional recurring dollar-cost averaging contribution in dollars (0 = off). */
@@ -62,7 +70,6 @@ export const SIM_DEFAULT: SimState = {
   capital: 10_000,
   holdings: [],
   range: "5Y",
-  showSpy: false,
 };
 
 /** Three named simulation slots the user can jump between. */
@@ -94,7 +101,6 @@ export function emptySimWorkspace(): SimState {
     capital: SIM_DEFAULT.capital,
     holdings: [],
     range: SIM_DEFAULT.range,
-    showSpy: false,
   };
 }
 
@@ -105,7 +111,7 @@ export function emptySimWorkspace(): SimState {
 export function simStateFromHoldingsPortfolio(
   positions: { ticker: string; value: number }[],
   totalValue: number,
-  options?: { range?: SimRange; showSpy?: boolean; customRange?: SimDateRange },
+  options?: { range?: SimRange; benchmark?: SimBenchmark; customRange?: SimDateRange },
 ): SimState {
   const holdings = positions
     .filter((row) => row.ticker && Number.isFinite(row.value) && row.value > 0)
@@ -122,7 +128,7 @@ export function simStateFromHoldingsPortfolio(
     holdings,
     range: options?.range && isSimRange(options.range) ? options.range : SIM_DEFAULT.range,
     ...(options?.customRange ? { customRange: { ...options.customRange } } : {}),
-    showSpy: Boolean(options?.showSpy),
+    benchmark: options?.benchmark,
   };
 }
 
@@ -134,7 +140,7 @@ export function cloneSimState(state: SimState): SimState {
     capital: state.capital,
     range: state.range,
     ...(state.customRange ? { customRange: { ...state.customRange } } : {}),
-    showSpy: state.showSpy,
+    benchmark: state.benchmark,
     ...(state.followSignals ? { followSignals: true } : {}),
     ...(state.signalRule ? { signalRule: { buyOn: [...state.signalRule.buyOn], sellOn: [...state.signalRule.sellOn] } } : {}),
     ...(dcaAmount > 0 ? { dcaAmount } : {}),
@@ -230,7 +236,7 @@ function parseSimHoldings(value: unknown): SimHolding[] {
 }
 
 function parseSimState(value: unknown): SimState {
-  const parsed = (value && typeof value === "object" ? value : {}) as Partial<SimState>;
+  const parsed = (value && typeof value === "object" ? value : {}) as Partial<SimState> & { showSpy?: boolean };
   const capital = Number(parsed.capital);
   const rawDca = Number(parsed.dcaAmount);
   const dcaAmount = Number.isFinite(rawDca) && rawDca > 0 ? Math.round(rawDca * 100) / 100 : 0;
@@ -245,7 +251,7 @@ function parseSimState(value: unknown): SimState {
     holdings: parseSimHoldings(parsed.holdings),
     range: isSimRange(parsed.range) ? parsed.range : SIM_DEFAULT.range,
     ...(customRange ? { customRange } : {}),
-    showSpy: Boolean(parsed.showSpy),
+    benchmark: SIM_BENCHMARKS.find(symbol => symbol === parsed.benchmark) ?? (parsed.showSpy ? "SPY" : undefined),
     ...(parsed.followSignals === true ? { followSignals: true } : {}),
     ...(buyOn && sellOn ? { signalRule: { buyOn, sellOn } } : {}),
     ...(dcaAmount > 0 ? { dcaAmount } : {}),

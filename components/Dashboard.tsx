@@ -1753,7 +1753,7 @@ export function Dashboard() {
                     setSim((prev) => ({
                       ...state,
                       range: prev.range,
-                      showSpy: prev.showSpy,
+                      benchmark: prev.benchmark,
                     }));
                     const simulation = NAV_ITEMS.find((item) => item.id === "simulation");
                     if (simulation) goToSection(simulation);

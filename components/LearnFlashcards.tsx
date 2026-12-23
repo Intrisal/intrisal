@@ -269,10 +269,8 @@ export function LearnFlashcards({ ownerId }: { ownerId?: string }) {
         <div className={styles.heading}>
           <h1 className="workspace-title">Learn</h1>
           {styleKey && (
-            <button type="button" ref={setupTrigger} className={styles.deckTab} onClick={() => setSetupOpen(true)}>
-              {investorStyle
-                ? `Investing approach · ${investorStyles[investorStyle].title}`
-                : "Explore investing approaches"}
+            <button type="button" ref={setupTrigger} className={styles.deckTab + " " + styles.investingStyleButton} onClick={() => setSetupOpen(true)}>
+              Change Investing Style
             </button>
           )}
         </div>

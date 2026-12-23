@@ -4,6 +4,9 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Poin
 import { BrandLogo } from "@/components/BrandLogo";
 import { ChartReveal } from "@/components/ChartReveal";
 import { SimShareReceiptModal, type SimReceiptData } from "@/components/SimShareReceipt";
+import { DAY_MS } from "@/lib/fiscalQuarter";
+import { headline, sans } from "./landing/publicFonts";
+import setup from "./OnboardingModal.module.css";
 import { SimulationDatePicker } from "@/components/SimulationDatePicker";
 import { useHoldingsSession } from "@/components/HoldingsSession";
 import { cashCurrency } from "@/lib/holdingsWeights";
@@ -11,6 +14,7 @@ import Link from "next/link";
 import {
   DEFAULT_SIGNAL_RULE,
   SIM_PRESET_COUNT,
+  SIM_BENCHMARKS,
   SIM_RANGES,
   allocatedAmount,
   buildBenchmarkPath,
@@ -37,6 +41,7 @@ import {
   writeSimPresets,
   type PriceSeries,
   type SimDcaCadence,
+  benchmarkFxFactor,
   type SimHolding,
   type SimPresetIndex,
   type SimPresetsState,
@@ -438,8 +443,8 @@ function PortfolioChart({
   dates,
   range,
   capital,
-  spyValues,
-  showSpy,
+  benchmarkValues,
+  benchmark,
   signalValues,
   showSignals,
   revealKey,
@@ -448,8 +453,8 @@ function PortfolioChart({
   dates: string[];
   range: SimRange;
   capital: number;
-  spyValues?: number[] | null;
-  showSpy: boolean;
+  benchmarkValues?: number[] | null;
+  benchmark?: SimState["benchmark"];
   signalValues?: number[] | null;
   showSignals?: boolean;
   revealKey: string;
@@ -493,8 +498,8 @@ function PortfolioChart({
   const plotRight = w - 23;
   const plotTop = 10;
   const plotBottom = h - 27;
-  const spyActive = Boolean(
-    showSpy && spyValues && values.length >= 2 && spyValues.length === values.length,
+  const benchmarkActive = Boolean(
+    benchmark && benchmarkValues && values.length >= 2 && benchmarkValues.length === values.length,
   );
   const signalActive = Boolean(
     showSignals && signalValues && values.length >= 2 && signalValues.length === values.length,
@@ -516,11 +521,11 @@ function PortfolioChart({
 
   const scale = capital / 100;
   const dollarValues = values.map((v) => v * scale);
-  const spyDollars = spyValues?.map((v) => v * scale) ?? null;
+  const benchmarkDollars = benchmarkValues?.map((v) => v * scale) ?? null;
   const signalDollars = signalValues?.map((v) => v * scale) ?? null;
   const compared = [
     ...(signalActive && signalDollars ? signalDollars : dollarValues),
-    ...(spyActive && spyDollars ? spyDollars : []),
+    ...(benchmarkActive && benchmarkDollars ? benchmarkDollars : []),
   ];
 
   const min0 = Math.min(...compared, capital);
@@ -581,7 +586,7 @@ function PortfolioChart({
     y: yAt(dollarValues[hoverIndex]!),
     value: dollarValues[hoverIndex]!,
     signalValue: signalActive && signalDollars ? signalDollars[hoverIndex]! : null,
-    spyValue: spyActive && spyDollars ? spyDollars[hoverIndex]! : null,
+    benchmarkValue: benchmarkActive && benchmarkDollars ? benchmarkDollars[hoverIndex]! : null,
     date: dates[hoverIndex]!,
   } : null;
   const tipLeft = scrub ? (scrub.x / w) * 100 + "%" : "0%";
@@ -596,8 +601,8 @@ function PortfolioChart({
           preserveAspectRatio="none"
           role="img"
           aria-label={
-            spyActive
-              ? "Portfolio and SPY benchmark over time. Hover or drag to read values."
+            benchmarkActive
+              ? `Portfolio and ${benchmark} benchmark over time. Hover or drag to read values.`
               : "Portfolio value over time. Hover or drag to read a value."
           }
           onPointerMove={onPointerMove}
@@ -659,10 +664,10 @@ function PortfolioChart({
                 vectorEffect="non-scaling-stroke"
               />
             ) : null}
-            {spyActive && spyDollars ? (
+            {benchmarkActive && benchmarkDollars ? (
               <path
                 className="sim-chart-spy"
-                d={pathFor(spyDollars)}
+                d={pathFor(benchmarkDollars)}
                 fill="none"
                 stroke="var(--ink-3)"
                 strokeWidth="1.35"
@@ -682,10 +687,10 @@ function PortfolioChart({
                 fill="var(--stock-green)"
               />
             ) : null}
-            {spyActive && spyDollars ? (
+            {benchmarkActive && benchmarkDollars ? (
               <circle
-                cx={xAt(spyDollars.length - 1)}
-                cy={yAt(spyDollars.at(-1)!)}
+                cx={xAt(benchmarkDollars.length - 1)}
+                cy={yAt(benchmarkDollars.at(-1)!)}
                 r="2.75"
                 fill="var(--panel)"
                 stroke="var(--ink-3)"
@@ -713,11 +718,11 @@ function PortfolioChart({
                   r="4"
                 />
               ) : null}
-              {scrub.spyValue != null ? (
+              {scrub.benchmarkValue != null ? (
                 <circle
                   className="sim-chart-spy-dot"
                   cx={scrub.x}
-                  cy={yAt(scrub.spyValue)}
+                  cy={yAt(scrub.benchmarkValue)}
                   r="3.5"
                 />
               ) : null}
@@ -730,7 +735,7 @@ function PortfolioChart({
             style={{ left: tipLeft }}
           >
             <strong>${fmt(scrub.signalValue ?? scrub.value, 2)}</strong>
-            {scrub.spyValue != null ? <span className="sim-tip-spy">SPY ${fmt(scrub.spyValue, 2)}</span> : null}
+            {scrub.benchmarkValue != null ? <span className="sim-tip-spy">{benchmark} ${fmt(scrub.benchmarkValue, 2)}</span> : null}
             <span>{CLOSE_DATE_FORMAT.format(new Date(scrub.date + "T00:00:00Z"))}</span>
           </div>
         ) : null}
@@ -741,7 +746,7 @@ function PortfolioChart({
         ) : (
           <li className="sim-legend-portfolio">Portfolio</li>
         )}
-        {spyActive ? <li className="sim-legend-spy">SPY</li> : null}
+        {benchmarkActive ? <li className="sim-legend-spy">{benchmark}</li> : null}
       </ul>
     </div>
   );
@@ -792,10 +797,15 @@ const FREQUENCY_NAMES: Record<SimDcaCadence, string> = {
   monthly: "Monthly",
 };
 
-function ContributionFrequency({ value, onChange }: {
-  value: SimDcaCadence;
-  onChange: (value: SimDcaCadence) => void;
+function SimulationPicker<T extends string>({ label, value, options, onChange, triggerLabel, benchmark = false }: {
+  label: string;
+  value: T;
+  options: readonly { value: T; label: string; detail?: string }[];
+  onChange: (value: T) => void;
+  triggerLabel?: string;
+  benchmark?: boolean;
 }) {
+  const selected = options.find(option => option.value === value);
   const id = useId();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -815,7 +825,7 @@ function ContributionFrequency({ value, onChange }: {
     trigger.current?.focus();
   }
 
-  return <div className="sim-frequency" ref={root} data-open={open}
+  return <div className={"sim-frequency" + (benchmark ? " sim-benchmark-picker" : "")} ref={root} data-open={open}
     onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
     }}
@@ -826,26 +836,197 @@ function ContributionFrequency({ value, onChange }: {
         closeAndFocus();
       }
     }}>
-    <button type="button" className="sim-dca-cadence" ref={trigger}
-      aria-label={"Recurring contribution frequency: " + FREQUENCY_NAMES[value]}
+    <button type="button" className={"sim-dca-cadence" + (benchmark ? " sim-benchmark-select" : "")} ref={trigger}
+      aria-label={label + ": " + selected?.label}
       aria-expanded={open} aria-controls={id} onClick={() => setOpen(previous => !previous)}>
-      {SIM_DCA_LABELS[value]}
+      {benchmark ? <><span>Benchmark</span><strong>{selected?.label}</strong></> : triggerLabel}
       <svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true" fill="none">
         <path d="m2 2 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </button>
-    <div className="sim-frequency-menu" id={id} role="group" aria-label="Contribution frequencies" inert={!open}>
-      {SIM_DCA_CADENCES.map(cadence => (
-        <button type="button" key={cadence} aria-pressed={cadence === value} onClick={() => {
+    <div className="sim-frequency-menu" id={id} role="group" aria-label={label} inert={!open}>
+      {options.map(option => (
+        <button type="button" key={option.value} aria-pressed={option.value === value} onClick={() => {
           closeAndFocus();
-          onChange(cadence);
+          onChange(option.value);
         }}>
-          <span>{FREQUENCY_NAMES[cadence]}</span>
-          {cadence === value && <span aria-hidden="true">{"\u2713"}</span>}
+          <span>{option.label}{option.detail && <small>{option.detail}</small>}</span>
+          {option.value === value && <span aria-hidden="true">{"\u2713"}</span>}
         </button>
       ))}
     </div>
   </div>;
+}
+
+function ContributionFrequency({ value, onChange }: {
+  value: SimDcaCadence;
+  onChange: (value: SimDcaCadence) => void;
+}) {
+  return <SimulationPicker label="Recurring contribution frequency" value={value} triggerLabel={SIM_DCA_LABELS[value]}
+    options={SIM_DCA_CADENCES.map(cadence => ({ value: cadence, label: FREQUENCY_NAMES[cadence] }))}
+    onChange={onChange} />;
+}
+
+const BENCHMARK_DETAILS = {
+  SPY: "SPDR S&P 500 ETF",
+  VFV: "Vanguard S&P 500 ETF · CAD",
+  VOO: "Vanguard S&P 500 ETF",
+  QQQ: "Invesco Nasdaq-100 ETF",
+};
+
+const BENCHMARK_OPTIONS = [
+  { value: "", label: "Off", detail: "Portfolio only" },
+  ...SIM_BENCHMARKS.map(symbol => ({ value: symbol, label: symbol, detail: BENCHMARK_DETAILS[symbol] })),
+] as const;
+
+function MarketComparison() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [closing, setClosing] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [symbol, setSymbol] = useState<typeof SIM_BENCHMARKS[number]>("SPY");
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState("");
+  const [step, setStep] = useState(0);
+  const [currency, setCurrency] = useState<"USD" | "CAD">("USD");
+  const [factor, setFactor] = useState(1);
+  const [fxError, setFxError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  const native = symbol === "VFV" ? "CAD" : "USD";
+  const results = step === 2;
+  const { series, errors, retry } = usePriceSeries(open ? [symbol] : []);
+  const prices = series[symbol];
+  const first = prices?.dates[0];
+  const end = prices?.dates.at(-1);
+  const index = prices && date ? prices.dates.findIndex(day => day >= date) : -1;
+  const start = prices?.dates[index];
+  const valid = first && end && start && date >= first && start < end &&
+    (Date.parse(start) - Date.parse(date)) / DAY_MS <= 7;
+  const personal = Number(amount);
+  // A single ETF with no external cash flows has a cumulative TWR equal to its adjusted price return.
+  const market = valid && prices ? (prices.closes.at(-1)! / prices.closes[index] * factor - 1) * 100 : null;
+  const gap = market === null ? 0 : personal - market;
+  const display = (n: number) => (n > 0 ? "+" : "") + fmt(n, 2) + "%";
+  const formatDay = (day: string) => new Date(day).toLocaleDateString("en-US", {
+    month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+  });
+  const error = errors[symbol] || (open && prices === null ? "Prices unavailable." : "");
+  const ready = market !== null && amount.trim() !== "" && Number.isFinite(personal) && personal >= -100;
+  function resetRequest() {
+    pending.current?.abort();
+    setBusy(false);
+    setFxError(false);
+  }
+  async function compare() {
+    if (!ready || !start || !end || busy) return;
+    resetRequest();
+    const controller = new AbortController();
+    pending.current = controller;
+    setBusy(true);
+    try {
+      let conversion = 1;
+      if (currency !== native) {
+        const [initial, final] = await Promise.all([start, end].map(async day => {
+          const response = await fetch("/api/market/usd-cad?date=" + day, { signal: controller.signal });
+          if (!response.ok) throw Error();
+          const { cadPerUsd } = await response.json();
+          if (!Number.isFinite(cadPerUsd) || cadPerUsd <= 0) throw Error();
+          return cadPerUsd as number;
+        }));
+        conversion = benchmarkFxFactor(currency, initial, final);
+      }
+      if (!controller.signal.aborted) {
+        setFactor(conversion);
+        setStep(2);
+      }
+    } catch {
+      if (!controller.signal.aborted) setFxError(true);
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+  function closeMenu() {
+    pending.current?.abort();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      dialog.current?.close();
+    } else {
+      setClosing(true);
+    }
+  }
+  return <>
+    <button type="button" className="sim-market-trigger" aria-haspopup="dialog" onClick={() => {
+      setStep(0);
+      setOpen(true);
+      dialog.current?.showModal();
+    }}>Are you beating the market?</button>
+    <dialog ref={dialog} className={`${setup.setup} ${headline.variable} ${sans.variable} sim-check`}
+      data-quick-setup={open ? document.documentElement.dataset.theme : undefined}
+      data-closing={closing || undefined}
+      aria-labelledby="market-check-title"
+      onCancel={event => { event.preventDefault(); closeMenu(); }}
+      onAnimationEnd={event => {
+        if (event.target === event.currentTarget && event.animationName === "sim-check-exit") dialog.current?.close();
+      }}
+      onClose={() => { resetRequest(); setOpen(false); setClosing(false); }}
+      onClick={event => { if (event.target === event.currentTarget) closeMenu(); }}>
+      <form className={setup.panel} onSubmit={event => { event.preventDefault(); if (step === 1) void compare(); }}>
+        <button type="button" className="sim-check-close" aria-label="Close" onClick={closeMenu}>&times;</button>
+        <div className={setup.brand}>Intrisal</div>
+        <div key={step} className="sim-check-card">
+        <h2 id="market-check-title" aria-live="polite">{["Are you beating the market?", "Your investment history", "Your comparison"][step]}</h2>
+        {step === 0 ? <>
+          <p>Step 1 of 2 &middot; Choose your benchmark</p>
+          <div className="sim-check-funds" role="group" aria-label="Comparison ETF">
+            {SIM_BENCHMARKS.map(item => <button type="button" key={item} aria-pressed={item === symbol}
+              onClick={() => setSymbol(item)}>{item}</button>)}
+          </div>
+          <p key={symbol}>{BENCHMARK_DETAILS[symbol]}{symbol === "SPY" && " (recommended)"}</p>
+          <h3>What currency is your return in?</h3>
+          <div className="sim-check-funds" role="group" aria-label="Return currency">
+            {(["USD","CAD"] as const).map(unit => <button type="button" key={unit} aria-pressed={unit === currency}
+              onClick={() => { if (unit !== currency) setAmount(""); setCurrency(unit); }}>{unit}</button>)}
+          </div>
+          <button type="button" className={setup.start} onClick={() => setStep(1)}>Continue &rarr;</button>
+        </> : <>
+        <p>{!results && "Step 2 of 2 / "}{symbol} in {currency}</p>
+        <div aria-live="polite">
+          {error ? <button type="button" className={setup.start} onClick={retry}>Retry loading {symbol}</button>
+            : !end || !first ? <p role="status">Loading {symbol} prices…</p>
+            : results && ready && start ? <div className="sim-check-result" key={symbol}>
+              <strong>{Math.abs(gap) < .005 ? "You matched " + symbol : `You’re ${fmt(Math.abs(gap), 2)} percentage points ${gap > 0 ? "ahead of" : "behind"} ${symbol}`}</strong>
+              <div className="sim-check-pair">
+                <div>Your return<b>{display(personal)}</b></div>
+                <div>{symbol}<b>{display(market)}</b></div>
+              </div>
+              <small>{formatDay(start)} – {formatDay(end)} · {currency}</small>
+              <small>Based on adjusted closes.{currency !== native && " Converted using USD/CAD rates at both dates (prior published rate on holidays)."} Compare your cumulative return for these same dates and currency.</small>
+            </div> : null}
+        </div>
+        {(!results || (prices && !ready)) && <>
+          <div className="sim-check-fields">
+            <label>Time-weighted return (%, {currency})
+              <input type="number" step="any" required min="-100" placeholder="e.g. 24.5" value={amount}
+                onChange={event => { resetRequest(); setAmount(event.target.value); }} />
+            </label>
+            <div>When did you start investing?
+              <SimulationDatePicker label="Investment start date" value={date} min={first} max={end}
+                disabled={!end} onChange={day => { setDate(day); resetRequest(); }} />
+            </div>
+          </div>
+          {first && end && <small>{date && !valid ? `Choose a start date from ${formatDay(first)} with at least two trading closes through ${formatDay(end)}.` :
+            `Use your cumulative time-weighted return through ${formatDay(end)} in ${currency}. Convert annualized figures to cumulative returns first.`}</small>}
+          {valid && start !== date && <small>The first available close is {formatDay(start)}.</small>}
+          {fxError && <p role="alert">Exchange rates unavailable for these dates. Try again or choose {native}.</p>}
+          <button className={setup.start} disabled={!ready || busy}>{busy ? "Converting..." : "Compare returns"}</button>
+        </>}
+        <button type="button" className="sim-check-back" onClick={() => { resetRequest(); setStep(step - 1); }}>
+          &larr; {results ? "Edit details" : "Benchmark & currency"}
+        </button>
+        </>}
+        </div>
+      </form>
+    </dialog>
+  </>;
 }
 
 function SimulationTickerSearch({ value, onChange, onAdd, adding, disabled, holdingTickers }: {
@@ -1153,17 +1334,18 @@ export function SimulationPanels({
       dcaCadence,
     );
   }, [followSignals, path?.dates, activeTickers, portfolioSignalBundles, sim.capital, sim.holdings, series, signalRule, dcaAmount, dcaCadence]);
-  // Prefetch SPY whenever a path exists so toggling benchmark does not reflow on load.
-  const { series: spySeries, loading: spyLoading, errors: spyErrors } = usePriceSeries(
-    path?.dates.length ? ["SPY"] : [],
+  const benchmark = sim.benchmark;
+  const { series: benchmarkSeries, loading: benchmarkLoading, errors: benchmarkErrors } = usePriceSeries(
+    benchmark && path?.dates.length ? [benchmark] : [],
   );
-  const spyValues = useMemo(() => {
+  const selectedBenchmarkSeries = benchmark ? benchmarkSeries[benchmark] : undefined;
+  const benchmarkValues = useMemo(() => {
     if (!path?.dates.length) return null;
-    return buildBenchmarkPath(spySeries.SPY, path.dates, dcaScaled, dcaCadence);
-  }, [path?.dates, spySeries.SPY, dcaScaled, dcaCadence]);
-  const spyStats = useMemo(
-    () => statsFromScaledPath(spyValues, path?.dates, contributedScaled),
-    [spyValues, path?.dates, contributedScaled],
+    return buildBenchmarkPath(selectedBenchmarkSeries, path.dates, dcaScaled, dcaCadence);
+  }, [path?.dates, selectedBenchmarkSeries, dcaScaled, dcaCadence]);
+  const benchmarkStats = useMemo(
+    () => statsFromScaledPath(benchmarkValues, path?.dates, contributedScaled),
+    [benchmarkValues, path?.dates, contributedScaled],
   );
 
   const invested = peakConcurrentAllocation(sim.holdings);
@@ -1469,27 +1651,27 @@ export function SimulationPanels({
   const diffTone = diffPortfolio > 0 ? "stock-positive" : diffPortfolio < 0 ? "stock-negative" : "";
   const cagr = signalFollow?.cagr ?? path?.cagr ?? 0;
   const cagrTone = path ? (cagr > 0 ? "stock-positive" : cagr < 0 ? "stock-negative" : "") : "";
-  const showSpyUi = sim.showSpy;
-  const spyReady = Boolean(spyStats);
-  const spyEndScaled = spyStats?.endValue ?? contributedScaled;
-  const spyEndPer100 = contributedScaled > 0 ? (spyEndScaled / contributedScaled) * 100 : 100;
-  const spyCapital = sim.capital > 0 ? sim.capital : 100;
-  const spyEndPortfolio = (spyEndScaled / 100) * spyCapital;
-  const spyContributed = (contributedScaled / 100) * spyCapital;
-  const spyDiffPortfolio = spyEndPortfolio - spyContributed;
-  const spyDiffTone = spyDiffPortfolio > 0 ? "stock-positive" : spyDiffPortfolio < 0 ? "stock-negative" : "";
-  const spyCagr = spyStats?.cagr ?? 0;
-  const spyCagrTone = spyStats
-    ? spyCagr > 0
+  const showBenchmark = Boolean(benchmark);
+  const benchmarkReady = Boolean(benchmarkStats);
+  const benchmarkEndScaled = benchmarkStats?.endValue ?? contributedScaled;
+  const benchmarkEndPer100 = contributedScaled > 0 ? (benchmarkEndScaled / contributedScaled) * 100 : 100;
+  const benchmarkCapital = sim.capital > 0 ? sim.capital : 100;
+  const benchmarkEndPortfolio = (benchmarkEndScaled / 100) * benchmarkCapital;
+  const benchmarkContributed = (contributedScaled / 100) * benchmarkCapital;
+  const benchmarkDiffPortfolio = benchmarkEndPortfolio - benchmarkContributed;
+  const benchmarkDiffTone = benchmarkDiffPortfolio > 0 ? "stock-positive" : benchmarkDiffPortfolio < 0 ? "stock-negative" : "";
+  const benchmarkCagr = benchmarkStats?.cagr ?? 0;
+  const benchmarkCagrTone = benchmarkStats
+    ? benchmarkCagr > 0
       ? "stock-positive"
-      : spyCagr < 0
+      : benchmarkCagr < 0
         ? "stock-negative"
         : ""
     : "";
-  const vsSpyAlpha = endPortfolio - spyEndPortfolio;
-  const vsSpyCagrPts = path ? (cagr - spyCagr) * 100 : 0;
-  const vsSpyTone = vsSpyAlpha > 0 ? "stock-positive" : vsSpyAlpha < 0 ? "stock-negative" : "";
-  const vsBarMax = Math.max(endPortfolio, spyEndPortfolio, 1);
+  const vsBenchmarkAlpha = endPortfolio - benchmarkEndPortfolio;
+  const vsBenchmarkCagrPts = path ? (cagr - benchmarkCagr) * 100 : 0;
+  const vsBenchmarkTone = vsBenchmarkAlpha > 0 ? "stock-positive" : vsBenchmarkAlpha < 0 ? "stock-negative" : "";
+  const vsBarMax = Math.max(endPortfolio, benchmarkEndPortfolio, 1);
   const signalEndPortfolio = signalFollow ? (signalFollow.endValue / 100) * sim.capital : null;
   const chartRevealKey = [
     sim.range,
@@ -1512,9 +1694,9 @@ export function SimulationPanels({
       range: sim.range,
       holdings: sim.holdings,
       path,
-      showSpy: sim.showSpy,
-      spyValues,
-      spyStats,
+      benchmark,
+      benchmarkValues,
+      benchmarkStats,
       followSignals,
       signalFollow,
       signalRule,
@@ -1597,7 +1779,15 @@ export function SimulationPanels({
             </div>
           </div>
         </div>
+        <MarketComparison />
         <div className="sim-top-tools">
+          <div className="range-row sim-ranges" data-range={sim.range} role="group" aria-label="Simulation range">
+            {SIM_RANGES.map((item) => (
+              <button key={item} type="button" aria-pressed={item === sim.range} onClick={() => setRange(item)}>
+                {item}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             className="sim-share-btn"
@@ -1612,13 +1802,6 @@ export function SimulationPanels({
               <path d="M4.5 11.5v3.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-3.5" />
             </svg>
           </button>
-          <div className="range-row sim-ranges" data-range={sim.range} role="group" aria-label="Simulation range">
-            {SIM_RANGES.map((item) => (
-              <button key={item} type="button" aria-pressed={item === sim.range} onClick={() => setRange(item)}>
-                {item}
-              </button>
-            ))}
-          </div>
         </div>
         {sim.range === "Custom" && <div className="sim-custom-dates" role="group" aria-label="Custom simulation dates">
           <div className="sim-date-field">Start date
@@ -1658,30 +1841,25 @@ export function SimulationPanels({
                   dates={path?.dates?.length ? path.dates : []}
                   range={sim.range}
                   capital={sim.capital > 0 ? sim.capital : 100}
-                  showSpy={sim.showSpy}
-                  spyValues={spyValues}
+                  benchmark={benchmark}
+                  benchmarkValues={benchmarkValues}
                   showSignals={followSignals}
                   signalValues={signalFollow?.values ?? null}
-                  revealKey={chartRevealKey + (sim.showSpy ? "|spy" : "") + (followSignals ? "|sig" : "")}
+                  revealKey={chartRevealKey + (benchmark ? "|" + benchmark : "") + (followSignals ? "|sig" : "")}
                 />
               )}
             </div>
-            {showSpyUi && !spyLoading && !spyValues && path?.dates.length ? (
+            {showBenchmark && !benchmarkLoading && !benchmarkValues && path?.dates.length ? (
               <div className="sim-note" role="status">
-                {spyErrors.SPY || "SPY benchmark prices are unavailable."}
+                {(benchmark && benchmarkErrors[benchmark]) || `${benchmark} prices don’t cover this simulation period.`}
               </div>
             ) : null}
 
             <div className="sim-chart-controls">
               <div className="sim-chart-toggles">
-                <label className="sim-benchmark">
-                  <input
-                    type="checkbox"
-                    checked={sim.showSpy}
-                    onChange={(e) => onSim({ ...sim, showSpy: e.target.checked })}
-                  />
-                  <span>Benchmark vs SPY</span>
-                </label>
+                <SimulationPicker benchmark label="Benchmark" value={benchmark ?? ""}
+                  options={BENCHMARK_OPTIONS}
+                  onChange={value => onSim({ ...sim, benchmark: value || undefined })} />
 
                 <label className="sim-benchmark sim-signal-toggle">
                   <input
@@ -1799,8 +1977,8 @@ export function SimulationPanels({
             {!signalResultsPending && <>
             <div className="sim-metrics-shell">
               <div
-                className={"sim-metrics sim-metrics-solo" + (!showSpyUi ? " is-active" : "")}
-                aria-hidden={showSpyUi}
+                className={"sim-metrics sim-metrics-solo" + (!showBenchmark ? " is-active" : "")}
+                aria-hidden={showBenchmark}
                 aria-label="Portfolio results"
               >
                 <div className="sim-metric">
@@ -1832,28 +2010,28 @@ export function SimulationPanels({
               </div>
 
               <div
-                className={"sim-metrics sim-metrics-compare" + (showSpyUi ? " is-active" : "")}
-                aria-hidden={!showSpyUi}
-                aria-label="Portfolio versus the SPY benchmark"
+                className={"sim-metrics sim-metrics-compare" + (showBenchmark ? " is-active" : "")}
+                aria-hidden={!showBenchmark}
+                aria-label={`Portfolio versus ${benchmark ?? "benchmark"}`}
               >
                 <div className="sim-compare-head" aria-hidden="true">
                   <span />
                   <span>You</span>
-                  <span>SPY</span>
+                  <span>{benchmark}</span>
                 </div>
                 <div className="sim-metric">
                   <span className="k">Portfolio</span>
                   <strong>${fmt(endPortfolio, 2)}</strong>
-                  <strong className={"sim-metric-spy" + (!spyReady ? " is-pending" : "")}>
-                    {spyReady ? "$" + fmt(spyEndPortfolio, 2) : "…"}
+                  <strong className={"sim-metric-spy" + (!benchmarkReady ? " is-pending" : "")}>
+                    {benchmarkReady ? "$" + fmt(benchmarkEndPortfolio, 2) : "…"}
                   </strong>
                 </div>
                 {dcaContributions > 0 ? (
                   <div className="sim-metric">
                     <span className="k">Contributed</span>
                     <strong className="sim-metric-secondary">${fmt(totalContributed, 0)}</strong>
-                    <strong className={"sim-metric-spy sim-metric-secondary" + (!spyReady ? " is-pending" : "")}>
-                      {spyReady ? "$" + fmt(spyContributed, 0) : "…"}
+                    <strong className={"sim-metric-spy sim-metric-secondary" + (!benchmarkReady ? " is-pending" : "")}>
+                      {benchmarkReady ? "$" + fmt(benchmarkContributed, 0) : "…"}
                     </strong>
                   </div>
                 ) : null}
@@ -1865,19 +2043,19 @@ export function SimulationPanels({
                   <strong
                     className={
                       "sim-metric-spy sim-metric-secondary" +
-                      (!spyReady ? " is-pending" : spyDiffTone ? " " + spyDiffTone : "")
+                      (!benchmarkReady ? " is-pending" : benchmarkDiffTone ? " " + benchmarkDiffTone : "")
                     }
                   >
-                    {spyReady
-                      ? (spyDiffPortfolio >= 0 ? "+" : "−") + "$" + fmt(Math.abs(spyDiffPortfolio), 2)
+                    {benchmarkReady
+                      ? (benchmarkDiffPortfolio >= 0 ? "+" : "−") + "$" + fmt(Math.abs(benchmarkDiffPortfolio), 2)
                       : "…"}
                   </strong>
                 </div>
                 <div className="sim-metric">
                   <span className="k">Per $100</span>
                   <strong className="sim-metric-secondary">${fmt(endPer100, 2)}</strong>
-                  <strong className={"sim-metric-spy sim-metric-secondary" + (!spyReady ? " is-pending" : "")}>
-                    {spyReady ? "$" + fmt(spyEndPer100, 2) : "…"}
+                  <strong className={"sim-metric-spy sim-metric-secondary" + (!benchmarkReady ? " is-pending" : "")}>
+                    {benchmarkReady ? "$" + fmt(benchmarkEndPer100, 2) : "…"}
                   </strong>
                 </div>
                 <div className="sim-metric">
@@ -1888,23 +2066,23 @@ export function SimulationPanels({
                   <strong
                     className={
                       "sim-metric-spy sim-metric-secondary" +
-                      (!spyReady ? " is-pending" : spyCagrTone ? " " + spyCagrTone : "")
+                      (!benchmarkReady ? " is-pending" : benchmarkCagrTone ? " " + benchmarkCagrTone : "")
                     }
                   >
-                    {spyReady ? (spyCagr > 0 ? "+" : "") + fmt(spyCagr * 100, 2) + "%" : "…"}
+                    {benchmarkReady ? (benchmarkCagr > 0 ? "+" : "") + fmt(benchmarkCagr * 100, 2) + "%" : "…"}
                   </strong>
                 </div>
               </div>
             </div>
 
-            <div className={"sim-side-fill" + (showSpyUi && spyReady ? " is-spy-on" : "")}>
-              <div className="sim-vs-spy" aria-hidden={!showSpyUi || !spyReady} aria-label="Result versus SPY">
-                <span className="k">vs SPY</span>
-                <strong className={vsSpyTone}>
-                  {vsSpyAlpha >= 0 ? "+" : "−"}${fmt(Math.abs(vsSpyAlpha), 2)}
+            <div className={"sim-side-fill" + (showBenchmark && benchmarkReady ? " is-spy-on" : "")}>
+              <div className="sim-vs-spy" aria-hidden={!showBenchmark || !benchmarkReady} aria-label={`Result versus ${benchmark ?? "benchmark"}`}>
+                <span className="k">vs {benchmark}</span>
+                <strong className={vsBenchmarkTone}>
+                  {vsBenchmarkAlpha >= 0 ? "+" : "−"}${fmt(Math.abs(vsBenchmarkAlpha), 2)}
                 </strong>
-                <span className={"sim-vs-cagr" + (vsSpyTone ? " " + vsSpyTone : "")}>
-                  {vsSpyCagrPts >= 0 ? "+" : "−"}{fmt(Math.abs(vsSpyCagrPts), 2)} pts CAGR
+                <span className={"sim-vs-cagr" + (vsBenchmarkTone ? " " + vsBenchmarkTone : "")}>
+                  {vsBenchmarkCagrPts >= 0 ? "+" : "−"}{fmt(Math.abs(vsBenchmarkCagrPts), 2)} pts CAGR
                 </span>
                 <div className="sim-vs-bars">
                   <div className="sim-vs-row">
@@ -1914,9 +2092,9 @@ export function SimulationPanels({
                     </div>
                   </div>
                   <div className="sim-vs-row">
-                    <span>SPY</span>
+                    <span>{benchmark}</span>
                     <div className="sim-vs-track is-spy">
-                      <span style={{ width: Math.max(4, (spyEndPortfolio / vsBarMax) * 100) + "%" }} />
+                      <span style={{ width: Math.max(4, (benchmarkEndPortfolio / vsBarMax) * 100) + "%" }} />
                     </div>
                   </div>
                 </div>
@@ -1924,10 +2102,10 @@ export function SimulationPanels({
             </div>
 
             <p className="sim-side-note">
-              {showSpyUi && spyReady
-                ? "SPY uses the same starting capital and contribution schedule. Cash earns 0%. Not advice."
-                : showSpyUi
-                  ? "Loading SPY…"
+              {showBenchmark && benchmarkReady
+                ? `${benchmark} uses the same starting capital and contribution schedule. ${benchmark === "VFV" ? "VFV returns are in CAD. " : ""}Cash earns 0%. Not advice.`
+                : showBenchmark && benchmarkLoading
+                  ? `Loading ${benchmark}…`
                   : "Entry dates buy at that close. Cash earns 0%. Not advice."}
             </p>
             </>}

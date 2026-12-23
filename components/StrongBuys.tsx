@@ -294,7 +294,17 @@ export function StrongBuysPanel({
   return (
     <article ref={panel} className="panel strong-buys-panel research" aria-label="Research">
       <header className="strong-buys-head">
-        <h2 className="workspace-title">Research</h2>
+        <div className="research-heading">
+          <h2 className="workspace-title">Research</h2>
+          {!portfolios && <p className="strong-buys-count">
+            {stillBootstrapping
+              ? progress > 0 ? `Scanning the market · ${progress}%` : "Preparing signal history…"
+              : `${rows.length} of ${allRows.length} compan${allRows.length === 1 ? "y" : "ies"}`}
+            {computedAt && Number.isFinite(Date.parse(computedAt)) && <>
+              {" · Data as of "}<time dateTime={computedAt}>{snapshotDate.format(Date.parse(computedAt))}</time>
+            </>}
+          </p>}
+        </div>
         {portfolios && <button type="button" className="manager-link" onClick={() => switchView(false)}>
           ← Back to stocks
         </button>}
@@ -482,14 +492,6 @@ export function StrongBuysPanel({
           </div>
           </div>
         </div>}
-        {!portfolios && <p className="strong-buys-count">
-          {stillBootstrapping
-            ? progress > 0 ? `Scanning the market · ${progress}%` : "Preparing signal history…"
-            : `${rows.length} of ${allRows.length} compan${allRows.length === 1 ? "y" : "ies"}`}
-          {computedAt && Number.isFinite(Date.parse(computedAt)) && <>
-            {" · Data as of "}<time dateTime={computedAt}>{snapshotDate.format(Date.parse(computedAt))}</time>
-          </>}
-        </p>}
       </header>
       {!portfolios && <>
 
