@@ -576,12 +576,29 @@
         width: 100%;
         animation: section-swap 0.36s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      /* The stage stays mounted when navigating between Watchlist and Signal Screener. */
-      .section-stage:has(.strong-buys-panel) { animation: none; }
+      /* Move the panel as one unit. Finish the lift before the fade so the
+         last frames paint at the resting position without a transform. */
+      .section-stage:has(.strong-buys-panel, .watchlist-panels, .learn-gallery),
+      .layout.simulation .section-stage { animation: none; }
       @media (prefers-reduced-motion: no-preference) {
-        .strong-buys-panel {
-          animation: section-swap 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        .strong-buys-panel,
+        #watchlist-view > .watch-panel,
+        /* This wrapper mounts on tab entry and stays put through lock/unlock. */
+        #holdings-view,
+        .layout.simulation .sim-workspace,
+        .learn-gallery {
+          animation:
+            workspace-lift 380ms cubic-bezier(.2, .72, .3, 1),
+            workspace-enter 520ms cubic-bezier(.24, .52, .32, 1);
         }
+      }
+      @keyframes workspace-lift {
+        from { translate: 0 20px; }
+        to { translate: none; }
+      }
+      @keyframes workspace-enter {
+        from { opacity: 0; }
+        to { opacity: 1; }
       }
       @keyframes section-swap {
         from {
@@ -1683,16 +1700,6 @@
         .watch-table :is(th, td):not(.watch-remove-cell) { padding-inline: 12px; }
       }
       .watch-table thead th { padding-block: 0 8px; color: var(--ink-2); font-size: 12px; vertical-align: top; white-space: nowrap; }
-      @media (prefers-reduced-motion: no-preference) {
-        .watch-table thead, .watch-table tbody tr {
-          animation: watchlist-reveal 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-        }
-        .watch-table tbody tr { animation-delay: var(--watch-row-delay); }
-      }
-      @keyframes watchlist-reveal {
-        from { opacity: 0; transform: translateY(8px); }
-        to { opacity: 1; transform: none; }
-      }
       .watch-table .watch-company-heading, .watch-table tbody th { text-align: left; }
       .watch-table .watch-remove-cell { width: 0; padding-inline: 0; }
       .watch-remove-slot { position: relative; width: 0; height: 32px; }
@@ -3709,16 +3716,9 @@
       }
 
       .layout.simulation .panels { margin-top: 12px; }
-      /* The workspace can load after the shell, so animate it when it mounts. */
-      .layout.simulation .section-stage,
-      .section-stage:has(.learn-gallery) { animation: none; }
       @media (prefers-reduced-motion: no-preference) {
         .layout.simulation .wordmark button {
           animation: platform-content-enter 220ms cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .layout.simulation .sim-workspace,
-        .learn-gallery {
-          animation: platform-content-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) 35ms backwards;
         }
       }
       @keyframes platform-content-enter {

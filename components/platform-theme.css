@@ -300,12 +300,17 @@ html[data-theme="light"] .hold-vault-dialog.is-unlock input,
 html[data-theme="light"] .hold-vault-dialog.is-unlock .hold-storage-actions button {
   background: var(--panel);
   color: var(--ink);
-  border-color: #b9c7de;
+  border-color: #d8c59a;
+}
+html[data-theme="light"] .hold-vault-dialog.is-unlock input:is(:focus, :autofill) {
+  border-color: #b4872c;
+  box-shadow: inset 0 0 0 100px #faedcb;
+  -webkit-text-fill-color: var(--ink);
 }
 html[data-theme="light"] .hold-vault-dialog.is-unlock .hold-storage-actions .hold-add-button:not(:disabled) {
   background: var(--btn-bg);
   color: var(--btn-ink);
 }
 html[data-theme="light"] .hold-vault-dialog.is-unlock .hold-vault-recovery,
-html[data-theme="light"] .hold-vault-dialog .hold-vault-emblem { color: var(--market-action); }
+html[data-theme="light"] .hold-vault-dialog .hold-vault-emblem { color: var(--setup-accent, #805604); }
 html[data-theme="light"] .hold-vault-dialog [role="alert"] { color: #ac283b; }

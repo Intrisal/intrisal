@@ -165,6 +165,9 @@ export function HoldingsStorageDialog({ ownerId, initialVault, onFindVault, onCr
           finish();
           return;
         }
+        // Keep the centered dialog stationary if the shorter title wraps differently.
+        const element = dialog.current;
+        if (element) element.style.height = getComputedStyle(element).height;
         setSecret("");
         setUnlockSucceeded(true);
         unlockTimer.current = window.setTimeout(() => fadeOut(finish), 670);

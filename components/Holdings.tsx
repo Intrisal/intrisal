@@ -12,7 +12,8 @@ import { HoldingsActionPlanModal } from "./HoldingsActionPlan";
 import { depositSnapshot, type InvestDraft } from "@/lib/holdingsActionPlan";
 import { useHoldingsSession, type HoldingPosition as Position } from "./HoldingsSession";
 import { cashCurrency, cashId, holdingDrift, holdingsStorageKey, holdingValuation, listingCurrency, readLocalHoldings, readPositions, rebalanceZone, roundWeight, type Currency } from "@/lib/holdingsWeights";
-import { DEFAULT_ACCOUNT, positionAccount, positionKey, serializePortfolio } from "@/lib/holdingsPortfolio";
+import { DEFAULT_ACCOUNT, mergeHoldingsByKey, positionAccount, positionKey, serializePortfolio } from "@/lib/holdingsPortfolio";
+import { headline, sans } from "./landing/publicFonts";
 import { HoldingsSetup } from "./HoldingsSetup";
 import { HoldingsImportDialog } from "./HoldingsImport";
 import { displayCompanyName, isKnownFund, normalizeTicker } from "@/lib/market";
@@ -170,7 +171,9 @@ function focusEditorInput(input: HTMLInputElement | null) {
   input?.focus({ preventScroll: true });
 }
 
-function HoldingTickerSearch({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function HoldingTickerSearch({ value, onChange, label = "Ticker" }: {
+  value: string; onChange: (value: string) => void; label?: string;
+}) {
   const id = useId();
   const directory = useStockSearchDirectory();
   const [open, setOpen] = useState(false);
@@ -185,7 +188,7 @@ function HoldingTickerSearch({ value, onChange }: { value: string; onChange: (va
   }
 
   return <div className="hold-ticker-search" data-expanded={expanded}>
-    <label htmlFor={id}>Ticker</label>
+    <label htmlFor={id}>{label}</label>
     <input id={id} ref={focusEditorInput} required value={value} autoComplete="off"
       role="combobox" aria-autocomplete="list" aria-expanded={expanded}
       aria-controls={expanded ? id + "-matches" : undefined}
@@ -216,6 +219,121 @@ function HoldingTickerSearch({ value, onChange }: { value: string; onChange: (va
       </li>)}
     </ul>}
   </div>;
+}
+
+function DeployCashDialog({ currency, balance, onSave, onClose }: {
+  currency: Currency;
+  balance: number;
+  onSave: (purchase: Position, remainingCents: number) => Promise<boolean>;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  const [ticker, setTicker] = useState("");
+  const [shares, setShares] = useState("");
+  const [spent, setSpent] = useState("");
+  const [tradeCost, setTradeCost] = useState("");
+  const [error, setError] = useState("");
+  const saving = useRef(false);
+  const closeTimer = useRef<number | null>(null);
+  const [closing, setClosing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const symbol = normalizeTicker(ticker);
+  const tradeCurrency = listingCurrency(symbol);
+  const crossCurrency = tickerPattern.test(symbol) && currency !== tradeCurrency;
+  const balanceCents = Math.round(balance * 100);
+  const spentCents = Math.round(Number(spent) * 100);
+  const remainingCents = balanceCents - spentCents;
+
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => {
+      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+      element?.close();
+    };
+  }, []);
+
+  function close() {
+    if (closeTimer.current !== null) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      onClose();
+      return;
+    }
+    setClosing(true);
+    closeTimer.current = window.setTimeout(onClose, 300);
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (saving.current || closing) return;
+    const shareCount = Number(shares);
+    const cost = crossCurrency ? Number(tradeCost) : spentCents / 100;
+    const averagePrice = cost / shareCount;
+    if (!tickerPattern.test(symbol)) return setError("Enter a valid stock or ETF ticker.");
+    if (!Number.isFinite(shareCount) || shareCount <= 0) return setError("Enter the number of shares you bought.");
+    if (!Number.isSafeInteger(spentCents) || spentCents < 1 || remainingCents < 0 || spentCents / 100 !== Number(spent)) {
+      return setError("Enter a cash amount within your available balance, with at most two decimal places.");
+    }
+    if (!Number.isFinite(averagePrice) || averagePrice <= 0) return setError("Enter the total purchase cost.");
+
+    saving.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      if (await onSave({ ticker: symbol, shares: shareCount, averagePrice, target: 0, account: DEFAULT_ACCOUNT }, remainingCents)) {
+        close();
+      } else {
+        setError("Could not save the purchase. Your cash balance and holdings were left as they were. Try again.");
+      }
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  }
+
+  return <dialog ref={dialog}
+    className={`${headline.variable} ${sans.variable} hold-storage-dialog hold-vault-dialog hold-storage-design hold-deploy-dialog${closing ? " is-closing" : ""}`}
+    aria-labelledby={title}
+    onAnimationEnd={event => {
+      if (closing && event.target === event.currentTarget && event.animationName === "hold-vault-dialog-exit") onClose();
+    }}
+    onCancel={event => { event.preventDefault(); if (!saving.current) close(); }}>
+    <header className="hold-vault-heading">
+      <span className="hold-vault-emblem" aria-hidden="true">$</span>
+      <h3 id={title}>Deploy cash</h3>
+      <p>Record a purchase from your {currency} cash balance.</p>
+    </header>
+    <form className="hold-storage-choices" onSubmit={submit} inert={closing}>
+      <fieldset disabled={busy}>
+        <HoldingTickerSearch label="What did you buy?" value={ticker} onChange={value => {
+          setTicker(value);
+          setTradeCost("");
+        }} />
+        <div className="hold-deploy-amounts">
+          <label>Shares bought<input type="number" min="0" step="any" required value={shares}
+            onChange={event => setShares(event.target.value)} /></label>
+          <label>Cash spent ({currency})<input type="number" min="0.01" max={balanceCents / 100} step="0.01"
+            required value={spent} onChange={event => setSpent(event.target.value)} /></label>
+        </div>
+        {crossCurrency && <label>Total purchase cost ({tradeCurrency})
+          <input type="number" min="0.01" step="0.01" required value={tradeCost}
+            onChange={event => setTradeCost(event.target.value)} />
+          <small>Use the amount in the trade currency from your broker for the holding’s cost basis.</small>
+        </label>}
+        <div className="hold-deploy-balance">
+          <span>Available <b>{money(balance, currency)}</b></span>
+          <button type="button" onClick={() => setSpent((balanceCents / 100).toFixed(2))}>Use all cash</button>
+        </div>
+        {spent && remainingCents >= 0 && <small>Cash remaining after purchase: {money(remainingCents / 100, currency)}</small>}
+      </fieldset>
+      {error && <p role="alert">{error}</p>}
+      <div className="hold-storage-actions">
+        <button type="button" disabled={busy} onClick={close}>Cancel</button>
+        <button type="submit" className="hold-add-button" disabled={busy}>{busy ? "Saving…" : "Record purchase"}</button>
+      </div>
+    </form>
+  </dialog>;
 }
 
 const SANDBOX_HOLDINGS: Position[] = [
@@ -454,6 +572,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [ticker, setTicker] = useState("");
   const [shares, setShares] = useState("");
   const [cashInputCurrency, setCashInputCurrency] = useState<Currency>(currency);
+  const [deployCash, setDeployCash] = useState<{ currency: Currency; balance: number } | null>(null);
   const [averagePrice, setAveragePrice] = useState("");
   const [target, setTarget] = useState("");
   const [csvImportOpen, setCsvImportOpen] = useState(false);
@@ -749,6 +868,16 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       setPortfolio(current => current?.key === active.key && current.saving ? { ...current, saving: false } : current);
     }
   }
+  const deployCashPosition = deployCash ? positions.find(position => position.ticker === cashId(deployCash.currency)) : undefined;
+
+  async function recordCashPurchase(purchase: Position, remainingCents: number) {
+    if (!canEdit || !deployCashPosition || deployCashPosition.shares !== deployCash?.balance) return false;
+    const next = positions.flatMap(position => {
+      if (position !== deployCashPosition) return [position];
+      return remainingCents > 0 ? [{ ...position, shares: remainingCents / 100 }] : [];
+    });
+    return save(mergeHoldingsByKey([...next, purchase]), unlocked, `Recorded purchase of ${purchase.ticker}.`);
+  }
   async function applyDepositPicks(picks: { ticker: string; target: number }[]) {
     if (!canEdit || applyingDeposit) return false;
     setApplyingDeposit(true);
@@ -1028,6 +1157,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     setPortfolio(null);
     void forgetHoldingsUnlock(ownerId);
     setShowLockMotion(true);
+    setDeployCash(null);
     pendingEditor.current = null;
     clearEditorCloseTimer();
     setEditor(null);
@@ -1043,7 +1173,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     : null;
   const showEntry = !sandbox && (!ready || !unlocked || empty);
   const entryClass = showEntry ? "hold-entry" : "panel holdings-panel";
-  return <article className={entryClass} data-setup-complete={addedDuringSetup.current && positions.length > 0 || undefined}>
+  return <>
+  <article className={entryClass} data-setup-complete={addedDuringSetup.current && positions.length > 0 || undefined}>
     {showEntry ? <>
       {!ready ? <div role="status">{loadError || "Loading holdings…"}
         {loadError && <button onClick={() => setVaultCheck(n => n + 1)}>Retry</button>}</div>
@@ -1316,10 +1447,15 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           <small className="hold-mobile-label">Target</small>
           {row.cash || (row.shares === 0 && row.target === 0) ? <small>—</small> : <b>{percent(row.target)}%</b>}
         </div>}
+        <div className="hold-position-actions-cell">
+        {row.cash && row.shares > 0 && <button type="button" className="hold-control hold-position-deploy"
+          disabled={!canEdit} aria-haspopup="dialog" aria-label={`Deploy ${row.cash} cash`}
+          onClick={() => { if (row.cash) setDeployCash({ currency: row.cash, balance: row.shares }); }}>Deploy</button>}
         <button className="hold-control hold-position-edit" disabled={!canEdit} aria-label={(editor === rowKey && !editorClosing ? "Close edit for " : "Edit ") + positionName}
           aria-expanded={editor === rowKey && !editorClosing}
           aria-controls={editor === rowKey ? editorTitle + "-card" : undefined}
           onClick={() => toggleEditor(row)}>Edit</button>
+        </div>
         </section>
         {editor === rowKey && renderEditor()}
       </div>;
@@ -1380,14 +1516,6 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         }
       }}
     />}
-    {!sandbox && (storageAction || needsChoice) && <HoldingsStorageDialog ownerId={ownerId} initialVault={promptVault}
-      onFindVault={() => requestVault()} onCreate={createVault} onUnlock={unlockVault}
-      onClose={() => {
-        if (needsChoice) skipSetup(true);
-        if (pendingDraft) closePlan();
-        setStorageAction(null);
-        setPromptVault(null);
-      }} />}
     {showLockMotion && <HoldingsVaultMotion />}
     <HoldingsShareModal
       open={shareOpen}
@@ -1407,5 +1535,17 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       onApplyDeposit={canEdit ? applyDepositPicks : undefined}
       applyingDeposit={applyingDeposit}
     />
-  </article>;
+  </article>
+  {deployCash && !locked && <DeployCashDialog currency={deployCash.currency}
+    balance={deployCash.balance} onSave={recordCashPurchase} onClose={() => setDeployCash(null)} />}
+  {/* Keep the unlock dialog outside the panel whose styles change on success. */}
+  {!sandbox && (storageAction || needsChoice) && <HoldingsStorageDialog ownerId={ownerId} initialVault={promptVault}
+    onFindVault={() => requestVault()} onCreate={createVault} onUnlock={unlockVault}
+    onClose={() => {
+      if (needsChoice) skipSetup(true);
+      if (pendingDraft) closePlan();
+      setStorageAction(null);
+      setPromptVault(null);
+    }} />}
+  </>;
 }

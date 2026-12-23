@@ -27,12 +27,23 @@
 }
 .hold-main-head:has(.hold-currency[data-open="true"]) { position: relative; z-index: 3; }
 .hold-currency {
+  --hold-currency-accent: #417ad5;
+  --hold-currency-tint: color-mix(in srgb, var(--hold-currency-accent) 17%, var(--panel-2));
   position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
   color: var(--ink-2);
   font-size: 12px;
+}
+[data-theme="light"] .hold-currency {
+  --hold-currency-accent: #986600;
+  --hold-currency-tint: #faedcb;
+}
+[data-theme="light"] .holdings-panel .hold-currency-trigger:not([aria-disabled="true"]):hover,
+[data-theme="light"] .holdings-panel .hold-currency[data-open="true"] .hold-currency-trigger {
+  background: var(--hold-currency-tint);
+  border-color: var(--hold-currency-accent);
 }
 .holdings-panel .hold-currency-trigger {
   display: flex;
@@ -79,9 +90,9 @@
 }
 .hold-currency-menu small { display: block; font-weight: 400; }
 .holdings-panel .hold-currency-menu button:is(:hover, [aria-pressed="true"]) {
-  background: color-mix(in srgb, #417ad5 17%, var(--panel-2));
+  background: var(--hold-currency-tint);
 }
-.hold-currency button:focus-visible { outline: 2px solid #417ad5; outline-offset: 2px; }
+.hold-currency button:focus-visible { outline: 2px solid var(--hold-currency-accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .hold-currency-menu, .hold-currency-trigger svg { transition: none; }
 }
@@ -178,6 +189,9 @@
 .holdings-panel .hold-add-options button:disabled { opacity: .45; }
 .hold-position-actions > .stock-watchlist-button { gap: 5px; }
 .hold-position-actions > .stock-watchlist-button svg { width: 12px; height: 12px; }
+/* Keep the root as the only scroll container. With the root locked by a
+   modal, overflow-x: hidden would give the full-height body a second gutter. */
+body:has(#holdings-view) { overflow-x: clip; }
 .layout > .center:has(#holdings-view:not([hidden])) { max-width: 1840px; }
 @media (min-width: 901px) {
   .layout:has(> .center #holdings-view:not([hidden])) {
@@ -301,6 +315,42 @@
   gap: 12px;
 }
 .hold-position { padding: 14px 0; border-top: 1px solid var(--line); }
+.hold-position .hold-position-actions-cell {
+  justify-self: end;
+  width: 100%;
+  max-width: 58px;
+}
+.holdings-panel .hold-position-actions-cell > .hold-control {
+  width: 100%;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 1.2;
+  border-radius: 999px;
+}
+.holdings-panel .hold-position-deploy { color: var(--stock-gold); }
+.hold-deploy-dialog .hold-vault-emblem { font-size: 24px; font-weight: 700; }
+.hold-deploy-dialog fieldset { display: grid; gap: 14px; min-width: 0; border: 0; padding: 0; margin: 0; }
+.hold-deploy-amounts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.hold-deploy-balance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--setup-card);
+}
+.hold-deploy-dialog .hold-deploy-balance button {
+  background: var(--setup-tint);
+  color: var(--setup-accent);
+  padding: 6px 10px;
+}
+.hold-deploy-dialog .hold-ticker-search ul { top: 100%; }
+.hold-deploy-dialog .hold-storage-actions { border-top: 1px solid var(--line); padding-top: 14px; }
 .hold-column-head { padding: 0 0 8px; color: var(--ink-2); font-size: 12px; font-weight: 700; }
 .hold-mobile-label { display: none; }
 .hold-position b { font-size: 14px; }
@@ -336,6 +386,10 @@
   white-space: nowrap;
 }
 .hold-company .hold-cash-icon { display: grid; place-items: center; color: #9fe0c7; background: #213632; font-weight: 700; }
+[data-theme="light"] .hold-company .hold-cash-icon {
+  color: #17604b;
+  background: #dff2ea;
+}
 .hold-storage-dialog { box-sizing: border-box; width: min(460px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel-2); color: var(--ink); }
 .hold-storage-dialog::backdrop { background: rgb(0 0 0 / 65%); }
 .hold-storage-dialog.hold-remove-dialog {
@@ -594,6 +648,8 @@
   .hold-vault-dialog[open] { animation: hold-vault-dialog-enter 250ms cubic-bezier(.2, .75, .25, 1) both; }
   .hold-vault-dialog[open]::backdrop { animation: hold-vault-fade-in 230ms ease both; }
   .hold-vault-dialog[open].is-closing { animation: hold-vault-dialog-exit 240ms ease both; }
+  .hold-vault-dialog[open].is-unlocked.is-closing { --vault-exit-transform: none; }
+  .hold-deploy-dialog[open].is-closing { --vault-exit-transform: translateY(4px); }
   .hold-vault-dialog[open].is-closing::backdrop { animation: hold-vault-fade-out 240ms ease both; }
   .hold-vault-motion { animation: hold-vault-screen 1100ms ease both; }
   .hold-vault-motion-content { animation: hold-vault-dialog-enter 380ms cubic-bezier(.2, .75, .25, 1) both; }
@@ -606,7 +662,7 @@
 @keyframes hold-vault-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hold-vault-dialog-exit {
   from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateY(6px) scale(.985); }
+  to { opacity: 0; transform: var(--vault-exit-transform, translateY(6px) scale(.985)); }
 }
 @keyframes hold-vault-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes hold-vault-emblem-grow {
@@ -699,7 +755,7 @@
   }
   .hold-company .watch-card-logo { flex: 0 0 34px; width: 34px; height: 34px; }
   .hold-company-signals { padding-inline-start: 0; }
-  .hold-position-edit { grid-area: 1 / 2; justify-self: end; min-width: 48px; min-height: 44px; }
+  .hold-position-actions-cell { grid-area: 1 / 2; }
   .hold-position-value { overflow-wrap: anywhere; }
   .hold-position-gain { text-align: start; overflow-wrap: anywhere; }
   .hold-position :is(.hold-position-weight, .hold-position-target) {
@@ -1352,10 +1408,13 @@
   font-family: var(--font-display), system-ui, sans-serif;
   border: 1px solid var(--line);
 }
-[data-theme="light"] :is(.hold-form) {
-  --setup-blue: #2155b1;
-  --setup-tint: #e8f0ff;
+[data-theme="light"] .hold-form {
+  --setup-blue: #805604;
+  --setup-tint: #faedcb;
   --setup-card: white;
+  --hold-form-primary: #f6be4c;
+  --hold-form-primary-hover: #edaf38;
+  --hold-form-primary-ink: #292008;
   background: var(--panel-2);
 }
 .hold-form {
@@ -1423,7 +1482,7 @@
   min-height: 42px; border-radius: 999px; padding-inline: 15px; font-weight: 600; background: var(--setup-card);
   transition: background 160ms ease, border-color 160ms ease;
 }
-.holdings-panel .hold-form-footer button[type=submit] { background: var(--hold-form-primary); color: white; border-color: transparent; }
+.holdings-panel .hold-form-footer button[type=submit] { background: var(--hold-form-primary); color: var(--hold-form-primary-ink, white); border-color: transparent; }
 .holdings-panel .hold-form-footer button[type=submit]:hover:enabled { background: var(--hold-form-primary-hover); border-color: transparent; }
 .holdings-panel .hold-form-footer .hold-remove { color: var(--stock-red); background: transparent; border-color: transparent; }
 .hold-form-message { color: var(--stock-red); margin: 0; font-size: 13px; }

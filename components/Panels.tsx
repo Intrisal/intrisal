@@ -261,7 +261,6 @@ function WatchPanel({
               const missing = loading && !snap ? <WatchLoadingDots /> : "—";
               const alertSignals = ownerId && signalAlerts ? signalAlerts.getRule(tk) : [];
               return <tr key={tk} style={{
-                "--watch-row-delay": `${48 + Math.min(index, 7) * 22}ms`,
                 "--watch-loading-row": index % 12,
               } as CSSProperties}>
                 <td className="watch-remove-cell" aria-hidden={!editing}>
@@ -328,11 +327,11 @@ function PortfolioPanel({ view, ownerId, watchlistReady, sandbox = false, onBack
   return (
     <section className="panels watchlist-panels" id="panels">
       {view === "watchlist" ? (
-        <div className="watchlist-view" id="watchlist-view" aria-live="polite">
+        <div key="watchlist" className="watchlist-view" id="watchlist-view" aria-live="polite">
           <WatchPanel {...props} ownerId={ownerId} watchlistReady={watchlistReady || sandbox} />
         </div>
       ) : (
-        <div className="watchlist-view" id="holdings-view">
+        <div key="holdings" className="watchlist-view" id="holdings-view">
           {(ownerId || sandbox) && (
             <Holdings
               key={sandbox ? "holdings-sandbox" : ownerId}
