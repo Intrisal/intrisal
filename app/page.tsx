@@ -5,9 +5,16 @@ import { LEGAL_SITE } from "@/lib/legal";
 const homepage = `${LEGAL_SITE}/`;
 
 export const metadata: Metadata = {
-  title: "Intrisal | Stock Research & Portfolio Tracking",
-  description: "Research stocks with rule-based signals, valuation charts, and company fundamentals. Build a watchlist, track your holdings, and simulate a portfolio.",
+  title: "Intrisal | See the signal. Know the stock.",
+  description: "Buy, Hold, and Sell signals, with the valuation and risk behind each one.",
   alternates: { canonical: homepage },
+  openGraph: {
+    title: "Intrisal | See the signal. Know the stock.",
+    description: "Buy, Hold, and Sell signals, with the valuation and risk behind each one.",
+    url: homepage,
+    siteName: "Intrisal",
+    type: "website",
+  },
 };
 
 const website = {
