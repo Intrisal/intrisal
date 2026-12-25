@@ -269,6 +269,44 @@
   .research-cap small { white-space: nowrap; }
   .research .stock-signal-tooltip { inset-inline-start: 0; inset-inline-end: auto; }
 }
+/* Tablet and squeezed desktop panels are wider than a phone card, so keep the metrics in one compact row. */
+@container research (max-width: 859px) and (min-width: 561px) {
+  .research .strong-buys-row {
+    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-areas:
+      "logo identity"
+      "metrics metrics";
+    align-items: center;
+    gap: 10px 12px;
+    padding: 12px 54px 12px 14px;
+  }
+  .research .strong-buys-logo { width: 40px; height: 40px; }
+  .research-metrics {
+    grid-template-columns: auto auto minmax(148px, 1fr) auto auto auto;
+    grid-template-areas: "signal risk value pe growth cap";
+    align-items: center;
+    gap: 8px 16px;
+  }
+  .research .strong-buys-value {
+    width: max-content;
+    max-width: 100%;
+    justify-self: start;
+    justify-items: start;
+    gap: 6px;
+  }
+  .research .strong-buys-value strong {
+    justify-content: flex-start;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .research .research-meter { width: 132px; }
+  .research .research-pe,
+  .research .strong-buys-growth,
+  .research-cap { justify-items: end; align-self: center; }
+  .research .strong-buys-growth strong,
+  .research-cap,
+  .research .research-pe { font-size: 14px; }
+}
 @container research (max-width: 560px) {
   .research .strong-buys-sort-label { display: none; }
   .research .signal-history-controls {
