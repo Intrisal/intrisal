@@ -3,7 +3,7 @@ import { holdingSymbol, UNAVAILABLE_HOLDING, UNRECOGNIZABLE_HOLDING } from "../a
 import { isCoveredHoldingTicker, listingHintForTicker } from "../coveredTickers";
 import { matchCoveredTicker, matchHoldingSymbol, matchOcrHoldingSymbol, repairLeadingTicker } from "./matchTicker";
 import { matchCoveredCompanyName } from "./names";
-import { averageCostFromAllTimeReturn, holdingNumbersAgree, holdingsNumbersIn, inferSharesPriceValue, marketValueBeforeAllTimeReturn, parseHoldingQuantity, recoverSharesFromPriceValue, reconcileHoldingNumbers, screenshotShowsAllTimeReturn } from "./reconcile";
+import { averageCostFromAllTimeReturn, holdingNumbersAgree, holdingsNumbersIn, inferSharesPriceValue, marketValueBeforeAllTimeReturn, parseHoldingQuantity, recoverSharesFromPriceValue, reconcileHoldingNumbers, restoreDroppedMoneyCents, screenshotShowsAllTimeReturn } from "./reconcile";
 import type { ImportCurrency, NormalizedImportRow } from "../types";
 
 export type OcrExtractedRow = NormalizedImportRow & {
@@ -91,7 +91,7 @@ export function joinBrokenHoldingLines(text: string) {
 }
 
 const CURRENCY_RE = /\b(USD|CAD|US\$|C\$|CA\$)\b/i;
-const NOISE_RE = /^(SYMBOL|TICKER|QTY|QUANTITY|SHARES|PRICE|VALUE|ACCOUNT|AVG|AVERAGE|MARKET|HOLDINGS|POSITIONS|DESCRIPTION|NAME|OPEN|CLOSED|PORTFOLIO|TOTAL|BALANCE|DIREXION|VANGUARD|ISHARES|FIDELITY|SCHWAB|BLACKROCK|INVESCO)$/i;
+const NOISE_RE = /^(SYMBOL|TICKER|QTY|QUANTITY|SHARES|PRICE|VALUE|ACCOUNT|AVG|AVERAGE|MARKET|HOLDINGS|POSITIONS|DESCRIPTION|NAME|CLOSED|PORTFOLIO|TOTAL|BALANCE|DIREXION|VANGUARD|ISHARES|FIDELITY|SCHWAB|BLACKROCK|INVESCO)$/i;
 const OPTION_RE = /\b(CALL|PUT|OPTION)\b|\b\d{6}[CP]\d{8}\b|\b[CP]\d{1,5}\.\d{2,4}\b/i;
 const SHORT_RE = /\b(SHORT|SOLD SHORT)\b/i;
 const LABELED_SHARES_RE = /(?:qty|quantity|units|quantit[eé])\s*[:\-]?\s*\$?(-?\d[\d,]*(?:\.\d+)?)|(?:shares|share)\s*[:\-]?\s*(?!\$)(-?\d[\d,]*(?:\.\d+)?)|(-?\d[\d,]*(?:\.\d+)?)\s*(?:shares|share|shs|units)\b/i;
@@ -337,7 +337,9 @@ export function extractHoldingsFromOcrText(
       if (candidates.length === 1) shares = candidates[0];
     }
     if (labeledShares === null && (!shares || shares <= 0)) shares = looseShareCount(numberTokens) ?? shares;
-    const dollarAmounts = [...afterTicker.matchAll(/\$\s*(\d[\d,]*(?:\.\d+)?)/g)].map(match => Number(match[1].replace(/,/g, ""))).filter(value => value > 0);
+    const dollarAmounts = [...afterTicker.matchAll(/\$\s*(\d[\d,]*(?:\.\d+)?)/g)]
+      .map(match => restoreDroppedMoneyCents(match[0], Number(match[1].replace(/,/g, "")), context))
+      .filter(value => value > 0);
     const dollarPrice = dollarAmounts.find(value => value < 100000) ?? repaired.marketPrice;
     const expectedValue = shares && shares > 0 && dollarPrice ? shares * dollarPrice : null;
     const dollarValue = (expectedValue

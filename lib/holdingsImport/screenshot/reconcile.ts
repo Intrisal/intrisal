@@ -28,6 +28,18 @@ function roundMoney(value: number) {
   return Math.round(value * 10_000) / 10_000;
 }
 
+/** `$2715` on a holdings card is `$27.15` after OCR dropped the decimal point. */
+export function restoreDroppedMoneyCents(token: string, value: number, context = "") {
+  if (!(value > 0) || !Number.isFinite(value)) return value;
+  if (/[.,]/.test(token.replace(/[$£€+\-\s]/g, ""))) return value;
+  const digits = token.replace(/\D/g, "");
+  if (digits.length < 4 || value < 1000) return value;
+  const moneyToken = /\$/.test(token) || /\$/.test(context);
+  const contextHasDecimals = /\d+\.\d+/.test(context);
+  if (!moneyToken && !contextHasDecimals) return value;
+  return roundMoney(value / 100);
+}
+
 function scaleToward(value: number, reference: number) {
   if (!positive(value) || !positive(reference)) return value;
   if (value <= reference * 8) return value;
@@ -333,7 +345,9 @@ export function holdingsNumbersIn(text: string): number[] {
     if (!Number.isFinite(value) || value <= 0) return [];
     const bare = !token.includes(".") && !token.includes(",") && !/[KMB]/i.test(token);
     // 125 is usually shares with a dropped decimal, not $1.25. Only 4+ digit bare amounts lost cents.
-    if (index > 0 && bare && value >= 1000 && (sawDecimal || lostDecimals)) return [value / 100];
+    if (bare && value >= 1000 && (sawDecimal || lostDecimals) && (index > 0 || token.includes("$"))) {
+      return [restoreDroppedMoneyCents(token, value, source)];
+    }
     return [value];
   });
 }
@@ -358,7 +372,10 @@ function marketValueVariants(value: number) {
   const fixed = value.toFixed(2);
   const [whole, cents] = fixed.split(".");
   const grouped = `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${cents}`;
-  return [grouped, fixed, String(value)];
+  const variants = [grouped, fixed, String(value)];
+  const dropped = Math.round(value * 100);
+  if (dropped >= 1000 && Math.abs(dropped / 100 - value) < 0.001) variants.push(String(dropped));
+  return variants;
 }
 
 function normalizeReturnText(text: string) {
@@ -401,7 +418,7 @@ export function parseAllTimeReturnText(text: string) {
   let amount: number | null = null;
   if (money) {
     const digits = money[2] || money[4] || money[5] || "";
-    const value = Number(digits.replace(/,/g, ""));
+    const value = restoreDroppedMoneyCents(digits, Number(digits.replace(/,/g, "")), source);
     const bareShareCount = Boolean(money[5] && !money[2] && !money[4] && percent === null);
     // A share count after the market value is not an all-time return.
     if (Number.isFinite(value) && !bareShareCount) amount = (money[1] || money[3]) === "-" ? -value : value;
@@ -432,6 +449,15 @@ export function allTimeReturnAfterValue(line: string, marketValue: number | null
   const repairedAmount = repairAllTimeReturnAmount(parsed.amount, marketValue, parsed.percent);
   let amount = repairedAmount;
   let percent = parsed.percent;
+  if (amount !== null && percent !== null && !returnPercentFits(marketValue, amount, percent)) {
+    for (const scale of [10, 100, 1000]) {
+      const scaled = roundMoney(amount / scale);
+      if (returnPercentFits(marketValue, scaled, percent)) {
+        amount = scaled;
+        break;
+      }
+    }
+  }
   if (amount !== null && parsed.amount !== null && amount !== parsed.amount && percent !== null) {
     const book = marketValue - amount;
     const implied = book > 0 ? (amount / book) * 100 : null;
@@ -483,7 +509,10 @@ export function averageCostFromMarketAndReturn(
 export function marketValueBeforeAllTimeReturn(line: string) {
   const source = normalizeReturnText(line);
   const marked = [...source.matchAll(/([+-])?\s*\$\s*(\d[\d,]*(?:\.\d+)?)/g)]
-    .map(match => ({ sign: match[1] ?? "", value: Number(match[2].replace(/,/g, "")) }))
+    .map(match => ({
+      sign: match[1] ?? "",
+      value: restoreDroppedMoneyCents(match[0], Number(match[2].replace(/,/g, "")), source),
+    }))
     .filter(item => item.value > 0);
   const dollars = marked.map(item => item.value);
   if (dollars.length < 2) return dollars[0] ?? null;

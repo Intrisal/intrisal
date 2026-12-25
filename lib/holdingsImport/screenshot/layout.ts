@@ -410,7 +410,10 @@ function looksLikeTickerToken(line: OcrLine) {
 }
 
 function isHoldingLabelLine(text: string) {
-  return /^(avg\.?|average|shares?|qty|quantity|units|market|mkt|book|cost|price|last|open|closed|total)\b/i.test(text.trim());
+  const trimmed = text.trim();
+  // OPEN is Opendoor when the line is a holding card, not an "Open Qty" header.
+  if (/^open\b/i.test(trimmed) && /\$\s*\d/.test(trimmed)) return false;
+  return /^(avg\.?|average|shares?|qty|quantity|units|market|mkt|book|cost|price|last|open|closed|total)\b/i.test(trimmed);
 }
 
 function tickerFromLine(line: OcrLine) {

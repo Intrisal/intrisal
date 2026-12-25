@@ -918,6 +918,45 @@ test("hedged CAD stock listings stay out of the import review", () => {
   assert.ok(cdr[0]?.warnings.includes(importLib.HEDGED_HOLDING));
 });
 
+test("mobile cards keep OPEN and restore dropped money decimals", () => {
+  const average = (value, change, shares) => Math.round(((value - change) / shares) * 10000) / 10000;
+  const rows = importLib.extractHoldingsFromOcrText([
+    "Holdings",
+    "NVDA $175.75 USD",
+    "1 share +$76.55 (+77.16%)",
+    "PLTR $146.45 USD",
+    "1 share +$3.03 (+2.11%)",
+    "UNH $2715USD",
+    "0.0991 shares -$3.86 (-12.45%)",
+    "OPEN $2.75 USD",
+    "0.6024 shares +$0.40 (+17.18%)",
+  ].join("\n"));
+  assert.equal(rows.find(row => row.ticker === "NVDA")?.avgCost, average(175.75, 76.55, 1));
+  assert.equal(rows.find(row => row.ticker === "PLTR")?.avgCost, average(146.45, 3.03, 1));
+  assert.equal(rows.find(row => row.ticker === "UNH")?.shares, 0.0991);
+  assert.equal(rows.find(row => row.ticker === "UNH")?.marketValue, 27.15);
+  assert.equal(rows.find(row => row.ticker === "UNH")?.avgCost, average(27.15, -3.86, 0.0991));
+  assert.notEqual(rows.find(row => row.ticker === "UNH")?.avgCost, 31292.4833);
+  assert.equal(rows.find(row => row.ticker === "OPEN")?.shares, 0.6024);
+  assert.equal(rows.find(row => row.ticker === "OPEN")?.avgCost, average(2.75, 0.40, 0.6024));
+  assert.equal(rows.find(row => row.ticker === "OPEN")?.unsupported, true);
+  assert.ok(rows.find(row => row.ticker === "OPEN")?.warnings.some(warning => /Unavailable/i.test(warning)));
+  assert.equal(rows.some(row => row.ticker === "BW"), false);
+  assert.equal(rows.some(row => row.warnings.some(warning => /Unrecognizable stock or ETF/i.test(warning))), false);
+
+  const damagedReturn = importLib.extractHoldingsFromOcrText([
+    "UNH $2715USD",
+    "0.0991 shares -$386 (-12.45%)",
+  ].join("\n"));
+  assert.equal(damagedReturn.find(row => row.ticker === "UNH")?.avgCost, average(27.15, -3.86, 0.0991));
+
+  const header = importLib.extractHoldingsFromOcrText([
+    "Open Qty Avg Price",
+    "AAPL 10 $190.00",
+  ].join("\n"));
+  assert.equal(header.some(row => row.ticker === "OPEN"), false);
+});
+
 test("exchange-prefixed symbols normalize for any brokerage export", () => {
   const text = "Symbol,Quantity\nNASDAQ:AAPL,2\nTSE:VFV,10\n";
   const parsed = importLib.parseHoldingsCsv(text);
