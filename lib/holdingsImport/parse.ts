@@ -26,5 +26,5 @@ export function normalizeParsedCsv(
     throw new Error("Map at least Ticker and Shares columns before preview.");
   }
   const normalized: NormalizedImportRow[] = normalizeImportRows(parsed.rows, mapping, { defaultAccount });
-  return buildImportPreview(normalized, existing);
+  return buildImportPreview(normalized, existing, { broker: parsed.detected.broker });
 }

@@ -1,8 +1,9 @@
 import { DEFAULT_ACCOUNT } from "@/lib/holdingsPortfolio";
+import { holdingSymbol, UNAVAILABLE_HOLDING, UNRECOGNIZABLE_HOLDING } from "../availability";
 import { isCoveredHoldingTicker, listingHintForTicker } from "../coveredTickers";
-import { matchCoveredTicker, repairLeadingTicker } from "./matchTicker";
+import { matchCoveredTicker, matchHoldingSymbol, matchOcrHoldingSymbol, repairLeadingTicker } from "./matchTicker";
 import { matchCoveredCompanyName } from "./names";
-import { averageCostFromAllTimeReturn, holdingNumbersAgree, holdingsNumbersIn, inferSharesPriceValue, parseHoldingQuantity, recoverSharesFromPriceValue, reconcileHoldingNumbers, screenshotShowsAllTimeReturn } from "./reconcile";
+import { averageCostFromAllTimeReturn, holdingNumbersAgree, holdingsNumbersIn, inferSharesPriceValue, marketValueBeforeAllTimeReturn, parseHoldingQuantity, recoverSharesFromPriceValue, reconcileHoldingNumbers, screenshotShowsAllTimeReturn } from "./reconcile";
 import type { ImportCurrency, NormalizedImportRow } from "../types";
 
 export type OcrExtractedRow = NormalizedImportRow & {
@@ -33,7 +34,7 @@ export function accountFromHoldingsText(text: string): string | null {
 /** IBKR-style rows end with Position and P&L after an exchange name. */
 export function positionFromBrokerLine(text: string): number | null {
   const lead = text.trim().split(/\s+/).find(token => /[A-Za-z]/.test(token)) ?? "";
-  const tickerLead = Boolean(matchCoveredTicker(lead));
+  const tickerLead = Boolean(matchHoldingSymbol(lead));
   if (!EXCHANGE_RE.test(text) && !(tickerLead && !/\$/.test(text) && /[+-]\d/.test(text))) return null;
   const structured = text.match(/(-?\d[\d,]*(?:\.\d+)?)\s+[+-]\d[\d,]*(?:\.\d+)?\s+(-?\d[\d,]*(?:\.\d+)?\s*[KMB]?)\s+[+-]?\$?-?\d[\d,]*(?:\.\d+)?\s*$/i);
   if (structured) return parseHoldingQuantity(structured[2].replace(/\s+/g, ""));
@@ -52,6 +53,10 @@ function holdingLineLooksComplete(line: string) {
 
 function continuationLine(line: string) {
   if (lineTicker(line)) return false;
+  // "1,363.5767 shares +$11,380.68 (+24.02%)" belongs to the ticker above it.
+  if (/\b\d[\d,]*(?:\.\d+)?\s*(shares?|qty|quantity|units)\b|\b(shares?|qty|quantity|units)\s*[:\-]?\s*\d/i.test(line)) return true;
+  if (/^\$\s*\d[\d,]*(?:\.\d+)?\s*(USD|CAD|US\$|C\$)?$/i.test(line)) return true;
+  if (/^[+-]\s*\$?\s*\d/.test(line)) return true;
   const lead = line.split(/\s+/).find(token => /[A-Za-z]{2,}/.test(token)) ?? "";
   if (/^[A-Za-z][A-Za-z0-9.]{1,6}$/.test(lead) && /\d/.test(line) && !/^(NYSE|NASDAQ|SMART|ARCA|AMEX|BATS|TSE|TSX|TFSA|RRSP|FHSA|RESP|USD|CAD)$/i.test(lead)) {
     return false;
@@ -59,7 +64,6 @@ function continuationLine(line: string) {
   // A later holding still has its own price and quantity, even when the symbol was misread.
   if (/\$\s*\d/.test(line) && numberCount(line) >= 3) return false;
   if (/^(positions|balances|orders|holdings|instrument|home|portfolio|watchlist|markets|net liquidation)\b/i.test(line)) return false;
-  if (/\b\d[\d,]*(?:\.\d+)?\s*(shares?|qty|quantity|units)\b|\b(shares?|qty|quantity|units)\s*[:\-]?\s*\d/i.test(line)) return true;
   const tokens = line.split(/\s+/).filter(Boolean);
   return tokens.length > 0 && tokens.length <= 6 && tokens.every(token => /^[-+($€£]?[\d.,]+%?\)?$/.test(token) || /^(NYSE|NASDAQ|SMART|ARCA|AMEX|NMS)$/i.test(token));
 }
@@ -134,8 +138,16 @@ function confidenceFor(opts: {
   return "low";
 }
 
+function repairShareText(text: string) {
+  // "1,.363.5767" is "1,363.5767" with a stray dot after the thousands comma.
+  // "24,6351" is "24.6351" with the decimal read as a comma.
+  return text
+    .replace(/(\d),\.(?=\d{3}(?:\D|$))/g, "$1,")
+    .replace(/\b(\d{1,3}),(\d{4,})\b/g, "$1.$2");
+}
+
 function labeledNumber(text: string, pattern: RegExp) {
-  const match = text.match(pattern);
+  const match = repairShareText(text).match(pattern);
   if (!match) return null;
   return parseNumber(match[1] || match[2] || match[3] || "");
 }
@@ -158,14 +170,15 @@ function looseShareCount(numbers: number[]) {
 
 function lineTicker(line: string) {
   const tokens = tokenize(line);
-  const leading = repairLeadingTicker(tokens[0] ?? "");
+  const leading = repairLeadingTicker(tokens[0] ?? "") ?? matchOcrHoldingSymbol(tokens[0] ?? "", line);
   if (leading) return leading.ticker;
-  if (/^[A-Z][A-Z0-9.]{1,6}$/i.test(tokens[0] ?? "")) return matchCoveredCompanyName(line)?.ticker ?? null;
-  for (let i = 1; i < tokens.length; i++) {
+  // A logo or stray glyph can sit in front of the real symbol: "woe NVDA", "Vv VFV".
+  for (let i = 1; i < Math.min(tokens.length, 4); i++) {
     if (NOISE_RE.test(tokens[i]) || isLabelTicker(tokens, i)) continue;
-    const match = matchCoveredTicker(tokens[i]);
+    const match = matchCoveredTicker(tokens[i]) ?? matchOcrHoldingSymbol(tokens[i], line);
     if (match?.exact && match.ticker.length > 1) return match.ticker;
   }
+  if (/^[A-Z][A-Z0-9.]{1,6}$/i.test(tokens[0] ?? "")) return matchCoveredCompanyName(line)?.ticker ?? null;
   return matchCoveredCompanyName(line)?.ticker ?? null;
 }
 
@@ -180,8 +193,43 @@ function isLabelTicker(tokens: string[], index: number) {
 
 function lineHasTicker(line: string) {
   const tokens = tokenize(line);
-  return tokens.some((token, index) => !NOISE_RE.test(token) && !isLabelTicker(tokens, index) && matchCoveredTicker(token))
+  return tokens.some((token, index) => !NOISE_RE.test(token) && !isLabelTicker(tokens, index) && matchOcrHoldingSymbol(token, line))
     || Boolean(matchCoveredCompanyName(line));
+}
+
+function looksLikeUnreadableHolding(line: string, next = "") {
+  if (continuationLine(line) || lineHasTicker(line) || isHoldingHeader(line)) return false;
+  // Share and return lines belong to the holding above them, even when that ticker was missed.
+  if (/\b\d[\d,]*(?:\.\d+)?\s*shares?\b/i.test(line) || /^[+-]\s*\$?\s*\d/.test(line)) return false;
+  const context = `${line} ${next}`.trim();
+  const hasMoney = /\$\s*\d/.test(line);
+  const hasShares = /\b\d[\d,]*(?:\.\d+)?\s*shares?\b/i.test(context);
+  return hasMoney && hasShares;
+}
+
+function isHoldingHeader(line: string) {
+  return /^(holdings|stocks|etfs|crypto|total|subtotal|cash|positions|balances|orders|instrument|home|portfolio|watchlist|markets)\b/i.test(line.trim());
+}
+
+function unreadableHoldingRow(line: string, context: string, lineNo: number, account: string): OcrExtractedRow {
+  const shares = labeledNumber(context, LABELED_SHARES_RE);
+  const currencyToken = tokenize(context).find(token => CURRENCY_RE.test(token));
+  const dollars = [...context.matchAll(/\$\s*(\d[\d,]*(?:\.\d+)?)/g)].map(match => Number(match[1].replace(/,/g, ""))).filter(value => value > 0);
+  return {
+    line: lineNo,
+    ticker: "",
+    shares: shares && shares > 0 ? shares : 0,
+    avgCost: null,
+    currency: currencyToken ? parseCurrency(currencyToken) : null,
+    account,
+    marketPrice: null,
+    marketValue: dollars[0] ?? null,
+    warnings: ["From screenshot OCR — verify before confirming", UNRECOGNIZABLE_HOLDING],
+    unsupported: true,
+    listingHint: "other",
+    confidence: "low",
+    ocrSource: context,
+  };
 }
 
 /**
@@ -215,20 +263,22 @@ export function extractHoldingsFromOcrText(
 
     const tokens = tokenize(line);
     if (!tokens.length) continue;
-    if (/^(CASH|TOTAL|SUBTOTAL)$/i.test(tokens[0]) && !tokens.some(token => matchCoveredTicker(token))) continue;
+    if (/^(CASH|TOTAL|SUBTOTAL)$/i.test(tokens[0]) && !tokens.some(token => matchOcrHoldingSymbol(token, line))) continue;
 
-    const exactLater = tokens.map((token, index) => ({ index, match: matchCoveredTicker(token) })).find(item => item.match?.exact && item.match.ticker.length > 1);
-    let tickerMatch: ReturnType<typeof matchCoveredTicker> = repairLeadingTicker(tokens[0] ?? "");
+    const exactLater = tokens.map((token, tokenIndex) => ({ index: tokenIndex, match: matchOcrHoldingSymbol(token, line) })).find(item => item.match?.exact && item.match.ticker.length > 1);
+    let tickerMatch: ReturnType<typeof matchOcrHoldingSymbol> = repairLeadingTicker(tokens[0] ?? "") ?? matchOcrHoldingSymbol(tokens[0] ?? "", line);
     let tickerTokenIndex = tickerMatch ? 0 : -1;
-    if (exactLater && (!tickerMatch || !tickerMatch.exact)) {
-      tickerMatch = exactLater.match;
-      tickerTokenIndex = exactLater.index;
+    if (exactLater && (!tickerMatch || !tickerMatch.exact || !isCoveredHoldingTicker(tickerMatch.ticker))) {
+      if (!tickerMatch || isCoveredHoldingTicker(exactLater.match!.ticker) || !isCoveredHoldingTicker(tickerMatch.ticker)) {
+        tickerMatch = exactLater.match;
+        tickerTokenIndex = exactLater.index;
+      }
     }
     const leadingLooksLikeTicker = /^[A-Z][A-Z0-9.]{1,6}$/i.test(tokens[0] ?? "");
     if (!tickerMatch && !leadingLooksLikeTicker) {
       for (let i = 1; i < tokens.length; i++) {
         if (NOISE_RE.test(tokens[i]) || isLabelTicker(tokens, i)) continue;
-        const match = matchCoveredTicker(tokens[i]);
+        const match = matchOcrHoldingSymbol(tokens[i], line);
         if (match && match.ticker.length > 1) {
           tickerMatch = match;
           tickerTokenIndex = i;
@@ -240,7 +290,14 @@ export function extractHoldingsFromOcrText(
       tickerMatch = matchCoveredCompanyName(line);
       tickerTokenIndex = 0;
     }
-    if (!tickerMatch || tickerTokenIndex < 0) continue;
+    if (!tickerMatch || tickerTokenIndex < 0) {
+      const next = lines[index + 1] ?? "";
+      if (looksLikeUnreadableHolding(line, next)) {
+        const context = continuationLine(next) || /\bshares?\b/i.test(next) ? `${line} ${next}` : line;
+        rows.push(unreadableHoldingRow(line, context, lineNo, accountContext));
+      }
+      continue;
+    }
 
     const nearby = [line];
     for (let ahead = index + 1; ahead < lines.length && nearby.length < 4; ahead++) {
@@ -325,8 +382,19 @@ export function extractHoldingsFromOcrText(
     }
     const marketPrice = repaired.marketPrice;
     const marketValue = repaired.marketValue;
+    const returnValue = documentShowsAllTime ? marketValueBeforeAllTimeReturn(context) : null;
+    const quotedValue = dollarValue ?? marketValue;
+    const quoteFitsShares = Boolean(shares && shares > 0 && (dollarPrice ?? marketPrice) && quotedValue
+      && Math.abs(shares * (dollarPrice ?? marketPrice)! - quotedValue) / quotedValue <= 0.06);
+    // Mobile cards print the position value, not a unit price. Use that value with the all-time gain.
+    const totalForReturn = quoteFitsShares ? quotedValue : (returnValue ?? quotedValue);
     if (documentShowsAllTime && labeledAvg === null && labeledBook === null && shares && shares > 0) {
-      const returnAverage = averageCostFromAllTimeReturn(shares, dollarPrice ?? marketPrice, dollarValue ?? marketValue, context);
+      const returnAverage = averageCostFromAllTimeReturn(
+        shares,
+        quoteFitsShares ? (dollarPrice ?? marketPrice) : null,
+        totalForReturn,
+        context,
+      );
       if (returnAverage !== null) {
         avgCost = returnAverage;
         derivedAvg = true;
@@ -348,7 +416,9 @@ export function extractHoldingsFromOcrText(
     });
 
     const warnings: string[] = ["From screenshot OCR — verify before confirming"];
-    if (!tickerMatch.exact) warnings.push(`Ticker inferred from OCR (“${tickerMatch.from}” → ${tickerMatch.ticker})`);
+    const covered = isCoveredHoldingTicker(tickerMatch.ticker);
+    if (!covered) warnings.push(holdingSymbol(tickerMatch.ticker) ? UNAVAILABLE_HOLDING : UNRECOGNIZABLE_HOLDING);
+    if (covered && !tickerMatch.exact) warnings.push(`Ticker inferred from OCR (“${tickerMatch.from}” → ${tickerMatch.ticker})`);
     if (ambiguousNumbers) warnings.push("Multiple numbers on the line — quantity may be wrong");
     if (shares === null || shares <= 0) warnings.push("Could not read share quantity");
     if (derivedFromReturn) warnings.push("Average cost calculated from total value and all-time return");
@@ -359,7 +429,7 @@ export function extractHoldingsFromOcrText(
     else if (conf === "medium") warnings.push("Medium OCR confidence");
 
     const listingHint = listingHintForTicker(tickerMatch.ticker);
-    const unsupported = option || short || shares === null || shares <= 0;
+    const unsupported = option || short || shares === null || shares <= 0 || !covered;
 
     rows.push({
       line: lineNo,
@@ -368,8 +438,10 @@ export function extractHoldingsFromOcrText(
       avgCost: option || short ? null : avgCost,
       currency,
       account: accountFromHoldingsText(line) ?? accountContext,
-      marketPrice: dollarPrice ?? marketPrice,
-      marketValue: dollarValue ?? marketValue,
+      marketPrice: derivedFromReturn && totalForReturn && shares
+        ? Math.round((totalForReturn / shares) * 10000) / 10000
+        : (dollarPrice ?? marketPrice),
+      marketValue: derivedFromReturn && totalForReturn ? totalForReturn : (dollarValue ?? marketValue),
       warnings,
       unsupported,
       listingHint,
@@ -381,16 +453,21 @@ export function extractHoldingsFromOcrText(
   const byKey = new Map<string, OcrExtractedRow>();
   const rank = { high: 3, medium: 2, low: 1 } as const;
   for (const row of rows) {
-    if (!isCoveredHoldingTicker(row.ticker)) continue;
-    const key = `${row.ticker}::${row.account}`;
-    const prev = byKey.get(key);
+    if (!row.ticker && !row.warnings.includes(UNRECOGNIZABLE_HOLDING)) continue;
+    if (row.ticker && !isCoveredHoldingTicker(row.ticker) && !holdingSymbol(row.ticker) && !row.warnings.includes(UNRECOGNIZABLE_HOLDING)) continue;
+    const base = row.ticker ? `${row.ticker}::${row.account}` : `line:${row.line}::${row.account}`;
+    const existing = [...byKey.entries()].find(([key]) => key === base || key.startsWith(`${base}::`));
+    const prev = existing?.[1];
+    const distinctDefault = Boolean(prev && row.account === DEFAULT_ACCOUNT && prev.shares > 0 && row.shares > 0
+      && Math.abs(prev.shares - row.shares) / Math.max(prev.shares, row.shares) > 0.02);
+    const key = distinctDefault ? `${base}::${row.shares}` : (existing?.[0] ?? base);
     const score = (item: OcrExtractedRow) => rank[item.confidence]
       + (item.shares > 0 ? 4 : 0)
       + (item.avgCost !== null ? 2 : 0)
       + (holdingNumbersAgree(item) ? 6 : 0)
       + (/\b\d[\d,]*(?:\.\d+)?\s*shares?\b/i.test(item.ocrSource) ? 8 : 0)
       - (item.marketValue && item.shares > 0 && Math.abs(item.shares - item.marketValue) / item.marketValue < 0.02 ? 20 : 0);
-    if (!prev || score(row) > score(prev)) byKey.set(key, row);
+    if (!prev || distinctDefault || score(row) > score(prev)) byKey.set(key, row);
   }
 
   return [...byKey.values()];

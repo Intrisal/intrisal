@@ -73,16 +73,17 @@ test("generic CSV normalizes fractional shares, accounts, and unsupported ticker
   const parsed = importLib.parseHoldingsCsv(fixture("generic.csv"));
   assert.equal(parsed.detected.broker, "generic");
   const { rows, summary } = importLib.normalizeParsedCsv(parsed, parsed.detected.mapping, []);
-  const byKey = Object.fromEntries(rows.map(r => [`${r.ticker}:${r.account}`, r]));
+  const byTicker = Object.fromEntries(rows.map(r => [r.ticker, r]));
 
-  assert.equal(byKey["AAPL:TFSA"].shares, 10);
-  assert.equal(byKey["AAPL:TFSA"].avgCost, 225.5);
-  assert.equal(byKey["MSFT:TFSA"].shares, 5.25);
-  assert.equal(byKey["VFV:RRSP"].currency, "CAD");
-  assert.equal(byKey["AAPL:RRSP"].account, "RRSP");
-  assert.equal(byKey["ZZZZ:TFSA"].unsupported, true);
-  assert.ok(byKey["ZZZZ:TFSA"].warnings.some(w => /Unsupported/i.test(w)));
-  assert.equal(summary.total, 5);
+  assert.equal(byTicker.AAPL.shares, 12);
+  assert.equal(byTicker.AAPL.avgCost, 221.25);
+  assert.equal(byTicker.AAPL.account, "Default");
+  assert.equal(rows.filter(r => r.ticker === "AAPL").length, 1);
+  assert.equal(byTicker.MSFT.shares, 5.25);
+  assert.equal(byTicker.VFV.currency, "CAD");
+  assert.equal(byTicker.ZZZZ.unsupported, true);
+  assert.ok(byTicker.ZZZZ.warnings.some(w => /Unavailable/i.test(w)));
+  assert.equal(summary.total, 4);
   assert.equal(summary.unsupported, 1);
 });
 
@@ -98,7 +99,7 @@ test("Wealthsimple fingerprint maps account + quantity without inventing avg cos
   const aapl = rows.find(r => r.ticker === "AAPL");
   assert.equal(aapl.shares, 12.3456);
   assert.equal(aapl.avgCost, null);
-  assert.equal(aapl.account, "TFSA");
+  assert.equal(aapl.account, "Default");
   assert.equal(aapl.currency, "USD");
   assert.equal(rows.find(r => r.ticker === "FAKE").unsupported, true);
 });
@@ -117,12 +118,13 @@ test("Questrade fingerprint keeps avg price and flags value mismatches", () => {
   assert.ok(shop.warnings.some(w => /Canadian/i.test(w)) || shop.listingHint === "tsx");
 });
 
-test("duplicate ticker+account rows are flagged and malformed shares skipped", () => {
+test("duplicate ticker rows are combined and malformed shares skipped", () => {
   const parsed = importLib.parseHoldingsCsv(fixture("duplicates.csv"));
   const { rows, summary } = importLib.normalizeParsedCsv(parsed, parsed.detected.mapping, []);
   const apples = rows.filter(r => r.ticker === "AAPL");
-  assert.equal(apples.length, 2);
-  assert.ok(apples.every(r => r.duplicateInFile));
+  assert.equal(apples.length, 1);
+  assert.equal(apples[0].shares, 12);
+  assert.equal(apples[0].avgCost, Math.round(((5 * 100 + 7 * 110) / 12) * 10000) / 10000);
   const msft = rows.find(r => r.ticker === "MSFT");
   assert.equal(msft.unsupported, true);
   assert.ok(summary.skipped >= 1);
@@ -132,12 +134,13 @@ test("identical existing holdings are detected for replace offer", () => {
   const parsed = importLib.parseHoldingsCsv(fixture("generic.csv"));
   const existing = [
     portfolio.normalizeHoldingPosition({ ticker: "AAPL", shares: 10, target: 0, averagePrice: 225.5, account: "TFSA" }),
+    portfolio.normalizeHoldingPosition({ ticker: "AAPL", shares: 2, target: 0, averagePrice: 200, account: "RRSP" }),
   ];
   const { rows } = importLib.normalizeParsedCsv(parsed, parsed.detected.mapping, existing);
-  assert.equal(rows.find(r => r.ticker === "AAPL" && r.account === "TFSA").identicalExisting, true);
+  assert.equal(rows.find(r => r.ticker === "AAPL").identicalExisting, true);
 });
 
-test("merge vs replace portfolio helpers keep cash and account keys", () => {
+test("merge vs replace portfolio helpers keep cash and combine tickers", () => {
   const existing = [
     portfolio.normalizeHoldingPosition({ ticker: "cash:USD", shares: 100, target: 0 }),
     portfolio.normalizeHoldingPosition({ ticker: "AAPL", shares: 1, target: 10, account: "TFSA" }),
@@ -147,10 +150,19 @@ test("merge vs replace portfolio helpers keep cash and account keys", () => {
   ];
   const merged = portfolio.applyImportedHoldings(existing, imported, "merge");
   assert.equal(merged.length, 3);
+  assert.equal(merged.find(p => p.ticker === "AAPL")?.account, "Default");
+  const combined = portfolio.applyImportedHoldings(
+    [portfolio.normalizeHoldingPosition({ ticker: "AAPL", shares: 10, target: 0, averagePrice: 100, account: "TFSA" })],
+    [portfolio.normalizeHoldingPosition({ ticker: "AAPL", shares: 2, target: 0, averagePrice: 200, account: "RRSP" })],
+    "merge",
+  );
+  assert.equal(combined.filter(p => p.ticker === "AAPL").length, 1);
+  assert.equal(combined.find(p => p.ticker === "AAPL")?.shares, 12);
+  assert.equal(combined.find(p => p.ticker === "AAPL")?.averagePrice, Math.round(((10 * 100 + 2 * 200) / 12) * 10000) / 10000);
   const replaced = portfolio.applyImportedHoldings(existing, imported, "replace");
   assert.equal(replaced.some(p => p.ticker === "cash:USD"), true);
   assert.equal(replaced.some(p => p.ticker === "AAPL"), false);
-  assert.equal(replaced.some(p => p.ticker === "MSFT" && p.account === "RRSP"), true);
+  assert.equal(replaced.some(p => p.ticker === "MSFT" && p.account === "Default"), true);
 });
 
 test("OCR text extraction matches covered tickers, accounts, and OCR confusions", () => {
@@ -161,7 +173,8 @@ test("OCR text extraction matches covered tickers, accounts, and OCR confusions"
   assert.equal(aapl.confidence, "high");
   assert.equal(aapl.avgCost, null);
   assert.equal(rows.find(r => r.ticker === "NVDA")?.account, "RRSP");
-  assert.equal(rows.some(r => r.ticker === "FAKE"), false);
+  assert.equal(rows.find(r => r.ticker === "FAKE")?.unsupported, true);
+  assert.ok(rows.find(r => r.ticker === "FAKE")?.warnings.some(w => /Unavailable/i.test(w)));
   // Fuzzy AAP1 → AAPL under RRSP context; exact AAPL stays on TFSA.
   assert.equal(rows.filter(r => r.ticker === "AAPL").length, 2);
   assert.equal(rows.find(r => r.ticker === "AAPL" && r.account === "RRSP")?.confidence !== "high", true);
@@ -197,7 +210,7 @@ test("pasted TSV table parses like a CSV with high-accuracy path", () => {
   const { rows, summary } = importLib.normalizeParsedCsv(parsed, parsed.detected.mapping, []);
   assert.equal(summary.imported, 2);
   assert.equal(rows.find(r => r.ticker === "AAPL")?.shares, 10);
-  assert.equal(rows.find(r => r.ticker === "MSFT")?.account, "RRSP");
+  assert.equal(rows.find(r => r.ticker === "MSFT")?.account, "Default");
 });
 
 test("IBKR and Schwab-style CSVs auto-map Symbol/Quantity without custom UI", () => {
@@ -325,6 +338,8 @@ test("broker layout catalog covers major brokerages and both themes", () => {
   }
   assert.ok(catalog.brokers.every(broker => broker.themes.includes("light") && broker.themes.includes("dark")));
   assert.equal(importLib.detectScreenshotBroker("Questrade Edge Open Qty Avg Price").id, "questrade");
+  assert.equal(importLib.detectScreenshotBroker("Holdings Account Currency Acc. allocation Quantity Price Today's return Total value All time return").id, "wealthsimple");
+  assert.equal(importLib.detectScreenshotBroker("AAPL Apple 12 shares 190.00").id, "generic");
   const layout = load("holdingsImport/screenshot/layout");
   const quantityHeaders = ["Quantity", "Open Qty", "Qty #", "Position", "Shares", "Shares owned"];
   const costHeaders = ["Average Cost/Unit", "Average Cost", "Cost Basis Per Share", "Cost/Share", "Price Paid", "Avg Price", "Unit Cost", "Average cost basis", "Trd Prc", "Trade Price"];
@@ -384,10 +399,11 @@ test("missing OCR decimals are restored from price and market value", () => {
   assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, 190.25);
   assert.equal(rows.find(row => row.ticker === "MSFT")?.shares, 8);
   assert.equal(rows.find(row => row.ticker === "MSFT")?.avgCost, 380);
-  assert.equal(rows.some(row => row.ticker === "ZZZZ"), false);
+  assert.equal(rows.find(row => row.ticker === "ZZZZ")?.unsupported, true);
+  assert.ok(rows.find(row => row.ticker === "ZZZZ")?.warnings.some(w => /Unavailable/i.test(w)));
 });
 
-test("column OCR keeps every covered ticker and drops names Intrisal does not cover", () => {
+test("column OCR keeps every covered ticker and marks names Intrisal does not cover unavailable", () => {
   const rows = importLib.extractHoldingsFromColumnOcrText([
     "AAPL Apple",
     "MSFT Microsoft",
@@ -414,7 +430,8 @@ test("column OCR keeps every covered ticker and drops names Intrisal does not co
     "440.00",
     "99.00",
   ].join("\n"));
-  assert.deepEqual(rows.map(row => row.ticker).sort(), ["AAPL", "MSFT", "SHOP"]);
+  assert.deepEqual(rows.map(row => row.ticker).sort(), ["AAPL", "MSFT", "SHOP", "ZZZZ"]);
+  assert.equal(rows.find(row => row.ticker === "ZZZZ")?.unsupported, true);
   assert.equal(rows.find(row => row.ticker === "SHOP")?.shares, 4);
   assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, 190.25);
 });
@@ -557,7 +574,7 @@ test("a lowercase header letter is not ticker P", () => {
   assert.equal(rows.find(row => row.ticker === "AAPL")?.shares, 12.5);
 });
 
-test("a multi-account holdings table keeps quantity, account, and skips uncovered funds", () => {
+test("a multi-account holdings table keeps quantity, account, and marks uncovered funds unavailable", () => {
   const rows = importLib.extractHoldingsFromOcrLayout([
     ocrWord("Holdings", 10, 10, 70), ocrWord("Account", 160, 10), ocrWord("Currency", 250, 10),
     ocrWord("Acc.", 340, 10, 28), ocrWord("allocation", 370, 10, 64),
@@ -585,6 +602,8 @@ test("a multi-account holdings table keeps quantity, account, and skips uncovere
     ["MSFT", 1.9663, "FHSA", average(866.73, -2.22, 1.9663)],
   ].sort());
   assert.equal(kept.some(row => row.ticker === "GOLL"), false);
+  assert.equal(rows.find(row => row.ticker === "GOLL")?.unsupported, true);
+  assert.ok(rows.find(row => row.ticker === "GOLL")?.warnings.some(w => /Unavailable/i.test(w)));
   assert.notEqual(kept.find(row => row.ticker === "AMZN" && row.account === "TFSA")?.avgCost, 259.32);
 });
 
@@ -603,7 +622,7 @@ test("all-time return fills average price and today's return does not", () => {
   assert.equal(rows.find(row => row.ticker === "MSFT")?.avgCost, average(3179.86, -468.38, 7.214));
   assert.equal(rows.find(row => row.ticker === "NVDA")?.shares, 109.6054);
   assert.equal(rows.find(row => row.ticker === "NVDA")?.avgCost, average(15149.80, -1106.67, 109.6054));
-  assert.equal(rows.some(row => row.ticker === "GOLL"), false);
+  assert.equal(rows.find(row => row.ticker === "GOLL")?.unsupported, true);
   assert.notEqual(rows.find(row => row.ticker === "MSFT")?.avgCost, 440.79);
 
   const todayOnly = importLib.extractHoldingsFromOcrText([
@@ -677,7 +696,7 @@ test("damaged and split IBKR position rows keep the Position quantity", () => {
   ].join("\n"));
   assert.equal(split.find(row => row.ticker === "AAPL")?.shares, 100);
   assert.equal(split.find(row => row.ticker === "ADBE")?.shares, 300);
-  assert.equal(split.some(row => row.ticker === "GOLL"), false);
+  assert.equal(split.find(row => row.ticker === "GOLL")?.unsupported, true);
 });
 
 test("IBKR mobile positions keep shorts out and expand thousand shorthand", () => {
@@ -696,7 +715,7 @@ test("IBKR mobile positions keep shorts out and expand thousand shorthand", () =
   assert.equal(rows.find(row => row.ticker === "PYPL")?.shares, 1000);
   assert.equal(rows.find(row => row.ticker === "AAPL")?.avgCost, null);
   assert.equal(rows.some(row => row.ticker === "IBM" && !row.unsupported), false);
-  assert.equal(rows.some(row => row.ticker === "PBI"), false);
+  assert.equal(rows.find(row => row.ticker === "PBI")?.unsupported, true);
 });
 
 test("phone holding cards keep share counts and do not treat market value as average cost", () => {
@@ -710,11 +729,13 @@ test("phone holding cards keep share counts and do not treat market value as ave
     "SPY $694.00",
     "0.234622 shares",
   ].join("\n"));
+  const average = (value, change, shares) => Math.round(((value - change) / shares) * 10000) / 10000;
   assert.equal(rows.find(row => row.ticker === "ASML")?.shares, 9.0091);
-  assert.equal(rows.find(row => row.ticker === "ASML")?.avgCost, null);
+  assert.equal(rows.find(row => row.ticker === "ASML")?.avgCost, average(353.34, -123.70, 9.0091));
   assert.equal(rows.find(row => row.ticker === "DASH")?.shares, 1);
-  assert.equal(rows.find(row => row.ticker === "DASH")?.avgCost, null);
+  assert.equal(rows.find(row => row.ticker === "DASH")?.avgCost, average(167.64, -10.90, 1));
   assert.equal(rows.find(row => row.ticker === "NVDA")?.shares, 0.655774);
+  assert.equal(rows.find(row => row.ticker === "NVDA")?.avgCost, null);
   assert.equal(rows.find(row => row.ticker === "SPY")?.shares, 0.234622);
   assert.equal(rows.find(row => row.ticker === "SPY")?.avgCost, null);
   assert.equal(importLib.matchCoveredTicker("Lin"), null);
@@ -737,6 +758,164 @@ test("damaged holdings OCR keeps account rows and restores dropped quantity deci
   assert.equal(rows.find(row => row.ticker === "NVDA")?.shares, 109.6064);
   assert.equal(rows.find(row => row.ticker === "AMZN" && row.account === "TFSA")?.avgCost, null);
   assert.equal(rows.some(row => row.ticker === "NDAQ"), false);
+});
+
+test("screenshot preview combines the same ticker across accounts", () => {
+  const extracted = importLib.extractHoldingsFromOcrText([
+    "AMZN Amazon.com inc. TFSA 14.2198 $269.32 $3687.48",
+    "AMZN Amazon.com inc. Non-registered 6.9292 $269.32 $1796.58",
+    "META Meta TFSA 10.3543 $702.84 $7211.98",
+    "META Meta Non-registered 3.4991 $702.84 $2450.20",
+  ].join("\n"));
+  const { rows } = importLib.buildImportPreview(extracted, []);
+  assert.equal(rows.filter(row => row.ticker === "AMZN").length, 1);
+  assert.equal(rows.find(row => row.ticker === "AMZN")?.shares, 14.2198 + 6.9292);
+  assert.equal(rows.find(row => row.ticker === "AMZN")?.account, "Default");
+  assert.equal(rows.filter(row => row.ticker === "META").length, 1);
+  assert.equal(rows.find(row => row.ticker === "META")?.shares, 10.3543 + 3.4991);
+});
+
+test("mobile holdings cards fill average price from shares, value, and all-time gain", () => {
+  const average = (value, change, shares) => Math.round(((value - change) / shares) * 10000) / 10000;
+  const rows = importLib.extractHoldingsFromOcrText([
+    "Holdings",
+    "Stocks ETFs Crypto CAD USD",
+    "XEQT $58,756.52 CAD",
+    "1,363.5767 shares +$11,380.68 (+24.02%)",
+    "NVDA $22,529.04 USD",
+    "104.0026 shares +$7,708.91 (+52.02%)",
+    "NVDA $10,549.53 CAD",
+    "216.6228 shares +$1,817.98 (+20.82%)",
+    "VFV $5,365.50 CAD",
+    "30 shares +$1,009.20 (+23.17%)",
+  ].join("\n"));
+  assert.equal(rows.find(row => row.ticker === "XEQT")?.shares, 1363.5767);
+  assert.equal(rows.find(row => row.ticker === "XEQT")?.avgCost, average(58756.52, 11380.68, 1363.5767));
+  assert.equal(rows.find(row => row.ticker === "NVDA" && row.currency === "USD")?.avgCost, average(22529.04, 7708.91, 104.0026));
+  assert.equal(rows.find(row => row.ticker === "NVDA" && row.currency === "CAD")?.avgCost, average(10549.53, 1817.98, 216.6228));
+  assert.equal(rows.find(row => row.ticker === "NVDA" && row.currency === "CAD")?.shares, 216.6228);
+  assert.equal(rows.find(row => row.ticker === "VFV")?.avgCost, average(5365.50, 1009.20, 30));
+  const damaged = importLib.extractHoldingsFromOcrText([
+    "woe NVDA $10,549.53 CAD",
+    "216.6228 shares +51,817.98 (+ 20.82%)",
+    "Vv VFV $5,365.50 CAD",
+    "B= 30 shares +$1,009.20 (+23.17%)",
+  ].join("\n"));
+  assert.equal(damaged.find(row => row.ticker === "NVDA")?.avgCost, average(10549.53, 1817.98, 216.6228));
+  assert.equal(damaged.find(row => row.ticker === "VFV")?.shares, 30);
+  const repeated = importLib.buildImportPreview([
+    { line: 1, ticker: "XEQT", shares: 1363.5767, avgCost: 34.7438, currency: "CAD", account: "Default", marketPrice: 43.09, marketValue: 58756.52, warnings: [], unsupported: false },
+    { line: 2, ticker: "XEQT", shares: 1363.5767, avgCost: 34.7438, currency: null, account: "Default", marketPrice: 43.09, marketValue: 58756.52, warnings: [], unsupported: false },
+  ], []);
+  assert.equal(repeated.rows.length, 1);
+  assert.equal(repeated.rows[0]?.shares, 1363.5767);
+  const droppedDigit = importLib.extractHoldingsFromOcrText("XEQT $58,756.52 CAD\n1,.363.5767 shares +$11,380.68 (+24.02%)");
+  assert.equal(droppedDigit.find(row => row.ticker === "XEQT")?.shares, 1363.5767);
+  const sameValue = importLib.buildImportPreview([
+    { line: 1, ticker: "XEQT", shares: 1363.5767, avgCost: 34.7438, currency: "CAD", account: "Default", marketPrice: 43.09, marketValue: 58756.52, warnings: [], unsupported: false },
+    { line: 2, ticker: "XEQT", shares: 363.5767, avgCost: 130.3049, currency: "CAD", account: "Default", marketPrice: 161.61, marketValue: 58756.52, warnings: [], unsupported: false },
+  ], []);
+  assert.equal(sameValue.rows.length, 1);
+  assert.equal(sameValue.rows[0]?.shares, 1363.5767);
+  assert.equal(sameValue.rows[0]?.avgCost, 34.7438);
+  assert.equal(importLib.detectScreenshotBroker([
+    "Holdings",
+    "Stocks ETFs Crypto CAD USD",
+    "XEQT $58,756.52 CAD",
+    "1,363.5767 shares +$11,380.68 (+24.02%)",
+  ].join("\n")).id, "wealthsimple");
+});
+
+test("uncovered holdings stay on the review as unavailable, and unreadable rows are unrecognizable", () => {
+  const rows = importLib.extractHoldingsFromOcrText([
+    "Holdings",
+    "Stocks ETFs Crypto CAD USD",
+    "XEQT $58,756.52 CAD",
+    "1,363.5767 shares +$11,380.68 (+24.02%)",
+    "ucu $1,240.00 CAD",
+    "40 shares +$12.00 (+1.00%)",
+    "RDDT $3,814.25 USD",
+    "24,6351 shares -$1,342.28 (-26.03%)",
+    "??? $980.50 USD",
+    "12 shares -$4.00 (-0.40%)",
+  ].join("\n"));
+  assert.equal(rows.find(row => row.ticker === "XEQT")?.unsupported, false);
+  assert.equal(rows.find(row => row.ticker === "UCU")?.unsupported, true);
+  assert.ok(rows.find(row => row.ticker === "UCU")?.warnings.some(warning => /Unavailable/i.test(warning)));
+  assert.equal(rows.find(row => row.ticker === "RDDT")?.shares, 24.6351);
+  importLib.setPlatformHoldingTickers(["RDDT", "DRAM"]);
+  assert.equal(importLib.reclassifyHoldingCoverage(rows.find(row => row.ticker === "RDDT")).unsupported, false);
+  assert.equal(importLib.unavailableHoldingsMessage(["UCU", "ATX", "SKM"]), "UCU, ATX, and SKM are unavailable to add because they are not available on the platform.");
+  importLib.setPlatformHoldingTickers([]);
+  const unreadable = rows.find(row => row.warnings.some(warning => /Unrecognizable stock or ETF/i.test(warning)));
+  assert.ok(unreadable);
+  assert.equal(unreadable.unsupported, true);
+  assert.equal(unreadable.shares, 12);
+
+  const parsed = importLib.parseHoldingsCsv("Ticker,Shares\n,4\nRDDT,2\n");
+  const normalized = importLib.normalizeParsedCsv(parsed, parsed.detected.mapping, []).rows;
+  assert.ok(normalized.find(row => !row.ticker || row.ticker === "")?.warnings.some(warning => /Unrecognizable stock or ETF/i.test(warning))
+    || normalized.some(row => row.warnings.some(warning => /Unrecognizable stock or ETF/i.test(warning))));
+  assert.equal(normalized.find(row => row.ticker === "RDDT")?.unsupported, true);
+  importLib.setPlatformHoldingTickers(["RDDT"]);
+  assert.equal(importLib.reclassifyHoldingCoverage(normalized.find(row => row.ticker === "RDDT")).unsupported, false);
+  importLib.setPlatformHoldingTickers([]);
+});
+
+test("hedged CAD stock listings stay out of the import review", () => {
+  const extracted = importLib.extractHoldingsFromOcrText([
+    "Holdings",
+    "Stocks ETFs Crypto CAD USD",
+    "XEQT $58,756.52 CAD",
+    "1,363.5767 shares +$11,380.68 (+24.02%)",
+    "NVDA $22,529.04 USD",
+    "104.0026 shares +$7,708.91 (+52.02%)",
+    "NVDA $10,549.53 CAD",
+    "216.6228 shares +$1,817.98 (+20.82%)",
+    "VFV $5,365.50 CAD",
+    "30 shares +$1,009.20 (+23.17%)",
+    "RY $2,400.00 CAD",
+    "20 shares +$80.00 (+3.45%)",
+    "UCU $5,973.75 CAD",
+    "1,162.208 shares -$5,735.90 (-48.98%)",
+  ].join("\n"));
+  const { rows } = importLib.buildImportPreview(extracted, [], { broker: "wealthsimple" });
+  assert.equal(rows.find(row => row.ticker === "NVDA" && row.currency === "USD")?.unsupported, false);
+  assert.equal(rows.find(row => row.ticker === "NVDA" && row.currency === "USD")?.shares, 104.0026);
+  assert.equal(rows.find(row => row.ticker === "NVDA" && row.currency === "CAD")?.unsupported, true);
+  assert.ok(rows.find(row => row.ticker === "NVDA" && row.currency === "CAD")?.warnings.includes(importLib.HEDGED_HOLDING));
+  assert.equal(rows.find(row => row.ticker === "XEQT")?.unsupported, false);
+  assert.equal(rows.find(row => row.ticker === "VFV")?.unsupported, false);
+  assert.equal(rows.find(row => row.ticker === "RY")?.unsupported, false);
+  assert.equal(rows.find(row => row.ticker === "UCU")?.unsupported, true);
+  assert.equal(rows.find(row => row.ticker === "UCU")?.warnings.includes(importLib.HEDGED_HOLDING), false);
+  assert.equal(
+    importLib.hedgedHoldingsMessage(["NVDA"]),
+    "The hedged NVDA holding is unavailable to add because hedged stocks are not available on the platform.",
+  );
+
+  const parsed = importLib.parseHoldingsCsv([
+    "Account Name,Account Type,Symbol,Quantity,Currency,Market Price,Market Value,Book Value",
+    "TFSA,TFSA,NVDA,10,USD,140,1400,1200",
+    "TFSA,TFSA,NVDA,20,CAD,31,620,500",
+    "TFSA,TFSA,AAPL,4,USD,210,840,800",
+    "TFSA,TFSA,VFV,5,CAD,130,650,600",
+  ].join("\n"));
+  const csvRows = importLib.normalizeParsedCsv(parsed, parsed.detected.mapping, []).rows;
+  assert.equal(csvRows.find(row => row.ticker === "NVDA" && row.currency === "USD")?.unsupported, false);
+  assert.equal(csvRows.find(row => row.ticker === "NVDA" && row.currency === "CAD")?.unsupported, true);
+  assert.equal(csvRows.find(row => row.ticker === "AAPL")?.unsupported, false);
+  assert.equal(csvRows.find(row => row.ticker === "VFV")?.unsupported, false);
+
+  const converted = importLib.markHedgedHoldings([
+    { line: 1, ticker: "ASML", shares: 9.0091, avgCost: 52.9, currency: "CAD", account: "Default", marketPrice: 39.22, marketValue: 353.34, warnings: [], unsupported: false, listingHint: "us" },
+  ], { quotes: { ASML: 28.5 }, cadPerUsd: 1.37 });
+  assert.equal(converted[0]?.unsupported, false);
+  const cdr = importLib.markHedgedHoldings([
+    { line: 1, ticker: "NVDA", shares: 216.6228, avgCost: 40.3, currency: "CAD", account: "Default", marketPrice: 48.7, marketValue: 10549.53, warnings: [], unsupported: false, listingHint: "us" },
+  ], { quotes: { NVDA: 140.81 }, cadPerUsd: 1.37 });
+  assert.equal(cdr[0]?.unsupported, true);
+  assert.ok(cdr[0]?.warnings.includes(importLib.HEDGED_HOLDING));
 });
 
 test("exchange-prefixed symbols normalize for any brokerage export", () => {

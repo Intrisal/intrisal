@@ -1,19 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { displayCompanyName } from "@/lib/market";
 import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDirectory";
 import { BrandLogo } from "./BrandLogo";
 import { headline, sans } from "./landing/publicFonts";
 import { HoldingsLockIcon } from "./HoldingsVaultMotion";
 
-export function HoldingsSetup({ locked, skipped, saving, watchlist, onImport, onLock, onBegin, onSkip, onSave, onCancelDeposit }: {
+export function HoldingsSetup({ locked, skipped, saving, watchlist, onImport, onBegin, onSkip, onSave, onCancelDeposit }: {
   locked: boolean; skipped: boolean; saving: boolean; watchlist: string[];
-  onLock?: () => void;
-  onImport: () => void;
+  onImport: (method: "csv" | "screenshot") => void;
   onCancelDeposit?: () => void;
   onBegin: () => void; onSkip: () => void; onSave: (tickers: string[]) => void;
 }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
+  const [importOpen, setImportOpen] = useState(false);
+  const importPicker = useRef<HTMLDivElement>(null);
+  const importButton = useRef<HTMLButtonElement>(null);
+  const importOptionsId = useId();
   const directory = useStockSearchDirectory();
   const [remote, setRemote] = useState<{ term: string; rows: [string, string][]; failed?: boolean }>();
   const term = query.trim();
@@ -39,6 +42,27 @@ export function HoldingsSetup({ locked, skipped, saving, watchlist, onImport, on
     : resolvedSearch.failed ? "Search unavailable. Try again."
     : "No matching investments";
   const toggle = (tk: string) => setSelected(prev => prev.includes(tk) ? prev.filter(t => t !== tk) : [...prev, tk]);
+  useEffect(() => {
+    if (!importOpen) return;
+    function closeOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !importPicker.current?.contains(event.target)) setImportOpen(false);
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setImportOpen(false);
+      importButton.current?.focus();
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [importOpen]);
+  function chooseImport(method: "csv" | "screenshot") {
+    setImportOpen(false);
+    onImport(method);
+  }
   return <section className={`portfolio-start ${headline.variable} ${sans.variable}`} aria-labelledby="portfolio-start-title">
     <span className="portfolio-mark">{locked ? <HoldingsLockIcon /> :
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
@@ -68,7 +92,21 @@ export function HoldingsSetup({ locked, skipped, saving, watchlist, onImport, on
           onClick={() => setSelected(prev => [...new Set([...prev, ...watchlist])])}>
           + Add watchlist {watchlist.length > 0 && `(${watchlist.length})`}
         </button>
-        <button type="button" disabled={saving} onClick={onImport}>Import CSV</button>
+        <div className="portfolio-import-picker" ref={importPicker} data-open={importOpen}>
+          <button type="button" ref={importButton} disabled={saving} aria-expanded={importOpen}
+            aria-controls={importOptionsId} aria-haspopup="menu"
+            onClick={() => setImportOpen(open => !open)}>
+            Import
+            <svg className="portfolio-import-caret" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <div id={importOptionsId} className="portfolio-import-options" role="menu" aria-label="Import holdings"
+            data-open={importOpen} inert={!importOpen}>
+            <button type="button" role="menuitem" onClick={() => chooseImport("csv")}>CSV</button>
+            <button type="button" role="menuitem" onClick={() => chooseImport("screenshot")}>Holdings screenshot</button>
+          </div>
+        </div>
       </div>
       {!!selected.length && <div className="portfolio-chips">{selected.map(tk =>
         <button key={tk} disabled={saving} aria-label={"Remove " + tk} onClick={() => toggle(tk)}>{tk} ×</button>)}</div>}
@@ -78,6 +116,5 @@ export function HoldingsSetup({ locked, skipped, saving, watchlist, onImport, on
         <button disabled={saving} onClick={onSkip}>Skip for now</button>
       </div>
     </>}
-    {onLock && <button disabled={saving} onClick={onLock}>Lock holdings</button>}
   </section>;
 }

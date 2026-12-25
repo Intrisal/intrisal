@@ -9,12 +9,19 @@ const COVERED = new Set<string>([
 ]);
 
 let coveredListCache: string[] | null = null;
+let platformTickers = new Set<string>();
+
+/** Platform tickers with stored research coverage, including names outside the ranked import universe. */
+export function setPlatformHoldingTickers(tickers: Iterable<string>) {
+  platformTickers = new Set([...tickers].map(normalizeTicker).filter(Boolean));
+  coveredListCache = null;
+}
 
 /** Sorted covered tickers for OCR whitelist matching. */
 export function coveredHoldingTickers(): readonly string[] {
   if (!coveredListCache) {
-    const all = new Set<string>(COVERED);
-    for (const id of COVERED) {
+    const all = new Set<string>([...COVERED, ...platformTickers]);
+    for (const id of all) {
       if (isCanadianFund(id) && !id.includes(".")) all.add(`${id}.TO`);
     }
     coveredListCache = [...all].sort((a, b) => b.length - a.length || a.localeCompare(b));
@@ -24,9 +31,9 @@ export function coveredHoldingTickers(): readonly string[] {
 
 export function isCoveredHoldingTicker(ticker: string) {
   const id = normalizeTicker(ticker);
-  if (COVERED.has(id) || isCanadianFund(id)) return true;
+  if (COVERED.has(id) || platformTickers.has(id) || isCanadianFund(id)) return true;
   // Accept exchange-qualified Canadian forms that normalize into covered names.
-  if (id.endsWith(".TO") && (COVERED.has(id.slice(0, -3)) || isCanadianFund(id.slice(0, -3)))) return true;
+  if (id.endsWith(".TO") && (COVERED.has(id.slice(0, -3)) || platformTickers.has(id.slice(0, -3)) || isCanadianFund(id.slice(0, -3)))) return true;
   return false;
 }
 

@@ -68,14 +68,18 @@ export function serializePortfolio(positions: HoldingPosition[]): string {
   return JSON.stringify(payload);
 }
 
-export function mergeHoldingsByKey(positions: HoldingPosition[]): HoldingPosition[] {
+function mergeHoldingLots(
+  positions: HoldingPosition[],
+  keyFor: (position: HoldingPosition) => string,
+  accountFor: (position: HoldingPosition) => string,
+): HoldingPosition[] {
   const byKey = new Map<string, HoldingPosition>();
   for (const position of positions) {
     const next = normalizeHoldingPosition(position);
-    const key = positionKey(next.ticker, next.account);
+    const key = keyFor(next);
     const existing = byKey.get(key);
     if (!existing) {
-      byKey.set(key, next);
+      byKey.set(key, { ...next, account: accountFor(next) });
       continue;
     }
     const shares = next.shares + existing.shares;
@@ -83,22 +87,43 @@ export function mergeHoldingsByKey(positions: HoldingPosition[]): HoldingPositio
     if (existing.shares > 0) {
       if (next.shares === 0) averagePrice = existing.averagePrice;
       else if (existing.averagePrice !== undefined && averagePrice !== undefined) {
-        averagePrice = existing.averagePrice * (existing.shares / shares)
-          + averagePrice * (next.shares / shares);
+        averagePrice = Math.round((
+          existing.averagePrice * (existing.shares / shares)
+          + averagePrice * (next.shares / shares)
+        ) * 10000) / 10000;
       } else {
         averagePrice = undefined;
       }
     }
+    const mixedCurrency = Boolean(existing.currency && next.currency && existing.currency !== next.currency);
     byKey.set(key, {
       ...existing,
       ...next,
       shares,
-      averagePrice,
+      averagePrice: mixedCurrency ? undefined : averagePrice,
+      account: accountFor(next),
       target: Math.max(next.target, existing.target),
-      currency: next.currency ?? existing.currency,
+      currency: mixedCurrency ? undefined : (next.currency ?? existing.currency),
     });
   }
   return [...byKey.values()];
+}
+
+export function mergeHoldingsByKey(positions: HoldingPosition[]): HoldingPosition[] {
+  return mergeHoldingLots(
+    positions,
+    position => positionKey(position.ticker, position.account),
+    position => positionAccount(position),
+  );
+}
+
+/** Combine the same ticker across accounts into one total holding. */
+export function mergeHoldingsByTicker(positions: HoldingPosition[]): HoldingPosition[] {
+  return mergeHoldingLots(
+    positions,
+    position => position.ticker,
+    () => DEFAULT_ACCOUNT,
+  );
 }
 
 export type ImportMode = "merge" | "replace";
@@ -111,5 +136,5 @@ export function applyImportedHoldings(
 ): HoldingPosition[] {
   const cash = existing.filter(p => isCashTicker(p.ticker));
   const base = mode === "replace" ? cash : existing;
-  return mergeHoldingsByKey([...base, ...imported.map(normalizeHoldingPosition)]);
+  return mergeHoldingsByTicker([...base, ...imported.map(normalizeHoldingPosition)]);
 }

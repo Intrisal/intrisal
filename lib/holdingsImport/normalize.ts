@@ -1,5 +1,6 @@
 import { DEFAULT_ACCOUNT } from "@/lib/holdingsPortfolio";
 import { normalizeTicker } from "@/lib/market";
+import { holdingSymbol, UNAVAILABLE_HOLDING, UNRECOGNIZABLE_HOLDING } from "./availability";
 import { isCoveredHoldingTicker, listingHintForTicker } from "./coveredTickers";
 import type { ColumnMapping, ImportCurrency, NormalizedImportRow, RawImportRow } from "./types";
 
@@ -73,14 +74,15 @@ export function normalizeImportRows(
     const { shares, warning: sharesWarning } = parseSharesExact(sharesRaw);
     if (sharesWarning) warnings.push(sharesWarning);
 
-    if (!rawTicker) {
-      warnings.push("Missing ticker");
+    const ticker = rawTicker ? normalizeTicker(stripExchangePrefix(rawTicker)) : "";
+    const recognized = Boolean(ticker && (isCoveredHoldingTicker(ticker) || holdingSymbol(ticker)));
+    if (!rawTicker || !recognized) {
+      warnings.push(UNRECOGNIZABLE_HOLDING);
     }
     if (shares === null) {
       warnings.push("Missing or invalid shares");
     }
 
-    const ticker = rawTicker ? normalizeTicker(stripExchangePrefix(rawTicker)) : "";
     const listingHint = rawTicker ? listingHintForTicker(stripExchangePrefix(rawTicker)) : "other";
 
     const avgCost = parseNumber(avgRaw);
@@ -91,8 +93,8 @@ export function normalizeImportRows(
     if (currencyRaw && !currency) warnings.push("Unrecognized currency");
 
     const account = accountRaw || defaultAccount;
-    const unsupported = !ticker || !isCoveredHoldingTicker(ticker);
-    if (ticker && unsupported) warnings.push("Unsupported ticker (not in Intrisal coverage)");
+    const unsupported = !recognized || !isCoveredHoldingTicker(ticker);
+    if (recognized && unsupported) warnings.push(UNAVAILABLE_HOLDING);
 
     // Reconciliation: shares * market price ≈ market value (warn only; never correct).
     if (shares !== null && marketPrice !== null && marketValue !== null && shares > 0 && marketPrice > 0) {

@@ -1,7 +1,8 @@
 import { DEFAULT_ACCOUNT } from "@/lib/holdingsPortfolio";
+import { holdingSymbol, UNAVAILABLE_HOLDING, UNRECOGNIZABLE_HOLDING } from "../availability";
 import { isCoveredHoldingTicker, listingHintForTicker } from "../coveredTickers";
 import { normHeader } from "../detect";
-import { matchCoveredTicker, repairLeadingTicker } from "./matchTicker";
+import { matchCoveredTicker, matchHoldingSymbol, matchOcrHoldingSymbol, repairLeadingTicker } from "./matchTicker";
 import { matchCoveredCompanyName } from "./names";
 import { averageCostFromAllTimeReturn, holdingNumbersAgree, holdingsNumbersIn, inferSharesPriceValue, parseAllTimeReturnText, parseHoldingQuantity, recoverSharesFromPriceValue, reconcileHoldingNumbers, sharesLookDecimalShifted } from "./reconcile";
 import { accountFromHoldingsText, positionFromBrokerLine, type OcrExtractedRow } from "./extractRows";
@@ -416,10 +417,10 @@ function tickerFromLine(line: OcrLine) {
   if (isHoldingLabelLine(line.text)) return null;
   const exact = line.words.map(word => matchCoveredTicker(word.text)).find(match => match?.exact && match.ticker.length > 1);
   if (exact) return exact;
-  const leading = repairLeadingTicker(line.words[0]?.text ?? "");
+  const leading = repairLeadingTicker(line.words[0]?.text ?? "") ?? matchOcrHoldingSymbol(line.words[0]?.text ?? "", line.text);
   if (leading) return leading;
   if (/^[A-Z][A-Z0-9.]{1,6}$/i.test(line.words[0]?.text.trim() ?? "")) {
-    return matchCoveredCompanyName(line.text);
+    return matchCoveredCompanyName(line.text) ?? matchOcrHoldingSymbol(line.words[0]?.text ?? "", line.text);
   }
   for (let index = 1; index < line.words.length; index++) {
     const word = line.words[index];
@@ -431,7 +432,7 @@ function tickerFromLine(line: OcrLine) {
       || (token === "PRICE" && /^(AVG|AVERAGE|LAST|MARKET|PAID)$/.test(prev))) {
       continue;
     }
-    const match = matchCoveredTicker(word.text);
+    const match = matchCoveredTicker(word.text) ?? matchOcrHoldingSymbol(word.text, line.text);
     if (match && match.ticker.length > 1) return match;
   }
   const joined = line.words.slice(0, 3).map(word => word.text).join("");
@@ -463,6 +464,14 @@ function buildRow(opts: {
 }): OcrExtractedRow {
   const warnings = ["From screenshot OCR — verify before confirming"];
   let unsupported = false;
+  const covered = isCoveredHoldingTicker(opts.ticker);
+  if (!opts.ticker || (!covered && !holdingSymbol(opts.ticker))) {
+    unsupported = true;
+    warnings.push(UNRECOGNIZABLE_HOLDING);
+  } else if (!covered) {
+    unsupported = true;
+    warnings.push(UNAVAILABLE_HOLDING);
+  }
   if (opts.option) {
     unsupported = true;
     warnings.push("Option rows are skipped");
@@ -562,9 +571,32 @@ function rowFromColumns(line: OcrLine, columns: Column[], lineNo: number, accoun
 
   const tickerColumn = columns.find(column => column.role === "ticker");
   const tickerText = tickerColumn ? cellText(line.words, tickerColumn, columns) : line.text;
-  const tickerMatches = tickerText.split(/\s+/).map(matchCoveredTicker).filter((match): match is NonNullable<typeof match> => Boolean(match));
-  const tickerMatch = tickerMatches.find(match => match.exact) ?? tickerMatches[0] ?? tickerFromLine(line);
-  if (!tickerMatch) return null;
+  const tickerMatches = tickerText.split(/\s+/).map(token => matchOcrHoldingSymbol(token, line.text)).filter((match): match is NonNullable<typeof match> => Boolean(match));
+  const tickerMatch = tickerMatches.find(match => match.exact && isCoveredHoldingTicker(match.ticker))
+    ?? tickerMatches.find(match => match.exact)
+    ?? tickerMatches[0]
+    ?? tickerFromLine(line);
+  if (!tickerMatch) {
+    const hasNumbers = numbersIn(line.text).length >= 2 || /\$\s*\d/.test(line.text);
+    if (!hasNumbers) return null;
+    return buildRow({
+      line: lineNo,
+      ticker: "",
+      exact: false,
+      from: tickerText,
+      shares: columnNumber(line.words, "shares", columns),
+      avgCost: null,
+      derivedAvg: false,
+      marketPrice: null,
+      marketValue: null,
+      currency: currencyFrom(line.text),
+      account,
+      source: line.text,
+      labeledShares: Boolean(columnNumber(line.words, "shares", columns)),
+      short: false,
+      option: false,
+    });
+  }
 
   const read = (role: ColumnRole) => {
     const column = columns.find(item => item.role === role);
@@ -736,7 +768,36 @@ function labeledMarketFromSharesLine(text: string) {
 function rowFromCard(lines: OcrLine[], start: number, lineNo: number, account: string): { row: OcrExtractedRow | null; next: number } {
   const line = lines[start];
   const tickerMatch = tickerFromLine(line);
-  if (!tickerMatch) return { row: null, next: start + 1 };
+  if (!tickerMatch) {
+    const nextLine = lines[start + 1];
+    const context = nextLine ? `${line.text} ${nextLine.text}` : line.text;
+    const unreadable = /\$\s*\d/.test(line.text)
+      && /\bshares?\b/i.test(context)
+      && !/\b\d[\d,]*(?:\.\d+)?\s*shares?\b/i.test(line.text)
+      && !isHoldingLabelLine(line.text)
+      && !/^(holdings|stocks|total|cash)\b/i.test(line.text);
+    if (!unreadable) return { row: null, next: start + 1 };
+    return {
+      row: buildRow({
+        line: lineNo,
+        ticker: "",
+        exact: false,
+        from: line.text,
+        shares: labeledShareCount(context),
+        avgCost: null,
+        derivedAvg: false,
+        marketPrice: null,
+        marketValue: labeledValue(context, /\$\s*(-?\d[\d,]*(?:\.\d+)?)/i),
+        currency: currencyFrom(context),
+        account,
+        source: context,
+        labeledShares: labeledShareCount(context) !== null,
+        short: false,
+        option: false,
+      }),
+      next: nextLine && /\bshares?\b/i.test(nextLine.text) ? start + 2 : start + 1,
+    };
+  }
   const block = [line];
   let next = start + 1;
   while (next < lines.length && block.length < 7 && !ACCOUNT_RE.test(lines[next].text) && !looksLikeHeader(headerPhrases(lines[next]))) {
@@ -807,8 +868,9 @@ function rowRank(row: OcrExtractedRow) {
 function dedupe(rows: OcrExtractedRow[]) {
   const byKey = new Map<string, OcrExtractedRow>();
   for (const row of rows) {
-    if (!isCoveredHoldingTicker(row.ticker)) continue;
-    const base = `${row.ticker}::${row.account}`;
+    if (!row.ticker && !row.warnings.includes(UNRECOGNIZABLE_HOLDING)) continue;
+    if (row.ticker && !isCoveredHoldingTicker(row.ticker) && !holdingSymbol(row.ticker)) continue;
+    const base = row.ticker ? `${row.ticker}::${row.account}` : `line:${row.line}::${row.account}`;
     const existing = [...byKey.entries()].find(([key, item]) => key === base || key.startsWith(`${base}::`));
     const prev = existing?.[1];
     const distinctDefault = Boolean(prev && row.account === DEFAULT_ACCOUNT && prev.shares > 0 && row.shares > 0
@@ -993,9 +1055,9 @@ export function extractHoldingsFromColumnOcrText(
       return;
     }
     const first = line.split(/\s+/)[0] ?? "";
-    const ticker = matchCoveredTicker(first) ?? matchCoveredCompanyName(line);
+    const ticker = matchCoveredTicker(first) ?? matchCoveredCompanyName(line) ?? matchOcrHoldingSymbol(first, line);
     const numbers = numbersIn(line);
-    const uncoveredTicker = !ticker && /^[A-Z][A-Z0-9.]{0,6}$/.test(first.toUpperCase()) && numbers.length === 0;
+    const uncoveredTicker = !ticker && /^[A-Z][A-Z0-9.]{1,6}$/.test(first.toUpperCase()) && numbers.length === 0;
     if ((ticker || uncoveredTicker) && numbers.length === 0) {
       tickers.push({ match: ticker, line: index + 1 });
       role = null;
@@ -1015,7 +1077,25 @@ export function extractHoldingsFromColumnOcrText(
   if (tickers.length < 2 || shares.length !== tickers.length) return [];
 
   return dedupe(tickers.flatMap((ticker, index) => {
-    if (!ticker.match) return [];
+    if (!ticker.match) {
+      return [buildRow({
+        line: ticker.line,
+        ticker: "",
+        exact: false,
+        from: "",
+        shares: shares[index] ?? null,
+        avgCost: null,
+        derivedAvg: false,
+        marketPrice: columns.get("marketPrice")?.[index] ?? null,
+        marketValue: columns.get("marketValue")?.[index] ?? null,
+        currency: null,
+        account,
+        source: "",
+        labeledShares: true,
+        short: false,
+        option: false,
+      })];
+    }
     const repaired = reconcileHoldingNumbers({
       shares: shares[index] ?? null,
       avgCost: columns.get("avgCost")?.[index] ?? null,

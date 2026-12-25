@@ -565,11 +565,14 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [message, setMessage] = useState("");
   const [editor, setEditor] = useState<string | null>(null);
   const removeDialog = useRef<HTMLDialogElement>(null);
+  const removeAllDialog = useRef<HTMLDialogElement>(null);
   const watchlistImportDialog = useRef<HTMLDialogElement>(null);
   const watchlistImportTitle = useId();
   const watchlistImportDescription = useId();
   const removeTitle = useId();
   const removeDescription = useId();
+  const removeAllTitle = useId();
+  const removeAllDescription = useId();
   const editorTitle = useId();
   const [editorClosing, setEditorClosing] = useState(false);
   const closeTimer = useRef<number | null>(null);
@@ -581,6 +584,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [averagePrice, setAveragePrice] = useState("");
   const [target, setTarget] = useState("");
   const [csvImportOpen, setCsvImportOpen] = useState(false);
+  const [importIntent, setImportIntent] = useState<"csv" | "screenshot" | null>(null);
   const [fx, setFx] = useState<FxRate | null>(null);
   const [fxFailed, setFxFailed] = useState(false);
   const [{ quotes, names, signals, adjustedPe }, setCatalog] = useState<QuoteCatalog>(() => lastQuoteCatalog);
@@ -1188,8 +1192,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           onCancelDeposit={pendingDraft ? closePlan : undefined}
           watchlist={watchlistReady ? missingWatchlistTickers([]) : []}
           onBegin={() => locked ? start("settings") : skipSetup(false)}
-          onImport={() => start("csv")}
-          onLock={unlocked ? lockPortfolio : undefined}
+          onImport={method => { setImportIntent(method); start("csv"); }}
           onSkip={() => { setMessage(""); skipSetup(true); }}
           onSave={tickers => {
             if (!canEdit || positions.length || !mode) return;
@@ -1358,7 +1361,9 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
             Simulation
           </button>
         )}
-        <button className="hold-control" disabled={!canEdit} onClick={() => start("csv")}>Import holdings</button>
+        <button type="button" className="hold-control hold-remove-all" disabled={!canEdit || !positions.length}
+          onClick={() => removeAllDialog.current?.showModal()}>Remove all holdings</button>
+        <button className="hold-control" disabled={!canEdit} onClick={() => { setImportIntent(null); start("csv"); }}>Import holdings</button>
         <div className="hold-add-picker" ref={addPicker}>
           <button type="button" className="hold-control hold-add-trigger" ref={addButton}
             disabled={!canEdit} aria-expanded={addOpen && canEdit} aria-controls={addOptionsId}
@@ -1488,6 +1493,19 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         }}>Add stocks</button>
       </div>
     </dialog>
+    <dialog ref={removeAllDialog} className="hold-storage-dialog hold-remove-dialog" aria-labelledby={removeAllTitle} aria-describedby={removeAllDescription}>
+      <h3 id={removeAllTitle}>Remove all holdings?</h3>
+      <p id={removeAllDescription}>Are you sure you want to remove all holdings? Every position and cash balance will be cleared from your portfolio.</p>
+      <div className="hold-remove-actions">
+        <button type="button" className="hold-control" autoFocus onClick={() => removeAllDialog.current?.close()}>Cancel</button>
+        <button type="button" className="hold-control hold-remove-confirm" disabled={!canEdit || !positions.length} onClick={() => {
+          removeAllDialog.current?.close();
+          if (!canEdit || !positions.length) return;
+          void save([]);
+          if (sandbox) closeEditor();
+        }}>Remove all holdings</button>
+      </div>
+    </dialog>
     <dialog ref={removeDialog} className="hold-storage-dialog hold-remove-dialog" aria-labelledby={removeTitle} aria-describedby={removeDescription}>
       <h3 id={removeTitle}>{editor && cashCurrency(editor) ? "Remove cash balance?" : "Remove holding?"}</h3>
       <p id={removeDescription}>{editor && cashCurrency(editor)
@@ -1506,7 +1524,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     {!sandbox && csvImportOpen && <HoldingsImportDialog
       existing={positions}
       disabled={!canEdit || saving}
-      onClose={() => setCsvImportOpen(false)}
+      intent={importIntent}
+      onClose={() => { setCsvImportOpen(false); setImportIntent(null); }}
       onConfirm={async (next, meta) => {
         const ok = await save(next, unlocked, `Imported ${meta.importedCount} holding${meta.importedCount === 1 ? "" : "s"}.`);
         if (!ok) throw new Error("Could not save the imported holdings.");

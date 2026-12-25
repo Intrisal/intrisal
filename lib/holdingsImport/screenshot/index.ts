@@ -1,7 +1,7 @@
 export { extractHoldingsFromOcrText, type OcrExtractedRow } from "./extractRows";
 export { extractHoldingsFromAlignedOcrText, extractHoldingsFromColumnOcrText, extractHoldingsFromOcrLayout, mergeOcrRows, type OcrWord } from "./layout";
 export { reconcileHoldingNumbers, inferSharesPriceValue } from "./reconcile";
-export { matchCoveredTicker } from "./matchTicker";
+export { matchCoveredTicker, matchHoldingSymbol, matchOcrHoldingSymbol } from "./matchTicker";
 export { screenshotLooksDark } from "./polarity";
 export { bandsFromInk, labeledShareMentions } from "./regions";
 export { recognizeHoldingsScreenshot, warmHoldingsOcr, type ScreenshotOcrProgress, type ScreenshotOcrResult } from "./ocr";

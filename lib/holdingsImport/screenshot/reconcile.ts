@@ -346,7 +346,12 @@ export function averageCostSupported(avgCost: number | null, text: string) {
 
 /** Wealthsimple All-time return is unrealized return, including common OCR damage in the header. */
 export function screenshotShowsAllTimeReturn(text: string) {
-  return /\ball[\s-]*t(?:ime|ae|rne|me)\b|\balltime\b/i.test(text);
+  if (/\ball[\s-]*t(?:ime|ae|rne|me)\b|\balltime\b/i.test(text)) return true;
+  // Mobile holdings lists show the all-time gain beside the share count, without that header.
+  if (/\btoday'?s?\s+(return|retum|rotum|retrn)\b/i.test(text)) return false;
+  const labeledShares = /\b\d[\d,]*(?:\.\d+)?\s*shares?\b/i.test(text);
+  const signedGain = /[+-]\s*\$\s*\d[\d,]*(?:\.\d+)?/.test(text) && /[+-]?\d+(?:\.\d+)?\s*%/.test(text);
+  return labeledShares && signedGain;
 }
 
 function marketValueVariants(value: number) {
@@ -397,7 +402,9 @@ export function parseAllTimeReturnText(text: string) {
   if (money) {
     const digits = money[2] || money[4] || money[5] || "";
     const value = Number(digits.replace(/,/g, ""));
-    if (Number.isFinite(value)) amount = (money[1] || money[3]) === "-" ? -value : value;
+    const bareShareCount = Boolean(money[5] && !money[2] && !money[4] && percent === null);
+    // A share count after the market value is not an all-time return.
+    if (Number.isFinite(value) && !bareShareCount) amount = (money[1] || money[3]) === "-" ? -value : value;
   }
   if (amount !== null && percent !== null && amount !== 0 && percent !== 0 && Math.sign(amount) !== Math.sign(percent)) {
     // A dropped minus is common. Keep the loss when either figure still shows it.
@@ -475,12 +482,17 @@ export function averageCostFromMarketAndReturn(
 /** Total value is the dollar amount on the row that sits just before all-time return. */
 export function marketValueBeforeAllTimeReturn(line: string) {
   const source = normalizeReturnText(line);
-  const dollars = [...source.matchAll(/\$\s*(\d[\d,]*(?:\.\d+)?)/g)].map(match => Number(match[1].replace(/,/g, ""))).filter(value => value > 0);
+  const marked = [...source.matchAll(/([+-])?\s*\$\s*(\d[\d,]*(?:\.\d+)?)/g)]
+    .map(match => ({ sign: match[1] ?? "", value: Number(match[2].replace(/,/g, "")) }))
+    .filter(item => item.value > 0);
+  const dollars = marked.map(item => item.value);
   if (dollars.length < 2) return dollars[0] ?? null;
-  const last = dollars[dollars.length - 1];
+  const last = marked[marked.length - 1];
   const previous = dollars[dollars.length - 2];
-  if (last < previous) return previous;
-  return last;
+  // A signed dollar amount after the total is the gain or loss, even when it is larger than the total.
+  if (last.sign && previous > 0) return previous;
+  if (last.value < previous) return previous;
+  return last.value;
 }
 
 /** Pick the all-time return whose dollars and percent agree, preferring a reading that kept its minus sign. */

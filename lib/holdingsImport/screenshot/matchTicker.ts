@@ -1,4 +1,5 @@
 import { normalizeTicker } from "@/lib/market";
+import { holdingSymbol } from "../availability";
 import { coveredHoldingTickers, isCoveredHoldingTicker } from "../coveredTickers";
 
 /** Common OCR glyph swaps — only applied at the same character length. */
@@ -124,4 +125,29 @@ export function matchCoveredTicker(raw: string): TickerMatch | null {
 export function repairLeadingTicker(raw: string): TickerMatch | null {
   // Keep the original casing. A lowercase "p" from a header must not become ticker P.
   return matchCoveredTicker(raw);
+}
+
+/** Covered ticker, or a ticker-shaped symbol Intrisal does not cover. */
+export function matchHoldingSymbol(raw: string): TickerMatch | null {
+  const covered = matchCoveredTicker(raw);
+  if (covered) return covered;
+  const symbol = holdingSymbol(raw);
+  if (!symbol || isCoveredHoldingTicker(symbol)) return null;
+  return { ticker: symbol, exact: true, from: symbol };
+}
+
+/** Lowercase OCR of a holding symbol, only when that token leads a holding card. */
+export function matchOcrHoldingSymbol(raw: string, line = ""): TickerMatch | null {
+  const direct = matchHoldingSymbol(raw);
+  if (direct) return direct;
+  const token = raw.trim();
+  const letters = token.replace(/[^A-Za-z]/g, "");
+  if (letters.length < 3 || letters !== letters.toLowerCase()) return null;
+  if (!/\$/.test(line) && !/\bshares?\b/i.test(line)) return null;
+  const letterTokens = line.trim().split(/\s+/).filter(item => /[A-Za-z]/.test(item));
+  const index = letterTokens.findIndex(item => item === token || item.replace(/[^A-Za-z0-9.-]/g, "") === token);
+  const leads = index === 0 || (index === 1 && letterTokens[0].replace(/[^A-Za-z]/g, "").length <= 3);
+  if (!leads) return null;
+  if (letterTokens.some(item => matchCoveredTicker(item))) return null;
+  return matchHoldingSymbol(token.toUpperCase());
 }

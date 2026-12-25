@@ -3,9 +3,11 @@ export { parseHoldingsPaste, looksLikeHoldingsPaste } from "./paste";
 export { parseHoldingsTabular } from "./tabular";
 export { detectBrokerFormat, buildMappingFromHeaders, mappingComplete, brokerLabel, sourceLabel } from "./detect";
 export { normalizeImportRows } from "./normalize";
-export { buildImportPreview, summarizeImport, previewRowsToPositions } from "./validate";
+export { buildImportPreview, summarizeImport, previewRowsToPositions, combineImportRowsByTicker } from "./validate";
 export { loadSavedColumnMapping, saveColumnMapping } from "./columnMaps";
-export { isCoveredHoldingTicker, listingHintForTicker, coveredHoldingTickers } from "./coveredTickers";
+export { isCoveredHoldingTicker, listingHintForTicker, coveredHoldingTickers, setPlatformHoldingTickers } from "./coveredTickers";
+export { holdingAvailabilityMessage, holdingSymbol, reclassifyHoldingCoverage, unavailableHoldingsMessage, UNAVAILABLE_HOLDING, UNRECOGNIZABLE_HOLDING, HEDGED_HOLDING } from "./availability";
+export { hedgedHoldingsMessage, hedgedHoldingTickers, markHedgedHoldings, isHedgedStockHolding } from "./hedged";
 export {
   extractHoldingsFromOcrText,
   extractHoldingsFromAlignedOcrText,
