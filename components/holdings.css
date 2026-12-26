@@ -701,19 +701,12 @@ body:has(#holdings-view) { overflow-x: clip; }
   from { transform: none; }
   to { transform: translateY(-5px) rotate(-24deg); }
 }
-.hold-allocation-current { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.hold-rebalance-badge {
-  background: color-mix(in srgb, currentColor 12%, transparent);
-  border-radius: 999px;
-  padding: 3px 8px;
-  color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.15;
-  white-space: nowrap;
+.hold-weight-drift {
+  font-weight: 650;
+  line-height: 1.2;
 }
-.hold-rebalance-badge[data-status="Over"] { color: var(--stock-red, #ff8f82); }
-.hold-rebalance-badge[data-status="Under"] { color: var(--stock-amber, #f3bb62); }
+.hold-weight-drift[data-status="Over"] { color: var(--stock-red, #ff8f82); }
+.hold-weight-drift[data-status="Under"] { color: var(--stock-amber, #f3bb62); }
 @media (prefers-reduced-motion: reduce) {
   .hold-editor-motion { transition: none; }
 }

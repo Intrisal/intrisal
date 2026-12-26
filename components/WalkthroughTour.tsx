@@ -736,7 +736,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Navigation",
       scopes: ["full", "home"],
       title: "Switch sections from the navigation dock",
-      body: showLearn ? "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Learn, Simulation, Research, or Watchlist." : "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Simulation, Research, or Watchlist.",
+      body: showLearn ? "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Holdings, Watchlist, Research, Simulation, or Learn." : "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Holdings, Watchlist, Research, or Simulation.",
       targets: () => [
         document.querySelector("#navDock"),
         ...Array.from(document.querySelectorAll("#navList .nav-label")),
@@ -750,7 +750,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
         setNavLabelsForced(true);
         await cursor.waitFor("#navDock", 1000);
         await cursor.frameNow();
-        for (const sec of ["learn", "simulation", "strong-buys", "watchlist"] as const) {
+        for (const sec of ["holdings", "watchlist", "strong-buys", "simulation", "learn"] as const) {
           if (sec === "learn" && !showLearn) continue;
           if (cursor.isCancelled()) return;
           await cursor.moveTo(`#navList a[data-section="${sec}"]`);

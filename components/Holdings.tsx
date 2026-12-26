@@ -9,7 +9,7 @@ import { HoldingsShareModal, type HoldingsShareData } from "./HoldingsShareCard"
 import { HoldingsActionPlanModal } from "./HoldingsActionPlan";
 import { depositSnapshot, type InvestDraft } from "@/lib/holdingsActionPlan";
 import { useHoldingsSession, type HoldingPosition as Position } from "./HoldingsSession";
-import { cashCurrency, cashId, holdingDrift, holdingsStorageKey, holdingTargetIsSet, holdingValuation, listingCurrency, rebalanceZone, roundWeight, targetsFromCurrentWeights, type Currency } from "@/lib/holdingsWeights";
+import { cashCurrency, cashId, holdingsStorageKey, holdingTargetIsSet, holdingValuation, listingCurrency, roundWeight, targetsFromCurrentWeights, type Currency } from "@/lib/holdingsWeights";
 import { DEFAULT_ACCOUNT, mergeHoldingsByKey, positionAccount, positionKey, serializePortfolio } from "@/lib/holdingsPortfolio";
 import { headline, sans } from "./landing/publicFonts";
 import { HoldingsSetup } from "./HoldingsSetup";
@@ -743,6 +743,11 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     : summary, { amount: 0, cost: 0, count: 0 });
   const assigned = visiblePositions.reduce((sum, p) => sum + p.target, 0);
   const displayedAssigned = roundWeight(assigned);
+  const actualWeight = !missing && total > 0
+    ? rows.reduce((sum, row) => sum + (row.value !== null ? row.value / total * 100 : 0), 0)
+    : null;
+  const displayedActualWeight = actualWeight === null ? null : roundWeight(actualWeight);
+  const missingActualWeight = displayedActualWeight === null ? null : roundWeight(Math.max(0, 100 - displayedActualWeight));
   const targetsUnset = positions.length > 0 && positions.every(position => !holdingTargetIsSet(position));
   useEffect(() => {
     if (sandbox || !ready || !unlocked || saving || loading || !targetsUnset) return;
@@ -1122,9 +1127,9 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     <header className="hold-head hold-main-head">
       <div className="hold-title-group">
         <h2 className="watch-table-title">Holdings</h2>
-        {ready && displayedAssigned < 100 && rows.some(row => !row.cash) && (
+        {ready && missingActualWeight !== null && missingActualWeight > 0 && rows.some(row => row.shares > 0) && (
           <span className="hold-target-warning" role="status">
-            {percent(100 - displayedAssigned)}% weighting missing
+            {percent(missingActualWeight)}% weighting missing
           </span>
         )}
       </div>
@@ -1297,11 +1302,11 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     </div>}
     {rows.map(row => {
       const weight = !missing && total > 0 && row.value !== null ? row.value / total * 100 : null;
-      const { lower, upper } = rebalanceZone(row.target);
       const displayedWeight = weight === null ? null : roundWeight(weight);
-      const outsideZone = row.cash || displayedWeight === null || !holdingTargetIsSet(row) ? null
-        : holdingDrift(displayedWeight, row.target);
-      const zone = `${percent(lower)}–${percent(upper)}%`;
+      const targetGap = row.cash || displayedWeight === null || !holdingTargetIsSet(row) ? null
+        : displayedWeight > roundWeight(row.target) ? "Over"
+        : displayedWeight < roundWeight(row.target) ? "Under"
+        : null;
       const rowAccount = positionAccount(row);
       const rowKey = holdingEditorKey(row);
       const positionName = row.cash ? `${row.cash} CASH` : row.ticker;
@@ -1350,12 +1355,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         </div>}
         {shown[2] && <div className="hold-position-weight" aria-label="Weight">
           <small className="hold-mobile-label">Weight</small>
-          <div className="hold-allocation-current">
-            {displayedWeight === null ? <small>—</small> : <b>{percent(displayedWeight)}%</b>}
-            {outsideZone && <span className="hold-rebalance-badge" data-status={outsideZone}
-              aria-label={`${outsideZone} rebalance range`}>{outsideZone}</span>}
-          </div>
-          {!row.cash && lower !== upper && <small>{zone} range</small>}
+          {displayedWeight === null ? <small>—</small> : <b>{percent(displayedWeight)}%</b>}
+          {targetGap && <small className="hold-weight-drift" data-status={targetGap}>{targetGap} target</small>}
         </div>}
         {shown[3] && <div className="hold-position-pe">
           <small className="hold-mobile-label">Adj. P/E</small>

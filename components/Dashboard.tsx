@@ -142,11 +142,11 @@ const RESEARCH_PATH = "/research";
 
 const NAV_ITEMS: NavItem[] = [
   { id: "home", href: "/home", label: "Home", icon: <HomeIcon /> },
-  { id: "learn", href: "/learn", label: "Learn", icon: <LearnIcon /> },
-  { id: "simulation", href: "/simulation", label: "Simulation", icon: <SimulationIcon /> },
-  { id: "strong-buys", href: RESEARCH_PATH, label: "Research", icon: <ResearchIcon /> },
-  { id: "watchlist", href: "/mystocks/watchlist", label: "Watchlist", icon: <WatchlistIcon /> },
   { id: "holdings", href: "/mystocks/holdings", label: "Holdings", icon: <HoldingsIcon /> },
+  { id: "watchlist", href: "/mystocks/watchlist", label: "Watchlist", icon: <WatchlistIcon /> },
+  { id: "strong-buys", href: RESEARCH_PATH, label: "Research", icon: <ResearchIcon /> },
+  { id: "simulation", href: "/simulation", label: "Simulation", icon: <SimulationIcon /> },
+  { id: "learn", href: "/learn", label: "Learn", icon: <LearnIcon /> },
 ];
 
 function openPlatformPath(href: string, replace = false) {
