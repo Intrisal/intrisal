@@ -17,11 +17,9 @@ import {
   isCoveredHoldingTicker,
   loadSavedColumnMapping,
   mappingComplete,
-  looksLikeHoldingsPaste,
   markHedgedHoldings,
   normalizeParsedCsv,
   parseHoldingsCsv,
-  parseHoldingsPaste,
   previewRowsToPositions,
   recognizeHoldingsScreenshot,
   reclassifyHoldingCoverage,
@@ -136,7 +134,6 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const photoRef = useRef<HTMLInputElement>(null);
-  const cameraRef = useRef<HTMLInputElement>(null);
   const previewUrl = useRef<string | null>(null);
   const closeTimer = useRef<number | null>(null);
   const hedgeContext = useRef<{ broker?: string | null; quotes?: Record<string, number>; cadPerUsd?: number | null }>({});
@@ -157,8 +154,6 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
   const [broker, setBroker] = useState<DetectedFormat["broker"] | null>(null);
   const [screenshotBroker, setScreenshotBroker] = useState<string | null>(null);
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
-  const [pasteDraft, setPasteDraft] = useState("");
-  const [showPaste, setShowPaste] = useState(false);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -196,11 +191,8 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
       previewUrl.current = null;
     }
     setScreenshotPreview(null);
-    setPasteDraft("");
-    setShowPaste(false);
     if (inputRef.current) inputRef.current.value = "";
     if (photoRef.current) photoRef.current.value = "";
-    if (cameraRef.current) cameraRef.current.value = "";
   }
 
   function finishClose() {
@@ -256,15 +248,14 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
     setReviewed(false);
   }
 
-  function ingestTabular(next: ParsedCsv, nextSource: "csv" | "paste") {
+  function ingestTabular(next: ParsedCsv) {
     void loadPlatformHoldingTickers();
     const saved = loadSavedColumnMapping(next.headers);
     const nextMapping = saved ?? next.detected.mapping;
-    setSource(nextSource);
+    setSource("csv");
     setParsed(next);
     setBroker(next.detected.broker);
     setMapping(nextMapping);
-    setShowPaste(false);
     if (mappingComplete(nextMapping)) {
       setNeedsMapping(false);
       applyCsvPreview(next, nextMapping);
@@ -276,11 +267,7 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
 
   async function ingestCsv(file: File) {
     await loadPlatformHoldingTickers();
-    ingestTabular(parseHoldingsCsv(await file.text()), "csv");
-  }
-
-  function ingestPaste(text: string) {
-    ingestTabular(parseHoldingsPaste(text), "paste");
+    ingestTabular(parseHoldingsCsv(await file.text()));
   }
 
   async function ingestScreenshot(file: File) {
@@ -360,14 +347,7 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
     if (image && intent !== "csv") {
       event.preventDefault();
       void ingestFile(image);
-      return;
     }
-    if (intent === "screenshot") return;
-    const text = event.clipboardData?.getData("text/plain") ?? "";
-    if (!looksLikeHoldingsPaste(text)) return;
-    event.preventDefault();
-    try { ingestPaste(text); }
-    catch (err) { setError(err instanceof Error ? err.message : "Could not read that paste."); }
   }
 
   function updateMapping(field: ImportField, header: string) {
@@ -514,7 +494,7 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
             <h3 id={titleId}>Import holdings</h3>
             <p>{intent === "csv" ? "Upload a CSV of your holdings."
               : intent === "screenshot" ? "Upload a screenshot of your holdings. The image stays on this device."
-              : "Upload a holdings screenshot, take a photo, paste an image, or import a CSV."}</p>
+              : "Upload a holdings screenshot or import a CSV."}</p>
           </div>
           <button type="button" className="hold-control" onClick={() => requestClose()} disabled={busy || closing}>
             Close
@@ -533,19 +513,14 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
                 onPaste={onPasteClipboard}
               >
                 <p>{intent === "csv" ? "Drop a CSV, or choose a file from this device"
-                  : "Drop a holdings screenshot, or choose a photo from this device"}</p>
+                  : intent === "screenshot" ? "Drop a holdings screenshot, or choose one from this device"
+                  : "Drop a holdings screenshot or CSV, or choose a file from this device"}</p>
                 <div className="hold-import-path-actions">
                   {intent !== "csv" && <button type="button" className="hold-control hold-import-primary-action" onClick={() => photoRef.current?.click()}>
                     Upload screenshot
                   </button>}
-                  {intent !== "csv" && <button type="button" className="hold-control" onClick={() => cameraRef.current?.click()}>
-                    Take photo
-                  </button>}
                   {intent !== "screenshot" && <button type="button" className={`hold-control${intent === "csv" ? " hold-import-primary-action" : ""}`} onClick={() => inputRef.current?.click()}>
                     Upload CSV
-                  </button>}
-                  {intent !== "screenshot" && <button type="button" className="hold-control" onClick={() => setShowPaste(value => !value)}>
-                    {showPaste ? "Hide paste box" : "Paste table"}
                   </button>}
                 </div>
                 <small>{intent === "csv" ? "Use a table with ticker and shares. You can review every row before it is saved."
@@ -558,14 +533,6 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
                   onChange={onFileChange}
                 />
                 <input
-                  ref={cameraRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  hidden
-                  onChange={onFileChange}
-                />
-                <input
                   ref={inputRef}
                   type="file"
                   accept=".csv,text/csv"
@@ -573,28 +540,6 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
                   onChange={onFileChange}
                 />
               </div>
-              {showPaste && (
-                <label className="hold-import-paste hold-import-panel-enter">
-                  Paste ticker and shares rows
-                  <textarea
-                    value={pasteDraft}
-                    rows={5}
-                    placeholder={"Ticker\tShares\tAvg Price\tCurrency\nAAPL\t10\t190\tUSD"}
-                    onChange={event => setPasteDraft(event.target.value)}
-                  />
-                  <button
-                    type="button"
-                    className="hold-control hold-import-confirm"
-                    disabled={!pasteDraft.trim()}
-                    onClick={() => {
-                      try { ingestPaste(pasteDraft); }
-                      catch (err) { setError(err instanceof Error ? err.message : "Could not read that paste."); }
-                    }}
-                  >
-                    Preview paste
-                  </button>
-                </label>
-              )}
             </div>
           )}
 

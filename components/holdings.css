@@ -1576,9 +1576,6 @@ dialog.hold-import-dialog::backdrop {
   .hold-import-row {
     animation: hold-import-row-enter 220ms cubic-bezier(.2, .75, .25, 1) both;
   }
-  .hold-import-paste {
-    animation: hold-import-panel-enter 240ms cubic-bezier(.2, .75, .25, 1) both;
-  }
 }
 @keyframes hold-import-dialog-enter {
   from { opacity: 0; transform: translateY(12px) scale(.97); }
@@ -1784,25 +1781,6 @@ dialog.hold-import-dialog::backdrop {
   .hold-import-scan-line { top: 48%; opacity: .85; }
   .hold-import-ocr-meter > span { transition: none; }
 }
-.hold-import-paste {
-  display: grid;
-  gap: 8px;
-  color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 550;
-}
-.hold-import-paste textarea {
-  width: 100%;
-  min-height: 120px;
-  resize: vertical;
-  font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color: inherit;
-  background: color-mix(in srgb, var(--panel, #111) 88%, transparent);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px 12px;
-}
-.hold-import-paste .hold-import-confirm { justify-self: end; }
 .hold-import-unavailable {
   margin: 0;
   padding: 8px 10px;
