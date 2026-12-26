@@ -181,7 +181,7 @@
 }
 @container research (max-width: 989px) and (min-width: 860px) {
   .research-columns, .research .strong-buys-row {
-    --research-columns: 36px minmax(84px, 1.3fr) 88px 78px minmax(120px, 1.2fr) 76px 88px 72px;
+    --research-columns: 40px minmax(84px, 1.3fr) 88px 78px minmax(120px, 1.2fr) 76px 88px 72px;
   }
   .research-columns, .research .strong-buys-row { column-gap: 10px; padding-inline: 12px; }
   .research .strong-buys-signal .stock-signal-row { padding: 4px 7px; font-size: 11px; }
@@ -319,7 +319,7 @@
   .research .strong-buys-row {
     grid-template-columns: 32px minmax(0, 1fr) auto;
     padding: 11px 10px;
-    gap: 8px 8px;
+    gap: 8px 10px;
   }
   .research .strong-buys-logo { width: 32px; height: 32px; }
   .research-metrics { gap: 8px; }
