@@ -1423,6 +1423,29 @@ body:has(#holdings-view) { overflow-x: clip; }
   margin: clamp(16px, 7vh, 90px) auto;
   text-align: center;
 }
+.hold-entry[data-loading] {
+  min-height: 180px;
+  display: grid;
+  place-items: center;
+}
+.holdings-panel .watch-card-logo .brand-logo.brand-cdn {
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.holdings-panel .watch-card-logo .brand-logo.brand-cdn[data-loaded="true"] { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .hold-company-risk .context-trigger,
+  .hold-simple-signal {
+    animation: hold-chip-enter 220ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+}
+@keyframes hold-chip-enter {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holdings-panel .watch-card-logo .brand-logo.brand-cdn { transition: none; }
+}
 .hold-entry dialog { text-align: left; }
 .hold-form {
   --setup-blue: #82b4ff;

@@ -26,6 +26,35 @@ const cycle = {
 
 type ContextResponse = { tag: MuseTag | null; rubricVersion: string | null };
 const panelTitle = "Risk Outlook";
+const disruptionCache = new Map<string, ContextResponse>();
+const disruptionRequests = new Map<string, Promise<ContextResponse>>();
+
+function readDisruption(ticker: string) {
+  return disruptionCache.get(ticker);
+}
+
+export function prefetchDisruption(ticker: string) {
+  void loadDisruption(ticker).catch(() => {});
+}
+
+function loadDisruption(ticker: string) {
+  const cached = disruptionCache.get(ticker);
+  if (cached) return Promise.resolve(cached);
+  const pending = disruptionRequests.get(ticker);
+  if (pending) return pending;
+  const request = fetch("/api/signals/disruption?muse=" + encodeURIComponent(ticker), { cache: "no-store" })
+    .then(response => response.ok ? response.json() as Promise<ContextResponse> : { tag: null, rubricVersion: null })
+    .catch(() => ({ tag: null, rubricVersion: null }))
+    .then(context => {
+      disruptionCache.set(ticker, context);
+      return context;
+    })
+    .finally(() => {
+      disruptionRequests.delete(ticker);
+    });
+  disruptionRequests.set(ticker, request);
+  return request;
+}
 
 const overviewHeadings: Record<ContextOverviewField, string> = {
   primary_risk_driver: "Primary risk driver",
@@ -81,22 +110,24 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
   onRiskLevel?: (ticker: string, level: MuseTag["exposure"] | null) => void;
   onRiskFactors?: (ticker: string, factors: RiskFactorAvailability | null) => void;
 }) {
-  const [result, setResult] = useState<ContextResponse & { ticker: string }>();
+  const cached = readDisruption(ticker);
+  const [result, setResult] = useState<ContextResponse & { ticker: string } | undefined>(
+    () => cached ? { ticker, ...cached } : undefined,
+  );
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const [closing, setClosing] = useState(false);
   useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/signals/disruption?muse=" + encodeURIComponent(ticker), { signal: controller.signal, cache: "no-store" })
-      .then(response => response.ok ? response.json() as Promise<ContextResponse> : { tag: null, rubricVersion: null })
-      .catch(() => ({ tag: null, rubricVersion: null }))
-      .then(context => {
-        if (controller.signal.aborted) return;
-        setResult({ ticker, ...context });
-        onRiskLevel?.(ticker, context.tag?.business_model_risk ?? context.tag?.exposure ?? null);
-        onRiskFactors?.(ticker, context.tag ? riskFactorAvailability(context.tag) : { businessRisk: false, cyclicality: false });
-      });
-    return () => controller.abort();
+    let cancelled = false;
+    const warm = readDisruption(ticker);
+    if (warm) setResult({ ticker, ...warm });
+    void loadDisruption(ticker).then(context => {
+      if (cancelled) return;
+      setResult({ ticker, ...context });
+      onRiskLevel?.(ticker, context.tag?.business_model_risk ?? context.tag?.exposure ?? null);
+      onRiskFactors?.(ticker, context.tag ? riskFactorAvailability(context.tag) : { businessRisk: false, cyclicality: false });
+    });
+    return () => { cancelled = true; };
   }, [ticker, onRiskLevel, onRiskFactors]);
 
   if (result?.ticker !== ticker && fallback) return <span className="stock-stat-unavailable" aria-label="Loading Risk Outlook">—</span>;

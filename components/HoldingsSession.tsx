@@ -3,6 +3,9 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { HoldingsVault } from "@/lib/holdingsEnvelope";
 import { restoreHoldingsUnlock, signedInHoldingsOwner } from "@/lib/holdingsUnlock";
+import { prefetchHoldingsMarket } from "@/lib/holdingsMarket";
+import { prefetchDisruption } from "@/components/MuseDisruptionContext";
+import { cashCurrency } from "@/lib/holdingsWeights";
 
 export type HoldingPosition = {
   ticker: string;
@@ -35,6 +38,10 @@ function useHoldingsSessionState() {
       if (!ownerId || controller.signal.aborted || generation.current !== openedAt) return;
       const restored = await restoreHoldingsUnlock(ownerId, controller.signal);
       if (!restored || controller.signal.aborted || generation.current !== openedAt) return;
+      prefetchHoldingsMarket();
+      for (const position of restored.positions) {
+        if (!cashCurrency(position.ticker)) prefetchDisruption(position.ticker);
+      }
       setPortfolio(current => current ?? restored);
     })();
     return () => controller.abort();

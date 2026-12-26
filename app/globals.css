@@ -583,8 +583,9 @@
       @media (prefers-reduced-motion: no-preference) {
         .strong-buys-panel,
         #watchlist-view > .watch-panel,
-        /* This wrapper mounts on tab entry and stays put through lock/unlock. */
-        #holdings-view,
+        /* Animate the finished book, not the loading shell that appears first. */
+        #holdings-view .holdings-panel,
+        #holdings-view .hold-entry:not([data-loading]),
         .layout.simulation .sim-workspace,
         .learn-gallery {
           animation:

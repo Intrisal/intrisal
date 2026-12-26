@@ -49,6 +49,7 @@ import { useSignalAlerts } from "@/lib/useSignalAlerts";
 import { displayCompanyName, exchangeOf, isKnownFund, listingExchange, nameOf, normalizeTicker } from "@/lib/market";
 import { SIM_DEFAULT, type SimState } from "@/lib/portfolioSim";
 import { prefetchFundamentalSnapshot, useCompanySnapshot } from "@/lib/useCompanyData";
+import { prefetchHoldingsMarket } from "@/lib/holdingsMarket";
 import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDirectory";
 import { useQuotes, useStockHistory } from "@/lib/useMarketData";
 import { SKY_PAN_MS } from "@/components/landing/intro";
@@ -70,8 +71,6 @@ import "@/components/stock-comparison.css";
 const StockComparison = dynamic(() => import("./StockComparison"));
 
 const Panels = dynamic(() => import("@/components/Panels").then((module) => module.Panels));
-// Holdings is account-specific and loads its storage state in the browser.
-const HoldingsPanels = dynamic(() => import("@/components/Panels").then((module) => module.Panels), { ssr: false });
 const StockAnalysis = dynamic(() => import("@/components/Panels").then((module) => module.StockAnalysis));
 const StockDetail = dynamic(() => import("@/components/StockDetail").then((module) => module.StockDetail));
 const EdgarFilings = dynamic(() => import("@/components/EdgarFilings").then((module) => module.EdgarFilings));
@@ -149,6 +148,13 @@ const NAV_ITEMS: NavItem[] = [
   { id: "watchlist", href: "/mystocks/watchlist", label: "Watchlist", icon: <WatchlistIcon /> },
   { id: "holdings", href: "/mystocks/holdings", label: "Holdings", icon: <HoldingsIcon /> },
 ];
+
+function openPlatformPath(href: string, replace = false) {
+  if (window.location.pathname === href) return;
+  // Section pages are URL anchors. Dashboard stays mounted, so the view can change immediately.
+  if (replace) window.history.replaceState(null, "", href);
+  else window.history.pushState(null, "", href);
+}
 
 function sectionFromPath(pathname: string | null): PlatformSection {
   if (pathname === "/learn" || pathname?.startsWith("/learn/")) return "learn";
@@ -232,7 +238,7 @@ export function Dashboard() {
   const pathname = usePathname();
   const router = useRouter();
   const routeSection = sectionFromPath(pathname);
-  const SectionPanels = routeSection === "holdings" ? HoldingsPanels : Panels;
+  const SectionPanels = Panels;
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>("dark");
   const [themeReady, setThemeReady] = useState(false);
   const [watchlist, setWatchlist] = useState<string[]>([]);
@@ -393,8 +399,8 @@ export function Dashboard() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!showLearn && routeSection === "learn") router.replace("/home");
-  }, [showLearn, routeSection, router]);
+    if (!showLearn && routeSection === "learn") openPlatformPath("/home", true);
+  }, [showLearn, routeSection]);
 
   useEffect(() => {
     if (process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).get("demo") === "quick-setup") {
@@ -666,6 +672,15 @@ export function Dashboard() {
   }, [skyPhase]);
 
   useEffect(() => {
+    void import("@/components/Panels");
+    void import("@/components/Holdings");
+    void import("@/components/StrongBuys");
+    void import("@/components/Simulation");
+    void import("@/components/LearnFlashcards");
+    prefetchHoldingsMarket();
+  }, []);
+
+  useEffect(() => {
     if (!themeReady) return;
     document.documentElement.setAttribute("data-theme", themeChoice);
   }, [themeChoice, themeReady]);
@@ -802,7 +817,7 @@ export function Dashboard() {
     setQuery("");
     setMenu(null);
     setRevealHomeWordmark(true);
-    if (pathname !== "/home") router.push("/home");
+    if (pathname !== "/home") openPlatformPath("/home");
   }
 
   function bumpWatchlist(tk: string, list = watchlist) {
@@ -833,7 +848,7 @@ export function Dashboard() {
   function createWatchlist() {
     captureSectionMotion("watchlist");
     setStockOpen(false);
-    if (pathname !== "/mystocks/watchlist") router.push("/mystocks/watchlist");
+    if (pathname !== "/mystocks/watchlist") openPlatformPath("/mystocks/watchlist");
     window.requestAnimationFrame(() => inputRef.current?.focus());
   }
 
@@ -844,7 +859,7 @@ export function Dashboard() {
     setStockOpen(false);
     setResultsOpen(false);
     setQuery("");
-    router.push("/mystocks/holdings");
+    openPlatformPath("/mystocks/holdings");
   }
 
   function showStock(tk: string) {
@@ -869,8 +884,7 @@ export function Dashboard() {
     setRevealHomeWordmark(false);
     const next = "/home/graph/" + encodeURIComponent(tk);
     if (pathname === next) return;
-    if (routeSection === "home") window.history.pushState(null, "", next);
-    else router.push(next);
+    openPlatformPath(next);
   }
 
   function leaveStock() {
@@ -879,11 +893,11 @@ export function Dashboard() {
     setRevealHomeWordmark(target === "/home");
     if (target === "/home") {
       setStockOpen(false);
-      if (pathname !== "/home") router.push("/home");
+      if (pathname !== "/home") openPlatformPath("/home");
       return;
     }
     // Keep stockOpen until route leaves /home so we don't flash the home hub.
-    if (pathname !== target) router.push(target);
+    if (pathname !== target) openPlatformPath(target);
   }
 
   function selectAnalysis(view: StockView) {
@@ -915,7 +929,7 @@ export function Dashboard() {
       setActiveIdx(-1);
       setQuery("");
     }
-    if (pathname !== item.href) router.push(item.href);
+    if (pathname !== item.href) openPlatformPath(item.href);
   }
 
   function openStrongBuys() {
@@ -923,7 +937,7 @@ export function Dashboard() {
     setActiveIdx(-1);
     setQuery("");
     captureSectionMotion("strong-buys");
-    if (pathname !== RESEARCH_PATH) router.push(RESEARCH_PATH);
+    if (pathname !== RESEARCH_PATH) openPlatformPath(RESEARCH_PATH);
   }
 
   function currentPageScope(): Exclude<WalkthroughScope, "full"> {
@@ -1027,9 +1041,7 @@ export function Dashboard() {
       setSim(snap.sim);
       setStockOpen(snap.stockOpen);
       const targetPath = snap.pathname || "/home";
-      if (pathname !== targetPath) {
-        router.push(targetPath);
-      }
+      if (pathname !== targetPath) openPlatformPath(targetPath);
     }
     window.scrollTo({ top: 0 });
     if (pendingWelcomeRef.current) {
@@ -1047,7 +1059,7 @@ export function Dashboard() {
       setActiveIdx(-1);
       setQuery("");
       setRevealHomeWordmark(true);
-      if (pathname !== "/home") router.push("/home");
+      if (pathname !== "/home") openPlatformPath("/home");
     },
     goSection: (sec) => {
       const nav = NAV_ITEMS.find((item) => item.id === sec);
@@ -1060,7 +1072,7 @@ export function Dashboard() {
       setActiveIdx(-1);
       setQuery("");
       const target = tab === "holdings" ? "/mystocks/holdings" : "/mystocks/watchlist";
-      if (pathname !== target) router.push(target);
+      if (pathname !== target) openPlatformPath(target);
     },
     openStock: (tk, view = "graph") => {
       const normalized = normalizeTicker(tk);
@@ -1070,10 +1082,7 @@ export function Dashboard() {
       setStockOpen(true);
       setRevealHomeWordmark(false);
       const next = "/home/" + view + "/" + encodeURIComponent(normalized);
-      if (pathname !== next) {
-        if (routeSection === "home") window.history.pushState(null, "", next);
-        else router.push(next);
-      }
+      if (pathname !== next) openPlatformPath(next);
     },
     selectAnalysis: (view) => {
       setAnalysis(view);

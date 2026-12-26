@@ -27,7 +27,10 @@ export type Section = "home" | "fundamental" | "learn" | "simulation" | "valuati
 const Fundamentals = dynamic(() => import("@/components/Fundamentals").then((module) => module.Fundamentals), {
   loading: FundamentalLoading,
 });
-const Holdings = dynamic(() => import("./Holdings"));
+const Holdings = dynamic(() => import("./Holdings"), {
+  ssr: false,
+  loading: () => <div className="hold-entry" data-loading="" role="status">Loading holdings…</div>,
+});
 const ValuationHistory = dynamic(() => import("@/components/ValuationHistory").then((module) => module.ValuationHistory));
 const SimulationPanels = dynamic(() => import("@/components/Simulation").then((module) => module.SimulationPanels));
 const LearnFlashcards = dynamic(() => import("@/components/LearnFlashcards").then((module) => module.LearnFlashcards));

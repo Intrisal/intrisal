@@ -19,8 +19,12 @@ import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDi
 import { encryptHoldings } from "@/lib/holdingsCrypto";
 import { migrateLegacyHoldings, openHoldingsPortfolio } from "@/lib/holdingsUnlock";
 import type { HoldingsEnvelope, HoldingsVault } from "@/lib/holdingsEnvelope";
-import type { StockQuote } from "@/lib/useMarketData";
-import { stockSignalClass, type StockSignal } from "@/lib/stockSignal";
+import { stockSignalClass } from "@/lib/stockSignal";
+import {
+  holdingsQuotesReady, loadHoldingsFx, loadHoldingsQuotes, peekHoldingsFx, peekHoldingsQuotes,
+  type HoldingsFxRate as FxRate, type HoldingsQuoteCatalog as QuoteCatalog,
+} from "@/lib/holdingsMarket";
+import { prefetchDisruption } from "@/components/MuseDisruptionContext";
 import type { SimState } from "@/lib/portfolioSim";
 import { simStateFromHoldingsPortfolio } from "@/lib/portfolioSim";
 import "./holdings.css";
@@ -33,17 +37,18 @@ type InvestHandoff = {
   investDraft?: InvestDraft | null;
   onInvestDraftClose?: () => void;
 };
-type FxRate = { cadPerUsd: number; date: string };
 type StorageAction = "add" | "cash" | "import" | "csv";
 const holdingEditorKey = (p: Position) => cashCurrency(p.ticker) ? p.ticker : positionKey(p.ticker, p.account);
-type QuoteCatalog = {
-  quotes: Record<string, StockQuote>;
-  names: Record<string, string>;
-  signals?: Record<string, { signal: StockSignal; caution: boolean }>;
-  adjustedPe?: Record<string, number>;
-};
-const emptyCatalog: QuoteCatalog = { quotes: {}, names: {} };
-let lastQuoteCatalog = emptyCatalog;
+const displayCurrencyKey = (ownerId: string) => `intrisal.holdings.displayCurrency.v1.${ownerId}`;
+
+function cachedDisplayCurrency(ownerId: string): Currency {
+  if (typeof window === "undefined") return "USD";
+  try {
+    const saved = localStorage.getItem(displayCurrencyKey(ownerId));
+    if (saved === "USD" || saved === "CAD") return saved;
+  } catch { /* Use the account preference once it loads. */ }
+  return "USD";
+}
 const holdingViewOptions = [
   ...[0, 1, 2, 4, 3].map(index => ({ label: holdingColumns[index], bit: holdingColumnBits[index] })),
   ...holdingBadges.map((label, index) => ({ label, bit: holdingBadgeBits[index] })),
@@ -350,10 +355,10 @@ export default function Holdings({ ownerId, sandbox = false, onBacktest, ...prop
   ownerId: string; onSelect: (ticker: string) => void; sandbox?: boolean;
   onBacktest?: (state: SimState) => void;
 }) {
-  const [currency, setCurrency] = useState<Currency>("USD");
+  const [currency, setCurrency] = useState<Currency>(() => sandbox ? "USD" : cachedDisplayCurrency(ownerId));
   const [currencyPending, setCurrencyPending] = useState(!sandbox);
   const [currencyError, setCurrencyError] = useState("");
-  const currencyKey = `intrisal.holdings.displayCurrency.v1.${ownerId}`;
+  const currencyKey = displayCurrencyKey(ownerId);
   useEffect(() => {
     if (sandbox) {
       setCurrencyPending(false);
@@ -581,11 +586,11 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [target, setTarget] = useState("");
   const [csvImportOpen, setCsvImportOpen] = useState(false);
   const [importIntent, setImportIntent] = useState<"csv" | "screenshot" | null>(null);
-  const [fx, setFx] = useState<FxRate | null>(null);
+  const [fx, setFx] = useState<FxRate | null>(() => peekHoldingsFx());
   const [fxFailed, setFxFailed] = useState(false);
-  const [{ quotes, names, signals, adjustedPe }, setCatalog] = useState<QuoteCatalog>(() => lastQuoteCatalog);
+  const [{ quotes, names, signals, adjustedPe }, setCatalog] = useState<QuoteCatalog>(() => peekHoldingsQuotes());
   const [quotesDelayed, setQuotesDelayed] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !holdingsQuotesReady());
   const [shareOpen, setShareOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const [draftDismissed, setDraftDismissed] = useState(false);
@@ -616,6 +621,14 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const canEdit = ready && (sandbox || !!unlocked) && !saving;
   const canAddWatchlist = canEdit && watchlistReady && missingWatchlistTickers(positions).length > 0;
   const needsFx = positions.some(p => p.shares > 0 && listingCurrency(p.ticker) !== currency);
+  const pricesPending = loading && positions.some(position => !cashCurrency(position.ticker) && position.shares > 0 && !quotes[position.ticker]);
+  const marketPending = ready && !loadError && !legacyHoldings && positions.some(position => position.shares > 0)
+    && (pricesPending || (needsFx && !fx && !fxFailed));
+  useEffect(() => {
+    for (const position of positions) {
+      if (!cashCurrency(position.ticker)) prefetchDisruption(position.ticker);
+    }
+  }, [positions]);
   useEffect(() => () => {
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
   }, []);
@@ -668,66 +681,47 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
   useEffect(() => {
-    let request: AbortController | undefined;
+    let cancelled = false;
     function refresh() {
-      request?.abort();
-      const controller = new AbortController();
-      request = controller;
-      fetch("/api/market/usd-cad", { signal: controller.signal })
-        .then(async response => {
-          if (!response.ok) throw new Error("Exchange rate unavailable");
-          return await response.json() as FxRate;
-        })
+      void loadHoldingsFx()
         .then(rate => {
-          if (controller.signal.aborted) return;
+          if (cancelled) return;
           setFx(rate);
           setFxFailed(false);
         })
         .catch(() => {
-          if (!controller.signal.aborted) setFxFailed(true);
+          if (!cancelled) setFxFailed(true);
         });
     }
     refresh();
     const timer = window.setInterval(refresh, 86_400_000);
     window.addEventListener("focus", refresh);
     return () => {
-      request?.abort();
+      cancelled = true;
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
   }, []);
   useEffect(() => {
-    let request: AbortController | undefined;
+    let cancelled = false;
     async function refresh() {
       if (document.hidden) return;
-      request?.abort();
-      const controller = new AbortController();
-      request = controller;
       try {
-        const response = await fetch("/api/market/holdings-quotes", { signal: controller.signal });
-        if (!response.ok) throw new Error("Holdings quote refresh failed");
-        const next: QuoteCatalog = await response.json();
-        if (!next.quotes || !next.names) throw new Error("Invalid holdings quotes");
-        if (controller.signal.aborted) return;
-        lastQuoteCatalog = {
-          quotes: { ...lastQuoteCatalog.quotes, ...next.quotes },
-          names: { ...lastQuoteCatalog.names, ...next.names },
-          signals: next.signals ?? lastQuoteCatalog.signals,
-          adjustedPe: next.adjustedPe ?? lastQuoteCatalog.adjustedPe,
-        };
-        setCatalog(lastQuoteCatalog);
+        const next = await loadHoldingsQuotes();
+        if (cancelled) return;
+        setCatalog(next);
         setQuotesDelayed(false);
       } catch {
-        if (!controller.signal.aborted) setQuotesDelayed(true);
+        if (!cancelled) setQuotesDelayed(true);
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     void refresh();
     const timer = window.setInterval(refresh, 300_000);
     document.addEventListener("visibilitychange", refresh);
     return () => {
-      request?.abort();
+      cancelled = true;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
@@ -1075,12 +1069,16 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const deposit = pendingDraft && ready && !loadError && !legacyHoldings && (sandbox || !!unlocked)
     ? depositSnapshot(pendingDraft, visiblePositions, quotes, names, fx?.cadPerUsd)
     : null;
-  const showEntry = !sandbox && (!ready || !!loadError || legacyHoldings || empty);
+  const showEntry = !sandbox && (!ready || marketPending || !!loadError || legacyHoldings || empty);
   const entryClass = showEntry ? "hold-entry" : "panel holdings-panel";
+  if (sandbox && marketPending) {
+    return <article className="hold-entry" data-loading="" role="status">Loading holdings…</article>;
+  }
   return <>
-  <article className={entryClass} data-setup-complete={addedDuringSetup.current && positions.length > 0 || undefined}>
+  <article className={entryClass} data-loading={(!ready || marketPending) && !loadError || undefined}
+    data-setup-complete={addedDuringSetup.current && positions.length > 0 || undefined}>
     {showEntry ? <>
-      {!ready || loadError ? <div role="status">{loadError || "Loading holdings…"}
+      {!ready || marketPending || loadError ? <div role="status">{loadError || "Loading holdings…"}
         {loadError && <button onClick={() => setVaultCheck(n => n + 1)}>Retry</button>}</div>
         : legacyHoldings ? <form className="portfolio-start hold-legacy-open" onSubmit={event => {
           event.preventDefault();
