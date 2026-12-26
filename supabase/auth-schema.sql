@@ -11,6 +11,19 @@ create table if not exists public.app_users (
   google_sub text,
   hear_about text,
   hear_about_other text,
+  onboarding_progress text
+    check (
+      onboarding_progress is null
+      or onboarding_progress in (
+        'appearance',
+        'experience',
+        'help',
+        'choose',
+        'walkthrough-quick',
+        'walkthrough-full',
+        'welcome'
+      )
+    ),
   created_at timestamptz not null default now(),
   constraint app_users_email_lower_chk check (email = lower(email)),
   constraint app_users_password_chk check (

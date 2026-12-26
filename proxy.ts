@@ -3,10 +3,11 @@ import { getSessionFromCookieHeader } from "@/lib/authSession";
 import { hasProductEntitlement } from "@/lib/billing";
 import { readSessionAccount, type SessionAccount } from "@/lib/sessionAccount";
 import { consumeProductBudget, requestBudget } from "@/lib/productRequestBudget";
+import { API_IP_LIMIT, CRON_IP_LIMIT, checkRateLimit, clientIp } from "@/lib/authRateLimit";
 import { isCrossOriginMutation } from "@/lib/requestGuards";
 import type { SessionPayload } from "@/lib/authSession";
 
-const paidDataRoute = /^\/api\/(?:stock(?:\/|$)|market(?:\/|$)|fundamentals(?:\/|$)|signals(?:\/|$)|alerts(?:\/|$)|digest\/watchlist(?:\/|$))/;
+const paidDataRoute = /^\/api\/(?:stock(?:\/|$)|market(?:\/|$)|fundamentals(?:\/|$)|signals(?:\/|$)|alerts(?:\/|$)|digest\/watchlist(?:\/|$)|invest(?:\/|$))/;
 const pendingAccess = new Map<string, Promise<SessionAccount | null>>();
 
 function checkSession(session: SessionPayload) {
@@ -26,6 +27,21 @@ function checkSession(session: SessionPayload) {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const jsonHeaders = { "Cache-Control": "private, no-store" };
+  if (pathname.startsWith("/api/")) {
+    const ip = clientIp(request);
+    const cron = pathname.startsWith("/api/cron/");
+    const limited = await checkRateLimit(
+      cron ? `cron:ip:${ip}` : `api:ip:${ip}`,
+      cron ? CRON_IP_LIMIT.limit : API_IP_LIMIT.limit,
+      cron ? CRON_IP_LIMIT.windowMs : API_IP_LIMIT.windowMs,
+    );
+    if (!limited.ok) {
+      return NextResponse.json(
+        { error: limited.status === 503 ? "Unable to verify request limits" : "Too many requests" },
+        { status: limited.status, headers: { ...jsonHeaders, "Retry-After": String(limited.retryAfterSec) } },
+      );
+    }
+  }
   if (pathname.startsWith("/api/") && pathname !== "/api/billing/webhook" && isCrossOriginMutation(request)) {
     return NextResponse.json({ error: "Cross-origin request denied" }, { status: 403, headers: jsonHeaders });
   }
@@ -45,7 +61,9 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/api/alerts") ||
     pathname.startsWith("/api/digest/watchlist") ||
     pathname.startsWith("/api/watchlist") ||
-    pathname.startsWith("/api/holdings/");
+    pathname.startsWith("/api/holdings/") ||
+    pathname.startsWith("/api/invest/") ||
+    (pathname.startsWith("/api/billing/") && pathname !== "/api/billing/webhook");
 
   const authPage = ["/login", "/signup", "/forgot-password", "/reset-password"].includes(pathname);
   const api = pathname.startsWith("/api/");
@@ -125,5 +143,6 @@ export const config = {
     "/api/digest/watchlist",
     "/api/holdings/:path*",
     "/api/bootstrap",
+    "/api/:path*",
   ],
 };

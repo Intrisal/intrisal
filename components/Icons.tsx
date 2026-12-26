@@ -125,19 +125,11 @@ export function WatchlistIcon() {
   );
 }
 
-export function HoldingsIcon({ locked }: { locked?: boolean }) {
+export function HoldingsIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
       <rect x="3" y="7" width="18" height="13" rx="2" />
       <path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12l9 2 9-2" />
-      {locked !== undefined && (
-        <g className="holdings-nav-lock" data-locked={locked} transform="translate(22 22) scale(.82)">
-          <circle r="8" fill="var(--holdings-badge)" stroke="var(--panel)" strokeWidth="1.5" />
-          <rect x="-4" y="-.5" width="8" height="5.5" rx="1.3" fill="#10201a" stroke="none" />
-          <path d={locked ? "M-2.5-.5v-2a2.5 2.5 0 0 1 5 0v2" : "M-2.5-.5v-2a2.5 2.5 0 0 1 5 0"} stroke="#10201a" strokeWidth="1.6" />
-          <circle cy="2.25" r=".85" fill="var(--holdings-badge)" stroke="none" />
-        </g>
-      )}
     </svg>
   );
 }

@@ -14,9 +14,11 @@ export async function POST() {
     const status = await startFreeTrial(session.sub);
     return NextResponse.json(status);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not start free trial.";
-    const status = /already used/i.test(message) ? 409 : 500;
-    console.error("Failed to start free trial:", error);
-    return NextResponse.json({ error: message }, { status });
+    const message = error instanceof Error ? error.message : "";
+    if (/already used/i.test(message)) {
+      return NextResponse.json({ error: "This account has already used its free trial." }, { status: 409 });
+    }
+    console.error("Failed to start free trial");
+    return NextResponse.json({ error: "Could not start free trial." }, { status: 500 });
   }
 }

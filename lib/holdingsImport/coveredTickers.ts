@@ -10,11 +10,24 @@ const COVERED = new Set<string>([
 
 let coveredListCache: string[] | null = null;
 let platformTickers = new Set<string>();
+let pricedTickers: Set<string> | null = null;
 
 /** Platform tickers with stored research coverage, including names outside the ranked import universe. */
 export function setPlatformHoldingTickers(tickers: Iterable<string>) {
   platformTickers = new Set([...tickers].map(normalizeTicker).filter(Boolean));
   coveredListCache = null;
+}
+
+/** Tickers that have stored price data. Null means the price list has not been loaded. */
+export function setPricedHoldingTickers(tickers: Iterable<string> | null) {
+  pricedTickers = tickers ? new Set([...tickers].map(normalizeTicker).filter(Boolean)) : null;
+  coveredListCache = null;
+}
+
+function hasStoredHoldingPrice(id: string) {
+  if (!pricedTickers) return true;
+  if (pricedTickers.has(id)) return true;
+  return id.endsWith(".TO") && pricedTickers.has(id.slice(0, -3));
 }
 
 /** Sorted covered tickers for OCR whitelist matching. */
@@ -24,17 +37,17 @@ export function coveredHoldingTickers(): readonly string[] {
     for (const id of all) {
       if (isCanadianFund(id) && !id.includes(".")) all.add(`${id}.TO`);
     }
-    coveredListCache = [...all].sort((a, b) => b.length - a.length || a.localeCompare(b));
+    coveredListCache = [...all].filter(hasStoredHoldingPrice).sort((a, b) => b.length - a.length || a.localeCompare(b));
   }
   return coveredListCache;
 }
 
 export function isCoveredHoldingTicker(ticker: string) {
   const id = normalizeTicker(ticker);
-  if (COVERED.has(id) || platformTickers.has(id) || isCanadianFund(id)) return true;
-  // Accept exchange-qualified Canadian forms that normalize into covered names.
-  if (id.endsWith(".TO") && (COVERED.has(id.slice(0, -3)) || platformTickers.has(id.slice(0, -3)) || isCanadianFund(id.slice(0, -3)))) return true;
-  return false;
+  const listed = COVERED.has(id) || platformTickers.has(id) || isCanadianFund(id)
+    || (id.endsWith(".TO") && (COVERED.has(id.slice(0, -3)) || platformTickers.has(id.slice(0, -3)) || isCanadianFund(id.slice(0, -3))));
+  // Holdings import needs a stored close. A listed name without price data stays unavailable.
+  return listed && hasStoredHoldingPrice(id);
 }
 
 export function listingHintForTicker(rawTicker: string): "us" | "tsx" | "cdr" | "other" {

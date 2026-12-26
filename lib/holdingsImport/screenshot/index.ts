@@ -1,4 +1,5 @@
 export { extractHoldingsFromOcrText, type OcrExtractedRow } from "./extractRows";
+export { chooseCropTicker, cropTickerSymbols, currencyFromTableText, extractHoldingsFromQtyCostTable, looksLikeQtyCostTable, tableNumbersFromOcr } from "./qtyTable";
 export { extractHoldingsFromAlignedOcrText, extractHoldingsFromColumnOcrText, extractHoldingsFromOcrLayout, mergeOcrRows, type OcrWord } from "./layout";
 export { reconcileHoldingNumbers, inferSharesPriceValue } from "./reconcile";
 export { matchCoveredTicker, matchHoldingSymbol, matchOcrHoldingSymbol } from "./matchTicker";

@@ -7,8 +7,15 @@ export function requestBudget(path: string, method: string, query: URLSearchPara
   if (path === "/api/billing/checkout" || path === "/api/billing/start-trial" || path === "/api/billing/portal") {
     return method === "POST" ? { group: "checkout", limit: 12, weight: 1 } : null;
   }
-  if (method !== "GET" && /^\/api\/(?:watchlist|holdings|alerts|digest\/preferences)(?:\/|$)/.test(path)) {
+  if (method !== "GET" && /^\/api\/(?:watchlist|holdings|alerts|digest\/preferences|auth\/onboarding)(?:\/|$)/.test(path)) {
     return { group: "mutations", limit: 60, weight: 1 };
+  }
+  if (method === "GET" && (
+    path === "/api/auth/me" || path === "/api/billing/status" ||
+    path === "/api/watchlist" || path === "/api/watchlist/sort" ||
+    path === "/api/holdings/vault" || path === "/api/holdings/display-currency"
+  )) {
+    return { group: "search", limit: 240, weight: 1 };
   }
   if (method === "POST" && path === "/api/signals/histories/refresh") {
     return { group: "bulk", limit: 180, weight: 6 };

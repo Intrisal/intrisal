@@ -4,6 +4,7 @@ import {
   authenticateUser,
   createSessionValue,
   normalizeEmail,
+  onboardingPendingForUser,
   publicUser,
   sessionCookieOptions,
   SESSION_COOKIE,
@@ -48,7 +49,11 @@ export async function POST(request: Request) {
 
     const user = await authenticateUser(body.email ?? "", body.password ?? "");
     const response = NextResponse.json({ user: publicUser(user) });
-    response.cookies.set(SESSION_COOKIE, await createSessionValue(user), sessionCookieOptions());
+    response.cookies.set(
+      SESSION_COOKIE,
+      await createSessionValue(user, await onboardingPendingForUser(user.id)),
+      sessionCookieOptions(),
+    );
     return response;
   } catch (error) {
     if (error instanceof RequestBodyError) return NextResponse.json({ error: error.message }, { status: error.status });

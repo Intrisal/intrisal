@@ -15,7 +15,7 @@ const PLAN_FEATURES = [
   "5-year EV/NOPAT and Adjusted TTM P/E valuation history",
   "Available quarterly & TTM fundamentals and segment KPIs (coverage varies by issuer)",
   "Recent SEC EDGAR filing summaries and dividend history",
-  "Portfolio Simulation, Watchlist, and optional encrypted Holdings sync",
+  "Portfolio Simulation, Watchlist, and private Holdings",
   "Interactive visual investing lessons in Learn",
 ];
 

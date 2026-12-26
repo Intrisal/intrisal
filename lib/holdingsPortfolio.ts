@@ -32,6 +32,7 @@ export function normalizeHoldingPosition(raw: Partial<HoldingPosition> & { ticke
     account,
     ...(raw.averagePrice !== undefined ? { averagePrice: raw.averagePrice } : {}),
     ...(currency ? { currency } : {}),
+    ...(raw.targetEdited === true ? { targetEdited: true } : {}),
   };
 }
 
@@ -43,7 +44,8 @@ function isPosition(value: unknown): value is HoldingPosition {
     && Number.isFinite(p.target) && (p.target as number) >= 0 && (p.target as number) <= 100
     && (p.averagePrice === undefined || (Number.isFinite(p.averagePrice) && (p.averagePrice as number) > 0))
     && (p.currency === undefined || p.currency === "USD" || p.currency === "CAD")
-    && (p.account === undefined || typeof p.account === "string");
+    && (p.account === undefined || typeof p.account === "string")
+    && (p.targetEdited === undefined || typeof p.targetEdited === "boolean");
 }
 
 /** Parse decrypted or localStorage portfolio JSON (legacy array or v2 object). */
@@ -104,6 +106,7 @@ function mergeHoldingLots(
       account: accountFor(next),
       target: Math.max(next.target, existing.target),
       currency: mixedCurrency ? undefined : (next.currency ?? existing.currency),
+      ...(existing.targetEdited || next.targetEdited ? { targetEdited: true } : {}),
     });
   }
   return [...byKey.values()];

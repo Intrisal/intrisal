@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { HoldingsVault } from "@/lib/holdingsEnvelope";
-import { forgetHoldingsUnlockIfSignedOut, restoreHoldingsUnlock } from "@/lib/holdingsUnlock";
+import { restoreHoldingsUnlock, signedInHoldingsOwner } from "@/lib/holdingsUnlock";
 
 export type HoldingPosition = {
   ticker: string;
@@ -13,6 +13,8 @@ export type HoldingPosition = {
   account?: string;
   /** Cost currency from import; never FX-converted. */
   currency?: "USD" | "CAD";
+  /** True after the target weight has been edited. Unset targets stay unmarked. */
+  targetEdited?: boolean;
 };
 type UnlockedPortfolio = {
   ownerId: string;
@@ -24,13 +26,12 @@ type UnlockedPortfolio = {
 
 function useHoldingsSessionState() {
   const [portfolio, setPortfolio] = useState<UnlockedPortfolio | null>(null);
-  const [storage, setStorage] = useState<{ ownerId: string; encrypted: boolean } | null>(null);
   const generation = useRef(0);
   useEffect(() => {
     const openedAt = generation.current;
     const controller = new AbortController();
     void (async () => {
-      const ownerId = await forgetHoldingsUnlockIfSignedOut();
+      const ownerId = await signedInHoldingsOwner();
       if (!ownerId || controller.signal.aborted || generation.current !== openedAt) return;
       const restored = await restoreHoldingsUnlock(ownerId, controller.signal);
       if (!restored || controller.signal.aborted || generation.current !== openedAt) return;
@@ -38,7 +39,7 @@ function useHoldingsSessionState() {
     })();
     return () => controller.abort();
   }, []);
-  return { portfolio, setPortfolio, generation, storage, setStorage };
+  return { portfolio, setPortfolio, generation };
 }
 
 const HoldingsSession = createContext<ReturnType<typeof useHoldingsSessionState> | null>(null);

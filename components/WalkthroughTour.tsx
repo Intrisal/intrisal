@@ -187,7 +187,7 @@ function buildQuickSteps(showLearn: boolean): WalkthroughStep[] {
       id: "quick-my-stocks",
       chapter: "Watchlist and Holdings",
       title: "Track your watchlist and holdings",
-      body: "Review saved tickers and signal alerts in Watchlist. Use Holdings to track positions and set up encrypted sync. Home has the weekly signal digest.",
+      body: "Review saved tickers and signal alerts in Watchlist. Use Holdings to track positions. Home has the weekly signal digest.",
       targets: '#navList a[data-section="watchlist"], #navList a[data-section="holdings"]',
       show: (driver) => {
         driver.setWatchlist((prev) => prev.length ? prev : ["NVDA", "MSFT"]);
@@ -1130,12 +1130,12 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       id: "holdings-storage",
       chapter: "Holdings",
       scopes: ["holdings"],
-      title: "Protect your holdings with encrypted sync",
-      body: "Set a portfolio password to enable encrypted sync. You can unlock Holdings with that password or your recovery key.",
-      targets: ".hold-storage-trigger",
+      title: "Your holdings stay private to your account",
+      body: "Holdings open when you are signed in. They are encrypted for your account, and there is no separate holdings password.",
+      targets: "article.holdings-panel, .hold-entry",
       run: async (driver, cursor) => {
         driver.openMyStocks("holdings");
-        await cursor.moveTo(".hold-storage-trigger");
+        await cursor.moveTo("article.holdings-panel, .hold-entry");
       },
     },
     {

@@ -287,6 +287,9 @@ test("bulk budgets scale with symbols and auth endpoints keep their own rules", 
   assert.equal(requestBudget("/api/market/simulation-history", "GET", new URLSearchParams({ symbols: "MSFT,SPY,AAPL" })).weight, 3);
   assert.equal(requestBudget("/api/auth/login", "POST", new URLSearchParams()), null);
   assert.equal(requestBudget("/api/billing/webhook", "POST", new URLSearchParams()), null);
+  assert.equal(requestBudget("/api/holdings/vault", "GET", new URLSearchParams()).group, "search");
+  assert.equal(requestBudget("/api/auth/onboarding", "POST", new URLSearchParams()).group, "mutations");
+  assert.equal(requestBudget("/api/auth/me", "GET", new URLSearchParams()).limit, 240);
 });
 
 test("missing closes and partial moving-average windows cannot produce a rating from those inputs", () => {

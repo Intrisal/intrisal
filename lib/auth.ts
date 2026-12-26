@@ -20,6 +20,11 @@ import { isMissingSessionVersion } from "@/lib/adminData";
 import type { GoogleProfile } from "@/lib/googleOAuth";
 import { TERMS_VERSION } from "@/lib/legal";
 import { authSecretOrEmpty } from "@/lib/authSecret";
+import {
+  isMissingOnboardingProgress,
+  isOnboardingProgress,
+  type OnboardingProgress,
+} from "@/lib/onboardingProgress";
 
 export { HEAR_ABOUT_OPTIONS, type HearAbout } from "@/lib/authOptions";
 
@@ -148,6 +153,50 @@ export async function createSessionValue(user: Pick<AppUser, "id" | "email" | "n
   return createSessionToken(user, onboardingPending);
 }
 
+export async function readOnboardingProgress(userId: string): Promise<{ available: boolean; progress: OnboardingProgress | null }> {
+  try {
+    const rows = await rest<{ onboarding_progress: string | null }[]>("app_users", {
+      id: "eq." + userId,
+      select: "onboarding_progress",
+      limit: "1",
+    });
+    if (!rows.length) throw new Error("Account unavailable");
+    const progress = rows[0]!.onboarding_progress;
+    return { available: true, progress: isOnboardingProgress(progress) ? progress : null };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (isMissingOnboardingProgress(message)) return { available: false, progress: null };
+    throw error;
+  }
+}
+
+export async function writeOnboardingProgress(userId: string, progress: OnboardingProgress | null) {
+  try {
+    await rest("app_users", { id: "eq." + userId }, { onboarding_progress: progress }, "PATCH");
+    return true;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (isMissingOnboardingProgress(message)) return false;
+    throw error;
+  }
+}
+
+export async function onboardingPendingForUser(userId: string, fallback = false) {
+  const stored = await readOnboardingProgress(userId).catch(() => ({ available: false, progress: null }));
+  if (!stored.available) return fallback;
+  return stored.progress !== null;
+}
+
+async function insertAppUser(row: Record<string, unknown>) {
+  try {
+    return await rest<StoredUser[]>("app_users", { select: USER_SELECT }, { ...row, onboarding_progress: "appearance" }, "POST", "return=representation");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (!isMissingOnboardingProgress(message)) throw error;
+    return rest<StoredUser[]>("app_users", { select: USER_SELECT }, row, "POST", "return=representation");
+  }
+}
+
 export { SESSION_COOKIE, sessionCookieOptions };
 export type { SessionPayload };
 
@@ -241,25 +290,19 @@ export async function createUser(input: {
     throw new Error("An account with that email already exists");
   }
 
-  const rows = await rest<StoredUser[]>(
-    "app_users",
-    { select: USER_SELECT },
-    {
-      name,
-      email,
-      auth_provider: "password",
-      password_hash: await hashPassword(input.password),
-      google_sub: null,
-      hear_about: input.hearAbout,
-      hear_about_other: other,
-      trial_used: false,
-      trial_ends_at: null,
-      terms_accepted_at: new Date().toISOString(),
-      terms_version: TERMS_VERSION,
-    },
-    "POST",
-    "return=representation",
-  );
+  const rows = await insertAppUser({
+    name,
+    email,
+    auth_provider: "password",
+    password_hash: await hashPassword(input.password),
+    google_sub: null,
+    hear_about: input.hearAbout,
+    hear_about_other: other,
+    trial_used: false,
+    trial_ends_at: null,
+    terms_accepted_at: new Date().toISOString(),
+    terms_version: TERMS_VERSION,
+  });
   const user = Array.isArray(rows) ? rows[0] : rows;
   if (!user?.id) throw new Error("Could not create account");
   return toAppUser(user);
@@ -309,25 +352,19 @@ export async function upsertGoogleUser(profile: GoogleProfile, acceptedTermsVers
 
   if (acceptedTermsVersion !== TERMS_VERSION) throw new GoogleSignupConsentRequired();
 
-  const rows = await rest<StoredUser[]>(
-    "app_users",
-    { select: USER_SELECT },
-    {
-      name,
-      email,
-      auth_provider: "google",
-      password_hash: null,
-      google_sub: profile.sub,
-      hear_about: null,
-      hear_about_other: null,
-      trial_used: false,
-      trial_ends_at: null,
-      terms_accepted_at: new Date().toISOString(),
-      terms_version: acceptedTermsVersion,
-    },
-    "POST",
-    "return=representation",
-  );
+  const rows = await insertAppUser({
+    name,
+    email,
+    auth_provider: "google",
+    password_hash: null,
+    google_sub: profile.sub,
+    hear_about: null,
+    hear_about_other: null,
+    trial_used: false,
+    trial_ends_at: null,
+    terms_accepted_at: new Date().toISOString(),
+    terms_version: acceptedTermsVersion,
+  });
   const user = Array.isArray(rows) ? rows[0] : rows;
   if (!user?.id) throw new Error("Could not create Google account");
   return { user: toAppUser(user), created: true };

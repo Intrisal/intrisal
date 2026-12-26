@@ -12,8 +12,7 @@ export async function GET() {
       { tickers },
       { headers: { "Cache-Control": "private, max-age=300, must-revalidate" } },
     );
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to list tickers";
-    return NextResponse.json({ error: message }, { status: 502 });
+  } catch {
+    return NextResponse.json({ error: "Failed to list tickers" }, { status: 502 });
   }
 }

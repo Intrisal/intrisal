@@ -2,10 +2,10 @@ import { DEFAULT_ACCOUNT } from "@/lib/holdingsPortfolio";
 import { holdingSymbol, UNAVAILABLE_HOLDING, UNRECOGNIZABLE_HOLDING } from "../availability";
 import { isCoveredHoldingTicker, listingHintForTicker } from "../coveredTickers";
 import { normHeader } from "../detect";
-import { matchCoveredTicker, matchHoldingSymbol, matchOcrHoldingSymbol, repairLeadingTicker } from "./matchTicker";
+import { matchCoveredTicker, matchHoldingSymbol, matchOcrHoldingSymbol, pickHoldingSymbol } from "./matchTicker";
 import { matchCoveredCompanyName } from "./names";
 import { averageCostFromAllTimeReturn, holdingNumbersAgree, holdingsNumbersIn, inferSharesPriceValue, parseAllTimeReturnText, parseHoldingQuantity, recoverSharesFromPriceValue, reconcileHoldingNumbers, sharesLookDecimalShifted } from "./reconcile";
-import { accountFromHoldingsText, positionFromBrokerLine, type OcrExtractedRow } from "./extractRows";
+import { accountFromHoldingsText, dropSpuriousScreenshotHoldings, isAccountTitleLine, positionFromBrokerLine, repairHoldingsOcrText, type OcrExtractedRow } from "./extractRows";
 import type { ImportCurrency } from "../types";
 
 export type OcrWord = {
@@ -139,6 +139,7 @@ export function classifyHoldingsHeader(label: string): ColumnRole {
   if (/\b(book value|book cost|total cost|cost basis total|adjusted book|total book|valeur comptable|cout comptable)\b/.test(key)) return "bookValue";
   if (key === "cost basis" || key === "cost" || key === "cst") return "bookValue";
   if (/\b(market value|mkt value|current value|current balance|market val|position value|total value|valeur marchande)\b/.test(key)) return "marketValue";
+  if (key === "total") return "marketValue";
   if (/\b(last price|market price|most recent price|last|price)\b/.test(key) && !/\bpaid\b/.test(key)) return "marketPrice";
   if (/\b(currency|ccy|devise)\b/.test(key)) return "currency";
   return "ignore";
@@ -191,6 +192,9 @@ const HEADER_PHRASES = ([
   { phrase: "price cost", role: "stackedPriceCost" },
   { phrase: "last avg", role: "stackedPriceCost" },
   { phrase: "total value", role: "marketValue" },
+  { phrase: "total", role: "marketValue" },
+  { phrase: "alloc", role: "ignore" },
+  { phrase: "ccy", role: "currency" },
   { phrase: "acc allocation", role: "ignore" },
   { phrase: "todays return", role: "ignore" },
   { phrase: "p l", role: "ignore" },
@@ -254,7 +258,7 @@ function headerPhrases(line: OcrLine): Column[] {
     if (!matched) {
       const label = words[index].text;
       const role = classifyHoldingsHeader(label);
-      if (role !== "ignore" || /^(allocation|change|return|pnl|pal)$/i.test(foldHeader(label))) matched = { role, label, end: index + 1 };
+      if (role !== "ignore" || /^(allocation|alloc|change|return|pnl|pal)$/i.test(foldHeader(label))) matched = { role, label, end: index + 1 };
     }
     if (!matched) {
       index += 1;
@@ -411,35 +415,38 @@ function looksLikeTickerToken(line: OcrLine) {
 
 function isHoldingLabelLine(text: string) {
   const trimmed = text.trim();
-  // OPEN is Opendoor when the line is a holding card, not an "Open Qty" header.
-  if (/^open\b/i.test(trimmed) && /\$\s*\d/.test(trimmed)) return false;
-  return /^(avg\.?|average|shares?|qty|quantity|units|market|mkt|book|cost|price|last|open|closed|total)\b/i.test(trimmed);
+  // OPEN is Opendoor. Only "Open Qty" style headers are labels.
+  if (/^open\s+(qty|quantity|positions?|orders?)\b/i.test(trimmed)) return true;
+  if (/^open\b/i.test(trimmed)) return false;
+  return /^(avg\.?|average|shares?|qty|quantity|units|market|mkt|book|cost|price|last|closed|total)\b/i.test(trimmed);
 }
 
-function tickerFromLine(line: OcrLine) {
-  if (isHoldingLabelLine(line.text)) return null;
-  const exact = line.words.map(word => matchCoveredTicker(word.text)).find(match => match?.exact && match.ticker.length > 1);
-  if (exact) return exact;
-  const leading = repairLeadingTicker(line.words[0]?.text ?? "") ?? matchOcrHoldingSymbol(line.words[0]?.text ?? "", line.text);
-  if (leading) return leading;
-  if (/^[A-Z][A-Z0-9.]{1,6}$/i.test(line.words[0]?.text.trim() ?? "")) {
-    return matchCoveredCompanyName(line.text) ?? matchOcrHoldingSymbol(line.words[0]?.text ?? "", line.text);
+function stripLeadingLogoWords(words: OcrWord[]) {
+  const kept = [...words];
+  while (kept.length > 1) {
+    const lead = kept[0];
+    const leadMatch = matchOcrHoldingSymbol(lead.text, kept.map(word => word.text).join(" ")) ?? matchHoldingSymbol(lead.text);
+    if (!leadMatch || isCoveredHoldingTicker(leadMatch.ticker) || leadMatch.ticker.length > 3) break;
+    const laterSymbol = kept.slice(1).some(word => matchCoveredTicker(word.text) || matchOcrHoldingSymbol(word.text, kept.map(item => item.text).join(" ")));
+    if (!laterSymbol) break;
+    kept.shift();
   }
-  for (let index = 1; index < line.words.length; index++) {
-    const word = line.words[index];
-    const prev = line.words[index - 1]?.text.toUpperCase() ?? "";
-    const next = line.words[index + 1]?.text.toUpperCase() ?? "";
-    const token = word.text.toUpperCase();
-    if ((token === "COST" && (/^(AVERAGE|AVG|BOOK|TOTAL|UNIT)$/.test(prev) || /^(BASIS|SHARE|PER|UNIT)$/.test(next)))
-      || (token === "VALUE" && /^(MARKET|BOOK|MKT|TOTAL)$/.test(prev))
-      || (token === "PRICE" && /^(AVG|AVERAGE|LAST|MARKET|PAID)$/.test(prev))) {
-      continue;
-    }
-    const match = matchCoveredTicker(word.text) ?? matchOcrHoldingSymbol(word.text, line.text);
-    if (match && match.ticker.length > 1) return match;
-  }
-  const joined = line.words.slice(0, 3).map(word => word.text).join("");
-  return matchCoveredTicker(joined) ?? matchCoveredCompanyName(line.text);
+  return kept;
+}
+
+function tickerFromLine(line: OcrLine, next = "") {
+  if (isHoldingLabelLine(line.text) || isAccountTitleLine(line.text, next)) return null;
+  const words = stripLeadingLogoWords(line.words);
+  const text = words.map(word => word.text).join(" ");
+  const picked = pickHoldingSymbol(words.map(word => word.text), text);
+  const match = picked?.match ?? matchCoveredTicker(words.slice(0, 3).map(word => word.text).join("")) ?? matchCoveredCompanyName(text);
+  // A 2-3 letter uncovered token without a holding quote is logo noise, not a holding.
+  if (match && !isCoveredHoldingTicker(match.ticker) && match.ticker.length <= 3 && !hasHoldingQuote(`${line.text} ${next}`)) return null;
+  return match;
+}
+
+function hasHoldingQuote(text: string) {
+  return /(?:^|[^+\-])\$\s*\d/.test(text) || /\$\s*\d[\d,.]*\s*(USD|CAD)\b/i.test(text);
 }
 
 function sameHolding(line: OcrLine, ticker: string) {
@@ -575,10 +582,11 @@ function rowFromColumns(line: OcrLine, columns: Column[], lineNo: number, accoun
   const tickerColumn = columns.find(column => column.role === "ticker");
   const tickerText = tickerColumn ? cellText(line.words, tickerColumn, columns) : line.text;
   const tickerMatches = tickerText.split(/\s+/).map(token => matchOcrHoldingSymbol(token, line.text)).filter((match): match is NonNullable<typeof match> => Boolean(match));
-  const tickerMatch = tickerMatches.find(match => match.exact && isCoveredHoldingTicker(match.ticker))
+  const tickerMatch = tickerFromLine(line)
+    ?? tickerMatches.find(match => match.exact && isCoveredHoldingTicker(match.ticker))
+    ?? pickHoldingSymbol(tickerText.split(/\s+/), line.text)?.match
     ?? tickerMatches.find(match => match.exact)
-    ?? tickerMatches[0]
-    ?? tickerFromLine(line);
+    ?? tickerMatches[0];
   if (!tickerMatch) {
     const hasNumbers = numbersIn(line.text).length >= 2 || /\$\s*\d/.test(line.text);
     if (!hasNumbers) return null;
@@ -759,9 +767,10 @@ function labeledValue(text: string, label: RegExp) {
 }
 
 function labeledShareCount(text: string) {
-  return labeledValue(text, /(?:qty|quantity|units|quantit[eé])\s*[:\-]?\s*\$?(-?\d[\d,]*(?:\.\d+)?)/i)
-    ?? labeledValue(text, /(?:shares|share)\s*[:\-]?\s*(?!\$)(-?\d[\d,]*(?:\.\d+)?)/i)
-    ?? labeledValue(text, /(-?\d[\d,]*(?:\.\d+)?)\s*(?:shares|share|shs|units)\b/i);
+  const repaired = repairHoldingsOcrText(text);
+  return labeledValue(repaired, /(?:qty|quantity|units|quantit[eé])\s*[:\-]?\s*\$?(-?\d[\d,]*(?:\.\d+)?)/i)
+    ?? labeledValue(repaired, /(?:shares|share)\s*[:\-]?\s*(?!\$)(-?\d[\d,]*(?:\.\d+)?)/i)
+    ?? labeledValue(repaired, /(-?\d[\d,]*(?:\.\d+)?)\s*(?:shares|share|shs|units)\b/i);
 }
 
 function labeledMarketFromSharesLine(text: string) {
@@ -770,7 +779,7 @@ function labeledMarketFromSharesLine(text: string) {
 
 function rowFromCard(lines: OcrLine[], start: number, lineNo: number, account: string): { row: OcrExtractedRow | null; next: number } {
   const line = lines[start];
-  const tickerMatch = tickerFromLine(line);
+  const tickerMatch = tickerFromLine(line, lines[start + 1]?.text ?? "");
   if (!tickerMatch) {
     const nextLine = lines[start + 1];
     const context = nextLine ? `${line.text} ${nextLine.text}` : line.text;
@@ -806,7 +815,7 @@ function rowFromCard(lines: OcrLine[], start: number, lineNo: number, account: s
   while (next < lines.length && block.length < 7 && !ACCOUNT_RE.test(lines[next].text) && !looksLikeHeader(headerPhrases(lines[next]))) {
     const nextTicker = tickerFromLine(lines[next]);
     if (nextTicker && nextTicker.ticker !== tickerMatch.ticker) break;
-    if (!nextTicker && looksLikeTickerToken(lines[next]) && !isHoldingLabelLine(lines[next].text)) break;
+    if (!nextTicker && looksLikeTickerToken(lines[next]) && !isHoldingLabelLine(lines[next].text) && !/\bshares?\b/i.test(lines[next].text)) break;
     block.push(lines[next]);
     next += 1;
   }
@@ -945,7 +954,7 @@ export function extractHoldingsFromOcrLayout(
     }
   }
 
-  if (rows.some(row => row.shares > 0)) return dedupe(rows);
+  if (rows.some(row => row.shares > 0)) return dropSpuriousScreenshotHoldings(dedupe(rows));
 
   const cards: OcrExtractedRow[] = [];
   let cursor = 0;
@@ -961,7 +970,7 @@ export function extractHoldingsFromOcrLayout(
     if (card.row) cards.push(card.row);
     cursor = card.row ? card.next : cursor + 1;
   }
-  return dedupe(cards.length ? cards : rows);
+  return dropSpuriousScreenshotHoldings(dedupe(cards.length ? cards : rows));
 }
 
 function headerColumnsFromText(line: string): Column[] | null {
@@ -993,7 +1002,7 @@ export function extractHoldingsFromAlignedOcrText(
   text: string,
   options?: { defaultAccount?: string },
 ): OcrExtractedRow[] {
-  const rawLines = text.split(/\r?\n/).map(line => line.replace(/\t/g, "    ")).filter(line => line.trim());
+  const rawLines = repairHoldingsOcrText(text).split(/\r?\n/).map(line => line.replace(/\t/g, "    ")).filter(line => line.trim());
   let columns: Column[] | null = null;
   let account = options?.defaultAccount?.trim() || DEFAULT_ACCOUNT;
   const rows: OcrExtractedRow[] = [];
@@ -1027,7 +1036,7 @@ export function extractHoldingsFromAlignedOcrText(
     const row = rowFromColumns({ words, text: cleaned.trim(), y: index }, columns, index + 1, account);
     if (row) rows.push(row);
   });
-  return dedupe(rows);
+  return dropSpuriousScreenshotHoldings(dedupe(rows), text);
 }
 
 function columnRoleFromHeader(line: string): ColumnRole | null {
@@ -1040,7 +1049,7 @@ export function extractHoldingsFromColumnOcrText(
   text: string,
   options?: { defaultAccount?: string },
 ): OcrExtractedRow[] {
-  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const lines = repairHoldingsOcrText(text).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const tickers: { match: NonNullable<ReturnType<typeof matchCoveredTicker>> | null; line: number }[] = [];
   const columns = new Map<ColumnRole, number[]>();
   let account = options?.defaultAccount?.trim() || DEFAULT_ACCOUNT;
@@ -1058,7 +1067,7 @@ export function extractHoldingsFromColumnOcrText(
       return;
     }
     const first = line.split(/\s+/)[0] ?? "";
-    const ticker = matchCoveredTicker(first) ?? matchCoveredCompanyName(line) ?? matchOcrHoldingSymbol(first, line);
+    const ticker = pickHoldingSymbol(line.split(/\s+/), line)?.match ?? matchCoveredCompanyName(line);
     const numbers = numbersIn(line);
     const uncoveredTicker = !ticker && /^[A-Z][A-Z0-9.]{1,6}$/.test(first.toUpperCase()) && numbers.length === 0;
     if ((ticker || uncoveredTicker) && numbers.length === 0) {
@@ -1079,7 +1088,7 @@ export function extractHoldingsFromColumnOcrText(
   const shares = columns.get("shares") ?? [];
   if (tickers.length < 2 || shares.length !== tickers.length) return [];
 
-  return dedupe(tickers.flatMap((ticker, index) => {
+  return dropSpuriousScreenshotHoldings(dedupe(tickers.flatMap((ticker, index) => {
     if (!ticker.match) {
       return [buildRow({
         line: ticker.line,
@@ -1129,7 +1138,7 @@ export function extractHoldingsFromColumnOcrText(
       short: false,
       option: false,
     });
-  }));
+  })), text);
 }
 
 export function mergeOcrRows(primary: OcrExtractedRow[], fallback: OcrExtractedRow[]) {

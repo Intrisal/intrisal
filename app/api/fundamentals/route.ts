@@ -57,8 +57,7 @@ export async function GET(request: Request) {
     return NextResponse.json(snapshots[0], {
       headers: { "Cache-Control": "private, max-age=120, must-revalidate" },
     });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to load fundamentals";
-    return NextResponse.json({ error: message }, { status: 502 });
+  } catch {
+    return NextResponse.json({ error: "Failed to load fundamentals" }, { status: 502 });
   }
 }

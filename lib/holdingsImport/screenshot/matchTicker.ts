@@ -1,6 +1,6 @@
 import { normalizeTicker } from "@/lib/market";
 import { holdingSymbol } from "../availability";
-import { coveredHoldingTickers, isCoveredHoldingTicker } from "../coveredTickers";
+import { isCoveredHoldingTicker } from "../coveredTickers";
 
 /** Common OCR glyph swaps — only applied at the same character length. */
 const OCR_CONFUSIONS: Record<string, string[]> = {
@@ -92,7 +92,9 @@ export function matchCoveredTicker(raw: string): TickerMatch | null {
     };
   }
 
-  // Same-length glyph confusions only (AAP1 → AAPL). Never shorten DIREXION → D.
+  // Same-length glyph confusions only (AAP1 → AAPL, VETA → META). Never shorten DIREXION → D.
+  // Two-letter tokens stay as read. WV is not rewritten as WM.
+  if (cleaned.replace(/\.TO$/, "").length <= 2) return null;
   const glyphHits = new Set<string>();
   for (const variant of expandSameLengthVariants(cleaned)) {
     const id = normalizeTicker(variant);
@@ -106,18 +108,8 @@ export function matchCoveredTicker(raw: string): TickerMatch | null {
     return { ticker, exact: false, from: cleaned };
   }
 
-  // Truncation completion: AAP → AAPL only if unique and token has 3+ chars.
-  if (cleaned.length >= 3 && cleaned.length <= 5 && !cleaned.includes(".")) {
-    const completions = coveredHoldingTickers().filter(t => {
-      const id = normalizeTicker(t);
-      return id.startsWith(cleaned) && id.length <= cleaned.length + 2 && id.length > 1;
-    });
-    const unique = [...new Set(completions.map(normalizeTicker))];
-    if (unique.length === 1 && isCoveredHoldingTicker(unique[0])) {
-      return { ticker: unique[0], exact: false, from: cleaned };
-    }
-  }
-
+  // A shorter token is not completed into a longer covered ticker.
+  // SOX stays SOX. It does not become SOXX, and COW does not become COWZ.
   return null;
 }
 
@@ -134,6 +126,50 @@ export function matchHoldingSymbol(raw: string): TickerMatch | null {
   const symbol = holdingSymbol(raw);
   if (!symbol || isCoveredHoldingTicker(symbol)) return null;
   return { ticker: symbol, exact: true, from: symbol };
+}
+
+function priceTokenIndex(tokens: string[]) {
+  const dollar = tokens.findIndex(token => /\$\s*\d/.test(token) || token === "$");
+  if (dollar >= 0) return dollar;
+  return tokens.findIndex(token => /^\d[\d,]*\.\d{2}$/.test(token.replace(/[^0-9.]/g, "")));
+}
+
+/**
+ * Choose the holding symbol on a card line.
+ * A logo can OCR as a short fake ticker in front of the real symbol, so the
+ * symbol nearest the price wins, and a covered ticker beats an uncovered one.
+ */
+export function pickHoldingSymbol(tokens: string[], line: string): { match: TickerMatch; index: number } | null {
+  const candidates: Array<{ match: TickerMatch; index: number }> = [];
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index] ?? "";
+    const match = matchCoveredTicker(token) ?? matchOcrHoldingSymbol(token, line);
+    if (!match || match.ticker.length < 2) continue;
+    candidates.push({ match, index });
+  }
+  if (!candidates.length) return null;
+  // Logos often OCR as a short uncovered symbol in front of the real ticker.
+  const withoutLogo = candidates.filter(item => {
+    const laterSymbol = candidates.some(other => other.index > item.index);
+    if (!laterSymbol || isCoveredHoldingTicker(item.match.ticker)) return true;
+    return item.match.ticker.length > 3;
+  });
+  const rankedCandidates = withoutLogo.length ? withoutLogo : candidates;
+  const covered = rankedCandidates.filter(item => isCoveredHoldingTicker(item.match.ticker));
+  const pool = covered.length ? covered : rankedCandidates;
+  const priceAt = priceTokenIndex(tokens);
+  if (priceAt < 0) return pool[0] ?? null;
+  const beforePrice = pool.filter(item => item.index < priceAt);
+  const ranked = (beforePrice.length ? beforePrice : pool).slice().sort((left, right) => {
+    // A logo often OCRs as a short fake symbol. Prefer the longer holding ticker.
+    if (!covered.length && left.match.ticker.length !== right.match.ticker.length) {
+      return right.match.ticker.length - left.match.ticker.length;
+    }
+    const leftDistance = Math.abs(priceAt - left.index);
+    const rightDistance = Math.abs(priceAt - right.index);
+    return leftDistance - rightDistance || right.index - left.index;
+  });
+  return ranked[0] ?? null;
 }
 
 /** Lowercase OCR of a holding symbol, only when that token leads a holding card. */

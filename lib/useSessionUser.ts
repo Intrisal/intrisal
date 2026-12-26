@@ -7,6 +7,7 @@ export type SessionUser = {
   email: string;
   name: string;
   onboardingPending: boolean;
+  onboardingProgress?: string | null;
 };
 
 let pendingSession: Promise<SessionUser | null> | undefined;
@@ -84,12 +85,6 @@ export function useSessionUser({ reuseResolvedSession = false } = {}) {
 }
 
 export async function signOutAndReload() {
-  try {
-    const { forgetHoldingsUnlock } = await import("@/lib/holdingsUnlock");
-    await forgetHoldingsUnlock();
-  } catch {
-    /* still sign out */
-  }
   try {
     await fetch("/api/auth/logout", { method: "POST" });
   } catch {

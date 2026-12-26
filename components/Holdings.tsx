@@ -5,21 +5,19 @@ import { allHoldingColumns, defaultHoldingColumns, holdingBadgeBits, holdingBadg
 import { BrandLogo } from "./BrandLogo";
 import { MuseDisruptionContext } from "@/components/MuseDisruptionContext";
 import { SignalDataWarning } from "./SignalDataWarning";
-import { HoldingsStorageDialog, type PreparedHoldingsKey } from "./HoldingsStorageDialog";
-import { HoldingsVaultMotion } from "./HoldingsVaultMotion";
 import { HoldingsShareModal, type HoldingsShareData } from "./HoldingsShareCard";
 import { HoldingsActionPlanModal } from "./HoldingsActionPlan";
 import { depositSnapshot, type InvestDraft } from "@/lib/holdingsActionPlan";
 import { useHoldingsSession, type HoldingPosition as Position } from "./HoldingsSession";
-import { cashCurrency, cashId, holdingDrift, holdingsStorageKey, holdingValuation, listingCurrency, readLocalHoldings, readPositions, rebalanceZone, roundWeight, type Currency } from "@/lib/holdingsWeights";
+import { cashCurrency, cashId, holdingDrift, holdingsStorageKey, holdingTargetIsSet, holdingValuation, listingCurrency, rebalanceZone, roundWeight, targetsFromCurrentWeights, type Currency } from "@/lib/holdingsWeights";
 import { DEFAULT_ACCOUNT, mergeHoldingsByKey, positionAccount, positionKey, serializePortfolio } from "@/lib/holdingsPortfolio";
 import { headline, sans } from "./landing/publicFonts";
 import { HoldingsSetup } from "./HoldingsSetup";
 import { HoldingsImportDialog } from "./HoldingsImport";
 import { displayCompanyName, isKnownFund, normalizeTicker } from "@/lib/market";
 import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDirectory";
-import { decryptHoldings, encryptHoldings, unlockHoldingsKey } from "@/lib/holdingsCrypto";
-import { forgetHoldingsUnlock, rememberHoldingsUnlock, restoreHoldingsUnlock } from "@/lib/holdingsUnlock";
+import { encryptHoldings } from "@/lib/holdingsCrypto";
+import { migrateLegacyHoldings, openHoldingsPortfolio } from "@/lib/holdingsUnlock";
 import type { HoldingsEnvelope, HoldingsVault } from "@/lib/holdingsEnvelope";
 import type { StockQuote } from "@/lib/useMarketData";
 import { stockSignalClass, type StockSignal } from "@/lib/stockSignal";
@@ -36,8 +34,7 @@ type InvestHandoff = {
   onInvestDraftClose?: () => void;
 };
 type FxRate = { cadPerUsd: number; date: string };
-type StorageMode = "local" | "encrypted";
-type StorageAction = "add" | "cash" | "import" | "csv" | "settings";
+type StorageAction = "add" | "cash" | "import" | "csv";
 const holdingEditorKey = (p: Position) => cashCurrency(p.ticker) ? p.ticker : positionKey(p.ticker, p.account);
 type QuoteCatalog = {
   quotes: Record<string, StockQuote>;
@@ -59,7 +56,7 @@ async function requestVault(write?: { revision: string | null; envelope: Holding
     signal,
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error ?? "Could not connect to encrypted sync.");
+  if (!response.ok) throw new Error(result.error ?? "Could not save holdings.");
   return result.vault;
 }
 const tickerPattern = /^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/;
@@ -499,7 +496,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   sandbox?: boolean;
   onBacktest?: (state: SimState) => void;
 }) {
-  const { portfolio, setPortfolio, generation, setStorage } = useHoldingsSession();
+  const { portfolio, setPortfolio, generation } = useHoldingsSession();
   const savedColumns = useSyncExternalStore(subscribeHoldingsView, () => readHoldingColumns(ownerId), () => defaultHoldingColumns);
   const [demoColumns, setDemoColumns] = useState(defaultHoldingColumns);
   const columns = sandbox ? demoColumns : savedColumns;
@@ -552,16 +549,15 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const openedUnlocked = useRef(!!unlocked);
   const [localPositions, setLocalPositions] = useState<Position[]>(() => (sandbox ? SANDBOX_HOLDINGS : []));
   const positions = unlocked?.positions ?? localPositions;
-  const [mode, setMode] = useState<StorageMode | null>(sandbox ? "local" : unlocked ? "encrypted" : null);
-  const [storageAction, setStorageAction] = useState<StorageAction | null>(null);
-  const [showLockMotion, setShowLockMotion] = useState(false);
   const saving = !!unlocked?.saving;
   const saveInFlight = useRef(false);
-  const localUpdatesAllowed = useRef(false);
   const [ready, setReady] = useState(sandbox || !!unlocked);
   const [vaultCheck, setVaultCheck] = useState(0);
   const [loadError, setLoadError] = useState("");
-  const [promptVault, setPromptVault] = useState<HoldingsVault | null>(null);
+  const [legacyHoldings, setLegacyHoldings] = useState(false);
+  const [legacySecret, setLegacySecret] = useState("");
+  const [legacyRecovery, setLegacyRecovery] = useState(false);
+  const [legacyBusy, setLegacyBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [editor, setEditor] = useState<string | null>(null);
   const removeDialog = useRef<HTMLDialogElement>(null);
@@ -603,21 +599,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       onInvestDraftClose?.();
     }
   }
-  useEffect(() => {
-    if (sandbox || !ready) return;
-    setStorage({ ownerId, encrypted: mode === "encrypted" });
-  }, [mode, ownerId, ready, sandbox, setStorage]);
-
-  const locked = !sandbox && mode === "encrypted" && !unlocked;
-  useEffect(() => {
-    if (!showLockMotion) return;
-    const timer = window.setTimeout(() => setShowLockMotion(false), 1100);
-    return () => window.clearTimeout(timer);
-  }, [showLockMotion]);
-  const modeKey = storageKey + ".mode";
   const skipKey = storageKey + ".setupSkipped";
   const [skipped, setSkipped] = useState(false);
-  const unlockRequested = useRef(false);
   const addedDuringSetup = useRef(false);
   function skipSetup(value: boolean) {
     setSkipped(value);
@@ -631,7 +614,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     try { setSkipped(localStorage.getItem(skipKey) === "1"); } catch {}
   }, [skipKey, sandbox]);
   const canEdit = ready && (sandbox || !!unlocked) && !saving;
-  const canAddWatchlist = canEdit && !locked && watchlistReady && missingWatchlistTickers(positions).length > 0;
+  const canAddWatchlist = canEdit && watchlistReady && missingWatchlistTickers(positions).length > 0;
   const needsFx = positions.some(p => p.shares > 0 && listingCurrency(p.ticker) !== currency);
   useEffect(() => () => {
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
@@ -640,60 +623,37 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     if (sandbox) return;
     if (openedUnlocked.current && vaultCheck === 0) return;
     const controller = new AbortController();
-    function readLocal() {
-      setLocalPositions(readLocalHoldings(storageKey));
-      localUpdatesAllowed.current = true;
-    }
     async function openSavedPortfolio() {
       const openedAt = generation.current;
       setReady(false);
       setLoadError("");
-      localUpdatesAllowed.current = false;
+      setLegacyHoldings(false);
       try {
-        const vault = await requestVault(undefined, controller.signal);
-        if (controller.signal.aborted) return;
-        if (vault) {
-          setMode("encrypted");
-          setLocalPositions([]);
-          const restored = await restoreHoldingsUnlock(ownerId, controller.signal);
-          if (controller.signal.aborted || generation.current !== openedAt) return;
-          if (restored) setPortfolio(restored);
-          if (unlockRequested.current) {
-            unlockRequested.current = false;
-            setPromptVault(vault);
-            setStorageAction("settings");
-          }
+        const opened = await openHoldingsPortfolio(ownerId, controller.signal);
+        if (controller.signal.aborted || generation.current !== openedAt || !opened) return;
+        if (opened === "legacy") {
+          setLegacyHoldings(true);
           setReady(true);
           return;
         }
-      } catch {
-        if (!controller.signal.aborted) setLoadError("Could not check for encrypted holdings. Please try again.");
-        return;
-      }
-      try {
-        readLocal();
-        setMode(null);
+        if (opened === "unavailable") {
+          setLoadError("Holdings for this account could not be opened in this browser.");
+          setReady(true);
+          return;
+        }
+        setPortfolio(opened);
+        setLocalPositions([]);
         setReady(true);
       } catch {
-        setLoadError("Holdings could not be read from this browser.");
+        if (!controller.signal.aborted) setLoadError("Could not load holdings. Please try again.");
       }
     }
     void openSavedPortfolio();
-    const sync = (e: StorageEvent) => {
-      if (!localUpdatesAllowed.current || e.key !== storageKey) return;
-      try { readLocal(); } catch { setMessage("Holdings could not be read from this browser."); }
-    };
-    window.addEventListener("storage", sync);
-    return () => {
-      controller.abort();
-      window.removeEventListener("storage", sync);
-    };
-  }, [modeKey, storageKey, vaultCheck]);
+    return () => controller.abort();
+  }, [ownerId, storageKey, vaultCheck]);
   useEffect(() => {
     function onPageShow(event: PageTransitionEvent) {
       if (!event.persisted) return;
-      setStorageAction(null);
-      setPromptVault(null);
       pendingEditor.current = null;
       clearEditorCloseTimer();
       setEditor(null);
@@ -772,7 +732,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       document.removeEventListener("visibilitychange", refresh);
     };
   }, []);
-  const visiblePositions = locked ? [] : positions;
+  const visiblePositions = positions;
   const rows = visiblePositions.map(p => {
     const { value, cash, unitPrice, factor } = holdingValuation(p, quotes[p.ticker], currency, fx?.cadPerUsd);
     const cost = !cash && p.shares > 0 && p.averagePrice !== undefined && factor !== null
@@ -789,8 +749,21 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     : summary, { amount: 0, cost: 0, count: 0 });
   const assigned = visiblePositions.reduce((sum, p) => sum + p.target, 0);
   const displayedAssigned = roundWeight(assigned);
+  const targetsUnset = positions.length > 0 && positions.every(position => !holdingTargetIsSet(position));
+  useEffect(() => {
+    if (sandbox || !ready || !unlocked || saving || loading || !targetsUnset) return;
+    if (!positions.some(position => !cashCurrency(position.ticker) && position.shares > 0)) return;
+    if (needsFx && !fx) return;
+    const values = positions.map(position => holdingValuation(position, quotes[position.ticker], currency, fx?.cadPerUsd).value);
+    if (positions.some((position, index) => position.shares > 0 && values[index] === null)) return;
+    const weights = targetsFromCurrentWeights(values.map(value => value ?? 0));
+    if (weights.every(weight => weight === 0)) return;
+    const next = positions.map((position, index) => ({ ...position, target: weights[index] }));
+    if (next.every((position, index) => position.target === positions[index].target)) return;
+    void save(next);
+  }, [sandbox, ready, unlocked, saving, loading, targetsUnset, positions, quotes, currency, fx, needsFx]);
   const cashBalance = rows.reduce((sum, r) => sum + (r.cash && r.value !== null ? r.value : 0), 0);
-  const canPlan = ready && !locked && !missing && rows.some(r => !r.cash);
+  const canPlan = ready && !missing && rows.some(r => !r.cash);
   const actionPlanPositions = rows
     .filter(r => !r.cash)
     .map(r => ({
@@ -801,7 +774,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       targetPct: r.target,
       signal: signals?.[r.ticker]?.signal,
     }));
-  const canShare = ready && !locked && !missing && total > 0;
+  const canShare = ready && !missing && total > 0;
   const canBacktest = Boolean(onBacktest) && canShare && rows.some((row) => !row.cash && (row.value ?? 0) > 0);
   const shareData: HoldingsShareData | null = canShare ? (() => {
     const ranked = rows
@@ -862,16 +835,16 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     saveInFlight.current = true;
     setPortfolio(current => current?.key === active.key ? { ...current, saving: true } : current);
     try {
-      const envelope = { ...active.vault.envelope,
+      const envelope: HoldingsEnvelope = { version: 2,
         portfolio: await encryptHoldings(active.key, ownerId, serializePortfolio(next)) };
       const vault = await requestVault({ revision: active.vault.revision, envelope });
-      if (!vault) throw new Error("Encrypted holdings could not be saved.");
+      if (!vault) throw new Error("Holdings could not be saved.");
       setPortfolio(current => current?.key === active.key ? { ...current, vault, positions: next, saving: false } : current);
       closeEditor();
       setMessage(successMessage);
       return true;
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Encrypted holdings could not be saved.");
+      setMessage(error instanceof Error ? error.message : "Holdings could not be saved.");
       return false;
     } finally {
       saveInFlight.current = false;
@@ -910,10 +883,10 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         }
         const target = byTicker.get(ticker) ?? 0;
         if (seen.has(ticker)) {
-          next.push({ ...position, target: 0 });
+          next.push({ ...position, target: 0, targetEdited: true });
         } else {
           seen.add(ticker);
-          next.push({ ...position, target });
+          next.push({ ...position, target, targetEdited: true });
         }
       }
       let added = 0;
@@ -921,7 +894,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         if (seen.has(ticker)) continue;
         seen.add(ticker);
         added += 1;
-        next.push({ ticker, shares: 0, target, account: DEFAULT_ACCOUNT });
+        next.push({ ticker, shares: 0, target, account: DEFAULT_ACCOUNT, targetEdited: true });
       }
       const assignedNext = next.reduce((sum, position) => sum + position.target, 0);
       if (assignedNext > Math.max(100, assigned) + 0.000001) {
@@ -950,81 +923,9 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       `${newTickers.length} stock${newTickers.length === 1 ? "" : "s"} added. Enter share amounts to track their values.`);
   }
   function start(action: StorageAction) {
-    if (locked) {
-      unlockRequested.current = true;
-      setVaultCheck(value => value + 1);
-    } else if (!mode || action === "settings") {
-      pendingEditor.current = null;
-      closeEditor();
-      setMessage("");
-      setStorageAction(action);
-    } else if (action === "add" || action === "cash") toggleEditor(undefined, action === "cash");
+    if (action === "add" || action === "cash") toggleEditor(undefined, action === "cash");
     else if (action === "csv") setCsvImportOpen(true);
     else importWatchlist(positions);
-  }
-  function continueAction(current: Position[], active: typeof unlocked) {
-    setStorageAction(null);
-    setPromptVault(null);
-    if (storageAction === "add" || storageAction === "cash") open(undefined, storageAction === "cash");
-    if (storageAction === "import") importWatchlist(current, active);
-    if (storageAction === "csv") setCsvImportOpen(true);
-  }
-  function rememberEncrypted() {
-    localUpdatesAllowed.current = false;
-    setMode("encrypted");
-    try { localStorage.setItem(modeKey, "encrypted"); } catch { /* The vault can still be opened on the next visit. */ }
-  }
-  async function createVault(prepared: PreparedHoldingsKey) {
-    const openedAt = generation.current;
-    const current = readLocalHoldings(storageKey);
-    const envelope: HoldingsEnvelope = {
-      version: 1, salt: prepared.salt, wrappedKey: prepared.wrappedKey,
-      portfolio: await encryptHoldings(prepared.key, ownerId, serializePortfolio(current)),
-    };
-    const vault = await requestVault({ revision: null, envelope });
-    if (!vault) throw new Error("Could not create encrypted holdings.");
-    if (generation.current !== openedAt) return;
-    const active = { ownerId, key: prepared.key, vault, positions: current, saving: false };
-    await rememberHoldingsUnlock(ownerId, prepared.key);
-    return () => {
-      if (generation.current !== openedAt) return;
-      setPortfolio(active);
-      setLocalPositions([]);
-      rememberEncrypted();
-      continueAction(current, active);
-      try {
-        // Remove plaintext only after the new vault has been acknowledged.
-        if (JSON.stringify(readLocalHoldings(storageKey)) !== JSON.stringify(current)) {
-          setMessage("Local holdings changed in another tab during setup. The local copy was kept.");
-          return;
-        }
-        for (const suffix of ["", ".USD", ".CAD"]) localStorage.removeItem(storageKey + suffix);
-      } catch {
-        setMessage("Encrypted sync is active. The old local copy could not be removed from this browser.");
-      }
-    };
-  }
-  async function unlockVault(vault: HoldingsVault, secret: string, recovery: boolean) {
-    const openedAt = generation.current;
-    const key = await unlockHoldingsKey(vault.envelope, secret, recovery, ownerId);
-    const current = readPositions(await decryptHoldings(key, ownerId, vault.envelope));
-    if (generation.current !== openedAt) return;
-    const active = { ownerId, key, vault, positions: current, saving: false };
-    await rememberHoldingsUnlock(ownerId, key);
-    if (generation.current !== openedAt) return;
-    setPortfolio(active);
-    setLocalPositions([]);
-    rememberEncrypted();
-    if (!locked && positions.length && storageAction !== "import") {
-      setMessage("Opened your synced portfolio. Existing local holdings were kept in this browser.");
-    }
-    return () => {
-      if (generation.current === openedAt) continueAction(current, active);
-      else {
-        setStorageAction(null);
-        setPromptVault(null);
-      }
-    };
   }
   function open(p?: Position, addingCash = false) {
     const nextEditor = p ? holdingEditorKey(p) : (addingCash ? newCash : "");
@@ -1154,48 +1055,65 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       error = "This holding already exists in that account. Edit its shares instead.";
     } else if (next.reduce((sum, p) => sum + p.target, Number(target)) > Math.max(100, assigned) + 0.000001) error = "Combined targets must be 100% or less.";
     if (error) { setMessage(error); return; }
+    const nextTarget = Number(target);
+    const targetEdited = Boolean(editing?.targetEdited)
+      || nextTarget > 0
+      || Boolean(editing && editing.target !== nextTarget);
     save([...next, {
       ticker: symbol,
       shares: Number(Number(shares).toFixed(4)),
-      target: Number(target),
+      target: nextTarget,
       averagePrice: costPerShare,
       account: nextAccount,
+      ...(editing?.currency ? { currency: editing.currency } : {}),
+      ...(targetEdited ? { targetEdited: true } : {}),
     }]);
   }
-  function lockPortfolio() {
-    generation.current += 1;
-    setPortfolio(null);
-    void forgetHoldingsUnlock(ownerId);
-    setShowLockMotion(true);
-    setDeployCash(null);
-    pendingEditor.current = null;
-    clearEditorCloseTimer();
-    setEditor(null);
-    setEditorClosing(false);
-    setTicker(""); setShares(""); setAveragePrice(""); setTarget(""); setMessage("");
-  }
-  const empty = !sandbox && ready && !locked && !positions.length;
-  const needsChoice = !sandbox && ready && !locked && !unlocked && (!skipped || !!pendingDraft);
-  // Never preview an empty substitute for a locked or still-loading book.
+  const empty = !sandbox && ready && !loadError && !legacyHoldings && !positions.length;
+  // Never preview an empty substitute for a still-loading book.
   // The handoff does not require existing positions, target weights or quotes.
-  const deposit = pendingDraft && ready && (sandbox || !!unlocked) && !needsChoice && !storageAction
+  const deposit = pendingDraft && ready && !loadError && !legacyHoldings && (sandbox || !!unlocked)
     ? depositSnapshot(pendingDraft, visiblePositions, quotes, names, fx?.cadPerUsd)
     : null;
-  const showEntry = !sandbox && (!ready || !unlocked || empty);
+  const showEntry = !sandbox && (!ready || !!loadError || legacyHoldings || empty);
   const entryClass = showEntry ? "hold-entry" : "panel holdings-panel";
   return <>
   <article className={entryClass} data-setup-complete={addedDuringSetup.current && positions.length > 0 || undefined}>
     {showEntry ? <>
-      {!ready ? <div role="status">{loadError || "Loading holdings…"}
+      {!ready || loadError ? <div role="status">{loadError || "Loading holdings…"}
         {loadError && <button onClick={() => setVaultCheck(n => n + 1)}>Retry</button>}</div>
-        : !needsChoice && <HoldingsSetup key={locked ? "locked" : skipped ? "skipped" : "picker"} locked={locked} skipped={skipped && !unlocked} saving={saving}
+        : legacyHoldings ? <form className="portfolio-start hold-legacy-open" onSubmit={event => {
+          event.preventDefault();
+          if (!legacySecret.trim() || legacyBusy) return;
+          setLegacyBusy(true);
+          setMessage("");
+          void migrateLegacyHoldings(ownerId, legacySecret, legacyRecovery).then(opened => {
+            setPortfolio(opened);
+            setLocalPositions([]);
+            setLegacyHoldings(false);
+            setLegacySecret("");
+          }).catch(() => {
+            setMessage(legacyRecovery ? "That recovery key did not open these holdings." : "That password did not open these holdings.");
+          }).finally(() => setLegacyBusy(false));
+        }}>
+          <h2>Open your saved holdings</h2>
+          <p>These holdings were saved with the previous portfolio password. Enter it once. After that, Holdings opens when you are signed in.</p>
+          <input type={legacyRecovery ? "text" : "password"} aria-label={legacyRecovery ? "Recovery key" : "Previous portfolio password"}
+            autoComplete={legacyRecovery ? "off" : "current-password"} value={legacySecret}
+            onChange={event => setLegacySecret(event.target.value)} />
+          <button className="portfolio-primary" disabled={legacyBusy || !legacySecret.trim()}>{legacyBusy ? "Opening…" : "Open holdings"}</button>
+          <button type="button" onClick={() => { setLegacyRecovery(value => !value); setLegacySecret(""); setMessage(""); }}>
+            {legacyRecovery ? "Use password" : "Use recovery key"}
+          </button>
+        </form>
+        : <HoldingsSetup key={skipped ? "skipped" : "picker"} skipped={skipped} saving={saving}
           onCancelDeposit={pendingDraft ? closePlan : undefined}
           watchlist={watchlistReady ? missingWatchlistTickers([]) : []}
-          onBegin={() => locked ? start("settings") : skipSetup(false)}
+          onBegin={() => skipSetup(false)}
           onImport={method => { setImportIntent(method); start("csv"); }}
           onSkip={() => { setMessage(""); skipSetup(true); }}
           onSave={tickers => {
-            if (!canEdit || positions.length || !mode) return;
+            if (!canEdit || positions.length) return;
             addedDuringSetup.current = true;
             void save(tickers.map(ticker => ({ ticker, shares: 0, target: 0 })), unlocked,
               "Your watchlist names are in. Use Edit to enter shares and purchase prices.");
@@ -1206,23 +1124,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     <header className="hold-head hold-main-head">
       <div className="hold-title-group">
         <h2 className="watch-table-title">Holdings</h2>
-        {(unlocked || locked) && <button type="button" className="stock-watchlist-button" data-added="false"
-          disabled={!ready || saving} aria-disabled={showLockMotion} onClick={() => {
-            if (showLockMotion) return;
-            if (locked) {
-              start("settings");
-              return;
-            }
-            lockPortfolio();
-          }}>
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8"
-            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="4.5" y="9" width="11" height="8" rx="2" />
-            <path d="M7 9V6a3 3 0 0 1 6 0v3" />
-          </svg>
-          <span>{locked ? "Unlock holdings" : "Lock holdings"}</span>
-        </button>}
-        {ready && !locked && displayedAssigned < 100 && rows.some(row => !row.cash) && (
+        {ready && displayedAssigned < 100 && rows.some(row => !row.cash) && (
           <span className="hold-target-warning" role="status">
             {percent(100 - displayedAssigned)}% weighting missing
           </span>
@@ -1247,19 +1149,19 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       </div></header>
     {currencyError && <p role="status">{currencyError}</p>}
     <div className="hold-dashboard" style={{
-      "--hold-column-tracks": ["minmax(155px, 2.35fr)", ...columnTracks.filter((_, i) => shown[i]), "58px"].join(" "),
+      "--hold-column-tracks": ["minmax(204px, 2.9fr)", ...columnTracks.filter((_, i) => shown[i]), "58px"].join(" "),
     } as React.CSSProperties}>
     <aside className="hold-overview" aria-label="Portfolio overview">
     <div className="hold-summary">
       <div className="hold-summary-value">
         <div className="hold-summary-line">
           <small>Market value · {currency}</small>
-          {ready && !locked && !missing && !loadError &&
+          {ready && !missing && !loadError &&
             <small>{positions.length} {positions.length === 1 ? "position" : "positions"}</small>}
         </div>
-        <strong>{missing || !ready || locked ? "—" : money(total, currency, "narrowSymbol")}</strong>
-        {quotesDelayed && ready && !locked && <small role="status">Quote refresh delayed. Showing the last available prices.</small>}
-        <small>{loadError ? "Holdings unavailable" : !ready ? "Loading holdings…" : locked ? "Encrypted holdings are locked" : needsFx && !fx ? (fxFailed ? "USD/CAD exchange rate unavailable" : "Loading USD/CAD exchange rate…")
+        <strong>{missing || !ready ? "—" : money(total, currency, "narrowSymbol")}</strong>
+        {quotesDelayed && ready && <small role="status">Quote refresh delayed. Showing the last available prices.</small>}
+        <small>{loadError ? "Holdings unavailable" : !ready ? "Loading holdings…" : needsFx && !fx ? (fxFailed ? "USD/CAD exchange rate unavailable" : "Loading USD/CAD exchange rate…")
           : missing ? (loading ? "Loading closing prices…" : "Closing price unavailable for one or more holdings")
           : null}</small></div>
       <div className="hold-summary-gain">
@@ -1272,21 +1174,21 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           {gainTotals.count < fundedCount && <small>Based on {gainTotals.count} of {fundedCount} holdings</small>}
         </> : <>
           <b>—</b>
-          {ready && !locked && fundedCount > 0 && <small>{rows.some(row => row.shares > 0 && row.averagePrice !== undefined)
+          {ready && fundedCount > 0 && <small>{rows.some(row => row.shares > 0 && row.averagePrice !== undefined)
             ? "Waiting for prices or exchange rate" : "Add average purchase prices"}</small>}
         </>}
       </div>
-      {<div className="hold-summary-allocation" data-outside-target={ready && !locked && displayedAssigned !== 100}>
+      {<div className="hold-summary-allocation" data-outside-target={ready && displayedAssigned !== 100}>
         <div className="hold-summary-line">
           <small>Target allocation</small>
-          <b>{!ready || locked ? "—" : displayedAssigned > 100
+          <b>{!ready ? "—" : displayedAssigned > 100
             ? `${percent(displayedAssigned - 100)}% over target`
             : `${percent(displayedAssigned)}% assigned`}</b>
         </div>
-        {ready && !locked && <progress value={assigned} max={100} aria-label="Assigned target allocation" />}
+        {ready && <progress value={assigned} max={100} aria-label="Assigned target allocation" />}
       </div>}
     </div>
-    {ready && !locked && !missing && total > 0 && <AllocationChart
+    {ready && !missing && total > 0 && <AllocationChart
       rows={rows.map(row => ({ ticker: row.cash ? `${row.cash} CASH` : row.ticker, value: row.value }))}
       total={total} currency={currency} />}
     </aside>
@@ -1327,9 +1229,6 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         </div>
       </div>
       <div className="hold-position-actions">
-        {!unlocked && !locked && <button type="button" className="hold-storage-trigger" disabled={!ready} onClick={() => start("settings")}>
-          Set up encrypted holdings
-        </button>}
         <button
           type="button"
           className="hold-plan-trigger"
@@ -1391,7 +1290,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       <button type="button" onClick={() => setVaultCheck(value => value + 1)}>Retry</button>
     </div>}
     {message && editor === null && <p role="alert">{message}</p>}
-    {ready && !locked && !rows.length && <div className="hold-empty"><h3>Add your first holding</h3>
+    {ready && !rows.length && <div className="hold-empty"><h3>Add your first holding</h3>
       <p>Enter shares and a target weight to see how far each position drifts from your plan.</p></div>}
     {rows.length > 0 && <div className="hold-column-head" aria-hidden="true">
       <span>Holding</span>{holdingColumns.map((label, i) => shown[i] && (
@@ -1402,7 +1301,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       const weight = !missing && total > 0 && row.value !== null ? row.value / total * 100 : null;
       const { lower, upper } = rebalanceZone(row.target);
       const displayedWeight = weight === null ? null : roundWeight(weight);
-      const outsideZone = row.cash || displayedWeight === null ? null
+      const outsideZone = row.cash || displayedWeight === null || !holdingTargetIsSet(row) ? null
         : holdingDrift(displayedWeight, row.target);
       const zone = `${percent(lower)}–${percent(upper)}%`;
       const rowAccount = positionAccount(row);
@@ -1421,18 +1320,21 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
                 <BrandLogo tk={row.ticker} />
               </span>
               <span className="hold-company-label">
-                <span className="hold-company-ticker"><b>{row.ticker}</b>{accountTag}</span>
+                <span className="hold-company-ticker">
+                  <b>{row.ticker}</b>
+                  {accountTag}
+                  {showSignals && signal && (
+                    <span className={`stock-signal-row hold-simple-signal ${stockSignalClass(signal.signal) ?? ""}`}>
+                      {signal.signal}{signal.caution && !isKnownFund(row.ticker) && <SignalDataWarning focusable={false} />}
+                    </span>
+                  )}
+                </span>
                 <small>{displayCompanyName(row.ticker, names[row.ticker])}</small>
               </span>
             </button>
-            <span className="hold-company-ticker hold-company-signals">
-              {showSignals && signal && (
-                <span className={`stock-signal-row hold-simple-signal ${stockSignalClass(signal.signal) ?? ""}`}>
-                  {signal.signal}{signal.caution && !isKnownFund(row.ticker) && <SignalDataWarning />}
-                </span>
-              )}
-              {showBusinessRisk && <MuseDisruptionContext ticker={row.ticker} showRiskLabel />}
-            </span>
+            {showBusinessRisk && <span className="hold-company-risk">
+              <MuseDisruptionContext ticker={row.ticker} showRiskLabel />
+            </span>}
           </div>
         ) : <span className="hold-company">
           <span className="watch-card-logo hold-cash-icon" aria-hidden="true">$</span>
@@ -1527,7 +1429,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       intent={importIntent}
       onClose={() => { setCsvImportOpen(false); setImportIntent(null); }}
       onConfirm={async (next, meta) => {
-        const ok = await save(next, unlocked, `Imported ${meta.importedCount} holding${meta.importedCount === 1 ? "" : "s"}.`);
+        const ok = await save(next, unlocked);
         if (!ok) throw new Error("Could not save the imported holdings.");
         try {
           await fetch("/api/holdings/imports", {
@@ -1548,7 +1450,6 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         }
       }}
     />}
-    {showLockMotion && <HoldingsVaultMotion />}
     <HoldingsShareModal
       open={shareOpen}
       data={shareData}
@@ -1556,7 +1457,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     />
     <HoldingsActionPlanModal
       key={deposit ? "deposit" : "targets"}
-      open={!!deposit || (planOpen && ready && !locked)}
+      open={!!deposit || (planOpen && ready)}
       deposit={deposit}
       currency={currency}
       currentTotal={total}
@@ -1568,16 +1469,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       applyingDeposit={applyingDeposit}
     />
   </article>
-  {deployCash && !locked && <DeployCashDialog currency={deployCash.currency}
+  {deployCash && <DeployCashDialog currency={deployCash.currency}
     balance={deployCash.balance} onSave={recordCashPurchase} onClose={() => setDeployCash(null)} />}
-  {/* Keep the unlock dialog outside the panel whose styles change on success. */}
-  {!sandbox && (storageAction || needsChoice) && <HoldingsStorageDialog ownerId={ownerId} initialVault={promptVault}
-    onFindVault={() => requestVault()} onCreate={createVault} onUnlock={unlockVault}
-    onClose={() => {
-      if (needsChoice) skipSetup(true);
-      if (pendingDraft) closePlan();
-      setStorageAction(null);
-      setPromptVault(null);
-    }} />}
   </>;
 }

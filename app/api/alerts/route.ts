@@ -10,6 +10,7 @@ import { adminData, AdminDataError } from "@/lib/adminData";
 import type { StockSignal } from "@/lib/stockSignal";
 import { hasStockStore, readSignalHistories, readTickerNames } from "@/lib/stockStore";
 import { readUserWatchlist } from "@/lib/watchlistStore";
+import { readBoundedJson } from "@/lib/requestGuards";
 
 export const dynamic = "force-dynamic";
 
@@ -121,7 +122,12 @@ export async function PUT(request: Request) {
   ) {
     return json({ error: "Invalid request." }, 400);
   }
-  const body = await request.json().catch(() => null);
+  let body: { rules?: unknown; version?: unknown } | null = null;
+  try {
+    body = await readBoundedJson(request, 32768) as { rules?: unknown; version?: unknown };
+  } catch {
+    return json({ error: "Invalid alert settings." }, 400);
+  }
   if (!body || !Array.isArray(body.rules)) return json({ error: "Invalid alert settings." }, 400);
   const state = normalizeSignalAlerts(body);
   try {

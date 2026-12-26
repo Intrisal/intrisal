@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getBillingStatusForUser, updateUserBillingFields } from "@/lib/billing";
+import { readBoundedJson } from "@/lib/requestGuards";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   }
   try {
-    const body = (await request.json().catch(() => ({}))) as { digestEmailOptIn?: unknown };
+    const body = (await readBoundedJson(request, 1024).catch(() => ({}))) as { digestEmailOptIn?: unknown };
     if (typeof body.digestEmailOptIn !== "boolean") {
       return NextResponse.json({ error: "digestEmailOptIn must be a boolean" }, { status: 400 });
     }

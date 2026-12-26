@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import {
   createSessionValue,
+  onboardingPendingForUser,
   SESSION_COOKIE,
   sessionCookieOptions,
   upsertGoogleUser,
@@ -74,14 +75,22 @@ export async function GET(request: Request) {
       nextPath = "/pricing";
     }
     const response = NextResponse.redirect(new URL(nextPath, base));
-    response.cookies.set(SESSION_COOKIE, await createSessionValue(user, created), sessionCookieOptions());
+    response.cookies.set(
+      SESSION_COOKIE,
+      await createSessionValue(user, created || await onboardingPendingForUser(user.id)),
+      sessionCookieOptions(),
+    );
     response.cookies.set(GOOGLE_OAUTH_STATE_COOKIE, "", { ...oauthStateCookieOptions(0), maxAge: 0 });
     if (refCode) {
       response.cookies.set(REFERRAL_COOKIE, "", { path: "/", maxAge: 0 });
     }
     return response;
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Google sign-in failed.";
-    return failRedirect(message, error instanceof GoogleSignupConsentRequired ? "/signup" : returnPath);
+    const message = error instanceof Error ? error.message : "";
+    const safe = /^(Please agree to the Terms|Your Google email must be verified|Google did not return an email|An account with that email already exists|This email is already linked)/.test(message);
+    return failRedirect(
+      safe ? message : "Google sign-in failed.",
+      error instanceof GoogleSignupConsentRequired ? "/signup" : returnPath,
+    );
   }
 }

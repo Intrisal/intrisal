@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { readBoundedJson } from "@/lib/requestGuards";
 
 export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "private, no-store" };
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
 
   let body: ImportBody;
   try {
-    body = await request.json() as ImportBody;
+    body = await readBoundedJson(request, 4096) as ImportBody;
   } catch {
     return json({ error: "Invalid request." }, 400);
   }

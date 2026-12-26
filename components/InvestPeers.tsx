@@ -3,7 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { BrandLogo } from "./BrandLogo";
 import { useHoldingsSession, type HoldingPosition } from "./HoldingsSession";
-import { cashCurrency, holdingValuation, holdingsStorageKey, listingCurrency, readLocalHoldings } from "@/lib/holdingsWeights";
+import { cashCurrency, holdingValuation, listingCurrency } from "@/lib/holdingsWeights";
+import { openHoldingsPortfolio } from "@/lib/holdingsUnlock";
 import { displayCompanyName, normalizeTicker } from "@/lib/market";
 import { matchPeers, portfolioWeights, riskLabels, type PeerManager } from "@/lib/investPeerMatch";
 import type { StockQuote } from "@/lib/useMarketData";
@@ -16,12 +17,11 @@ async function read<T>(url: string, signal: AbortSignal): Promise<T> {
 
 async function currentWeights(ownerId: string, positions: HoldingPosition[] | undefined, signal: AbortSignal) {
   if (!positions) {
-    const key = holdingsStorageKey(ownerId);
-    const mode = localStorage.getItem(key + ".mode");
-    if (mode === "encrypted" || (mode !== "local" && (await read<{ vault: unknown }>("/api/holdings/vault", signal)).vault)) {
-      return { message: "Unlock Holdings to compare your investments.", weights: new Map<string, number>() };
+    const opened = await openHoldingsPortfolio(ownerId, signal);
+    if (!opened || opened === "unavailable" || opened === "legacy") {
+      return { message: "Open Holdings to compare your investments.", weights: new Map<string, number>() };
     }
-    positions = readLocalHoldings(key);
+    positions = opened.positions;
   }
   const securities = positions.filter(item => !cashCurrency(item.ticker) && item.shares > 0);
   if (!securities.length) return { message: "Add positions in Holdings to see overlap.", weights: new Map<string, number>() };

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getSession, readSignalAlerts } from "@/lib/auth";
+import { getSession, readOnboardingProgress, readSignalAlerts } from "@/lib/auth";
 import { getBillingStatusForUser } from "@/lib/billing";
 import { normalizeSignalAlerts } from "@/lib/signalAlerts";
 import { readUserWatchlist } from "@/lib/watchlistStore";
@@ -20,18 +20,26 @@ export async function GET() {
     return NextResponse.json({ user: null, billing: null, watchlist: [], alerts: null }, { headers });
   }
 
+  const [billingResult, watchlistResult, alertsResult, onboardingResult] = await Promise.allSettled([
+    getBillingStatusForUser(session.sub),
+    readUserWatchlist(session.sub),
+    readSignalAlerts(session.sub),
+    readOnboardingProgress(session.sub),
+  ]);
+
+  const stored = onboardingResult.status === "fulfilled"
+    ? onboardingResult.value
+    : { available: false, progress: null };
+  const pending = stored.available
+    ? stored.progress !== null || session.onboardingPending === true
+    : session.onboardingPending === true;
   const user = {
     id: session.sub,
     email: session.email,
     name: session.name,
-    onboardingPending: session.onboardingPending === true,
+    onboardingPending: pending,
+    onboardingProgress: stored.progress ?? (pending ? "appearance" : null),
   };
-
-  const [billingResult, watchlistResult, alertsResult] = await Promise.allSettled([
-    getBillingStatusForUser(session.sub),
-    readUserWatchlist(session.sub),
-    readSignalAlerts(session.sub),
-  ]);
 
   const billing = billingResult.status === "fulfilled" ? billingResult.value : null;
   const billingError = billingResult.status === "rejected";

@@ -283,7 +283,7 @@ body:has(#holdings-view) { overflow-x: clip; }
   .hold-ring-slices circle[data-active] { transition: opacity 180ms ease, stroke-width 180ms ease; }
   .hold-breakdown li button { transition: background 180ms ease, border-color 180ms ease; }
 }
-.hold-summary > div, .hold-position > div, .hold-company > span:last-child { display: grid; gap: 5px; }
+.hold-summary > div, .hold-position > div { display: grid; gap: 5px; }
 .hold-summary strong { font-size: clamp(26px, 3vw, 38px); line-height: 1.15; letter-spacing: -.035em; overflow-wrap: anywhere; }
 .hold-summary-gain-values b { font-size: 20px; letter-spacing: -.025em; }
 .hold-summary-gain-values span { font-size: 12px; font-weight: 600; }
@@ -355,8 +355,23 @@ body:has(#holdings-view) { overflow-x: clip; }
 .hold-mobile-label { display: none; }
 .hold-position b { font-size: 14px; }
 .hold-position .hold-company { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0; border: 0; background: transparent; }
-.hold-position div.hold-company { display: grid; gap: 4px; min-width: 0; }
+.hold-position div.hold-company {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
 .hold-position .hold-company .watch-card-logo { flex-shrink: 0; }
+.hold-company-link { min-width: 0; }
+.hold-company-risk {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+}
+.hold-company:has(.hold-company-risk) .hold-company-ticker { padding-inline-end: 78px; }
+.hold-company-label small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .holdings-panel .hold-company-link {
   display: flex;
   align-items: center;
@@ -372,13 +387,13 @@ body:has(#holdings-view) { overflow-x: clip; }
 }
 .holdings-panel .hold-company-link:hover:not(:disabled) { border-color: transparent; }
 .hold-company-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.hold-company-label { display: grid; min-width: 0; gap: 2px; overflow-wrap: anywhere; }
-.hold-company-ticker { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }
-.hold-company-signals { padding-inline-start: 55px; }
-.hold-company-signals:empty { display: none; }
-.hold-simple-signal { font-size: 11px; font-weight: 650; white-space: nowrap; }
-.hold-simple-signal .stock-signal-warning svg { width: 13px; height: 13px; }
-:is(.hold-company-ticker, .hold-plan-ticker-line) button.context-trigger {
+.hold-company-label { display: grid; min-width: 0; gap: 2px; }
+.hold-company-ticker { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px 8px; min-width: 0; }
+.hold-company-ticker b { white-space: nowrap; }
+.hold-simple-signal { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 650; line-height: 1; white-space: nowrap; }
+.hold-simple-signal .stock-signal-warning svg { width: 12px; height: 12px; }
+.hold-company-risk button.context-trigger,
+.hold-plan-ticker-line button.context-trigger {
   flex: 0 0 auto;
   width: fit-content;
   max-width: 100%;
@@ -756,14 +771,17 @@ body:has(#holdings-view) { overflow-x: clip; }
     border: 0;
   }
   .hold-position .hold-company {
-    grid-area: 1 / 1;
+    grid-area: 1 / 1 / 2 / 3;
     min-width: 0;
     min-height: 44px;
-    overflow-wrap: anywhere;
+    padding-inline-end: 70px;
   }
   .hold-company .watch-card-logo { flex: 0 0 34px; width: 34px; height: 34px; }
-  .hold-company-signals { padding-inline-start: 0; }
-  .hold-position-actions-cell { grid-area: 1 / 2; }
+  .hold-company-risk { top: 7px; right: 70px; bottom: auto; }
+  .hold-company:has(.hold-company-risk) .hold-company-ticker { padding-inline-end: 78px; }
+  .hold-company:has(.hold-company-risk) .hold-company-label small { padding-inline-end: 0; }
+  .hold-company-risk button.context-trigger { min-height: 18px; height: 18px; padding: 0 6px; font-size: 10px; }
+  .hold-position-actions-cell { grid-area: 1 / 2; align-self: start; z-index: 2; }
   .hold-position-value { overflow-wrap: anywhere; }
   .hold-position-gain { text-align: start; overflow-wrap: anywhere; }
   .hold-position :is(.hold-position-weight, .hold-position-pe, .hold-position-target) {
@@ -1793,7 +1811,7 @@ dialog.hold-import-dialog::backdrop {
 }
 .hold-import-required {
   margin-inline-start: 1px;
-  color: var(--setup-blue, #2459cf);
+  color: var(--stock-red, #ff8c7c);
   font-weight: 650;
 }
 .hold-import-mapping { display: grid; gap: 10px; }
@@ -2174,6 +2192,20 @@ dialog.hold-storage-design::backdrop { background: radial-gradient(ellipse at 50
 .hold-storage-design.is-unlock .hold-vault-recovery { color: var(--setup-accent); }
 .hold-storage-design.is-unlock .hold-storage-actions button { border-color: var(--line); border-radius: 40px; }
 .portfolio-start { display: grid; justify-items: center; gap: 14px; }
+.hold-legacy-open {
+  width: min(100%, 460px);
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+.hold-legacy-open h2,
+.hold-legacy-open p,
+.hold-legacy-open input,
+.hold-legacy-open button {
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+.hold-legacy-open h2 {
+  font-weight: 500;
+  letter-spacing: -.03em;
+}
 .portfolio-mark {
   display: grid; place-items: center; width: 60px; height: 60px;
   background: var(--setup-tint); color: var(--setup-accent); border-radius: 50%;

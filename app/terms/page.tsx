@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPageShell title="Terms of Service" updated="December 22, 2026">
+    <LegalPageShell title="Terms of Service" updated="December 25, 2026">
       <p>
         These Terms of Service (“Terms”) are the end-user agreement between you and the operator of
         Intrisal. They govern your access to and use of the Intrisal website, applications, and
@@ -98,10 +98,10 @@ export default function TermsPage() {
         broker’s records to confirm your positions, balances, and transactions.
       </p>
       <p>
-        For encrypted holdings, keep your vault password and recovery key somewhere safe. Losing
-        both can make the vault inaccessible. Intrisal cannot recover the contents of a vault for
-        you. Lock Holdings when you finish using a shared device. Copies you download, copy to
-        your clipboard, or share may contain readable portfolio or simulation information.
+        Holdings are encrypted for your account so Intrisal cannot read what you hold. They open
+        when you are signed in, and they do not use a separate holdings password. Sign out when
+        you finish using a shared device. Copies you download, copy to your clipboard, or share
+        may contain readable portfolio or simulation information.
       </p>
 
       <h2>4. Eligibility and accounts</h2>

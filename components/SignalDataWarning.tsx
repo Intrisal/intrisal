@@ -1,8 +1,8 @@
-export function SignalDataWarning() {
+export function SignalDataWarning({ focusable = true }: { focusable?: boolean }) {
   return (
     <span
       className="stock-signal-warning"
-      tabIndex={0}
+      tabIndex={focusable ? 0 : undefined}
       role="img"
       aria-label="Signal data warning"
       data-tooltip="Some inputs were unavailable for this signal. See the Signal Guide for details."

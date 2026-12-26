@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBoundedJson } from "@/lib/requestGuards";
 import { rebuildSignalHistory } from "@/lib/buildSignalHistory";
 import { normalizeTicker } from "@/lib/market";
 import { hasStockStore, readSignalHistoryRows } from "@/lib/stockStore";
@@ -13,7 +14,7 @@ const STALE_MS = 18 * 60 * 60 * 1000;
 export async function POST(request: Request) {
   let body: { tickers?: string[] } = {};
   try {
-    body = await request.json() as { tickers?: string[] };
+    body = await readBoundedJson(request, 4096) as { tickers?: string[] };
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }

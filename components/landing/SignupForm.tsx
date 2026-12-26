@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { GoogleMark } from "@/components/landing/GoogleAuthButton";
 import { HEAR_ABOUT_OPTIONS, REFERRAL_COOKIE, formatSignupErrors, validateSignupFields, type HearAbout } from "@/lib/authOptions";
 import { TERMS_VERSION } from "@/lib/legal";
+import { writeLocalOnboardingProgress } from "@/lib/onboardingProgress";
 
 /** Create-account form on /signup. Auto signs in, then sends the user to pricing. */
 export function SignupForm() {
@@ -83,6 +84,7 @@ export function SignupForm() {
         return;
       }
       if (!res.ok) throw new Error(body.error || res.statusText);
+      if (typeof body.user?.id === "string") writeLocalOnboardingProgress(body.user.id, "appearance");
       router.replace("/pricing");
     } catch (err) {
       setErrors([err instanceof Error ? err.message : "Something went wrong"]);

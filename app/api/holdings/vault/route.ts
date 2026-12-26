@@ -40,7 +40,7 @@ export async function GET() {
   try {
     return json({ vault: await vaultRequest(session.sub) });
   } catch {
-    return json({ error: "Encrypted sync is unavailable. Try again shortly." }, 503);
+    return json({ error: "Holdings are unavailable. Try again shortly." }, 503);
   }
 }
 
@@ -75,10 +75,10 @@ export async function PUT(request: Request) {
       return json({ error: "Invalid encrypted portfolio." }, 400);
     }
     const vault = await vaultRequest(session.sub, { revision, envelope });
-    return vault ? json({ vault }) : json({ error: "Holdings changed on another device. Reopen encrypted sync to load the latest version." }, 409);
+    return vault ? json({ vault }) : json({ error: "Holdings changed on another device. Reload to see the latest version." }, 409);
   } catch (error) {
     if (error instanceof SyntaxError) return json({ error: "Invalid encrypted portfolio." }, 400);
-    return json({ error: "Encrypted sync is unavailable. Try again shortly." }, 503);
+    return json({ error: "Holdings are unavailable. Try again shortly." }, 503);
   }
 }
 
@@ -87,7 +87,7 @@ export async function DELETE() {
   if (!session) return json({ error: "Sign in required." }, 401);
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) return json({ error: "Encrypted sync is unavailable. Try again shortly." }, 503);
+  if (!base || !key) return json({ error: "Holdings are unavailable. Try again shortly." }, 503);
   try {
     const url = new URL("/rest/v1/user_holdings_vaults", base);
     url.searchParams.set("user_id", "eq." + session.sub);
@@ -102,9 +102,9 @@ export async function DELETE() {
       redirect: "error",
       signal: AbortSignal.timeout(10_000),
     });
-    if (!response.ok) return json({ error: "Could not delete the encrypted portfolio." }, 503);
+    if (!response.ok) return json({ error: "Could not delete the holdings vault." }, 503);
     return json({ ok: true });
   } catch {
-    return json({ error: "Could not delete the encrypted portfolio." }, 503);
+    return json({ error: "Could not delete the holdings vault." }, 503);
   }
 }

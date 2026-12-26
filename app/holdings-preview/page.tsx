@@ -6,5 +6,5 @@ export default async function HoldingsPreviewPage({ searchParams }: {
 }) {
   if (process.env.NODE_ENV !== "development") notFound();
   const { view } = await searchParams;
-  return <Preview initialView={view === "new" ? "setup" : "locked"} />;
+  return <Preview initialView={view === "new" ? "setup" : "picker"} />;
 }

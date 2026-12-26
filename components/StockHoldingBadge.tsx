@@ -3,51 +3,32 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useHoldingsSession, type HoldingPosition } from "@/components/HoldingsSession";
-import { cashCurrency, holdingDrift, holdingsStorageKey, holdingValuation, listingCurrency, readLocalHoldings, roundWeight } from "@/lib/holdingsWeights";
+import { cashCurrency, holdingDrift, holdingTargetIsSet, holdingValuation, listingCurrency, roundWeight } from "@/lib/holdingsWeights";
+import { openHoldingsPortfolio } from "@/lib/holdingsUnlock";
 import { normalizeTicker } from "@/lib/market";
 import { useQuotes } from "@/lib/useMarketData";
 
 export function StockHoldingBadge({ ticker, ownerId }: { ticker: string; ownerId: string }) {
   const { portfolio } = useHoldingsSession();
   const unlocked = portfolio?.ownerId === ownerId ? portfolio : null;
-  const [local, setLocal] = useState<HoldingPosition[]>([]);
+  const [opened, setOpened] = useState<HoldingPosition[]>([]);
   const [fx, setFx] = useState<number>();
-  const key = holdingsStorageKey(ownerId);
 
   useEffect(() => {
     if (unlocked) {
-      setLocal([]);
+      setOpened([]);
       return;
     }
     const controller = new AbortController();
-    async function read() {
-      try {
-        const mode = localStorage.getItem(key + ".mode");
-        const saved = mode === "encrypted" ? [] : readLocalHoldings(key);
-        if (saved.length && mode !== "local") {
-          const response = await fetch("/api/holdings/vault", { cache: "no-store", signal: controller.signal });
-          if (!response.ok || (await response.json()).vault) {
-            if (!controller.signal.aborted) setLocal([]);
-            return;
-          }
-        }
-        if (!controller.signal.aborted) setLocal(saved);
-      } catch {
-        if (!controller.signal.aborted) setLocal([]);
-      }
-    }
-    function sync(event: StorageEvent) {
-      if (event.key === null || event.key === key || event.key.startsWith(key + ".")) void read();
-    }
-    void read();
-    window.addEventListener("storage", sync);
-    return () => {
-      controller.abort();
-      window.removeEventListener("storage", sync);
-    };
-  }, [key, unlocked]);
+    void openHoldingsPortfolio(ownerId, controller.signal).then(result => {
+      if (!controller.signal.aborted) setOpened(result && result !== "unavailable" && result !== "legacy" ? result.positions : []);
+    }).catch(() => {
+      if (!controller.signal.aborted) setOpened([]);
+    });
+    return () => controller.abort();
+  }, [ownerId, unlocked]);
 
-  const positions = unlocked?.positions ?? local;
+  const positions = unlocked?.positions ?? opened;
   const holding = positions.find(position => position.ticker === normalizeTicker(ticker) && position.shares > 0);
   const funded = holding ? positions.filter(position => position.shares > 0) : [];
   const currency = listingCurrency(ticker);
@@ -69,7 +50,7 @@ export function StockHoldingBadge({ ticker, ownerId }: { ticker: string; ownerId
   const total = values.reduce<number>((sum, value) => sum + (value ?? 0), 0);
   const value = holdingValuation(holding, quotes[holding.ticker], currency, fx).value;
   const weight = value !== null && total > 0 && values.every(entry => entry !== null) ? roundWeight(value / total * 100) : null;
-  const status = weight === null ? null : holdingDrift(weight, holding.target);
+  const status = weight === null || !holdingTargetIsSet(holding) ? null : holdingDrift(weight, holding.target);
   return <Link className="stock-holding-badge" href="/mystocks/holdings" data-tooltip="Open your holdings">
     <span>Owned</span>
     {weight !== null && <strong>{weight.toLocaleString("en-US", { maximumFractionDigits: 2 })}%</strong>}

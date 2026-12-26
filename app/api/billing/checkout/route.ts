@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { readBoundedJson, RequestBodyError } from "@/lib/requestGuards";
 import { evaluateAccess, getBillingUser, updateUserBillingFields } from "@/lib/billing";
 import {
   createCheckoutSession,
@@ -27,13 +28,13 @@ export async function POST(request: Request) {
   }
   if (!stripeConfigured()) {
     return NextResponse.json(
-      { error: "Stripe is not configured yet. Add STRIPE_SECRET_KEY, STRIPE_PRICE_MONTHLY, and STRIPE_PRICE_YEARLY." },
+      { error: "Billing is not configured yet." },
       { status: 503 },
     );
   }
 
   try {
-    const body = (await request.json().catch(() => ({}))) as { plan?: string };
+    const body = (await readBoundedJson(request, 1024)) as { plan?: string };
     const plan: BillingPlan = body.plan === "yearly" ? "yearly" : "monthly";
 
     const user = await getBillingUser(session.sub);
@@ -97,8 +98,8 @@ export async function POST(request: Request) {
       deferredUntil: trialEndUnix ? new Date(trialEndUnix * 1000).toISOString() : null,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not start checkout";
-    console.error("Stripe checkout error:", error);
-    return NextResponse.json({ error: message }, { status: 500 });
+    if (error instanceof RequestBodyError) return NextResponse.json({ error: error.message }, { status: error.status });
+    console.error("Stripe checkout error");
+    return NextResponse.json({ error: "Could not start checkout" }, { status: 500 });
   }
 }

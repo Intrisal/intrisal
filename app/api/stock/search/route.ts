@@ -2,10 +2,11 @@ import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
 import { searchEdgarTickers } from "@/lib/edgar";
 import { displayCompanyName, isCanadianFund, isSearchableTicker, searchMatchScore } from "@/lib/market";
-import { readStoredTickerDirectory } from "@/lib/stockStore";
+import { readStoredTickerDirectory, readTickersWithStoredPrices } from "@/lib/stockStore";
 
 const readSearchDirectory = unstable_cache(() => readStoredTickerDirectory(), ["stock-search-directory"], { revalidate: 300 });
 const readFundDirectory = unstable_cache(() => readStoredTickerDirectory(true), ["fund-search-directory"], { revalidate: 300 });
+const readPricedTickers = unstable_cache(() => readTickersWithStoredPrices(), ["stock-priced-tickers"], { revalidate: 300 });
 
 /**
  * Preferred shares (-P, -PA..-PZ, -PR*), warrants (-W, -WS, -WT*), units (-U, -UN),
@@ -21,6 +22,16 @@ export async function GET(request: Request) {
     try {
       const stored = await readSearchDirectory();
       return NextResponse.json(stored.filter(([ticker]) => isSearchableTicker(ticker)), {
+        headers: { "Cache-Control": "private, max-age=300" },
+      });
+    } catch {
+      return NextResponse.json([], { status: 503 });
+    }
+  }
+  if (params.get("priced") === "1") {
+    try {
+      const priced = await readPricedTickers();
+      return NextResponse.json(priced.filter(ticker => isSearchableTicker(ticker)), {
         headers: { "Cache-Control": "private, max-age=300" },
       });
     } catch {

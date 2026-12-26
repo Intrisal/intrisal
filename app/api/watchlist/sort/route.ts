@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBoundedJson } from "@/lib/requestGuards";
 import { getSession, readWatchlistSort, writeWatchlistSort } from "@/lib/auth";
 import { normalizeWatchSort } from "@/lib/watchlistSort";
 
@@ -24,7 +25,7 @@ export async function PUT(request: Request) {
       !request.headers.get("content-type")?.startsWith("application/json")) {
     return json({ error: "Invalid request." }, 400);
   }
-  const sort = normalizeWatchSort(await request.json().catch(() => null));
+  const sort = normalizeWatchSort(await readBoundedJson(request, 1024).catch(() => null));
   if (!sort) return json({ error: "Invalid sort." }, 400);
   try {
     await writeWatchlistSort(session.sub, sort);

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readBoundedJson } from "@/lib/requestGuards";
 import { getSession, readHoldingsDisplayCurrency, writeHoldingsDisplayCurrency } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -23,11 +24,11 @@ export async function PUT(request: Request) {
       !request.headers.get("content-type")?.startsWith("application/json")) {
     return json({ error: "Invalid request." }, 400);
   }
-  const body = await request.json().catch(() => null);
+  const body = await readBoundedJson(request, 1024).catch(() => null) as { currency?: unknown; initialize?: unknown } | null;
   const currency = body?.currency;
   if (currency !== "USD" && currency !== "CAD") return json({ error: "Choose USD or CAD." }, 400);
   try {
-    return json({ currency: await writeHoldingsDisplayCurrency(session.sub, currency, body.initialize === true) });
+    return json({ currency: await writeHoldingsDisplayCurrency(session.sub, currency, body?.initialize === true) });
   } catch {
     return json({ error: "Could not save the account display currency." }, 503);
   }

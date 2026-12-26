@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   createSessionValue,
+  onboardingPendingForUser,
   publicUser,
   sessionCookieOptions,
   SESSION_COOKIE,
@@ -31,7 +32,11 @@ export async function POST(request: Request) {
     }
     const user = await resetPasswordWithToken(body.token, body.password);
     const response = NextResponse.json({ user: publicUser(user) });
-    response.cookies.set(SESSION_COOKIE, await createSessionValue(user), sessionCookieOptions());
+    response.cookies.set(
+      SESSION_COOKIE,
+      await createSessionValue(user, await onboardingPendingForUser(user.id)),
+      sessionCookieOptions(),
+    );
     return response;
   } catch (error) {
     if (error instanceof RequestBodyError || error instanceof InvalidResetToken) {

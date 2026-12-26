@@ -55,3 +55,23 @@ export function holdingDrift(weight: number, target: number) {
   const { lower, upper } = rebalanceZone(target);
   return weight > upper ? "Over" : weight < lower ? "Under" : null;
 }
+
+/** A default 0% target stays quiet until that holding's target has been edited. */
+export function holdingTargetIsSet(position: { target: number; targetEdited?: boolean }) {
+  return position.targetEdited === true || position.target > 0;
+}
+
+/** Turn current market values into target weights that add up to 100%. */
+export function targetsFromCurrentWeights(values: number[]): number[] {
+  const total = values.reduce((sum, value) => sum + (value > 0 ? value : 0), 0);
+  if (!(total > 0)) return values.map(() => 0);
+  const raw = values.map(value => (value > 0 ? value : 0) / total * 100);
+  const rounded = raw.map(roundWeight);
+  const drift = roundWeight(100 - rounded.reduce((sum, value) => sum + value, 0));
+  if (drift !== 0) {
+    let index = 0;
+    for (let i = 1; i < raw.length; i++) if (raw[i] > raw[index]) index = i;
+    rounded[index] = roundWeight(Math.max(0, rounded[index] + drift));
+  }
+  return rounded;
+}

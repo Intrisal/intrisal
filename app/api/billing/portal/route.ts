@@ -31,9 +31,8 @@ export async function POST(request: Request) {
       returnUrl: `${origin}/home`,
     });
     return NextResponse.json({ url: portal.url });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Could not open billing portal";
-    console.error("Stripe portal error:", error);
-    return NextResponse.json({ error: message }, { status: 500 });
+  } catch {
+    console.error("Stripe portal error");
+    return NextResponse.json({ error: "Could not open billing portal" }, { status: 500 });
   }
 }

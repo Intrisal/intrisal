@@ -28,6 +28,7 @@ import {
   saveColumnMapping,
   screenshotBrokerLabel,
   setPlatformHoldingTickers,
+  setPricedHoldingTickers,
   summarizeImport,
   unavailableHoldingsMessage,
   HEDGED_HOLDING,
@@ -46,11 +47,18 @@ import { displayCompanyName } from "@/lib/market";
 let platformTickersReady: Promise<void> | null = null;
 
 function loadPlatformHoldingTickers() {
-  platformTickersReady ??= fetch("/api/stock/search?directory=1")
-    .then(async response => {
-      if (!response.ok) return;
-      const rows = await response.json() as [string, string][];
-      setPlatformHoldingTickers(rows.map(([ticker]) => ticker));
+  platformTickersReady ??= Promise.all([
+    fetch("/api/stock/search?directory=1"),
+    fetch("/api/stock/search?priced=1"),
+  ])
+    .then(async ([directoryResponse, pricedResponse]) => {
+      if (!pricedResponse.ok) return;
+      const priced = await pricedResponse.json() as string[];
+      setPricedHoldingTickers(priced);
+      if (!directoryResponse.ok) return;
+      const rows = await directoryResponse.json() as [string, string][];
+      const pricedSet = new Set(priced);
+      setPlatformHoldingTickers(rows.map(([ticker]) => ticker).filter(ticker => pricedSet.has(ticker)));
     })
     .catch(() => {});
   return platformTickersReady;
@@ -390,7 +398,7 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
   const hedgedTickers = hedgedHoldingTickers(rows);
   const reviewRows = rows.filter(row => {
     const availability = holdingAvailabilityMessage(row);
-    return availability !== UNAVAILABLE_HOLDING && availability !== HEDGED_HOLDING;
+    return availability !== HEDGED_HOLDING && availability !== UNAVAILABLE_HOLDING;
   });
   const unavailableMessage = unavailableHoldingsMessage(unavailableTickers);
   const summary = summarizeImport(reviewRows);
@@ -465,7 +473,7 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
       row.confidence === "low" && !availability ? "Low confidence" : "",
       row.confidence === "medium" && !availability ? "Review quantity" : "",
       ...row.warnings.filter(w =>
-        !/confidence|screenshot OCR|verify before|Canadian|CDR|Cboe|Unavailable|Unrecognizable|Hedged|Average cost calculated/i.test(w),
+        !/confidence|screenshot OCR|verify before|Canadian|CDR|Cboe|Unavailable|Unrecognizable|Hedged|Average cost calculated|Average cost read from the holdings table/i.test(w),
       ),
     ].filter(Boolean).slice(0, 2);
   }

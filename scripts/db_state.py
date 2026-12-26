@@ -984,6 +984,25 @@ def main():
                  "preference. Live schema checks confirmed that the server "
                  "role can update the column and authenticated clients "
                  "cannot read it directly. This adds no ticker coverage.\n")
+    onboarding_n = None
+    try:
+        sb_get("/app_users", {"select": "onboarding_progress", "limit": "1"})
+        onboarding_n = sb_count("app_users", "&onboarding_progress=not.is.null")
+    except Exception:
+        unverified.append("app_users.onboarding_progress")
+    if onboarding_n is None and "app_users.onboarding_progress" not in unverified:
+        unverified.append("unfinished onboarding count")
+    if "app_users.onboarding_progress" in unverified:
+        lines.append("First-run setup progress is intended for "
+                     "`app_users.onboarding_progress`, but the column could "
+                     "not be read at generation time.\n")
+    else:
+        lines.append("First-run quick setup progress is stored in "
+                     "`app_users.onboarding_progress`. Null means the account "
+                     "has finished setup or predates the column. Unfinished "
+                     "accounts keep the step they still need to complete. "
+                     f"Accounts with unfinished setup: **{onboarding_n if onboarding_n is not None else 'unverified'}**. "
+                     "This adds no ticker coverage.\n")
     lines.append("Migration `20261206034206_runtime_work_coordination.sql` adds "
                  "shared sign-in rate counters (`auth_rate_buckets`) and a "
                  "resumable EDGAR job queue (`edgar_refresh_jobs`). Both tables "

@@ -1426,3 +1426,18 @@ export async function listSignalHistoryTickers() {
   }
   return rows.map(({ ticker }) => ticker).filter((ticker) => !isDisplayQuarantinedTicker(ticker));
 }
+
+/** Tickers with at least one stored close. Holdings import can price these positions. */
+export async function readTickersWithStoredPrices() {
+  if (!hasStockStore()) return [];
+  const tickers = await listSignalHistoryTickers();
+  const priced: string[] = [];
+  for (let offset = 0; offset < tickers.length; offset += 300) {
+    const batch = tickers.slice(offset, offset + 300);
+    const rows = await readRecentPriceRows(batch, 1, true);
+    for (const ticker of batch) {
+      if (rows.get(ticker)?.length) priced.push(ticker);
+    }
+  }
+  return priced;
+}

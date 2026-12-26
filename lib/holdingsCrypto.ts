@@ -1,5 +1,9 @@
 import type { HoldingsEnvelope, Sealed } from "./holdingsEnvelope";
 
+export async function createHoldingsKey() {
+  return crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const encode = (bytes: Uint8Array) => btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(""))
@@ -28,30 +32,15 @@ function unseal(key: CryptoKey, value: Sealed, ownerId: string, purpose: string)
   return crypto.subtle.decrypt(settings(ownerId, purpose, decode(value.iv)), key, decode(value.ciphertext));
 }
 
-function importKey(bytes: BufferSource) {
-  return crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt", "decrypt"]);
-}
-
-export async function prepareHoldingsKey(passphrase: string, ownerId: string) {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  const salt = crypto.getRandomValues(new Uint8Array(16));
-  try {
-    const recoveryKey = encode(bytes);
-    const wrappingKey = await passphraseKey(passphrase, salt);
-    const wrappedKey = await seal(wrappingKey, bytes, ownerId, "key");
-    return { key: await importKey(bytes), recoveryKey, salt: encode(salt), wrappedKey };
-  } finally {
-    bytes.fill(0);
-  }
-}
-
-export async function unlockHoldingsKey(envelope: HoldingsEnvelope, secret: string, recovery: boolean, ownerId: string) {
+/** Recover the data key from a vault that was saved with the previous portfolio password. */
+export async function unlockLegacyHoldingsKey(envelope: HoldingsEnvelope, secret: string, recovery: boolean, ownerId: string) {
+  if (envelope.version !== 1) throw new Error("These holdings do not use the previous password.");
   const bytes = recovery
     ? decode(secret.trim())
     : new Uint8Array(await unseal(await passphraseKey(secret, decode(envelope.salt)), envelope.wrappedKey, ownerId, "key"));
   try {
     if (bytes.length !== 32) throw new Error("Invalid key");
-    return await importKey(bytes);
+    return crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt", "decrypt"]);
   } finally {
     bytes.fill(0);
   }

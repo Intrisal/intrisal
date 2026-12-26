@@ -78,3 +78,12 @@ export const LOGIN_IP_LIMIT = { limit: 20, windowMs: 15 * 60 * 1000 } as const;
 
 /** Login: 8 attempts / 15 min / email */
 export const LOGIN_EMAIL_LIMIT = { limit: 8, windowMs: 15 * 60 * 1000 } as const;
+
+/** Any API call: 360 requests / minute / IP */
+export const API_IP_LIMIT = { limit: 360, windowMs: 60 * 1000 } as const;
+
+/** Scheduled jobs: 30 requests / minute / IP */
+export const CRON_IP_LIMIT = { limit: 30, windowMs: 60 * 1000 } as const;
+
+/** Digest unsubscribe links: 20 attempts / hour / IP */
+export const DIGEST_UNSUBSCRIBE_LIMIT = { limit: 20, windowMs: 60 * 60 * 1000 } as const;

@@ -1,8 +1,6 @@
 "use client";
 
 import { isHiddenAdvancedMetric } from "@/lib/companyKpiMetrics";
-import { useHoldingsSession } from "./HoldingsSession";
-
 import { StockHoldingBadge } from "@/components/StockHoldingBadge";
 import { InvestLauncher, type InvestDraft } from "@/components/InvestLauncher";
 import { StockUnavailable } from "@/components/StockUnavailable";
@@ -20,6 +18,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CompanyDescriptionButton } from "@/components/CompanyDescriptionButton";
 import type { InvestorExperience, OnboardingPhase, WalkthroughPreference } from "@/components/OnboardingModal";
+import {
+  furthestOnboardingProgress,
+  isOnboardingProgress,
+  readLocalOnboardingProgress,
+  writeLocalOnboardingProgress,
+  type OnboardingProgress,
+} from "@/lib/onboardingProgress";
 import { ResearchDisclaimer } from "@/components/ResearchDisclaimer";
 import type { BillingAccessStatus } from "@/lib/billing";
 import type { EarningsInfo } from "@/lib/filingTypes";
@@ -297,27 +302,6 @@ export function Dashboard() {
   const stockReturnScroll = useRef<{ path: string; top: number } | null>(null);
   const { names: watchlistNames } = useQuotes(watchlist);
   const { user, loading: sessionLoading } = useSessionUser();
-  const { portfolio, storage } = useHoldingsSession();
-  const [detectedStorage, setDetectedStorage] = useState<{ ownerId: string; encrypted: boolean } | null>(null);
-  const holdingsOwner = user?.id;
-  useEffect(() => {
-    if (!holdingsOwner || storage?.ownerId === holdingsOwner) return;
-    const controller = new AbortController();
-    async function checkHoldingsStorage(ownerId: string) {
-      try {
-        const response = await fetch("/api/holdings/vault", { signal: controller.signal, cache: "no-store" });
-        if (!response.ok) return;
-        const { vault } = await response.json();
-        if (!controller.signal.aborted) setDetectedStorage({ ownerId, encrypted: Boolean(vault) });
-      } catch { /* Leave the badge hidden until the storage mode is known. */ }
-    }
-    void checkHoldingsStorage(holdingsOwner);
-    return () => controller.abort();
-  }, [holdingsOwner, storage?.ownerId]);
-  const knownStorage = storage?.ownerId === holdingsOwner ? storage
-    : detectedStorage?.ownerId === holdingsOwner ? detectedStorage : null;
-  const holdingsLocked = holdingsOwner && portfolio?.ownerId === holdingsOwner ? false
-    : knownStorage?.encrypted ? true : undefined;
   const watchlistReady = Boolean(user?.id && user.id === loadedWatchlistOwner);
   const signalAlerts = useSignalAlerts(user?.id);
   const searchHistoryKey = sessionLoading ? null : "intrisal-recent-searches:" + (user?.id ?? "guest");
@@ -415,7 +399,9 @@ export function Dashboard() {
   useEffect(() => {
     if (process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).get("demo") === "quick-setup") {
       setSetupDemo({ theme: "dark" });
-      setOnboardingPhase("appearance");
+      let saved: string | null = null;
+      try { saved = sessionStorage.getItem("intrisal-onboarding-demo"); } catch { /* Session only. */ }
+      resumeOnboarding(isOnboardingProgress(saved) ? saved : "appearance");
     }
   }, []);
 
@@ -428,9 +414,19 @@ export function Dashboard() {
       setOnboardingPhase(null);
       return;
     }
-    if (!user.onboardingPending || !billing?.hasAccess || onboardingCheckedOwner.current === user.id) return;
+    if (!billing?.hasAccess || onboardingCheckedOwner.current === user.id) return;
+    const local = readLocalOnboardingProgress(user.id);
+    if (local === "done" && !user.onboardingPending && !isOnboardingProgress(user.onboardingProgress)) {
+      onboardingCheckedOwner.current = user.id;
+      return;
+    }
+    const resume = furthestOnboardingProgress(
+      isOnboardingProgress(user.onboardingProgress) ? user.onboardingProgress : null,
+      local && local !== "done" ? local : null,
+    ) ?? (user.onboardingPending ? "appearance" : null);
+    if (!resume) return;
     onboardingCheckedOwner.current = user.id;
-    setOnboardingPhase("appearance");
+    resumeOnboarding(resume);
   }, [setupDemo, sessionLoading, user, billing?.hasAccess]);
 
   useEffect(() => {
@@ -963,10 +959,40 @@ export function Dashboard() {
     setWalkthrough({ open: true, scope, allowSkip: options?.allowSkip ?? true });
   }
 
+  function rememberOnboarding(progress: OnboardingProgress | "done") {
+    const demo = Boolean(setupDemo) || (process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).get("demo") === "quick-setup");
+    if (demo) {
+      try {
+        if (progress === "done") sessionStorage.removeItem("intrisal-onboarding-demo");
+        else sessionStorage.setItem("intrisal-onboarding-demo", progress);
+      } catch { /* Session only. */ }
+      return;
+    }
+    if (!user?.id) return;
+    writeLocalOnboardingProgress(user.id, progress);
+    void fetch("/api/auth/onboarding", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(progress === "done" ? { complete: true } : { progress }),
+    }).catch(() => {});
+  }
+
+  function resumeOnboarding(progress: OnboardingProgress) {
+    rememberOnboarding(progress);
+    if (progress === "walkthrough-quick" || progress === "walkthrough-full") {
+      pendingWelcomeRef.current = true;
+      setOnboardingPhase(null);
+      startWalkthrough(progress === "walkthrough-quick" ? "quick" : "full");
+      return;
+    }
+    pendingWelcomeRef.current = progress === "welcome";
+    setOnboardingPhase(progress);
+  }
+
   function handleSelectWalkthrough(preference: WalkthroughPreference) {
-    if (!setupDemo) void fetch("/api/auth/onboarding", { method: "POST" }).catch(() => {});
     pendingWelcomeRef.current = true;
     setOnboardingPhase(null);
+    rememberOnboarding(preference === "quick" ? "walkthrough-quick" : "walkthrough-full");
     startWalkthrough(preference === "quick" ? "quick" : "full");
   }
 
@@ -977,11 +1003,13 @@ export function Dashboard() {
       try { localStorage.setItem("intrisal-investor-experience:" + user.id, value); } catch { /* Session only. */ }
     }
     setOnboardingPhase("help");
+    rememberOnboarding("help");
   }
 
   function dismissOnboardingWelcome() {
     pendingWelcomeRef.current = false;
     setOnboardingPhase(null);
+    rememberOnboarding("done");
   }
 
   function stopWalkthrough() {
@@ -1007,6 +1035,7 @@ export function Dashboard() {
     if (pendingWelcomeRef.current) {
       pendingWelcomeRef.current = false;
       setOnboardingPhase("welcome");
+      rememberOnboarding("welcome");
     }
   }
 
@@ -1480,14 +1509,13 @@ export function Dashboard() {
                       prefetch={false}
                       data-section={item.id}
                       aria-current={routeSection === item.id && !isStock ? "page" : undefined}
-                      aria-label={item.id === "holdings" && holdingsLocked !== undefined
-                        ? `Holdings (${holdingsLocked ? "locked" : "unlocked"})` : item.label}
+                      aria-label={item.label}
                       onClick={(event) => {
                         event.preventDefault();
                         goToSection(item);
                       }}
                     >
-                      <span className="nav-icon" aria-hidden="true">{item.id === "holdings" ? <HoldingsIcon locked={holdingsLocked} /> : item.icon}</span>
+                      <span className="nav-icon" aria-hidden="true">{item.id === "holdings" ? <HoldingsIcon /> : item.icon}</span>
                       <span className="nav-label" aria-hidden="true">{item.label}</span>
                     </Link>
                   </li>
@@ -1849,7 +1877,11 @@ export function Dashboard() {
             if (setupDemo) setSetupDemo({ ...setupDemo, theme });
             else chooseTheme(theme);
           }}
-          onContinue={() => setOnboardingPhase(onboardingPhase === "help" ? "choose" : "experience")}
+          onContinue={() => {
+            const next = onboardingPhase === "help" ? "choose" : "experience";
+            setOnboardingPhase(next);
+            rememberOnboarding(next);
+          }}
           onSelectExperience={handleSelectExperience}
           userName={user?.name}
           onSelectWalkthrough={handleSelectWalkthrough}

@@ -257,7 +257,7 @@ const tools = [
   { name: "Portfolio simulator", icon: SimulationIcon, demo: Portfolio,
     detail: "Test a $10,000 investment against the S&P 500 ETF, SPY." },
   { name: "Holdings", icon: VaultIcon, demo: EncryptedHoldings,
-    detail: "Track your allocation and gains with optional encrypted sync." },
+    detail: "Track your allocation and gains. Holdings stay private to your account." },
 ];
 
 export function ToolExplorer() {
@@ -268,7 +268,7 @@ export function ToolExplorer() {
       <div className="tool-index" role="group" aria-label="Try a feature">
         {tools.map(({ name, icon: Icon, detail }, i) => (
           <button type="button" key={name} aria-pressed={active === i} aria-controls={`preview-${i}`} onClick={() => setActive(i)}>
-            <Icon locked />
+            <Icon />
             <strong>{name}</strong>
             <span>{detail}</span>
           </button>
@@ -565,40 +565,31 @@ const samplePositions = [
 });
 const totalValue = samplePositions.reduce((sum, row) => sum + row.value, 0);
 
-function VaultIcon({ locked }: { locked: boolean }) {
+function VaultIcon() {
   return (
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8"
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={locked ? "M7 10V7a5 5 0 0 1 10 0v3" : "M7 10V7a5 5 0 0 1 10 0"} />
-      <rect x="4" y="10" width="16" height="12" rx="3" />
-      <path d="M12 15v2" />
+      <rect x="3" y="7" width="18" height="13" rx="2" />
+      <path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12l9 2 9-2" />
     </svg>
   );
 }
 
 function EncryptedHoldings() {
-  const [locked, setLocked] = useState(true);
   return (
     <section className="market-feature vault">
       <div className="feature-copy">
         <p className="vault-note">
-          <VaultIcon locked />
-          Your device encrypts holdings before syncing. Unlock them with your portfolio password or recovery key.
+          Your device encrypts holdings before syncing. They open when you sign in, and Intrisal cannot read what you hold.
         </p>
       </div>
       <div className="feature-panel" data-nosnippet="">
-        <article className="feature-sheet vault-sheet" data-locked={locked}>
+        <article className="feature-sheet vault-sheet">
           <div className="watch-title">
             <h3>Holdings</h3>
-            <button className="vault-button" onClick={() => {
-              setLocked(!locked);
-            }}>
-              <VaultIcon locked={locked} />
-              {locked ? "Unlock demo" : "Lock demo"}
-            </button>
           </div>
           <div className="vault-body">
-            <div className="vault-summary" aria-hidden={locked}>
+            <div className="vault-summary">
               <small>Sample portfolio · USD</small>
               <strong>${formatPrice(totalValue)}</strong>
               <div className="allocation-strip" aria-hidden="true">
@@ -616,12 +607,6 @@ function EncryptedHoldings() {
                 </div>
               ))}
             </div>
-            {locked && (
-              <div className="vault-cover" role="status">
-                <span><VaultIcon locked /></span>
-                <strong>Sample holdings locked</strong>
-              </div>
-            )}
           </div>
         </article>
       </div>

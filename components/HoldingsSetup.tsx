@@ -3,10 +3,9 @@ import { displayCompanyName } from "@/lib/market";
 import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDirectory";
 import { BrandLogo } from "./BrandLogo";
 import { headline, sans } from "./landing/publicFonts";
-import { HoldingsLockIcon } from "./HoldingsVaultMotion";
 
-export function HoldingsSetup({ locked, skipped, saving, watchlist, onImport, onBegin, onSkip, onSave, onCancelDeposit }: {
-  locked: boolean; skipped: boolean; saving: boolean; watchlist: string[];
+export function HoldingsSetup({ skipped, saving, watchlist, onImport, onBegin, onSkip, onSave, onCancelDeposit }: {
+  skipped: boolean; saving: boolean; watchlist: string[];
   onImport: (method: "csv" | "screenshot") => void;
   onCancelDeposit?: () => void;
   onBegin: () => void; onSkip: () => void; onSave: (tickers: string[]) => void;
@@ -64,18 +63,17 @@ export function HoldingsSetup({ locked, skipped, saving, watchlist, onImport, on
     onImport(method);
   }
   return <section className={`portfolio-start ${headline.variable} ${sans.variable}`} aria-labelledby="portfolio-start-title">
-    <span className="portfolio-mark">{locked ? <HoldingsLockIcon /> :
+    <span className="portfolio-mark">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
         <path d="M10 3a9 9 0 1 0 11 11H10ZM14 2v8h8a9 9 0 0 0-8-8Z"/>
-      </svg>}</span>
-    <h2 id="portfolio-start-title">{locked ? <>Holdings <em>locked.</em></> : skipped ? <>Your <em>portfolio.</em></> : <>Add your <em>investments.</em></>}</h2>
-    {locked || skipped ? <>
-      <p>{locked ? onCancelDeposit
-        ? "Your deposit plan is ready. Unlock Holdings to preview your picks alongside your investments."
-        : "Use your portfolio password or recovery key to view your investments."
+      </svg></span>
+    <h2 id="portfolio-start-title">{skipped ? <>Your <em>portfolio.</em></> : <>Add your <em>investments.</em></>}</h2>
+    {skipped ? <>
+      <p>{onCancelDeposit
+        ? "Your deposit plan is ready. Add holdings to preview your picks alongside your investments."
         : "Bring your investments together to track their value, gains and allocation."}</p>
-      <button className="portfolio-primary" onClick={onBegin}>{locked ? "Unlock holdings" : "Begin setup"}</button>
-      {locked && onCancelDeposit && <button type="button" onClick={onCancelDeposit}>Dismiss deposit plan</button>}
+      <button className="portfolio-primary" onClick={onBegin}>Begin setup</button>
+      {onCancelDeposit && <button type="button" onClick={onCancelDeposit}>Dismiss deposit plan</button>}
     </> : <>
       <p>Choose stocks or ETFs now. Enter your share counts with Edit after setup.</p>
       <input type="search" aria-label="Search stocks and ETFs" placeholder="Search by name or ticker" value={query}

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPageShell title="Privacy Policy" updated="December 22, 2026">
+    <LegalPageShell title="Privacy Policy" updated="December 25, 2026">
       <p>
         This Privacy Policy explains how Intrisal (“Intrisal,” “we,” “us,” or “our”) collects, uses,
         discloses, and protects information when you visit{" "}
@@ -78,10 +78,10 @@ export default function PrivacyPage() {
           read status, and preferences for watchlist email digests
         </li>
         <li>
-          Encrypted holdings vault data and metadata used to sync your vault. The encrypted
+          Encrypted holdings data and metadata used to sync your holdings. The encrypted
           contents can include positions, quantities, cost basis, cash, and allocation targets.
           We also store your holdings display-currency preference separately. Your browser
-          encrypts and decrypts the vault using credentials it handles locally.
+          encrypts and decrypts holdings with a key that stays on your device.
         </li>
         <li>
           Holdings import records, if you import holdings: the source type, any broker label you
@@ -90,6 +90,7 @@ export default function PrivacyPage() {
           recognition runs on your device, and the image is not uploaded.
         </li>
         <li>Tickers and research queries you submit while using the Service</li>
+        <li>First-run setup progress, so an unfinished quick setup can resume after you sign back in</li>
       </ul>
 
       <h3>2.4 Usage and technical data</h3>
@@ -103,13 +104,15 @@ export default function PrivacyPage() {
       <p>
         The Service may store preferences and local product state in your browser, such as theme,
         onboarding progress, recent searches, and saved simulation presets. Legacy local holdings
-        may remain in browser storage until you remove them or migrate them to an encrypted vault.
+        may remain in browser storage until they are moved into your encrypted holdings.
       </p>
       <p>
-        When you unlock Holdings, we may save an unlock key in this browser so you can return to
-        your holdings while signed in. The browser can use that key to decrypt the vault without
-        asking for the password again. Use Lock Holdings or sign out to end that browser’s
-        unlocked access. You can also clear the site’s data from your browser settings.
+        We save a holdings key in this browser so Holdings can open while you are signed in,
+        without a separate holdings password. The key stays in this browser. Anyone who can use
+        this browser profile while signed in to your account can view your holdings. You can
+        clear the site’s data from your browser settings. Holdings saved with the previous
+        portfolio password may ask for that password or recovery key once, so this browser can
+        keep the key and open them afterward without it.
       </p>
 
       <h3>2.6 Simulations and exports</h3>
@@ -133,7 +136,7 @@ export default function PrivacyPage() {
         <li>Create and authenticate accounts, including Google sign-in</li>
         <li>Provide trials, subscriptions, billing, cancellations, and referral rewards</li>
         <li>Provide, maintain, personalize, and improve the Service</li>
-        <li>Sync watchlists and encrypted holdings vaults you choose to store with us</li>
+        <li>Sync watchlists and encrypted holdings stored with your account</li>
         <li>Match watchlists and alert settings to signal changes and show in-app notifications</li>
         <li>Secure the Service, prevent fraud and abuse, and enforce our Terms</li>
         <li>Send transactional messages (for example password reset and security notices)</li>
@@ -211,13 +214,13 @@ export default function PrivacyPage() {
         security logs, which may be retained for up to several years as required).
       </p>
       <p>
-        You can contact us to request deletion of your encrypted holdings vault. Deleting your
+        You can contact us to request deletion of your encrypted holdings. Deleting your
         account also removes its synced vault, subject to backup rotation. Referral and billing metadata may be retained as needed
         to administer rewards and financial records. You may request account deletion by contacting{" "}
         <a href={`mailto:${LEGAL_CONTACT_EMAIL}`}>{LEGAL_CONTACT_EMAIL}</a>.
       </p>
       <p>
-        Deleting a vault removes the synced portfolio. Import records are stored separately.
+        Deleting holdings removes the synced portfolio. Import records are stored separately.
         Clear your browser data to remove locally stored presets and other site data. Manage
         downloaded or shared copies wherever those copies are stored.
       </p>
@@ -227,9 +230,9 @@ export default function PrivacyPage() {
         We use administrative, technical, and organizational measures designed to protect personal
         information, including hashed passwords, HTTPS encrypted transport in production, access
         controls, and session integrity checks. Synced holdings are encrypted in your browser
-        before upload. Intrisal does not receive your vault password, recovery key, or browser
-        unlock key. Anyone with access to your unlocked browser can view your holdings. Keep
-        vault credentials and shared copies secure. No method of transmission or storage can
+        before upload. Intrisal does not receive the browser key used to decrypt them, so we
+        cannot read what you hold. Anyone with access to this signed-in browser can view your
+        holdings. Keep shared copies secure. No method of transmission or storage can
         guarantee absolute security.
       </p>
 
@@ -255,7 +258,7 @@ export default function PrivacyPage() {
         <li>Manage or cancel billing through the Stripe customer portal</li>
         <li>Disconnect Google access through your Google account permissions settings</li>
         <li>Clear referral and local-storage data through your browser</li>
-        <li>Contact us to request deletion of your encrypted holdings vault</li>
+        <li>Contact us to request deletion of your encrypted holdings</li>
         <li>Manage signal alerts in the platform and disable email digests in Billing &amp; Referrals</li>
         <li>Request access, correction, or deletion where applicable law provides those rights</li>
       </ul>

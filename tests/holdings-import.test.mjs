@@ -140,6 +140,25 @@ test("identical existing holdings are detected for replace offer", () => {
   assert.equal(rows.find(r => r.ticker === "AAPL").identicalExisting, true);
 });
 
+test("current portfolio weights become targets that add up to 100", () => {
+  const weights = load("holdingsWeights");
+  assert.deepEqual(weights.targetsFromCurrentWeights([50, 30, 20]), [50, 30, 20]);
+  const uneven = weights.targetsFromCurrentWeights([1, 1, 1]);
+  assert.equal(uneven.reduce((sum, value) => sum + value, 0), 100);
+  assert.deepEqual(weights.targetsFromCurrentWeights([0, 0]), [0, 0]);
+});
+
+test("unset zero targets stay unmarked until a target weight is edited", () => {
+  const weights = load("holdingsWeights");
+  assert.equal(weights.holdingTargetIsSet({ target: 0 }), false);
+  assert.equal(weights.holdingTargetIsSet({ target: 0, targetEdited: true }), true);
+  assert.equal(weights.holdingTargetIsSet({ target: 15 }), true);
+  const saved = portfolio.normalizeHoldingPosition({ ticker: "VFV", shares: 3, target: 0, targetEdited: true });
+  assert.equal(saved.targetEdited, true);
+  assert.equal(portfolio.parsePortfolio(portfolio.serializePortfolio([saved]))[0]?.targetEdited, true);
+  assert.equal(portfolio.normalizeHoldingPosition({ ticker: "AMD", shares: 1, target: 0 }).targetEdited, undefined);
+});
+
 test("merge vs replace portfolio helpers keep cash and combine tickers", () => {
   const existing = [
     portfolio.normalizeHoldingPosition({ ticker: "cash:USD", shares: 100, target: 0 }),
@@ -942,6 +961,28 @@ test("mobile cards keep OPEN and restore dropped money decimals", () => {
   assert.equal(rows.find(row => row.ticker === "OPEN")?.unsupported, true);
   assert.ok(rows.find(row => row.ticker === "OPEN")?.warnings.some(warning => /Unavailable/i.test(warning)));
   assert.equal(rows.some(row => row.ticker === "BW"), false);
+
+  importLib.setPlatformHoldingTickers(["OPEN", "NVDA", "PLTR", "UNH"]);
+  importLib.setPricedHoldingTickers(["NVDA", "PLTR", "UNH"]);
+  const priced = importLib.reclassifyHoldingCoverage(rows.find(row => row.ticker === "OPEN"));
+  assert.equal(priced.ticker, "OPEN");
+  assert.equal(priced.shares, 0.6024);
+  assert.equal(priced.unsupported, true);
+  assert.ok(priced.warnings.some(warning => /Unavailable/i.test(warning)));
+  assert.equal(importLib.reclassifyHoldingCoverage(rows.find(row => row.ticker === "NVDA")).unsupported, false);
+  importLib.setPricedHoldingTickers(null);
+  importLib.setPlatformHoldingTickers([]);
+
+  const logoNoise = importLib.extractHoldingsFromOcrText([
+    "BW OPEN $2.75 USD",
+    "0.6024 shares +$0.40 (+17.18%)",
+    "Ie) PLTR $146.45 USD",
+    "1 share +$3.03 (+2.11%)",
+  ].join("\n"));
+  assert.equal(logoNoise.find(row => row.ticker === "OPEN")?.shares, 0.6024);
+  assert.equal(logoNoise.find(row => row.ticker === "OPEN")?.avgCost, average(2.75, 0.40, 0.6024));
+  assert.equal(logoNoise.find(row => row.ticker === "PLTR")?.shares, 1);
+  assert.equal(logoNoise.some(row => row.ticker === "BW"), false);
   assert.equal(rows.some(row => row.warnings.some(warning => /Unrecognizable stock or ETF/i.test(warning))), false);
 
   const damagedReturn = importLib.extractHoldingsFromOcrText([
@@ -955,6 +996,128 @@ test("mobile cards keep OPEN and restore dropped money decimals", () => {
     "AAPL 10 $190.00",
   ].join("\n"));
   assert.equal(header.some(row => row.ticker === "OPEN"), false);
+
+  const accountTitle = importLib.extractHoldingsFromOcrText([
+    "RR Cullinan",
+    "NVDA $175.75 USD",
+    "1 share +$76.55 (+77.16%)",
+    "SQ $12.40 USD",
+    "2 shares +$0.40 (+1.64%)",
+  ].join("\n"));
+  assert.equal(accountTitle.some(row => row.ticker === "RR"), false);
+  assert.equal(accountTitle.find(row => row.ticker === "NVDA")?.shares, 1);
+  assert.equal(accountTitle.find(row => row.ticker === "SQ")?.shares, 2);
+
+  const damagedShares = importLib.extractHoldingsFromOcrText([
+    "PLTR $146.45 USD",
+    "{share +$3.03 (+2.11%)",
+  ].join("\n"));
+  assert.equal(damagedShares.find(row => row.ticker === "PLTR")?.shares, 1);
+  assert.equal(damagedShares.find(row => row.ticker === "PLTR")?.avgCost, average(146.45, 3.03, 1));
+
+  const logoShares = importLib.extractHoldingsFromOcrText([
+    "NVDA $175.75 USD",
+    "1 share +$76.55 (+77.16%)",
+    "UNH $27.15 USD",
+    "BW 0.0991 shares -$3.86 (-12.45%)",
+    "OPEN $2.75 USD",
+    "0.6024 shares +$0.40 (+17.18%)",
+  ].join("\n"));
+  assert.equal(logoShares.some(row => row.ticker === "BW"), false);
+  assert.equal(logoShares.find(row => row.ticker === "UNH")?.shares, 0.0991);
+  assert.equal(logoShares.find(row => row.ticker === "OPEN")?.shares, 0.6024);
+  assert.equal(logoShares.find(row => row.ticker === "OPEN")?.unsupported, true);
+
+  const logoLayout = importLib.extractHoldingsFromOcrLayout([
+    ocrWord("BW", 12, 40), ocrWord("UNH", 52, 40), ocrWord("$27.15", 180, 40), ocrWord("USD", 230, 40),
+    ocrWord("BW", 12, 64), ocrWord("0.0991", 52, 64), ocrWord("shares", 100, 64),
+    ocrWord("OPEN", 52, 96), ocrWord("$2.75", 180, 96), ocrWord("USD", 230, 96),
+    ocrWord("0.6024", 52, 118), ocrWord("shares", 110, 118),
+  ]);
+  assert.equal(logoLayout.some(row => row.ticker === "BW"), false);
+  assert.equal(logoLayout.find(row => row.ticker === "UNH")?.shares, 0.0991);
+  assert.equal(logoLayout.find(row => row.ticker === "OPEN")?.shares, 0.6024);
+});
+
+test("qty table keeps printed tickers, shares, and average cost", () => {
+  const rows = importLib.extractHoldingsFromQtyCostTable([
+    "Holdings Ccy Alloc Qty Avg cost Total All-time return",
+    "AMD USD 14.89% 1.3209 $491.18 $563.77 -$85.03 -13.11%",
+    "AMIX USD 0.02% 0.5747 $17.20 $0.60 -$9.28 -93.89%",
+    "MU USD 5.47% 0.2755 $1,233.60 $206.93 -$132.92 -39.11%",
+    "SOXL USD 0.90% 1 $267.00 $34.12 -$232.88 -87.22%",
+    "VFV CAD 10.60% 3.1516 $179.95 $578.00 +$10.86 +1.92%",
+  ].join("\n"));
+  assert.equal(rows.find(row => row.ticker === "AMD")?.shares, 1.3209);
+  assert.equal(rows.find(row => row.ticker === "AMD")?.avgCost, 491.18);
+  assert.equal(rows.find(row => row.ticker === "MU")?.shares, 0.2755);
+  assert.equal(rows.find(row => row.ticker === "MU")?.avgCost, 1233.6);
+  assert.equal(rows.find(row => row.ticker === "VFV")?.shares, 3.1516);
+  assert.equal(rows.find(row => row.ticker === "VFV")?.avgCost, 179.95);
+  assert.equal(rows.find(row => row.ticker === "SOXL")?.shares, 1);
+  assert.equal(rows.find(row => row.ticker === "AMIX")?.shares, 0.5747);
+});
+
+test("damaged table tickers are not completed into a different stock", () => {
+  importLib.setPlatformHoldingTickers(["AMD", "MU", "SOXX", "COWZ", "WM", "VV", "VFV", "AAPL", "META"]);
+  importLib.setPricedHoldingTickers(["AMD", "MU", "SOXX", "COWZ", "WM", "VV", "VFV", "AAPL", "META"]);
+  try {
+    assert.equal(importLib.matchCoveredTicker("SOX"), null);
+    assert.equal(importLib.matchCoveredTicker("COW"), null);
+    assert.equal(importLib.matchCoveredTicker("WV"), null);
+    assert.equal(importLib.matchCoveredTicker("AAP1")?.ticker, "AAPL");
+    const rows = importLib.extractHoldingsFromQtyCostTable([
+      "Holdings Ccy Alloc Qty Avg cost Total All-time return",
+      "AMD USD 14.89% 1.3209 $491.18 $563.77 -$85.03 -13.11%",
+      "cow CAD 7.19% 0.0725117657 $6,895.43 $391.32 -$108.68 -21.74%",
+      "sox USD 0.90% 1 $267.00 $34.12 -$232.88 -87.22%",
+      "WV vev CAD 10.60% 3.1516 $179.95 $578.00 +$10.86 +1.92%",
+    ].join("\n"));
+    assert.equal(rows.some(row => row.ticker === "SOXX" || row.ticker === "VV" || row.ticker === "COWZ" || row.ticker === "WM" || row.ticker === "VFV"), false);
+    assert.equal(rows.some(row => row.ticker === "SOX" || row.ticker === "COW" || row.ticker === "VEV"), false);
+    assert.equal(rows.find(row => row.ticker === "AMD")?.avgCost, 491.18);
+  } finally {
+    importLib.setPlatformHoldingTickers([]);
+    importLib.setPricedHoldingTickers(null);
+  }
+});
+
+test("table crops keep the printed ticker beside currency and logo noise", () => {
+  assert.deepEqual(importLib.cropTickerSymbols("NVDA USD"), ["NVDA"]);
+  assert.deepEqual(importLib.cropTickerSymbols("V VFV ("), ["VFV"]);
+  assert.deepEqual(importLib.cropTickerSymbols("© UMC US"), ["UMC"]);
+  assert.deepEqual(importLib.cropTickerSymbols("# MU |"), ["MU"]);
+  assert.deepEqual(importLib.cropTickerSymbols("nvoa USD"), []);
+  assert.deepEqual(importLib.cropTickerSymbols("sox USD"), []);
+  assert.equal(importLib.chooseCropTicker([
+    { text: "NVDA USD", confidence: 77 },
+    { text: "nvoa USD", confidence: 84 },
+  ]), "NVDA");
+  assert.equal(importLib.chooseCropTicker([
+    { text: "V VFV (", confidence: 79 },
+    { text: "VVFV", confidence: 0 },
+  ]), "VFV");
+  assert.equal(importLib.chooseCropTicker([
+    { text: "SOXL USD", confidence: 79 },
+    { text: "SOX", confidence: 40 },
+  ]), "SOXL");
+  assert.equal(importLib.chooseCropTicker([
+    { text: "# MU |", confidence: 39 },
+    { text: "#7 MU usD", confidence: 73 },
+  ]), "MU");
+  assert.equal(importLib.chooseCropTicker([
+    { text: "VV", confidence: 40 },
+  ]), null);
+  assert.deepEqual(importLib.tableNumbersFromOcr("6 $28.25 $79.75 9"), {
+    shares: 6,
+    avgCost: 28.25,
+    marketValue: 79.75,
+    sharesText: "6",
+    avgText: "28.25",
+    totalText: "79.75",
+  });
+  assert.equal(importLib.tableNumbersFromOcr("3.1516 $179.95 $578.00")?.shares, 3.1516);
+  assert.equal(importLib.tableNumbersFromOcr("0.2755 $1,233.60 $206.93 1")?.avgCost, 1233.6);
 });
 
 test("exchange-prefixed symbols normalize for any brokerage export", () => {

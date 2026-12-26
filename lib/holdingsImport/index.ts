@@ -5,11 +5,15 @@ export { detectBrokerFormat, buildMappingFromHeaders, mappingComplete, brokerLab
 export { normalizeImportRows } from "./normalize";
 export { buildImportPreview, summarizeImport, previewRowsToPositions, combineImportRowsByTicker } from "./validate";
 export { loadSavedColumnMapping, saveColumnMapping } from "./columnMaps";
-export { isCoveredHoldingTicker, listingHintForTicker, coveredHoldingTickers, setPlatformHoldingTickers } from "./coveredTickers";
+export { isCoveredHoldingTicker, listingHintForTicker, coveredHoldingTickers, setPlatformHoldingTickers, setPricedHoldingTickers } from "./coveredTickers";
 export { holdingAvailabilityMessage, holdingSymbol, reclassifyHoldingCoverage, unavailableHoldingsMessage, UNAVAILABLE_HOLDING, UNRECOGNIZABLE_HOLDING, HEDGED_HOLDING } from "./availability";
 export { hedgedHoldingsMessage, hedgedHoldingTickers, markHedgedHoldings, isHedgedStockHolding } from "./hedged";
 export {
   extractHoldingsFromOcrText,
+  chooseCropTicker,
+  cropTickerSymbols,
+  extractHoldingsFromQtyCostTable,
+  tableNumbersFromOcr,
   extractHoldingsFromAlignedOcrText,
   extractHoldingsFromOcrLayout,
   extractHoldingsFromColumnOcrText,
