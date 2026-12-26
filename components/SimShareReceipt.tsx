@@ -192,6 +192,14 @@ function drawReceiptCanvas(
         }
         : { label: "STARTING", value: "$" + fmt(data.capital, 0), color: "#e5e7eb" },
     ];
+    if (showSignal && sigEnd != null) {
+      const vsPortfolio = sigEnd - endPortfolio;
+      badges.push({
+        label: "VS PORTFOLIO",
+        value: `${vsPortfolio >= 0 ? "+" : "−"}$${fmt(Math.abs(vsPortfolio), 0)}`,
+        color: vsPortfolio >= 0 ? "#4ade80" : "#f87171",
+      });
+    }
     if (showBenchmark && benchmarkEnd != null) {
       const vsBenchmark = primaryValue - benchmarkEnd;
       badges.push({
@@ -287,7 +295,8 @@ function drawReceiptCanvas(
   const benchmarkDollars = showBenchmark && data.benchmarkValues ? data.benchmarkValues.map((v) => v * scale) : null;
 
   const allSeries = [
-    ...(sigDollars ?? portDollars),
+    ...portDollars,
+    ...(sigDollars ?? []),
     ...(benchmarkDollars ?? []),
     data.capital,
   ];
@@ -388,6 +397,7 @@ function drawReceiptCanvas(
   };
 
   if (sigDollars) {
+    drawCurve(portDollars, "rgba(244, 245, 247, 0.72)", wide ? 2.2 : 3.2);
     drawCurve(sigDollars, "#4ade80", wide ? 3 : 4.5, "rgba(74, 222, 128, 0.16)");
   } else {
     drawCurve(portDollars, "#f4f5f7", wide ? 2.8 : 4.2, "rgba(244, 245, 247, 0.12)");
@@ -413,10 +423,9 @@ function drawReceiptCanvas(
     lx += ctx.measureText(label).width + (wide ? 20 : 28);
   };
 
+  drawLegend(`Portfolio ($${fmt(endPortfolio, 0)})`, "#f4f5f7");
   if (sigDollars) {
     drawLegend(`Follow Signals ($${fmt(sigEnd ?? 0, 0)})`, "#4ade80");
-  } else {
-    drawLegend(`Portfolio ($${fmt(endPortfolio, 0)})`, "#f4f5f7");
   }
   if (benchmarkDollars && benchmarkEnd != null) {
     drawLegend(`${data.benchmark} ($${fmt(benchmarkEnd, 0)})`, "#9ca3af", true);
@@ -526,7 +535,7 @@ function buildTextSummary(data: SimReceiptData) {
   const lines = [
     `Intrisal ${data.range} Simulation Receipt`,
     `Holdings: ${holdingsStr}`,
-    ...(!data.followSignals || !data.signalFollow ? [`Portfolio: $${fmt(data.capital, 0)} → $${fmt(endPortfolio, 2)} (${retPct >= 0 ? "+" : ""}${fmt(retPct, 1)}% · ${fmt(data.path.cagr * 100, 2)}% CAGR)`] : []),
+    `Portfolio: $${fmt(data.capital, 0)} → $${fmt(endPortfolio, 2)} (${retPct >= 0 ? "+" : ""}${fmt(retPct, 1)}% · ${fmt(data.path.cagr * 100, 2)}% CAGR)`,
   ];
 
   if (data.followSignals && data.signalFollow) {

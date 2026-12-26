@@ -7,7 +7,7 @@ import { MuseDisruptionContext } from "@/components/MuseDisruptionContext";
 import { SignalDataWarning } from "./SignalDataWarning";
 import { HoldingsShareModal, type HoldingsShareData } from "./HoldingsShareCard";
 import { HoldingsActionPlanModal } from "./HoldingsActionPlan";
-import { depositSnapshot, type InvestDraft } from "@/lib/holdingsActionPlan";
+import { computeDepositPlan, depositSnapshot, type InvestDraft } from "@/lib/holdingsActionPlan";
 import { useHoldingsSession, type HoldingPosition as Position } from "./HoldingsSession";
 import { cashCurrency, cashId, holdingsStorageKey, holdingTargetIsSet, holdingValuation, listingCurrency, roundWeight, targetsFromCurrentWeights, type Currency } from "@/lib/holdingsWeights";
 import { DEFAULT_ACCOUNT, mergeHoldingsByKey, positionAccount, positionKey, serializePortfolio } from "@/lib/holdingsPortfolio";
@@ -860,14 +860,42 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     });
     return save(mergeHoldingsByKey([...next, purchase]), unlocked, `Recorded purchase of ${purchase.ticker}.`);
   }
-  async function applyDepositPicks(picks: { ticker: string; target: number }[]) {
-    if (!canEdit || applyingDeposit) return false;
+  async function applyDepositPicks({ picks, amount, currency: depositCurrency }: {
+    picks: { ticker: string; target: number; weight: string }[];
+    amount: number | null;
+    currency: Currency;
+  }) {
+    if (!canEdit || applyingDeposit) return "Holdings could not be saved. Try again.";
+    if (amount === null || !Number.isFinite(amount) || amount <= 0 || Number(amount.toFixed(2)) !== amount) {
+      return "Enter a deposit amount greater than zero, with up to two decimals.";
+    }
     setApplyingDeposit(true);
     try {
+      if (picks.some(pick => !Number.isFinite(pick.target) || pick.target <= 0 || pick.target > 100 || roundWeight(pick.target) !== pick.target)) {
+        return "Set a target weight for each company, above 0% and up to 100%.";
+      }
       const byTicker = new Map(
-        picks.map(pick => [normalizeTicker(pick.ticker), pick.target] as const)
+        picks.map(pick => [normalizeTicker(pick.ticker), roundWeight(pick.target)] as const)
           .filter(([ticker]) => tickerPattern.test(ticker)),
       );
+      if (!byTicker.size || byTicker.size !== picks.length) return "Set a target weight for each company.";
+      const snapshot = depositSnapshot(
+        { amount, currency: depositCurrency, tickers: picks.map(pick => pick.ticker) },
+        positions, quotes, names, fx?.cadPerUsd,
+      );
+      const plan = computeDepositPlan(snapshot, amount.toFixed(2), picks.map(pick => pick.weight));
+      if (plan.error || !plan.buys) return plan.error ?? "Adjust the deposit split so it totals 100%.";
+      const purchases = picks.map((pick, index) => {
+        const ticker = normalizeTicker(pick.ticker);
+        const buyDollars = plan.buys![index]?.buyDollars ?? 0;
+        const quote = quotes[ticker];
+        const unitPrice = holdingValuation({ ticker, shares: 0, target: 0 }, quote, depositCurrency, fx?.cadPerUsd).unitPrice;
+        const nativePrice = quote?.source === "marketstack" && Number.isFinite(quote.price) && quote.price > 0 ? quote.price : null;
+        return { ticker, buyDollars, unitPrice, nativePrice };
+      });
+      if (purchases.some(purchase => purchase.buyDollars > 0 && (purchase.unitPrice === null || purchase.nativePrice === null))) {
+        return "A closing price is needed before these buys can be saved to Holdings.";
+      }
       const seen = new Set<string>();
       const next: Position[] = [];
       for (const position of positions) {
@@ -888,25 +916,41 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           next.push({ ...position, target, targetEdited: true });
         }
       }
-      let added = 0;
       for (const [ticker, target] of byTicker) {
         if (seen.has(ticker)) continue;
         seen.add(ticker);
-        added += 1;
         next.push({ ticker, shares: 0, target, account: DEFAULT_ACCOUNT, targetEdited: true });
       }
       const assignedNext = next.reduce((sum, position) => sum + position.target, 0);
       if (assignedNext > Math.max(100, assigned) + 0.000001) {
-        setMessage("Combined targets must be 100% or less.");
-        return false;
+        return "Combined targets must be 100% or less. Lower a target and try again.";
       }
-      return await save(
-        next,
-        unlocked,
-        added
-          ? `${added} compan${added === 1 ? "y" : "ies"} added to Holdings with your target weights.`
-          : "Target weights saved to Holdings.",
-      );
+      for (const purchase of purchases) {
+        if (purchase.buyDollars <= 0 || purchase.unitPrice === null || purchase.nativePrice === null) continue;
+        const addShares = purchase.buyDollars / purchase.unitPrice;
+        const matches = next
+          .map((position, index) => ({ position, index }))
+          .filter(({ position }) => !cashCurrency(position.ticker) && normalizeTicker(position.ticker) === purchase.ticker);
+        const chosen = matches.find(({ position }) => positionAccount(position) === DEFAULT_ACCOUNT) ?? matches[0];
+        if (!chosen) return "Holdings could not be saved. Try again.";
+        const current = chosen.position;
+        const shares = current.shares + addShares;
+        const averagePrice = current.shares > 0
+          ? (current.averagePrice === undefined
+            ? undefined
+            : (current.averagePrice * current.shares + purchase.nativePrice * addShares) / shares)
+          : purchase.nativePrice;
+        next[chosen.index] = {
+          ...current,
+          shares,
+          ...(averagePrice === undefined ? {} : { averagePrice }),
+        };
+      }
+      const saved = await save(next, unlocked, "");
+      if (!saved) return "Holdings could not be saved. Try again.";
+      try { sessionStorage.removeItem(`intrisal.invest.v1.${ownerId}`); } catch { /* The saved holdings are the record. */ }
+      closePlan();
+      return true;
     } finally {
       setApplyingDeposit(false);
     }
@@ -1332,7 +1376,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
                     </span>
                   )}
                 </span>
-                <small>{displayCompanyName(row.ticker, names[row.ticker])}</small>
+                <small>{displayCompanyName(row.ticker, names[row.ticker])}{row.shares === 0 ? " · No shares yet" : ""}</small>
               </span>
             </button>
             {showBusinessRisk && <span className="hold-company-risk">

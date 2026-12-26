@@ -1389,7 +1389,8 @@ body:has(#holdings-view) { overflow-x: clip; }
     align-items: stretch;
   }
   .hold-deposit-foot [role="status"] { flex: none; }
-  .hold-deposit-foot .hold-plan-foot-actions { margin-left: 0; }
+  .hold-deposit-foot .hold-plan-foot-actions { margin-left: 0; width: 100%; }
+  .hold-deposit-foot .hold-plan-foot-actions .sim-receipt-btn { width: 100%; }
   .hold-plan-foot-actions .sim-receipt-btn {
     width: 100%;
   }

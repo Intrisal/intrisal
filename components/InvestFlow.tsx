@@ -169,7 +169,8 @@ export default function InvestFlow({ ownerId, preferenceKey, onOpenTicker, onHol
               <h2 id="invest-title" className="watchlist-digest-title">Invest</h2>
             </div>
             <div className="invest-amount">
-              <input aria-label="Planned deposit amount" inputMode="decimal" placeholder="Amount (optional)"
+              <span className="invest-amount-label">Deposit</span>
+              <input aria-label="Planned deposit amount" inputMode="decimal" placeholder="Amount"
                 aria-invalid={invalidAmount} value={input} maxLength={20}
                 onChange={event => setSession({ ...session, input: event.target.value })} />
               <div className="invest-currency" role="group" aria-label="Deposit currency">

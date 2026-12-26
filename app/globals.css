@@ -2578,6 +2578,17 @@
         font-size: 12.5px;
         font-weight: 650;
       }
+      .sim-signal-compare {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 0;
+        color: var(--ink-2);
+        font-size: 12.5px;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+      }
       .sim-signal-rule,
       .sim-signal-loading {
         margin: 0;
@@ -2891,6 +2902,12 @@
         color: var(--ink-2);
         font-weight: 650;
       }
+      .sim-metric strong.sim-metric-signal {
+        color: var(--stock-green);
+        font-weight: 700;
+      }
+      .sim-metric strong.sim-metric-signal.stock-negative { color: var(--stock-red); }
+      .sim-metric strong.sim-metric-signal.stock-positive { color: var(--stock-green); }
       .sim-metric strong.sim-metric-spy.is-pending { opacity: 0.55; }
       .sim-metric strong.sim-metric-spy.stock-positive { color: var(--stock-green); }
       .sim-metric strong.sim-metric-spy.stock-negative { color: var(--stock-red); }

@@ -524,7 +524,8 @@ function PortfolioChart({
   const benchmarkDollars = benchmarkValues?.map((v) => v * scale) ?? null;
   const signalDollars = signalValues?.map((v) => v * scale) ?? null;
   const compared = [
-    ...(signalActive && signalDollars ? signalDollars : dollarValues),
+    ...dollarValues,
+    ...(signalActive && signalDollars ? signalDollars : []),
     ...(benchmarkActive && benchmarkDollars ? benchmarkDollars : []),
   ];
 
@@ -601,9 +602,13 @@ function PortfolioChart({
           preserveAspectRatio="none"
           role="img"
           aria-label={
-            benchmarkActive
-              ? `Portfolio and ${benchmark} benchmark over time. Hover or drag to read values.`
-              : "Portfolio value over time. Hover or drag to read a value."
+            signalActive && benchmarkActive
+              ? `Portfolio, follow signals, and ${benchmark} benchmark over time. Hover or drag to read values.`
+              : signalActive
+                ? "Portfolio and follow signals over time. Hover or drag to read values."
+                : benchmarkActive
+                  ? `Portfolio and ${benchmark} benchmark over time. Hover or drag to read values.`
+                  : "Portfolio value over time. Hover or drag to read a value."
           }
           onPointerMove={onPointerMove}
           onPointerDown={onPointerMove}
@@ -637,21 +642,18 @@ function PortfolioChart({
             bottom={plotBottom}
             quick={quickReveal}
           >
-            {signalActive && signalArea ? (
-              <path d={signalArea} className="sim-chart-fill sim-chart-fill-signal" />
-            ) : (
-              <path d={area} className="sim-chart-fill" />
-            )}
-            {!signalActive && <path
+            <path d={signalActive && signalArea ? signalArea : area} className={"sim-chart-fill" + (signalActive ? " sim-chart-fill-signal" : "")} />
+            <path
               className="sim-chart-portfolio"
               d={d}
               fill="none"
               stroke="var(--ink)"
-              strokeWidth="1.7"
+              strokeWidth={signalActive ? "1.45" : "1.7"}
+              strokeOpacity={signalActive ? 0.72 : 1}
               strokeLinejoin="round"
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
-            />}
+            />
             {signalActive && signalD ? (
               <path
                 className="sim-chart-signal"
@@ -678,7 +680,7 @@ function PortfolioChart({
                 vectorEffect="non-scaling-stroke"
               />
             ) : null}
-            {!signalActive && <circle cx={lastX} cy={lastY} r="3" fill="var(--ink)" />}
+            <circle cx={lastX} cy={lastY} r="3" fill="var(--ink)" opacity={signalActive ? 0.72 : 1} />
             {signalActive && signalDollars ? (
               <circle
                 cx={xAt(signalDollars.length - 1)}
@@ -709,7 +711,7 @@ function PortfolioChart({
           {scrub ? (
             <g className="stock-chart-scrub" aria-hidden="true">
               <line className="stock-chart-crosshair" x1={scrub.x} x2={scrub.x} y1={plotTop} y2={plotBottom} />
-              {!signalActive && <circle className="stock-chart-dot sim-chart-dot" cx={scrub.x} cy={scrub.y} r="4.25" />}
+              <circle className="stock-chart-dot sim-chart-dot" cx={scrub.x} cy={scrub.y} r="4.25" />
               {scrub.signalValue != null ? (
                 <circle
                   className="sim-chart-signal-dot"
@@ -734,18 +736,16 @@ function PortfolioChart({
             className={"stock-chart-tip" + (scrub.x > (plotLeft + plotRight) / 2 ? " is-left" : "")}
             style={{ left: tipLeft }}
           >
-            <strong>${fmt(scrub.signalValue ?? scrub.value, 2)}</strong>
+            <strong>Portfolio ${fmt(scrub.value, 2)}</strong>
+            {scrub.signalValue != null ? <span className="sim-tip-signal">Follow signals ${fmt(scrub.signalValue, 2)}</span> : null}
             {scrub.benchmarkValue != null ? <span className="sim-tip-spy">{benchmark} ${fmt(scrub.benchmarkValue, 2)}</span> : null}
             <span>{CLOSE_DATE_FORMAT.format(new Date(scrub.date + "T00:00:00Z"))}</span>
           </div>
         ) : null}
       </div>
       <ul className="sim-chart-legend" aria-label="Chart legend">
-        {signalActive ? (
-          <li className="sim-legend-signal">Follow signals</li>
-        ) : (
-          <li className="sim-legend-portfolio">Portfolio</li>
-        )}
+        <li className={"sim-legend-portfolio" + (signalActive ? " is-muted" : "")}>Portfolio</li>
+        {signalActive ? <li className="sim-legend-signal">Follow signals</li> : null}
         {benchmarkActive ? <li className="sim-legend-spy">{benchmark}</li> : null}
       </ul>
     </div>
@@ -1643,13 +1643,13 @@ export function SimulationPanels({
     if (range !== sim.range) onSim({ ...sim, range });
   }
 
-  const endScaled = signalFollow?.endValue ?? path?.endValue ?? 100;
+  const endScaled = path?.endValue ?? 100;
   const endPer100 = contributedScaled > 0 ? (endScaled / contributedScaled) * 100 : 100;
   const endPortfolio = (endScaled / 100) * sim.capital;
   const totalContributed = (contributedScaled / 100) * sim.capital;
   const diffPortfolio = endPortfolio - totalContributed;
   const diffTone = diffPortfolio > 0 ? "stock-positive" : diffPortfolio < 0 ? "stock-negative" : "";
-  const cagr = signalFollow?.cagr ?? path?.cagr ?? 0;
+  const cagr = path?.cagr ?? 0;
   const cagrTone = path ? (cagr > 0 ? "stock-positive" : cagr < 0 ? "stock-negative" : "") : "";
   const showBenchmark = Boolean(benchmark);
   const benchmarkReady = Boolean(benchmarkStats);
@@ -1668,11 +1668,21 @@ export function SimulationPanels({
         ? "stock-negative"
         : ""
     : "";
-  const vsBenchmarkAlpha = endPortfolio - benchmarkEndPortfolio;
-  const vsBenchmarkCagrPts = path ? (cagr - benchmarkCagr) * 100 : 0;
-  const vsBenchmarkTone = vsBenchmarkAlpha > 0 ? "stock-positive" : vsBenchmarkAlpha < 0 ? "stock-negative" : "";
-  const vsBarMax = Math.max(endPortfolio, benchmarkEndPortfolio, 1);
   const signalEndPortfolio = signalFollow ? (signalFollow.endValue / 100) * sim.capital : null;
+  const signalEndPer100 = signalFollow && contributedScaled > 0 ? (signalFollow.endValue / contributedScaled) * 100 : null;
+  const signalDiffPortfolio = signalEndPortfolio == null ? null : signalEndPortfolio - totalContributed;
+  const signalDiffTone = signalDiffPortfolio == null ? "" : signalDiffPortfolio > 0 ? "stock-positive" : signalDiffPortfolio < 0 ? "stock-negative" : "";
+  const signalCagr = signalFollow?.cagr ?? 0;
+  const signalCagrTone = signalFollow ? (signalCagr > 0 ? "stock-positive" : signalCagr < 0 ? "stock-negative" : "") : "";
+  const signalVsHold = signalEndPortfolio == null ? null : signalEndPortfolio - endPortfolio;
+  const signalVsHoldTone = signalVsHold == null ? "" : signalVsHold > 0 ? "stock-positive" : signalVsHold < 0 ? "stock-negative" : "";
+  const strategyEndPortfolio = signalEndPortfolio ?? endPortfolio;
+  const strategyCagr = signalFollow ? signalCagr : cagr;
+  const vsBenchmarkAlpha = strategyEndPortfolio - benchmarkEndPortfolio;
+  const vsBenchmarkCagrPts = path ? (strategyCagr - benchmarkCagr) * 100 : 0;
+  const vsBenchmarkTone = vsBenchmarkAlpha > 0 ? "stock-positive" : vsBenchmarkAlpha < 0 ? "stock-negative" : "";
+  const vsBarMax = Math.max(strategyEndPortfolio, benchmarkEndPortfolio, 1);
+  const showSignalCompare = Boolean(signalFollow && signalEndPortfolio != null);
   const chartRevealKey = [
     sim.range,
     sim.range === "Custom" ? `${customDates?.start}:${customDates?.end}` : "",
@@ -1922,6 +1932,12 @@ export function SimulationPanels({
                         <div className="sim-signal-row">
                           <strong>${fmt(signalEndPortfolio, 2)}</strong>
                         </div>
+                        <p className="sim-signal-compare">
+                          <span>Portfolio ${fmt(endPortfolio, 2)}</span>
+                          <span className={signalVsHoldTone}>
+                            {signalVsHold != null && signalVsHold >= 0 ? "+" : "−"}${fmt(Math.abs(signalVsHold ?? 0), 2)}
+                          </span>
+                        </p>
                         <p className="sim-signal-rule">
                           CAGR {(signalFollow.cagr >= 0 ? "+" : "") + fmt(signalFollow.cagr * 100, 2)}%
                         </p>
@@ -1977,8 +1993,8 @@ export function SimulationPanels({
             {!signalResultsPending && <>
             <div className="sim-metrics-shell">
               <div
-                className={"sim-metrics sim-metrics-solo" + (!showBenchmark ? " is-active" : "")}
-                aria-hidden={showBenchmark}
+                className={"sim-metrics sim-metrics-solo" + (!showBenchmark && !showSignalCompare ? " is-active" : "")}
+                aria-hidden={showBenchmark || showSignalCompare}
                 aria-label="Portfolio results"
               >
                 <div className="sim-metric">
@@ -2010,8 +2026,8 @@ export function SimulationPanels({
               </div>
 
               <div
-                className={"sim-metrics sim-metrics-compare" + (showBenchmark ? " is-active" : "")}
-                aria-hidden={!showBenchmark}
+                className={"sim-metrics sim-metrics-compare" + (showBenchmark && !showSignalCompare ? " is-active" : "")}
+                aria-hidden={!showBenchmark || showSignalCompare}
                 aria-label={`Portfolio versus ${benchmark ?? "benchmark"}`}
               >
                 <div className="sim-compare-head" aria-hidden="true">
@@ -2073,6 +2089,55 @@ export function SimulationPanels({
                   </strong>
                 </div>
               </div>
+
+              <div
+                className={"sim-metrics sim-metrics-compare" + (showSignalCompare ? " is-active" : "")}
+                aria-hidden={!showSignalCompare}
+                aria-label="Portfolio versus follow signals"
+              >
+                <div className="sim-compare-head" aria-hidden="true">
+                  <span />
+                  <span>Portfolio</span>
+                  <span>Signals</span>
+                </div>
+                <div className="sim-metric">
+                  <span className="k">Ending</span>
+                  <strong>${fmt(endPortfolio, 2)}</strong>
+                  <strong className="sim-metric-signal">${signalEndPortfolio == null ? "—" : fmt(signalEndPortfolio, 2)}</strong>
+                </div>
+                {dcaContributions > 0 ? (
+                  <div className="sim-metric">
+                    <span className="k">Contributed</span>
+                    <strong className="sim-metric-secondary">${fmt(totalContributed, 0)}</strong>
+                    <strong className="sim-metric-signal sim-metric-secondary">${fmt(totalContributed, 0)}</strong>
+                  </div>
+                ) : null}
+                <div className="sim-metric">
+                  <span className="k">Difference</span>
+                  <strong className={"sim-metric-secondary" + (diffTone ? " " + diffTone : "")}>
+                    {diffPortfolio >= 0 ? "+" : "−"}${fmt(Math.abs(diffPortfolio), 2)}
+                  </strong>
+                  <strong className={"sim-metric-signal sim-metric-secondary" + (signalDiffTone ? " " + signalDiffTone : "")}>
+                    {signalDiffPortfolio == null ? "—" : (signalDiffPortfolio >= 0 ? "+" : "−") + "$" + fmt(Math.abs(signalDiffPortfolio), 2)}
+                  </strong>
+                </div>
+                <div className="sim-metric">
+                  <span className="k">Per $100</span>
+                  <strong className="sim-metric-secondary">${fmt(endPer100, 2)}</strong>
+                  <strong className="sim-metric-signal sim-metric-secondary">
+                    {signalEndPer100 == null ? "—" : "$" + fmt(signalEndPer100, 2)}
+                  </strong>
+                </div>
+                <div className="sim-metric">
+                  <span className="k">CAGR</span>
+                  <strong className={"sim-metric-secondary" + (cagrTone ? " " + cagrTone : "")}>
+                    {path ? (cagr > 0 ? "+" : "") + fmt(cagr * 100, 2) + "%" : "—"}
+                  </strong>
+                  <strong className={"sim-metric-signal sim-metric-secondary" + (signalCagrTone ? " " + signalCagrTone : "")}>
+                    {signalFollow ? (signalCagr > 0 ? "+" : "") + fmt(signalCagr * 100, 2) + "%" : "—"}
+                  </strong>
+                </div>
+              </div>
             </div>
 
             <div className={"sim-side-fill" + (showBenchmark && benchmarkReady ? " is-spy-on" : "")}>
@@ -2086,9 +2151,9 @@ export function SimulationPanels({
                 </span>
                 <div className="sim-vs-bars">
                   <div className="sim-vs-row">
-                    <span>You</span>
+                    <span>{showSignalCompare ? "Signals" : "You"}</span>
                     <div className="sim-vs-track">
-                      <span style={{ width: Math.max(4, (endPortfolio / vsBarMax) * 100) + "%" }} />
+                      <span style={{ width: Math.max(4, (strategyEndPortfolio / vsBarMax) * 100) + "%" }} />
                     </div>
                   </div>
                   <div className="sim-vs-row">

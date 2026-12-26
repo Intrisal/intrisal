@@ -74,7 +74,14 @@ dialog.invest-overlay {
   background: var(--panel-2);
 }
 .invest-amount { width: 254px; }
-.invest-amount input { flex: 1; padding-left: 7px; border: 0; background: transparent; }
+.invest-amount-label {
+  flex: none;
+  padding-left: 8px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 650;
+}
+.invest-amount input { flex: 1; min-width: 0; padding-left: 4px; border: 0; background: transparent; }
 .invest-amount:focus-within {
   border-color: var(--focus);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 16%, transparent);
