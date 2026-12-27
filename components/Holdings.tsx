@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { allHoldingColumns, defaultHoldingColumns, holdingBadgeBits, holdingBadges, holdingColumnBits, holdingColumns, readHoldingColumns, saveHoldingColumns, subscribeHoldingsView } from "@/lib/holdingsView";
 import { BrandLogo } from "./BrandLogo";
 import { MuseDisruptionContext } from "@/components/MuseDisruptionContext";
@@ -17,7 +17,8 @@ import { HoldingsImportDialog } from "./HoldingsImport";
 import { displayCompanyName, isKnownFund, normalizeTicker } from "@/lib/market";
 import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDirectory";
 import { encryptHoldings } from "@/lib/holdingsCrypto";
-import { migrateLegacyHoldings, openHoldingsPortfolio } from "@/lib/holdingsUnlock";
+import { migrateLegacyHoldings, openHoldingsPortfolio, type RestoredHoldings } from "@/lib/holdingsUnlock";
+import { HoldingsDeviceApprove, HoldingsDeviceWait } from "./HoldingsDeviceAccess";
 import type { HoldingsEnvelope, HoldingsVault } from "@/lib/holdingsEnvelope";
 import { stockSignalClass } from "@/lib/stockSignal";
 import {
@@ -559,6 +560,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [ready, setReady] = useState(sandbox || !!unlocked);
   const [vaultCheck, setVaultCheck] = useState(0);
   const [loadError, setLoadError] = useState("");
+  const [deviceBlocked, setDeviceBlocked] = useState(false);
   const [legacyHoldings, setLegacyHoldings] = useState(false);
   const [legacySecret, setLegacySecret] = useState("");
   const [legacyRecovery, setLegacyRecovery] = useState(false);
@@ -633,6 +635,13 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
   }, []);
   useEffect(() => {
+    if (!editor || editorClosing) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.querySelector(".hold-form-footer")?.scrollIntoView({ block: "end", inline: "nearest" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [editor, editorClosing]);
+  useEffect(() => {
     if (sandbox) return;
     if (openedUnlocked.current && vaultCheck === 0) return;
     const controller = new AbortController();
@@ -640,6 +649,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       const openedAt = generation.current;
       setReady(false);
       setLoadError("");
+      setDeviceBlocked(false);
       setLegacyHoldings(false);
       try {
         const opened = await openHoldingsPortfolio(ownerId, controller.signal);
@@ -650,7 +660,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           return;
         }
         if (opened === "unavailable") {
-          setLoadError("Holdings for this account could not be opened in this browser.");
+          setDeviceBlocked(true);
           setReady(true);
           return;
         }
@@ -1118,7 +1128,13 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const deposit = pendingDraft && ready && !loadError && !legacyHoldings && (sandbox || !!unlocked)
     ? depositSnapshot(pendingDraft, visiblePositions, quotes, names, fx?.cadPerUsd)
     : null;
-  const showEntry = !sandbox && (!ready || marketPending || !!loadError || legacyHoldings || empty);
+  const showEntry = !sandbox && (!ready || marketPending || !!loadError || legacyHoldings || empty || deviceBlocked);
+  const openFromDevice = useCallback((opened: RestoredHoldings) => {
+    setPortfolio(opened);
+    setLocalPositions([]);
+    setDeviceBlocked(false);
+    setReady(true);
+  }, [setPortfolio]);
   const entryClass = showEntry ? "hold-entry" : "panel holdings-panel";
   if (sandbox && marketPending) {
     return <article className="hold-entry" data-loading="" role="status">Loading holdings…</article>;
@@ -1127,7 +1143,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   <article className={entryClass} data-loading={(!ready || marketPending) && !loadError || undefined}
     data-setup-complete={addedDuringSetup.current && positions.length > 0 || undefined}>
     {showEntry ? <>
-      {!ready || marketPending || loadError ? <div role="status">{loadError || "Loading holdings…"}
+      {deviceBlocked ? <HoldingsDeviceWait ownerId={ownerId} onOpened={openFromDevice} />
+        : !ready || marketPending || loadError ? <div role="status">{loadError || "Loading holdings…"}
         {loadError && <button onClick={() => setVaultCheck(n => n + 1)}>Retry</button>}</div>
         : legacyHoldings ? <form className="portfolio-start hold-legacy-open" onSubmit={event => {
           event.preventDefault();
@@ -1168,6 +1185,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       {message && <p role="status">{message}</p>}
     </> : <>
 
+    {unlocked && <HoldingsDeviceApprove portfolio={unlocked} onRotated={opened => setPortfolio(opened)} />}
     <header className="hold-head hold-main-head">
       <div className="hold-title-group">
         <h2 className="watch-table-title">Holdings</h2>

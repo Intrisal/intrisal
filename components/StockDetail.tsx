@@ -10,6 +10,7 @@ import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { graphRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, STOCK_RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
 import { fmt } from "@/lib/market";
 import { priceChartAxis } from "@/lib/chartAxis";
+import { baselineBands } from "@/lib/baselineBands";
 import type { GraphOverview } from "@/lib/companyData";
 import { DAY_MS } from "@/lib/fiscalQuarter";
 import { movingAverageSeries, stockSignalClass, type SignalFactorAvailability, type StockSignal } from "@/lib/stockSignal";
@@ -414,8 +415,6 @@ function PriceChart({
     return priceChartAxis(values.length ? Math.min(...values) : 0, values.length ? Math.max(...values) : 1, targetIntervals);
   }, [visibleSeries, targetIntervals]);
   const priceDecimals = edgeStep.toFixed(12).replace(/0+$/, "").split(".")[1]?.length ?? 0;
-  const gradientId = useId();
-  const strokeGradientId = gradientId + "-stroke";
   const left = Math.max(34, fmt(max, priceDecimals).length * 11 + 19);
   const timestamps = useMemo(() => dates.map((date) => Date.parse(date + "T00:00:00Z")), [dates]);
   const last = timestamps[timestamps.length - 1];
@@ -430,10 +429,16 @@ function PriceChart({
   const yAt = useCallback((value: number) => bottom - ((value - min) / (max - min)) * (bottom - top), [bottom, max, min, top]);
   const baselinePrice = closes[0]!;
   const baselineY = yAt(baselinePrice);
-  const baselineOffset = Math.min(1, Math.max(0, (baselineY - top) / (bottom - top)));
   const linePoints = useMemo(() => visibleSeries.map(({ line }) => line
     .map((value, i) => `${xAt(timestamps[i]!).toFixed(2)},${yAt(value).toFixed(2)}`)
     .join(" ")), [visibleSeries, timestamps, xAt, yAt]);
+  const closeBands = useMemo(() => baselineBands(
+    closes,
+    timestamps.map(time => xAt(time)),
+    closes.map(value => yAt(value)),
+    baselinePrice,
+    baselineY,
+  ), [baselinePrice, baselineY, closes, timestamps, xAt, yAt]);
   const dateTicks = chartDateTicks(range, new Date(first), new Date(last));
   const formatTick = (date: Date) => {
     if (range === "1M" || range === "3M" || (range === "MAX" && first >= monthsBefore(new Date(last), 6).getTime())) {
@@ -559,18 +564,6 @@ function PriceChart({
         onPointerCancel={onPointerCancel}
         onLostPointerCapture={onPointerCancel}
       >
-        <defs>
-          <linearGradient id={gradientId} gradientUnits="userSpaceOnUse" x1="0" y1={top} x2="0" y2={bottom}>
-            <stop offset={0} stopColor="var(--stock-green)" stopOpacity=".24" />
-            <stop offset={baselineOffset} stopColor="var(--stock-green)" stopOpacity=".06" />
-            <stop offset={baselineOffset} stopColor="var(--stock-red)" stopOpacity=".06" />
-            <stop offset={1} stopColor="var(--stock-red)" stopOpacity=".24" />
-          </linearGradient>
-          <linearGradient id={strokeGradientId} gradientUnits="userSpaceOnUse" x1="0" y1={top} x2="0" y2={bottom}>
-            <stop offset={baselineOffset} stopColor="var(--stock-green)" />
-            <stop offset={baselineOffset} stopColor="var(--stock-red)" />
-          </linearGradient>
-        </defs>
         {priceTicks.map((value) => {
           const y = yAt(value);
           return (
@@ -583,18 +576,18 @@ function PriceChart({
           );
         })}
         <ChartReveal left={left} right={right} top={top} bottom={bottom} quick={quickReveal || undefined} animateWidth>
-          <polygon fill={`url(#${gradientId})`} points={[
-            `${xAt(timestamps[0]!)},${baselineY}`,
-            linePoints[0],
-            `${xAt(timestamps[timestamps.length - 1]!)},${baselineY}`,
-          ].join(" ")} />
+          {closeBands.map((band, index) => (
+            <polygon key={`fill-${index}`} className="stock-chart-band" data-side={band.side} points={band.fill} />
+          ))}
           <line className="stock-chart-baseline" x1={left} x2={right} y1={baselineY} y2={baselineY} />
-          {linePoints.map((points, index) => (
+          {closeBands.map((band, index) => (
+            <polyline key={`close-${index}`} className="stock-close" data-side={band.side} points={band.line} />
+          ))}
+          {linePoints.map((points, index) => visibleSeries[index]!.index === 0 ? null : (
             <polyline
               key={visibleSeries[index]!.index}
               className={["stock-close", "stock-sma-short", "stock-sma-long"][visibleSeries[index]!.index]}
               points={points}
-              style={visibleSeries[index]!.index === 0 ? { stroke: `url(#${strokeGradientId})` } : undefined}
             />
           ))}
         </ChartReveal>

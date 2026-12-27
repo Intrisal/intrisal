@@ -364,7 +364,8 @@ export function screenshotShowsAllTimeReturn(text: string) {
   // Mobile holdings lists show the all-time gain beside the share count, without that header.
   if (/\btoday'?s?\s+(return|retum|rotum|retrn)\b/i.test(text)) return false;
   const labeledShares = /\b\d[\d,]*(?:\.\d+)?\s*shares?\b/i.test(text);
-  const signedGain = /[+-]\s*\$\s*\d[\d,]*(?:\.\d+)?/.test(text) && /[+-]?\d+(?:\.\d+)?\s*%/.test(text);
+  // Card layouts often print the gain as +59,445.94, without a dollar sign.
+  const signedGain = /[+-]\s*\$?\s*\d[\d,]*(?:\.\d+)?/.test(text) && /[+-]?\d+(?:\.\d+)?\s*%/.test(text);
   return labeledShares && signedGain;
 }
 
@@ -492,9 +493,10 @@ export function averageCostFromMarketAndReturn(
   const dollarsOk = bookFromDollars !== null && bookFromDollars > 0;
   const percentOk = bookFromPercent !== null && bookFromPercent > 0;
   let book: number | null = null;
-  if (dollarsOk && percentOk && returnPercent !== null && bookFromDollars !== null) {
-    const implied = ((marketValue - bookFromDollars) / bookFromDollars) * 100;
-    book = Math.abs(implied - returnPercent) <= 0.35 ? bookFromDollars : bookFromPercent;
+  if (allTimeReturn !== null && returnPercent !== null) {
+    // Both figures were read. Keep the cost only when they describe the same return.
+    if (!dollarsOk || !percentOk || !returnPercentFits(marketValue, allTimeReturn, returnPercent)) return null;
+    book = bookFromDollars;
   } else if (dollarsOk) book = bookFromDollars;
   else if (percentOk) book = bookFromPercent;
   if (!book || book <= 0) return null;

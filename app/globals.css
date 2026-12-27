@@ -5318,6 +5318,17 @@
       [data-theme="dark"] .stock-sma-long { color: #86baff; }
       .stock-chart polyline { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
       .stock-chart .stock-close { stroke-width: 2.4; }
+      .stock-chart .stock-chart-band { stroke: none; }
+      .stock-chart .stock-chart-band[data-side="above"],
+      .stock-chart .stock-close[data-side="above"] { color: var(--stock-green); }
+      .stock-chart .stock-chart-band[data-side="below"],
+      .stock-chart .stock-close[data-side="below"] { color: var(--stock-red); }
+      .stock-chart .stock-chart-band[data-side="above"] { fill: color-mix(in srgb, var(--stock-green) 18%, transparent); }
+      .stock-chart .stock-chart-band[data-side="below"] { fill: color-mix(in srgb, var(--stock-red) 18%, transparent); }
+      .stock-chart .stock-chart-band[data-side="flat"] { fill: none; }
+      .stock-chart .stock-close[data-side="above"] { stroke: var(--stock-green); }
+      .stock-chart .stock-close[data-side="below"] { stroke: var(--stock-red); }
+      .stock-chart .stock-close[data-side="flat"] { stroke: var(--ink-2); }
       .stock-chart .stock-chart-baseline {
         stroke: var(--ink-2);
         stroke-width: 1.25;

@@ -666,7 +666,7 @@ test("all-time return fills average price and today's return does not", () => {
   ].join("\n"));
   assert.equal(repaired.find(row => row.ticker === "MSFT" && row.account === "TFSA")?.avgCost, Math.round((3179.96 / (1 - 0.1284) / 7.214) * 10000) / 10000);
   assert.equal(repaired.find(row => row.ticker === "AMZN")?.avgCost, average(1796.88, 55.01, 6.9292));
-  assert.equal(repaired.find(row => row.ticker === "META")?.avgCost, Math.round((7277.36 / 1.1337 / 10.3543) * 10000) / 10000);
+  assert.equal(repaired.find(row => row.ticker === "META")?.avgCost, null);
   assert.equal(repaired.find(row => row.ticker === "MSFT" && row.account === "FHSA")?.avgCost, average(866.73, 2.22, 1.9663));
 
   const damagedPercent = importLib.extractHoldingsFromOcrText([
@@ -843,6 +843,36 @@ test("mobile holdings cards fill average price from shares, value, and all-time 
     "XEQT $58,756.52 CAD",
     "1,363.5767 shares +$11,380.68 (+24.02%)",
   ].join("\n")).id, "wealthsimple");
+});
+
+test("holdings cards calculate average price only when value, shares, gain, and percent agree", () => {
+  const average = (value, change, shares) => Math.round(((value - change) / shares) * 10000) / 10000;
+  const rows = importLib.extractHoldingsFromOcrText([
+    "Holdings",
+    "View All",
+    "VT $204,569.73",
+    "1,317 shares +59,445.94 +40.96%",
+    "WMT $45,332.25",
+    "362 shares +5,710.96 +14.41%",
+    "META $41,615.38",
+    "67 shares -5,328.74 -9.50%",
+    "VOO $31,225.73",
+    "45 shares +7,305.85 +30.54%",
+  ].join("\n"));
+  assert.equal(rows.find(row => row.ticker === "VT")?.shares, 1317);
+  assert.equal(rows.find(row => row.ticker === "VT")?.avgCost, average(204569.73, 59445.94, 1317));
+  assert.equal(rows.find(row => row.ticker === "WMT")?.avgCost, average(45332.25, 5710.96, 362));
+  assert.equal(rows.find(row => row.ticker === "VOO")?.avgCost, average(31225.73, 7305.85, 45));
+  assert.equal(rows.find(row => row.ticker === "META")?.shares, 67);
+  assert.equal(rows.find(row => row.ticker === "META")?.avgCost, null);
+  assert.equal(rows.find(row => row.ticker === "VT")?.currency, null);
+  const split = importLib.extractHoldingsFromOcrText([
+    "VT $204,569.73",
+    "1,317 shares",
+    "+59,445.94",
+    "+40.96%",
+  ].join("\n"));
+  assert.equal(split.find(row => row.ticker === "VT")?.avgCost, average(204569.73, 59445.94, 1317));
 });
 
 test("uncovered holdings stay on the review as unavailable, and unreadable rows are unrecognizable", () => {

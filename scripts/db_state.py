@@ -670,7 +670,7 @@ def main():
               "adjusted_eps_history", "valuation_history",
               "valuation_history_review", "user_watchlists",
               "company_kpi_history", "edgar_filings", "dividend_payment_history",
-              "strong_buys_cache", "user_holdings_vaults", "user_holdings_import_runs", "referrals",
+              "strong_buys_cache", "user_holdings_vaults", "user_holdings_device_requests", "user_holdings_import_runs", "referrals",
               "app_users", "auth_rate_buckets", "edgar_refresh_jobs", "fundamental_projections",
               "current_stock_ratings", "stock_valuation_read_models",
               "workflow_runs", "workflow_deliveries",
@@ -971,6 +971,13 @@ def main():
                  "enabled and direct access is restricted to the server "
                  "role. The row count and access grants were verified when "
                  "the table was created.\n")
+    lines.append("`user_holdings_device_requests` stores short-lived requests "
+                 "for one signed-in browser to open holdings after another "
+                 "browser approves it. Rows hold public keys, a matching code, "
+                 "and a wrapped holdings key. They do not store readable "
+                 "tickers or the holdings key itself. RLS is enabled and "
+                 "direct access is restricted to the server role. This adds "
+                 "no ticker coverage.\n")
     lines.append("`user_holdings_import_runs` stores metadata-only audit rows "
                  "for browser-side Holdings CSV or screenshot imports "
                  "(source, broker, counts, merge/replace mode, timestamp). "

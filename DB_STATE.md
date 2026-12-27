@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-25 22:07 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-26 23:11 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 > **Unverified at generation time:** row count for signal_notification_events; row count for thirteen_f_portfolios; 13F live coverage (HTTP Error 404: Not Found).
 
@@ -10,10 +10,10 @@
 
 | Table | Rows |
 |---|---|
-| `tickers` | 927 |
+| `tickers` | 928 |
 | `price_history` | 2232189 |
 | `complete_price_history` | 2237200 |
-| `fundamentals_quarterly` | 55223 |
+| `fundamentals_quarterly` | 55289 |
 | `adjusted_eps_history` | 25312 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 617 |
@@ -23,15 +23,16 @@
 | `dividend_payment_history` | 2268 |
 | `strong_buys_cache` | 1 |
 | `user_holdings_vaults` | 4 |
-| `user_holdings_import_runs` | 4 |
+| `user_holdings_device_requests` | 0 |
+| `user_holdings_import_runs` | 6 |
 | `referrals` | 0 |
 | `app_users` | 11 |
-| `auth_rate_buckets` | 16 |
-| `edgar_refresh_jobs` | 7 |
+| `auth_rate_buckets` | 207 |
+| `edgar_refresh_jobs` | 6 |
 | `fundamental_projections` | 622 |
-| `current_stock_ratings` | 927 |
-| `stock_valuation_read_models` | 625 |
-| `workflow_runs` | 2476 |
+| `current_stock_ratings` | 928 |
+| `stock_valuation_read_models` | 628 |
+| `workflow_runs` | 2723 |
 | `workflow_deliveries` | 13 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
@@ -46,6 +47,8 @@
 `strong_buys_cache` stores one replaceable result for the existing Strong Buys calculation. It does not add ticker coverage. The app reads the latest complete result while one worker refreshes it. Price and filing jobs request a refresh after new data arrives.
 
 `user_holdings_vaults` stores browser-encrypted Holdings envelopes by Intrisal account. It stores no readable portfolio tickers and adds no ticker coverage. RLS is enabled and direct access is restricted to the server role. The row count and access grants were verified when the table was created.
+
+`user_holdings_device_requests` stores short-lived requests for one signed-in browser to open holdings after another browser approves it. Rows hold public keys, a matching code, and a wrapped holdings key. They do not store readable tickers or the holdings key itself. RLS is enabled and direct access is restricted to the server role. This adds no ticker coverage.
 
 `user_holdings_import_runs` stores metadata-only audit rows for browser-side Holdings CSV or screenshot imports (source, broker, counts, merge/replace mode, timestamp). It never stores tickers, shares, costs, account names, images, or file bytes. RLS is enabled and direct access is restricted to the server role. Position `account` lives only inside the encrypted portfolio JSON, not in SQL.
 
@@ -73,12 +76,12 @@ Billing migration `20261205010000_billing_and_referrals.sql` was applied in the 
 
 ## Dividend payment history
 
-Supabase held 2,268 stored cash payments across 513 of 927 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
+Supabase held 2,268 stored cash payments across 513 of 928 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.
 
 ## Company descriptions
 
-- **904 of 927 ticker records** have a saved description. Supabase records 266 as generated business summaries. 638 have descriptions based on filings or fund documents.
-- The historic coverage file includes company or fund source references for **904 of 927 tickers**. It records earlier extraction work. See the live summary above for the descriptions currently stored. Forms in the coverage file: 10-K 278, 10-K/A 1, 10-KT 1, 10-Q 18, 20-F 30, 40-F 8, 497K 184, 6-K 1, ETF Facts 66, Fund brochure 1, Fund page 33, Generated business summary 266, MRFP 3, Prospectus 11, S-1/A 1, Summary prospectus 2. Tickers without a suitable SEC source show an unavailable state in the popup.
+- **904 of 928 ticker records** have a saved description. Supabase records 266 as generated business summaries. 638 have descriptions based on filings or fund documents.
+- The historic coverage file includes company or fund source references for **904 of 928 tickers**. It records earlier extraction work. See the live summary above for the descriptions currently stored. Forms in the coverage file: 10-K 278, 10-K/A 1, 10-KT 1, 10-Q 18, 20-F 30, 40-F 8, 497K 184, 6-K 1, ETF Facts 66, Fund brochure 1, Fund page 33, Generated business summary 266, MRFP 3, Prospectus 11, S-1/A 1, Summary prospectus 2. Tickers without a suitable SEC source show an unavailable state in the popup.
 
 ## Reported segment revenue
 
@@ -87,7 +90,7 @@ Supabase held 2,268 stored cash payments across 513 of 927 tracked tickers at th
 
 ## Per-ticker coverage
 
-- **67 Complete · 805 Gaps · 55 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
+- **67 Complete · 805 Gaps · 56 Thin** — see `DB_TICKERS.md` for the full per-ticker table (price history, fundamentals, EV/NOPAT, adjusted EPS, KPI coverage, company-description source, and exactly what is missing per ticker), plus `DB_TICKERS.csv` for sorting and filtering.
 
 ## Price coverage
 
@@ -111,7 +114,7 @@ Supabase held 2,268 stored cash payments across 513 of 927 tracked tickers at th
 
 ## Fundamentals coverage
 
-- `55,223` rows across **627 tickers**, quarters 1992-06-30 → 2026-12-03.
+- `55,289` rows across **628 tickers**, quarters 1992-06-30 → 2026-12-03.
 - **Foreign issuer EDGAR backfill:** Added 506 period rows and filled blank values in 149 existing rows. The [coverage report](FOREIGN_FUNDAMENTALS_BACKFILL.md) has the reporting currency and actual filing frequency for each target.
 - **GOOG and GOOGL:** Backfilled 27 revenue and 30 diluted EPS quarters per ticker from Google and Alphabet SEC filings. Both snapshots match the quarterly table for all 75 quarters from March 2008 through September 2026. Historical EPS reflects the 2014 and 2022 splits, including distinct Q2 2015 values of $0.3215 for GOOG and $0.2465 for GOOGL.
 - **NOW diluted EPS:** Backfilled 19 missing GAAP quarterly values from SEC Company Facts and earnings exhibits on the existing 5-for-1 split basis. Verified 62 consecutive quarters from June 2011 to September 2026 and exact agreement with the snapshot. Q4 2019 is $0.606 per share after adjustment.

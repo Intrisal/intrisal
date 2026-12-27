@@ -662,6 +662,7 @@ export function Dashboard() {
   // Decide before paint — same timing model as AuthPageShell (sky pan + UI ride together).
   useLayoutEffect(() => {
     const arrival = decidePlatformArrival();
+    if (arrival !== "pan") document.documentElement.classList.remove("platform-arriving");
     setSkyPhase(arrival === "pan" ? "panning" : "direct");
   }, []);
 
@@ -669,6 +670,11 @@ export function Dashboard() {
     if (skyPhase !== "panning") return;
     const timer = window.setTimeout(() => setSkyPhase("ready"), SKY_PAN_MS);
     return () => window.clearTimeout(timer);
+  }, [skyPhase]);
+
+  useEffect(() => {
+    if (skyPhase !== "ready" && skyPhase !== "direct") return;
+    document.documentElement.classList.remove("platform-arriving");
   }, [skyPhase]);
 
   useEffect(() => {

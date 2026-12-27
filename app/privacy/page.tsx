@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPageShell title="Privacy Policy" updated="December 25, 2026">
+    <LegalPageShell title="Privacy Policy" updated="December 26, 2026">
       <p>
         This Privacy Policy explains how Intrisal (“Intrisal,” “we,” “us,” or “our”) collects, uses,
         discloses, and protects information when you visit{" "}
@@ -108,11 +108,14 @@ export default function PrivacyPage() {
       </p>
       <p>
         We save a holdings key in this browser so Holdings can open while you are signed in,
-        without a separate holdings password. The key stays in this browser. Anyone who can use
-        this browser profile while signed in to your account can view your holdings. You can
-        clear the site’s data from your browser settings. Holdings saved with the previous
-        portfolio password may ask for that password or recovery key once, so this browser can
-        keep the key and open them afterward without it.
+        without a separate holdings password. The key stays in browsers you approve. A new
+        phone or browser can open the same holdings after a browser that already opened them
+        allows it and both screens show the same code. Intrisal stores the encrypted holdings
+        and that approval message, and cannot read the holdings from the stored data. Anyone
+        who can use an approved browser profile while signed in to your account can view your
+        holdings. You can clear the site’s data from your browser settings. Holdings saved with
+        the previous portfolio password may ask for that password or recovery key once, so this
+        browser can keep the key and open them afterward without it.
       </p>
 
       <h3>2.6 Simulations and exports</h3>

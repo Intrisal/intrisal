@@ -783,6 +783,21 @@ body:has(#holdings-view) { overflow-x: clip; }
     padding-top: 8px;
     border-top: 1px solid var(--line);
   }
+  .hold-position .hold-company { padding-inline-end: 86px; }
+  .hold-company-risk { right: 86px; }
+  .hold-company-risk button.context-trigger { min-height: 32px; height: 32px; padding: 0 8px; font-size: 11px; }
+  .hold-position .hold-position-actions-cell { max-width: 76px; }
+  .holdings-panel .hold-position-actions-cell > .hold-control {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .holdings-panel .hold-currency-trigger,
+  .holdings-panel .sim-share-btn { min-height: 44px; min-width: 44px; }
+  .hold-columns-options button { min-height: 44px; }
+  .hold-editor-motion { scroll-margin-top: 18px; scroll-margin-bottom: 168px; }
+  .hold-form-footer { scroll-margin-bottom: 168px; }
 }
 @container (max-width: 410px) {
   .hold-breakdown { grid-template-columns: 1fr; }
@@ -1412,6 +1427,38 @@ body:has(#holdings-view) { overflow-x: clip; }
   }
 }
 
+.hold-device-wait, .hold-device-approve {
+  display: grid;
+  gap: 10px;
+  text-align: left;
+  font-family: var(--font-display), system-ui, sans-serif;
+}
+.hold-device-wait { justify-items: start; }
+.hold-device-wait h2, .hold-device-approve strong { font-size: 18px; }
+.hold-device-wait p, .hold-device-approve p { color: var(--ink-2); font-size: 14px; line-height: 1.45; }
+.hold-device-code {
+  margin: 0;
+  color: var(--ink);
+  font: 700 28px/1 var(--font-display), system-ui, sans-serif;
+  letter-spacing: 0.16em;
+}
+.hold-device-approve {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.hold-device-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.holdings-panel .hold-device-actions button,
+.hold-device-wait button { min-height: 44px; }
+.holdings-panel .hold-device-allow { background: #376dd0; color: white; border-color: transparent; }
+@media (max-width: 640px) {
+  .hold-device-approve { grid-template-columns: 1fr; }
+  .hold-device-actions button { flex: 1 1 140px; }
+}
 .hold-entry {
   width: min(100%, 570px);
   margin: clamp(16px, 7vh, 90px) auto;

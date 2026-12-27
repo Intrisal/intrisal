@@ -152,6 +152,31 @@ export async function openHoldingsPortfolio(ownerId: string, signal?: AbortSigna
   return run();
 }
 
+/** Replace a browser-only key with a new key another approved browser can receive. */
+export async function rotateHoldingsKey(opened: RestoredHoldings): Promise<{ opened: RestoredHoldings; raw: Uint8Array }> {
+  const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+  const envelope: HoldingsEnvelope = {
+    version: 2,
+    portfolio: await encryptHoldings(key, opened.ownerId, serializePortfolio(opened.positions)),
+  };
+  const vault = await writeVault(opened.vault.revision, envelope);
+  if (!vault) throw new Error("Holdings changed on another device. Reload to see the latest version.");
+  const raw = new Uint8Array(await crypto.subtle.exportKey("raw", key));
+  const stored = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+  await rememberHoldingsUnlock(opened.ownerId, stored);
+  return { opened: { ownerId: opened.ownerId, key: stored, vault, positions: opened.positions, saving: false }, raw };
+}
+
+/** Open holdings with a key another browser approved for this device. */
+export async function unlockHoldingsWithRawKey(ownerId: string, raw: Uint8Array): Promise<RestoredHoldings> {
+  const vault = await readVault();
+  if (!vault || vault.envelope.version !== 2) throw new Error("Could not open holdings.");
+  const key = await crypto.subtle.importKey("raw", raw.slice(), "AES-GCM", false, ["encrypt", "decrypt"]);
+  const positions = await decryptVault(ownerId, key, vault);
+  await rememberHoldingsUnlock(ownerId, key);
+  return { ownerId, key, vault, positions, saving: false };
+}
+
 /** Reopen holdings from the saved browser key when this account is signed in. */
 export async function restoreHoldingsUnlock(ownerId: string, signal?: AbortSignal): Promise<RestoredHoldings | null> {
   const opened = await openHoldingsPortfolio(ownerId, signal);

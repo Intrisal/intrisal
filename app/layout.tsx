@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { HoldingsSessionProvider } from "@/components/HoldingsSession";
 import { PerformanceInsights } from "@/components/PerformanceInsights";
 import { SiteTooltip } from "@/components/SiteTooltip";
+import { ROUTE_BOOT_SCRIPT } from "@/lib/routeTransition";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -35,6 +36,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-theme="dark" data-scroll-behavior="smooth" className={outfit.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: ROUTE_BOOT_SCRIPT }} />
+      </head>
       <body>
         <HoldingsSessionProvider>{children}</HoldingsSessionProvider>
         <SiteTooltip />

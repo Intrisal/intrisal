@@ -5,6 +5,13 @@
   pointer-events: none;
 }
 
+/* Server HTML paints the shell before the arrival decision. Keep it hidden until that decision lands. */
+html.platform-arriving .shell:not(.platform-enter):not(.is-enter-ready) {
+  opacity: 0;
+  transform: translate3d(28px, 10px, 0);
+  pointer-events: none;
+}
+
 .shell.platform-enter:not(.is-enter-ready) {
   opacity: 0;
   transform: translate3d(28px, 10px, 0);
@@ -25,6 +32,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html.platform-arriving .shell:not(.platform-enter):not(.is-enter-ready),
   .shell.platform-enter:not(.is-enter-ready),
   .shell.is-enter-ready {
     opacity: 1;
