@@ -14,12 +14,15 @@ const progress = await import("data:text/javascript," + encodeURIComponent(compi
 test("unfinished setup resumes the furthest saved step", () => {
   assert.equal(progress.furthestOnboardingProgress("appearance", "help"), "help");
   assert.equal(progress.furthestOnboardingProgress("choose", "experience"), "choose");
+  assert.equal(progress.furthestOnboardingProgress("help", "holdings"), "holdings");
+  assert.equal(progress.furthestOnboardingProgress("holdings", "choose"), "choose");
   assert.equal(progress.furthestOnboardingProgress("walkthrough-quick", "welcome"), "welcome");
   assert.equal(progress.furthestOnboardingProgress(null, undefined), null);
 });
 
 test("only known setup steps are stored", () => {
   assert.equal(progress.isOnboardingProgress("experience"), true);
+  assert.equal(progress.isOnboardingProgress("holdings"), true);
   assert.equal(progress.isOnboardingProgress("done"), false);
   assert.equal(progress.isOnboardingProgress("walkthrough"), false);
 });

@@ -2,7 +2,7 @@
 
 > **Auto-generated — do not edit by hand.** Regenerate with `python3 scripts/db_state.py` from the repo root.
 
-> Generated: **2026-12-26 23:11 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
+> Generated: **2026-12-27 00:57 EST** (America/Toronto). The database is the source of truth; this file is a snapshot. Anything marked *unverified* could not be read at generation time — it was left blank rather than filled from memory.
 
 > **Unverified at generation time:** row count for signal_notification_events; row count for thirteen_f_portfolios; 13F live coverage (HTTP Error 404: Not Found).
 
@@ -23,16 +23,16 @@
 | `dividend_payment_history` | 2268 |
 | `strong_buys_cache` | 1 |
 | `user_holdings_vaults` | 4 |
-| `user_holdings_device_requests` | 0 |
+| `user_holdings_device_requests` | 1 |
 | `user_holdings_import_runs` | 6 |
 | `referrals` | 0 |
 | `app_users` | 11 |
-| `auth_rate_buckets` | 207 |
+| `auth_rate_buckets` | 210 |
 | `edgar_refresh_jobs` | 6 |
 | `fundamental_projections` | 622 |
 | `current_stock_ratings` | 928 |
 | `stock_valuation_read_models` | 628 |
-| `workflow_runs` | 2723 |
+| `workflow_runs` | 2726 |
 | `workflow_deliveries` | 13 |
 | `disruption_evidence_jobs` | 0 |
 | `disruption_daily_usage` | 0 |
@@ -54,7 +54,7 @@
 
 The account's Holdings display currency is stored in `app_users.holdings_display_currency`. The column accepts USD, CAD, or null for an account that has yet to set a preference. Live schema checks confirmed that the server role can update the column and authenticated clients cannot read it directly. This adds no ticker coverage.
 
-First-run quick setup progress is stored in `app_users.onboarding_progress`. Null means the account has finished setup or predates the column. Unfinished accounts keep the step they still need to complete. Accounts with unfinished setup: **0**. This adds no ticker coverage.
+First-run quick setup progress is stored in `app_users.onboarding_progress`. Null means the account has finished setup or predates the column. Unfinished accounts keep the step they still need to complete, including the holdings import step. Accounts with unfinished setup: **0**. This adds no ticker coverage. The live check allows `holdings` between `help` and `choose`.
 
 Migration `20261206034206_runtime_work_coordination.sql` adds shared sign-in rate counters (`auth_rate_buckets`) and a resumable EDGAR job queue (`edgar_refresh_jobs`). Both tables have row-level security enabled, and all three functions are restricted to the service role. These operational tables add no ticker coverage.
 

@@ -81,6 +81,7 @@ dialog.setup {
   .options button:hover .icon, .panel .start:enabled:hover { background: var(--market-action-hover); color: #21221f; }
 }
 .panel small { display: block; color: var(--muted); font-size: 14px; margin-top: 20px; text-wrap: balance; }
+.holdingsNote { margin-top: 16px; }
 .help { width: 22px; height: 22px; vertical-align: middle; }
 .help svg { width: 16px; height: 16px; }
 .helpPreview {

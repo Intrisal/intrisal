@@ -7,7 +7,8 @@ import { HelpIcon } from "@/components/Icons";
 
 export type WalkthroughPreference = "quick" | "detailed";
 export type InvestorExperience = "beginner" | "experienced";
-export type OnboardingPhase = "appearance" | "experience" | "help" | "choose" | "welcome";
+export type OnboardingPhase = "appearance" | "experience" | "help" | "holdings" | "choose" | "welcome";
+export type HoldingsImportChoice = "csv" | "screenshot";
 
 const EXPERIENCE_OPTIONS = [
   {
@@ -21,6 +22,21 @@ const EXPERIENCE_OPTIONS = [
     title: "Experienced investor",
     description: "Focus on market research, analysis and portfolio tools.",
     icon: "M3 3v18h18M7 15l4-4 4 3 5-7m-5 0h5v5",
+  },
+] as const;
+
+const HOLDINGS_OPTIONS = [
+  {
+    id: "screenshot",
+    title: "Upload screenshot",
+    description: "Read a brokerage screenshot on this device, then review the rows.",
+    icon: "M4 7h3l2-2h6l2 2h3v12H4V7Zm8 9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z",
+  },
+  {
+    id: "csv",
+    title: "Import CSV",
+    description: "Use a table with ticker and shares. You can review every row before it is saved.",
+    icon: "M7 3h7l5 5v13H7V3Zm7 0v5h5M9 13h6M9 17h6",
   },
 ] as const;
 
@@ -55,6 +71,9 @@ export function OnboardingModal({
   onSelectExperience,
   userName,
   onSelectWalkthrough,
+  onSelectHoldingsImport,
+  onSkipHoldings,
+  holdingsNote,
   onDismissWelcome,
 }: {
   phase: OnboardingPhase;
@@ -64,6 +83,9 @@ export function OnboardingModal({
   onSelectExperience: (experience: InvestorExperience) => void;
   userName?: string | null;
   onSelectWalkthrough: (preference: WalkthroughPreference) => void;
+  onSelectHoldingsImport: (choice: HoldingsImportChoice) => void;
+  onSkipHoldings: () => void;
+  holdingsNote?: string | null;
   onDismissWelcome: () => void;
 }) {
   const firstName = userName?.trim().split(/\s+/)[0] || "";
@@ -210,6 +232,26 @@ export function OnboardingModal({
             <span className={styles.helpTimerStatus} role="status">
               {helpSeconds > 0 ? "Continue will be available after three seconds." : "Continue is available."}
             </span>
+          </div>
+          <div className={styles.step} data-current={phase === "holdings"} inert={phase !== "holdings"}>
+            <h2 id="onboarding-title-holdings" tabIndex={-1}>Add your <em>holdings.</em></h2>
+            <p>Upload a screenshot or import a CSV. They go straight into Holdings after you review them.</p>
+            <div className={styles.options} role="group" aria-label="Holdings import">
+              {HOLDINGS_OPTIONS.map((option) => (
+                <button key={option.id} type="button" onClick={() => onSelectHoldingsImport(option.id)}>
+                  <span className={styles.icon}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+                      <path d={option.icon} />
+                    </svg>
+                  </span>
+                  <span><strong>{option.title}</strong>{option.description}</span>
+                  <Arrow />
+                </button>
+              ))}
+            </div>
+            {holdingsNote ? <p className={styles.holdingsNote} role="status">{holdingsNote}</p> : null}
+            <button type="button" className={styles.start} onClick={onSkipHoldings}>Skip for now <Arrow /></button>
+            <small>You can add holdings later from the Holdings tab.</small>
           </div>
           <div className={styles.step} data-current={phase === "choose"} inert={phase !== "choose"}>
             <h2 id="onboarding-title-choose" tabIndex={-1}>Welcome{firstName && ","} <em>{firstName || "to Intrisal"}.</em></h2>

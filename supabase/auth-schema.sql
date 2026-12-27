@@ -18,6 +18,7 @@ create table if not exists public.app_users (
         'appearance',
         'experience',
         'help',
+        'holdings',
         'choose',
         'walkthrough-quick',
         'walkthrough-full',

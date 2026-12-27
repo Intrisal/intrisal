@@ -152,6 +152,17 @@ export async function openHoldingsPortfolio(ownerId: string, signal?: AbortSigna
   return run();
 }
 
+/** Save an opened holdings portfolio with the browser-held key. */
+export async function saveOpenedHoldings(opened: RestoredHoldings, positions: HoldingPosition[]): Promise<RestoredHoldings> {
+  const envelope: HoldingsEnvelope = {
+    version: 2,
+    portfolio: await encryptHoldings(opened.key, opened.ownerId, serializePortfolio(positions)),
+  };
+  const vault = await writeVault(opened.vault.revision, envelope);
+  if (!vault) throw new Error("Holdings changed on another device. Reload and try again.");
+  return { ...opened, vault, positions, saving: false };
+}
+
 /** Replace a browser-only key with a new key another approved browser can receive. */
 export async function rotateHoldingsKey(opened: RestoredHoldings): Promise<{ opened: RestoredHoldings; raw: Uint8Array }> {
   const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);

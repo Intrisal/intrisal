@@ -4,6 +4,7 @@ export const ONBOARDING_PHASES = [
   "appearance",
   "experience",
   "help",
+  "holdings",
   "choose",
   "walkthrough-quick",
   "walkthrough-full",
@@ -16,10 +17,11 @@ const PHASE_RANK: Record<OnboardingProgress, number> = {
   appearance: 0,
   experience: 1,
   help: 2,
-  choose: 3,
-  "walkthrough-quick": 4,
-  "walkthrough-full": 4,
-  welcome: 5,
+  holdings: 3,
+  choose: 4,
+  "walkthrough-quick": 5,
+  "walkthrough-full": 5,
+  welcome: 6,
 };
 
 export function isOnboardingProgress(value: unknown): value is OnboardingProgress {

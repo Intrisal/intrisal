@@ -17,7 +17,11 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CompanyDescriptionButton } from "@/components/CompanyDescriptionButton";
-import type { InvestorExperience, OnboardingPhase, WalkthroughPreference } from "@/components/OnboardingModal";
+import type { HoldingsImportChoice, InvestorExperience, OnboardingPhase, WalkthroughPreference } from "@/components/OnboardingModal";
+import { HoldingsImportDialog } from "@/components/HoldingsImport";
+import type { HoldingPosition } from "@/components/HoldingsSession";
+import { openHoldingsPortfolio, saveOpenedHoldings, type RestoredHoldings } from "@/lib/holdingsUnlock";
+import "@/components/holdings.css";
 import {
   furthestOnboardingProgress,
   isOnboardingProgress,
@@ -274,6 +278,10 @@ export function Dashboard() {
     allowSkip: true,
   });
   const [onboardingPhase, setOnboardingPhase] = useState<OnboardingPhase | null>(null);
+  const [setupImport, setSetupImport] = useState<HoldingsImportChoice | null>(null);
+  const [setupHoldingsNote, setSetupHoldingsNote] = useState<string | null>(null);
+  const setupHoldings = useRef<RestoredHoldings | null>(null);
+  const [setupPositions, setSetupPositions] = useState<HoldingPosition[]>([]);
   const [setupDemo, setSetupDemo] = useState<{ theme: "light" | "dark"; experience?: InvestorExperience } | null>(null);
   const [investorExperience, setInvestorExperience] = useState<{ ownerId: string; value: InvestorExperience } | null>(null);
   const [billing, setBilling] = useState<BillingAccessStatus | null>(null);
@@ -1014,6 +1022,43 @@ export function Dashboard() {
     setOnboardingPhase(null);
     rememberOnboarding(preference === "quick" ? "walkthrough-quick" : "walkthrough-full");
     startWalkthrough(preference === "quick" ? "quick" : "full");
+  }
+
+  useEffect(() => {
+    if (onboardingPhase !== "holdings") {
+      setSetupImport(null);
+      return;
+    }
+    if (setupDemo || !user?.id) {
+      setupHoldings.current = null;
+      setSetupPositions([]);
+      setSetupHoldingsNote(setupDemo ? "This demo does not save holdings to your account." : null);
+      return;
+    }
+    let cancelled = false;
+    setSetupHoldingsNote(null);
+    void openHoldingsPortfolio(user.id).then((opened) => {
+      if (cancelled) return;
+      if (!opened || opened === "unavailable" || opened === "legacy") {
+        setupHoldings.current = null;
+        setSetupPositions([]);
+        setSetupHoldingsNote(opened === "legacy"
+          ? "Open Holdings once to finish the previous holdings password, or skip for now."
+          : "This browser cannot open your holdings yet. Skip for now, then approve this browser from Holdings.");
+        return;
+      }
+      setupHoldings.current = opened;
+      setSetupPositions(opened.positions);
+    }).catch(() => {
+      if (!cancelled) setSetupHoldingsNote("Holdings could not be opened. You can skip for now and try again from Holdings.");
+    });
+    return () => { cancelled = true; };
+  }, [onboardingPhase, setupDemo, user?.id]);
+
+  function continueAfterHoldings() {
+    setSetupImport(null);
+    setOnboardingPhase("choose");
+    rememberOnboarding("choose");
   }
 
   function handleSelectExperience(value: InvestorExperience) {
@@ -1893,14 +1938,59 @@ export function Dashboard() {
             else chooseTheme(theme);
           }}
           onContinue={() => {
-            const next = onboardingPhase === "help" ? "choose" : "experience";
+            const next = onboardingPhase === "help" ? "holdings" : "experience";
             setOnboardingPhase(next);
             rememberOnboarding(next);
           }}
           onSelectExperience={handleSelectExperience}
           userName={user?.name}
           onSelectWalkthrough={handleSelectWalkthrough}
+          onSelectHoldingsImport={(choice) => {
+            if (!setupDemo && !setupHoldings.current) {
+              setSetupHoldingsNote(setupHoldingsNote || "Holdings are still opening. Try again in a moment, or skip for now.");
+              return;
+            }
+            setSetupImport(choice);
+          }}
+          onSkipHoldings={continueAfterHoldings}
+          holdingsNote={setupHoldingsNote}
           onDismissWelcome={dismissOnboardingWelcome}
+        />
+      ) : null}
+      {onboardingPhase === "holdings" && setupImport ? (
+        <HoldingsImportDialog
+          existing={setupPositions}
+          intent={setupImport}
+          onClose={() => setSetupImport(null)}
+          onConfirm={async (next, meta) => {
+            if (setupDemo) {
+              continueAfterHoldings();
+              return;
+            }
+            const opened = setupHoldings.current;
+            if (!opened) throw new Error("Holdings could not be saved.");
+            const saved = await saveOpenedHoldings(opened, next);
+            setupHoldings.current = saved;
+            setSetupPositions(saved.positions);
+            try {
+              await fetch("/api/holdings/imports", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  source: meta.source,
+                  broker: meta.broker,
+                  rowCount: meta.rowCount,
+                  importedCount: meta.importedCount,
+                  skippedCount: meta.skippedCount,
+                  warnedCount: meta.warnedCount,
+                  mode: meta.mode,
+                }),
+              });
+            } catch {
+              /* Portfolio save already succeeded; metadata is best-effort. */
+            }
+            continueAfterHoldings();
+          }}
         />
       ) : null}
       <div className={"toast" + (notice?.visible ? " show" : "")} id="toast" role="status">
