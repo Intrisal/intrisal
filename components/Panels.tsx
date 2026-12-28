@@ -58,13 +58,62 @@ function PanelHead({ title, sub }: { title: string; sub?: string }) {
   return <div className="panel-head"><h2>{title}</h2><span className="sub">{sub || ""}</span></div>;
 }
 
-function WatchlistTitle({ count }: { count: number }) {
-  return (
-    <span className="watchlist-title-group" role="group" aria-label={`Watchlist, ${count} ${count === 1 ? "stock" : "stocks"}`}>
-      <span className="watch-table-title" aria-hidden="true">Watchlist</span>
-      <span className="watchlist-count" aria-hidden="true">{count}</span>
-    </span>
-  );
+type Picker = { rename:(old:string,name:string)=>boolean; name:string; choices:{name:string;count:number}[]; choose:(name:string,create:boolean)=>boolean };
+
+function WatchlistTitle({ count, picker }: { count:number; picker?:Picker }) {
+  const menu = useRef<HTMLDivElement>(null);
+  const [editingName,setEditingName] = useState<string | null>(null);
+  const [draft,setDraft] = useState("");
+  const name = draft.trim();
+  const duplicate = picker?.choices.some(i=>i.name!==editingName && i.name.toLowerCase()===name.toLowerCase());
+  function choose(value:string, create=false) {
+    if (picker?.choose(value,create)) menu.current?.hidePopover();
+  }
+  return <>
+    <button type="button" className="watchlist-title-group list-picker" disabled={!picker}
+      popoverTarget="watch-choices" onClick={event=>{
+        const rect = event.currentTarget.getBoundingClientRect();
+        const style = menu.current!.style;
+        style.left = Math.max(10,Math.min(rect.left,window.innerWidth-294))+"px";
+        style.top = Math.max(10,Math.min(rect.bottom+7,window.innerHeight-315))+"px";
+      }}>
+      <span className="watch-table-title">{picker?.name ?? "Watchlist"}</span>
+      <span className="watchlist-count">{count}</span>
+      <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" stroke="currentColor" strokeWidth="1.7" fill="none"/></svg>
+    </button>
+    <div id="watch-choices" ref={menu} popover="auto" className="list-choices" onToggle={e=>{
+      if (!e.currentTarget.matches(":popover-open")) { setEditingName(null); setDraft(""); }
+    }}>
+      {editingName === null ? <>
+        <small>Watchlists</small>
+        <div className="list-items">{picker?.choices.map(i => <div className="list-choice" key={i.name}>
+          <button type="button" aria-pressed={picker.name===i.name} onClick={()=>choose(i.name)}>
+            <span>{i.name}</span><b>{i.count}</b>
+          </button>
+          <button type="button" aria-label={"Rename " + i.name} onClick={()=>{setDraft(i.name);setEditingName(i.name)}}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 16L16 4Q18 2 20 4T20 8L8 20L3 21Z M14 6L18 10"/>
+            </svg>
+          </button>
+        </div>)}</div>
+        <button type="button" className="list-add" onClick={()=>setEditingName("")}>＋ Add watchlist</button>
+        <small>Extra lists and names stay in this browser.</small>
+      </> : <form onSubmit={e=>{
+        e.preventDefault();
+        if (!name || duplicate) return;
+        if (!editingName) choose(name,true);
+        else if (picker?.rename(editingName,name)) setEditingName(null);
+      }}>
+        <strong>{editingName ? "Rename watchlist" : "New watchlist"}</strong>
+        <input autoFocus onFocus={e=>e.target.select()} aria-label="Watchlist name" placeholder="Watchlist name" maxLength={28} value={draft} onChange={e=>setDraft(e.target.value)}/>
+        {duplicate && <small role="alert">That name is already in use.</small>}
+        <footer>
+          <button type="button" onClick={()=>setEditingName(null)}>Cancel</button>
+          <button type="submit" disabled={!name || duplicate}>{editingName ? "Save" : "Create"}</button>
+        </footer>
+      </form>}
+    </div>
+  </>;
 }
 
 function FootNote({ children }: { children: string }) {
@@ -149,6 +198,7 @@ function WatchLoadingDots() {
 }
 
 function WatchPanel({
+  picker,
   watchlist,
   selected,
   onSelect,
@@ -157,6 +207,7 @@ function WatchPanel({
   signalAlerts,
   watchlistReady = true,
 }: {
+  picker?: Picker;
   watchlist: string[];
   selected: string;
   onSelect: (tk: string) => void;
@@ -168,6 +219,7 @@ function WatchPanel({
   const { snapshots, loading, error } = useWatchlistRows(watchlist);
   const [editing, setEditing] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const focusSearch = useCallback((field: HTMLInputElement | null) => { if (searchOpen) field?.focus(); }, [searchOpen]);
   const [searchQuery, setSearchQuery] = useState("");
   const [sort, setSort] = useAccountWatchSort(ownerId);
   const [riskRanks, setRiskRanks] = useState<Record<string, number | null>>({});
@@ -207,8 +259,8 @@ function WatchPanel({
   return (
     <article className={"panel watch-panel" + (!rows.length ? " is-empty" : "")}>
       {!rows.length ? <>
-        <div className="panel-head"><h2><WatchlistTitle count={watchlist.length} /></h2></div>
-        <div className="watch-empty"><p>{watchlistReady ? "Search to add stocks to your watchlist." : "Waiting for your saved watchlist."}</p></div>
+        <div className="panel-head"><h2><WatchlistTitle picker={picker} count={watchlist.length} /></h2></div>
+        <div key={picker?.name} className="watch-empty watch-list-content"><p>{watchlistReady ? "Search to add stocks to your watchlist." : "Waiting for your saved watchlist."}</p></div>
       </> :
         <div className="watch-table-wrap">
           {error && (
@@ -221,7 +273,7 @@ function WatchPanel({
           <table className={editing ? "watch-table is-editing" : "watch-table"} aria-label="Watchlist comparison">
             <thead><tr>
               <th colSpan={2} aria-label="Company" className="watch-company-heading">
-                <WatchlistTitle count={watchlist.length} />
+                <WatchlistTitle picker={picker} count={watchlist.length} />
                 <div className="watchlist-actions">
                   <button type="button" className="watch-table-edit" onClick={() => setEditing(!editing)}>
                     {editing ? "Done" : "Edit"}
@@ -237,15 +289,15 @@ function WatchPanel({
                     }}
                   >Search</button>
                 </div>
-                {searchOpen && <input
+                <input disabled={!searchOpen}
                   className="watch-table-search-input"
                   type="search"
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Ticker or company"
                   aria-label="Search watchlist by ticker or company"
-                  autoFocus
-                />}
+                  ref={focusSearch}
+                />
               </th>
               <WatchMetricHead metric="change" sort={sort} onSort={toggleSort} />
               <WatchMetricHead metric="signal" sort={sort} onSort={toggleSort} />
@@ -259,7 +311,7 @@ function WatchPanel({
                 </th>
               ) : null}
             </tr></thead>
-            <tbody>{visibleRows.length ? visibleRows.map(({ tk, snap, overall, value, pe }, index) => {
+            <tbody key={picker?.name} className="watch-list-content" data-waiting={!error && rows.some(row => !row.snap) || undefined}>{visibleRows.length ? visibleRows.map(({ tk, snap, overall, value, pe }, index) => {
               const name = snap?.name ?? nameOf(tk);
               const missing = loading && !snap ? <WatchLoadingDots /> : "—";
               const alertSignals = ownerId && signalAlerts ? signalAlerts.getRule(tk) : [];
@@ -558,6 +610,7 @@ export function Panels({
   signalAlerts,
   section,
   selected,
+  picker,
   watchlist,
   onSelect,
   onRemove,
@@ -573,6 +626,7 @@ export function Panels({
   signalAlerts?: SignalAlertsApi;
   section: Section;
   selected: string;
+  picker?: Picker;
   watchlist: string[];
   onSelect: (tk: string) => void;
   onRemove: (tk: string) => void;
@@ -593,6 +647,7 @@ export function Panels({
         onInvestDraftClose={onInvestDraftClose}
         watchlistReady={watchlistReady}
         signalAlerts={signalAlerts}
+        picker={picker}
         watchlist={watchlist}
         selected={selected}
         onSelect={onSelect}

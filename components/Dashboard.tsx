@@ -245,7 +245,7 @@ export function Dashboard() {
   const SectionPanels = Panels;
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>("dark");
   const [themeReady, setThemeReady] = useState(false);
-  const [watchlist, setWatchlist] = useState<string[]>([]);
+  const [primaryList, setPrimaryList] = useState<string[]>([]);
   const [loadedWatchlistOwner, setLoadedWatchlistOwner] = useState<string | null>(null);
   const [watchlistFailed, setWatchlistFailed] = useState(false);
   const [watchlistRetry, setWatchlistRetry] = useState(0);
@@ -314,9 +314,37 @@ export function Dashboard() {
   /** Where stock Back should return (e.g. /simulation with portfolio intact). */
   const [stockReturnPath, setStockReturnPath] = useState("/home");
   const stockReturnScroll = useRef<{ path: string; top: number } | null>(null);
-  const { names: watchlistNames } = useQuotes(watchlist);
   const { user, loading: sessionLoading } = useSessionUser();
   const watchlistReady = Boolean(user?.id && user.id === loadedWatchlistOwner);
+  type Lists = { primaryName?:string; active:string; items:{name:string; stocks:string[]}[] };
+  const storageKey = "intrisal:lists:" + user?.id;
+  const [savedLists, setSavedLists] = useState<{key:string; data:Lists}>();
+  useEffect(() => {
+    setSavedLists(undefined);
+    if (!user?.id) return;
+    try {
+      const data = JSON.parse(localStorage.getItem(storageKey) || "null");
+      if (Array.isArray(data?.items) && data.items.every((item: Lists["items"][number]) =>
+        typeof item?.name === "string" && Array.isArray(item.stocks) && item.stocks.every(t => typeof t === "string"))) {
+        setSavedLists({key:storageKey,data});
+      }
+    } catch { /* Keep the account list available. */ }
+  }, [storageKey,user?.id]);
+  const lists = savedLists?.key === storageKey ? savedLists.data : {active:"",items:[]};
+  const activeList = walkthrough.open ? undefined : lists.items.find(item => item.name === lists.active);
+  const watchlist = activeList?.stocks ?? primaryList;
+  const { names: watchlistNames } = useQuotes(watchlist);
+  function storeLists(data: Lists) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(data));
+      setSavedLists({key:storageKey,data});
+      return true;
+    } catch { toast("Couldn’t save this watchlist on this device."); return false; }
+  }
+  function setWatchlist(update: (stocks: string[]) => string[]) {
+    if (!activeList) return setPrimaryList(update);
+    storeLists({...lists, items:lists.items.map(item => item === activeList ? {...item,stocks:update(item.stocks)} : item)});
+  }
   const signalAlerts = useSignalAlerts(user?.id);
   const searchHistoryKey = sessionLoading ? null : "intrisal-recent-searches:" + (user?.id ?? "guest");
   const recentSearches = searchHistory && searchHistory.key === searchHistoryKey ? searchHistory.rows : [];
@@ -472,7 +500,7 @@ export function Dashboard() {
         setBilling(data.billing);
         setBillingStatus("ready");
         if (Array.isArray(data.watchlist) && !data.watchlistError) {
-          setWatchlist(data.watchlist);
+          setPrimaryList(data.watchlist);
           setLoadedWatchlistOwner(user.id);
           setWatchlistFailed(false);
           watchlistOwner.current = user.id;
@@ -532,7 +560,7 @@ export function Dashboard() {
     if (!user?.id) {
       watchlistOwner.current = null;
       watchlistVersion.current = null;
-      setWatchlist([]);
+      setPrimaryList([]);
       setSelected("");
       setLoadedWatchlistOwner(null);
       setWatchlistFailed(false);
@@ -541,7 +569,7 @@ export function Dashboard() {
 
     const owner = user.id;
     if (watchlistOwner.current !== owner) {
-      setWatchlist(readSavedWatchlist(owner));
+      setPrimaryList(readSavedWatchlist(owner));
       watchlistVersion.current = null;
       setLoadedWatchlistOwner(null);
     }
@@ -567,7 +595,7 @@ export function Dashboard() {
         if (cancelled || watchlistOwner.current !== owner) return;
         watchlistVersion.current = version;
         skipNextWatchlistSave.current = true;
-        setWatchlist(tickers);
+        setPrimaryList(tickers);
         setSelected((current) => current || tickers[0] || "");
         rememberSavedWatchlist(owner, tickers);
         setLoadedWatchlistOwner(owner);
@@ -597,7 +625,7 @@ export function Dashboard() {
       watchlistSaveQueue.current = watchlistSaveQueue.current.then(async () => {
         if (watchlistOwner.current !== owner) return;
         try {
-          const saved = await saveAccountWatchlist(watchlist, watchlistVersion.current);
+          const saved = await saveAccountWatchlist(primaryList, watchlistVersion.current);
           if (watchlistOwner.current === owner) watchlistVersion.current = saved.version;
           rememberSavedWatchlist(owner, saved.tickers);
         } catch (error) {
@@ -615,7 +643,7 @@ export function Dashboard() {
     return () => {
       if (watchlistSaveTimer.current) window.clearTimeout(watchlistSaveTimer.current);
     };
-  }, [watchlist, watchlistReady, user?.id, walkthrough.open]);
+  }, [primaryList, watchlistReady, user?.id, walkthrough.open]);
 
   useLayoutEffect(() => {
     const dock = watchDockRef.current;
@@ -970,7 +998,7 @@ export function Dashboard() {
     }
     if (!walkthrough.open) {
       walkthroughSnapshot.current = {
-        watchlist: [...watchlist],
+        watchlist: [...primaryList],
         selected,
         stockOpen,
         analysis,
@@ -1086,7 +1114,7 @@ export function Dashboard() {
     setActiveIdx(-1);
     if (snap) {
       skipNextWatchlistSave.current = true;
-      setWatchlist(snap.watchlist);
+      setPrimaryList(snap.watchlist);
       setSelected(snap.selected);
       setAnalysis(snap.analysis);
       setSim(snap.sim);
@@ -1155,7 +1183,7 @@ export function Dashboard() {
       }
     },
     setWatchlist: (updater) => {
-      setWatchlist((prev) => (typeof updater === "function" ? updater(prev) : updater));
+      setPrimaryList((prev) => (typeof updater === "function" ? updater(prev) : updater));
     },
     setSim: (updater) => {
       setSim((prev) => (typeof updater === "function" ? updater(prev) : updater));
@@ -1812,30 +1840,6 @@ export function Dashboard() {
                   </button>
                 </p>
               )}
-              {isHomeHub && !isStock && watchlistReady && watchlist.length === 0 && !walkthrough.open && (
-                <section className="panel home-next-step" aria-label="Get started">
-                  <h2>Start with one company</h2>
-                  <p>{showLearn ? "Search a stock you know, open Research, or continue a lesson in Learn." : "Search a stock you know or open Research to explore investment ideas."}</p>
-                  <div className="home-next-step-actions">
-                    <button type="button" className="home-next-step-primary" onClick={() => inputRef.current?.focus()}>
-                      Search stocks
-                    </button>
-                    <button type="button" className="home-next-step-secondary" onClick={() => openStrongBuys()}>
-                      Research
-                    </button>
-                    {showLearn && <button
-                      type="button"
-                      className="home-next-step-secondary"
-                      onClick={() => {
-                        const learn = NAV_ITEMS.find((item) => item.id === "learn");
-                        if (learn) goToSection(learn);
-                      }}
-                    >
-                      Open Learn
-                    </button>}
-                  </div>
-                </section>
-              )}
               {isStock && selected && stockUnavailableScope ? (
                 <StockUnavailable key={selected} ticker={selected} name={selectedCompanyName} scope={stockUnavailableScope}
                   autoOpen={!sessionLoading && !walkthrough.open && !onboardingPhase && (!billing || billing.hasAccess)}
@@ -1899,6 +1903,15 @@ export function Dashboard() {
                     if (simulation) goToSection(simulation);
                     toast("Loaded your holdings into Simulation");
                   }}
+                  picker={watchlistReady && !walkthrough.open ? {
+                    name: activeList?.name ?? lists.primaryName ?? "Watchlist",
+                    rename: (old, name) => storeLists(old === (lists.primaryName ?? "Watchlist")
+                      ? {...lists, primaryName:name}
+                      : {...lists, active:lists.active === old ? name : lists.active,
+                          items:lists.items.map(item => item.name === old ? {...item,name} : item)}),
+                    choices: [{name:lists.primaryName ?? "Watchlist",count:primaryList.length}, ...lists.items.map(i=>({name:i.name,count:i.stocks.length}))],
+                    choose: (name, create) => storeLists({...lists, active:name === (lists.primaryName ?? "Watchlist") ? "" : name,items:create ? [...lists.items,{name,stocks:[]}] : lists.items}),
+                  } : undefined}
                   watchlistReady={watchlistReady}
                   signalAlerts={signalAlerts}
                   sim={sim}

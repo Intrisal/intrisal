@@ -1134,6 +1134,12 @@ async function readPriceRows(ticker: string, maxRows: number, before?: string) {
   return rows;
 }
 
+export async function readRiskPrices(ticker: string) {
+  const rows = await readMarketBlocks(ticker, known =>
+    rest("rpc/market_price_blocks", {}, { symbol: ticker, known }, "POST", "return=representation"));
+  return rows.slice(0, 780).map(({date, adjusted_close}) => ({date, adjusted_close}));
+}
+
 export async function readPrices(ticker: string, maxRows = RECENT_PRICE_LIMIT): Promise<StockHistory | null> {
   if (maxRows >= RECENT_PRICE_LIMIT) {
     try {

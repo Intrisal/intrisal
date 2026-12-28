@@ -122,15 +122,17 @@ function marketFixture() {
   const screen = { rows: ["A", "B", "C", "D"].map(ticker => row(ticker)), computed_at: "2026-12-17T22:00:00+00:00" };
   const stocks = ["A", "B", "C", "D", "E", "ETF", "OLD", "ASML"];
   const { investSuggestions } = load("@/lib/investSuggestions", {
+    "../data/invest-price-bands.json": {date:"2026-12-17",bands:{A:1,B:1,C:1,D:1,E:1}},
     "next/cache": { unstable_cache(fn) {
       const cache = new Map();
-      return key => { if (!cache.has(key)) cache.set(key, fn(key)); return cache.get(key); };
+      return (key,...args) => { if (!cache.has(key)) cache.set(key, fn(key,...args)); return cache.get(key); };
     } },
     "@/lib/stockStore": {
+      readRiskPrices: async () => Array.from({length:780}, (_,i)=>({ date:new Date(now-i*86400000).toISOString().slice(0,10), adjusted_close:100+Math.sin(i) })),
       isStoredFund: () => false,
       readStrongBuysCache: async () => { reads.screen++; return screen; },
     },
-    "@/lib/market": { isKnownFund: ticker => ticker === "ETF", isDisplayQuarantinedTicker: () => false },
+    "@/lib/market": { listingExchange: () => "NASDAQ", isKnownFund: ticker => ticker === "ETF", isDisplayQuarantinedTicker: () => false },
     "@/lib/sectorCatalog": { stockClassification: () => ({ sector: "Technology", industry: "Software" }) },
     "@/lib/adminData": { adminData: async (table, { query, ...options }) => {
       assert.deepEqual(options, {});

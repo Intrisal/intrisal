@@ -1,6 +1,6 @@
 import type { EdgarFundamentals, QuarterlySeries, ReportingCurrency } from "@/lib/edgar";
 import { DAY_MS, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
-import { fredHistoryUrl, fredSeries, parseFredHistory } from "@/lib/fredExchangeRates.mjs";
+import { boardHistoryUrl, boardSeries, parseBoardHistory } from "@/lib/boardExchangeRates.mjs";
 import exchangeRates from "@/data/fundamentals-fx.json";
 import tsmAdrEps from "@/data/tsm-adr-eps.json";
 
@@ -23,17 +23,16 @@ function dayNumber(date: string) {
   return Date.parse(date) / DAY_MS;
 }
 
-async function withRecentRates(rates: RateHistory, series: string, through: number) {
+async function withRecentRates(rates: RateHistory, currency: string, through: number) {
   const start = origin + rates.length;
   if (through < start) return rates;
-  const date = new Date(start * DAY_MS).toISOString().slice(0, 10);
   try {
-    const response = await fetch(fredHistoryUrl(series, date), {
-      next: { revalidate: 86_400 }, signal: AbortSignal.timeout(4_000),
+    const response = await fetch(boardHistoryUrl(currency), {
+      next: { revalidate: 86_400 }, signal: AbortSignal.timeout(8_000),
     });
     if (!response.ok) return rates;
     const updated = rates.slice();
-    for (const [end, rate] of parseFredHistory(await response.text(), series)) {
+    for (const [end, rate] of parseBoardHistory(await response.text(), currency)) {
       const index = dayNumber(end) - origin;
       if (index >= rates.length) updated[index] = rate;
     }
@@ -45,12 +44,12 @@ async function withRecentRates(rates: RateHistory, series: string, through: numb
 
 export async function loadUsdFlowRates(currency: ReportingCurrency, dates: string[]) {
   const stored = rateHistory[currency];
-  const source = fredSeries[currency];
+  const source = boardSeries[currency];
   if (!source || !stored) return null;
 
   const ends = [...new Set(dates)].map(dayNumber).filter(Number.isFinite).sort((a, b) => a - b);
   if (!ends.length) return null;
-  const rates = await withRecentRates(stored, source[0], ends.at(-1)!);
+  const rates = await withRecentRates(stored, currency, ends.at(-1)!);
   const previousEnd = new Map(ends.map((end, index) => [end, ends[index - 1]]));
   const averages = new Map<number, number | null>();
 
@@ -76,6 +75,22 @@ export async function loadUsdFlowRates(currency: ReportingCurrency, dates: strin
     return rate;
   }
   return usdPerLocal;
+}
+
+/** The latest H.10 rate on or before a date. The Board publishes weekly, so allow a short lag. */
+export async function loadUsdSpotRates(currency: ReportingCurrency, through: string) {
+  const stored = rateHistory[currency];
+  const source = boardSeries[currency];
+  if (!source || !stored) return null;
+  const rates = await withRecentRates(stored, currency, dayNumber(through));
+  return (date: string) => {
+    const end = dayNumber(date) - origin;
+    for (let index = end; index >= 0 && index > end - 11; index--) {
+      const rate = rates[index];
+      if (rate != null && rate > 0) return source[1] ? rate : 1 / rate;
+    }
+    return null;
+  };
 }
 
 export async function translateFundamentalsToUsd(

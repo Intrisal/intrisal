@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Outfit } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { HoldingsSessionProvider } from "@/components/HoldingsSession";
@@ -36,10 +37,8 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" data-theme="dark" data-scroll-behavior="smooth" className={outfit.variable} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: ROUTE_BOOT_SCRIPT }} />
-      </head>
       <body>
+        <Script id="route-boot" strategy="beforeInteractive">{ROUTE_BOOT_SCRIPT}</Script>
         <HoldingsSessionProvider>{children}</HoldingsSessionProvider>
         <SiteTooltip />
         <Analytics />

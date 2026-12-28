@@ -3,6 +3,7 @@ import { isDisplayQuarantinedTicker, normalizeTicker } from "@/lib/market";
 import { loadStockValuation } from "@/lib/stockValuationProjection";
 import { loadDailyValuationHistory } from "@/lib/dailyValuation";
 import { loadAdjustedPeHistory } from "@/lib/adjustedPe";
+import { FOREIGN_VALUATIONS, loadForeignValuationHistory } from "@/lib/foreignValuation";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ ticker: string }> }) {
   const ticker = normalizeTicker((await params).ticker);
@@ -10,9 +11,17 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
     return NextResponse.json({ error: "Invalid ticker" }, { status: 400 });
   }
   try {
-    const { daily, adjustedPe } = await loadStockValuation(ticker);
+    // Loaded separately so the stored projection, and the ratings that read it, stay unchanged.
+    const [{ daily: stored, adjustedPe }, foreign] = await Promise.all([
+      loadStockValuation(ticker),
+      FOREIGN_VALUATIONS[ticker] ? loadForeignValuationHistory(ticker).catch((error) => {
+        console.error("Could not load foreign valuation for " + ticker, error);
+        return null;
+      }) : null,
+    ]);
+    const daily = stored.daily.length ? stored : foreign ?? stored;
     return NextResponse.json({
-      daily: { daily: daily.daily, unavailable: daily.unavailable },
+      daily: { daily: daily.daily, unavailable: daily.unavailable, basis: daily.basis },
       adjustedPe: { daily: adjustedPe.daily, latestUnavailable: adjustedPe.latestUnavailable },
     }, { headers: { "Cache-Control": "private, no-cache" } });
   } catch (error) {

@@ -113,8 +113,11 @@ dialog.invest-overlay {
   inset: 0;
   z-index: -1;
   border-radius: 10px;
-  background: var(--obsidian-selection, var(--btn-bg));
+  background: var(--btn-bg);
   transform: translate(calc(var(--column, 0) * (100% + 3px)), var(--row, 0px));
+}
+[data-theme=dark] :is(.invest-segments, .invest-currency)::before {
+  background: var(--obsidian-selection, var(--btn-bg));
 }
 .invest-currency::before { border-radius: 999px; }
 :is(.invest-segments, .invest-currency):has(> :nth-child(2)[aria-pressed=true]) { --column: 1; }
@@ -230,4 +233,29 @@ dialog.invest-overlay {
   .invest-segments::before, .invest-currency::before { transition: transform .36s cubic-bezier(.22, 1, .36, 1); }
   .invest-amount { transition: border-color .22s ease, box-shadow .22s ease; }
   .invest-card, .invest-peer, .invest-basket button { animation: digest-row-in 200ms ease both; }
+}
+
+html:not([data-theme="dark"]) .invest-panel :is(.invest-segments, .invest-currency)::before {
+  background: #f7cb56;
+}
+html:not([data-theme="dark"]) .invest-panel :is(.invest-segments, .invest-currency) button[aria-pressed="true"] {
+  background: transparent;
+  color: #302100;
+}
+
+/* Keep the moving highlight continuous when the pointer crosses options. */
+.invest-panel :is(.invest-currency,.invest-segments) > button:is(:hover,:active,[aria-pressed]) {
+  background: transparent;
+  transform: none;
+  transition: color 180ms ease;
+}
+.invest-panel :is(.invest-currency,.invest-segments)::before {
+  pointer-events: none;
+  transform: translate3d(calc(var(--column, 0) * (100% + 3px)), var(--row, 0px), 0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .invest-panel :is(.invest-currency,.invest-segments)::before {
+    will-change: transform;
+    transition: transform 360ms cubic-bezier(.22, 1, .36, 1), width 320ms cubic-bezier(.22, 1, .36, 1);
+  }
 }

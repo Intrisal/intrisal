@@ -7,7 +7,9 @@ import {
 import { displayCompanyName, isDisplayQuarantinedTicker, isKnownFund } from "@/lib/market";
 import { businessModelRiskRubricVersion, isMuseArchiveTicker, type MuseTag } from "@/lib/museDisruption";
 import { stockClassification } from "@/lib/sectorCatalog";
-import { isStoredFund, readStrongBuysCache } from "@/lib/stockStore";
+import { marketBand } from "@/lib/investMarketRisk";
+import { listingExchange } from "@/lib/market";
+import { readRiskPrices, isStoredFund, readStrongBuysCache } from "@/lib/stockStore";
 
 export type InvestSuggestion = {
   ticker: string;
@@ -91,6 +93,24 @@ const readScreen = unstable_cache(async (_window: number) => {
   return { rows, computedAt: screen.computed_at };
 }, ["invest-screen-v1"], { revalidate: 300 });
 
+const initialBands: { date: string; bands: Record<string, number | null> } = require("../data/invest-price-bands.json");
+let latestBands = initialBands;
+let refreshing: Promise<void> | undefined;
+let retryAt = 0;
+
+const readMarketBands = unstable_cache(async (date: string, symbols: string[]) => {
+  const result: Record<string, number | null> = {};
+  const [spy, xic] = await Promise.all(["SPY","XIC"].map(t => readRiskPrices(t).catch(() => [])));
+  for (let i=0; i<symbols.length; i+=6) {
+    await Promise.all(symbols.slice(i,i+6).map(async ticker => {
+      const exchange = listingExchange(ticker);
+      const index = ["TSX","TSXV","CSE","Cboe Canada"].includes(exchange ?? "") ? xic : spy;
+      result[ticker] = marketBand(await readRiskPrices(ticker), index, date);
+    }));
+  }
+  return result;
+}, ["invest-price-risk-v1"], { revalidate: 86400 });
+
 async function loadMarket() {
   // Check the active id each time so an interim force-Sell takes effect without
   // waiting for a screener refresh. Never fall back to a prior run on failure.
@@ -118,6 +138,28 @@ async function loadMarket() {
     assessments[ticker] = { ...risk, issuer };
     bands[ticker] = risk.band;
   }
+  if (process.env.INVEST_MARKET_RISK !== "0") {
+    const date = screen.computedAt.slice(0,10);
+    const symbols = Object.keys(bands).sort();
+    const age = Date.parse(date) - Date.parse(latestBands.date);
+    if (age >= 86400000 && !refreshing && now >= retryAt) {
+      const { after } = await import("next/server");
+      refreshing = readMarketBands(date, symbols).then(result => {
+        latestBands = { date, bands: result };
+      }).catch(() => {
+        retryAt = Date.now() + 300000;
+      }).finally(() => { refreshing = undefined; });
+      after(refreshing);
+    }
+    const market = age >= 0 && age <= 7 * 86400000 ? latestBands.bands : {};
+    for (const [ticker, assessment] of Object.entries(assessments)) {
+      const band = Math.max(assessment.band, market[ticker] ?? 2);
+      if (band > assessment.band) {
+        assessment.reason = market[ticker] == null ? "Limited price history." : "Historical price swings increased the risk band.";
+        assessment.band = bands[ticker] = band;
+      }
+    }
+  }
   if (!Object.keys(bands).length) throw new Error("No current risk coverage");
   // asOf is the last full screener publication, not the time of this request.
   return { rows: screen.rows, assessments, bands, asOf: new Date(computed).toISOString() };
@@ -128,5 +170,5 @@ let pending: ReturnType<typeof loadMarket> | undefined;
 export async function investSuggestions(tier: number) {
   pending ??= loadMarket().finally(() => { pending = undefined; });
   const { rows, assessments, bands, asOf } = await pending;
-  return { suggestions: selectSuggestions(rows, assessments, tier, Date.now()), bands, asOf };
+  return { marketRisk: process.env.INVEST_MARKET_RISK !== "0", suggestions: selectSuggestions(rows, assessments, tier, Date.now()), bands, asOf };
 }

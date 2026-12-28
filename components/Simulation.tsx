@@ -227,10 +227,11 @@ function fetchEntryGraphSignalBundle(
 
     if (isStock && !valuationRes?.ok) return null;
     const valuation = valuationRes?.ok ? await valuationRes.json() as {
-      daily?: { daily?: DailyValuation[] };
+      daily?: { daily?: DailyValuation[]; basis?: unknown };
       adjustedPe?: { daily?: AdjustedPeDay[] };
     } : null;
-    const dailyEv = canLoadEv ? valuation?.daily?.daily ?? [] : [];
+    // Foreign-filer multiples are display-only and never enter signals.
+    const dailyEv = canLoadEv && !valuation?.daily?.basis ? valuation?.daily?.daily ?? [] : [];
     const peDays = isStock ? valuation?.adjustedPe?.daily ?? [] : [];
 
     const revenueEnds = isStock ? (snapshot!.filingDates?.revenue ?? []) : [];

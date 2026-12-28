@@ -1,13 +1,13 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { fredHistoryUrl, fredSeries, parseFredHistory } from "../lib/fredExchangeRates.mjs";
+import { boardHistoryUrl, boardSeries, parseBoardHistory } from "../lib/boardExchangeRates.mjs";
 
 const start = "2000-01-01";
 const dayMs = 86_400_000;
 const history = {};
-for (const [currency, [series]] of Object.entries(fredSeries)) {
-  const response = await fetch(fredHistoryUrl(series, start), { signal: AbortSignal.timeout(20_000) });
+for (const currency of Object.keys(boardSeries)) {
+  const response = await fetch(boardHistoryUrl(currency), { signal: AbortSignal.timeout(20_000) });
   if (!response.ok) throw new Error(currency + " HTTP " + response.status);
-  const rows = parseFredHistory(await response.text(), series);
+  const rows = parseBoardHistory(await response.text(), currency);
   if (rows.length < 5_000) throw new Error("Incomplete historical exchange-rate series for " + currency);
   const firstDay = Date.parse(start);
   const rates = Array((Date.parse(rows.at(-1)[0]) - firstDay) / dayMs + 1).fill(null);

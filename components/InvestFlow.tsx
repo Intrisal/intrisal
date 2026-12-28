@@ -11,7 +11,7 @@ import { displayCompanyName, normalizeTicker } from "@/lib/market";
 import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDirectory";
 import "./invest.css";
 
-type Screen = { suggestions: InvestSuggestion[]; bands: Record<string, number>; asOf: string };
+type Screen = { marketRisk?: boolean; suggestions: InvestSuggestion[]; bands: Record<string, number>; asOf: string };
 type Session = { input: string; currency: InvestDraft["currency"]; tickers: string[]; peers: boolean };
 
 function readSession(key: string, ownerId: string): Session {
@@ -140,7 +140,7 @@ export default function InvestFlow({ ownerId, preferenceKey, onOpenTicker, onHol
           <span>Business: {suggestion.businessRisk}</span><span>Cycle: {suggestion.cyclicality}</span>
         </div>
         <p>{suggestion.reason}</p>
-      </> : <p>{band ? `${riskLabels[band - 1]} business risk` : "Business risk not rated"} · Manual selection</p>}
+      </> : <p>{band ? `${riskLabels[band - 1]} risk` : "Risk not rated"} · Manual selection</p>}
     </li>;
   }
 
@@ -189,8 +189,9 @@ export default function InvestFlow({ ownerId, preferenceKey, onOpenTicker, onHol
           <p>{riskDescriptions[tier - 1]}</p>
           <details className="invest-method">
             <summary>How we measure risk</summary>
-            <p>We compare eight quarters of revenue and operating margins, not share price moves.
-              Risk Outlook adds business model risk and cyclicality. The highest of these risk levels sets the band.</p>
+            <p>We compare eight quarters of revenue and operating margins.
+              Risk Outlook adds business model risk and cyclicality. The highest of these risk levels sets the business risk band.</p>
+            {screen?.marketRisk && <p>Price swings, past declines and market sensitivity can raise the band. Steady ideas require sufficient price history.</p>}
             <p>Ideas match one band, require at least $1 billion in market cap and exclude Sell signals and data cautions.
               We spread picks across sectors and rank by signal, valuation gap and revenue growth.
               Manual picks and reported holdings can fall outside this screen.</p>

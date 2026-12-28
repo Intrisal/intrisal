@@ -91,7 +91,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
     );
   }
 
-  const quarterly = adjustedPe ? [] : snapshot?.valuationPoints ?? [];
+  const quarterly = adjustedPe || dailyHistory?.basis ? [] : snapshot?.valuationPoints ?? [];
   const daily = adjustedPe ? [] : dailyHistory?.daily ?? [];
   const peDays = peHistory?.daily ?? [];
   const dailyPoints = adjustedPe ? peDays.map(({ date, quarter, close, adjustedEps, pe }) => ({
@@ -205,6 +205,9 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   const dates = quarters.map(({ quarter }) => Date.parse(quarter));
   const firstDate = dates[0];
   const lastDate = dates[count - 1];
+  const basis = adjustedPe ? undefined : dailyHistory?.basis;
+  const nopatAmount = (value: number) => !basis || basis.currency === "USD" ? "$" + fmt(value, 1) + "B"
+    : `${basis.currency} ${fmt(value, value >= 1000 ? 0 : 1)}B`;
   const lastUnavailable = snapshot?.unavailableValuationQuarters?.at(-1);
   const chartEnd = !dailyAvailable && review && lastUnavailable?.kind === "nonpositive-nopat"
     ? Math.max(lastDate, Date.parse(lastUnavailable.quarter)) : lastDate;
@@ -297,6 +300,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
           </div>}
         </div>
       </div>
+      {basis && <p className="valuation-caption">{basis.note}</p>}
       {historyNotes.length > 0 && <p className="valuation-caption">{historyNotes.join(" · ")}</p>}
 
       <div className="valuation-plot-wrap">
@@ -413,14 +417,15 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
             <dd>{multiple(low)} – {multiple(high)}</dd>
           </div>
           <div>
-            <dt>{adjustedPe ? "Adjusted TTM EPS" : "TTM NOPAT"}</dt>
+            <dt>{adjustedPe ? "Adjusted TTM EPS" : basis?.frequency === "annual" ? "Annual NOPAT" : "TTM NOPAT"}</dt>
             <dd>{activeGap ? "—" : adjustedPe
               ? current.adjustedEps == null ? "—" : "$" + fmt(current.adjustedEps, 2)
-              : current.nopat == null ? "—" : "$" + fmt(current.nopat, 1) + "B"}</dd>
+              : current.nopat == null ? "—" : nopatAmount(current.nopat)}</dd>
           </div>
           <div>
-            <dt>{adjustedPe && currentComparison == null ? "Last usable quarter" : "Latest quarter"}</dt>
-            <dd>{quarterLabelFromEnd(latestQuarter?.quarter ?? latest.financialQuarter)}</dd>
+            <dt>{adjustedPe && currentComparison == null ? "Last usable quarter" : basis?.frequency === "annual" ? "Latest fiscal year" : "Latest quarter"}</dt>
+            <dd>{basis?.frequency === "annual" ? "Ended " + VALUATION_MONTH_FORMAT.format(Date.parse(latest.financialQuarter))
+              : quarterLabelFromEnd(latestQuarter?.quarter ?? latest.financialQuarter)}</dd>
           </div>
         </dl>
         {activeGap && <p className="valuation-caption">{activeGap.detail}</p>}

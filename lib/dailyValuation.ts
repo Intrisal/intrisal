@@ -10,6 +10,8 @@ import { canReviewValuation, prepareValuationReview, type DailyValuation } from 
 export type DailyValuationHistory = {
   daily: DailyValuation[];
   unavailable?: { reason: string; breakDate?: string; availableSince?: string };
+  /** Set when the multiple comes from a foreign filer's own currency and share basis. */
+  basis?: { currency: string; frequency: "annual" | "quarterly"; note: string };
 };
 export type DailyValuationProjection = DailyValuationHistory & { filingHash?: string; sessionHash?: string };
 
@@ -22,10 +24,14 @@ const valuationBreakReasons: Record<string, string> = {
   "missing usable shares": "A usable shares outstanding figure is missing.",
   "missing usable closing price": "A usable closing price is missing.",
   "nonpositive or invalid EV": "Enterprise value was zero, negative, or could not be calculated.",
+  "near-zero NOPAT": "Operating profit after tax was too close to zero for a meaningful multiple.",
+  "missing tax rate": "A usable tax rate is missing from the filings.",
+  "missing exchange rate": "A Federal Reserve exchange rate is missing.",
+  "unverified share count": "The share count could not be matched to the listed security.",
   "outdated financial filing": "The financial filing was too old to use for that trading date.",
 };
 
-function continuousDailyHistory(daily: DailyValuation[], latest: string, marketDates: string[], firstPriceDate: string): DailyValuationHistory {
+export function continuousDailyHistory(daily: DailyValuation[], latest: string, marketDates: string[], firstPriceDate: string): DailyValuationHistory {
   const last = daily.at(-1);
   if (!last || last.date !== latest) {
     return { daily: [], unavailable: { reason: "No quarterly financial filing matches the available trading history." } };
