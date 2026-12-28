@@ -1095,6 +1095,8 @@ export function Dashboard() {
       if (pathname !== targetPath) openPlatformPath(targetPath);
     }
     window.scrollTo({ top: 0 });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
     if (pendingWelcomeRef.current) {
       pendingWelcomeRef.current = false;
       setOnboardingPhase("welcome");
@@ -1686,7 +1688,7 @@ export function Dashboard() {
               ) : null}
               {isHomeHub && (
                 <div className="home-invest-actions">
-                  {user && !walkthrough.open && (
+                  {user && (
                     <InvestLauncher
                       key={user.id}
                       ownerId={user.id}

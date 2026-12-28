@@ -1484,7 +1484,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         }}>{editor && cashCurrency(editor) ? "Remove cash" : "Remove holding"}</button>
       </div>
     </dialog>
-    {!sandbox && csvImportOpen && <HoldingsImportDialog
+    {csvImportOpen && <HoldingsImportDialog
       existing={positions}
       disabled={!canEdit || saving}
       intent={importIntent}
@@ -1492,6 +1492,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       onConfirm={async (next, meta) => {
         const ok = await save(next, unlocked);
         if (!ok) throw new Error("Could not save the imported holdings.");
+        if (sandbox) return;
         try {
           await fetch("/api/holdings/imports", {
             method: "POST",

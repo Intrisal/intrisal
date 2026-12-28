@@ -293,7 +293,7 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   color: var(--ink);
   position: fixed;
   inset: 0;
-  z-index: 900;
+  z-index: 944;
   pointer-events: none;
 }
 [data-theme="light"] .walkthrough-layer {
@@ -353,7 +353,7 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   top: max(12px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 935;
+  z-index: 946;
   pointer-events: auto;
   display: flex;
   align-items: center;
@@ -427,7 +427,7 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   position: fixed;
   left: 0;
   top: 0;
-  z-index: 925;
+  z-index: 945;
   width: 28px;
   height: 28px;
   margin-left: -4px;
@@ -471,7 +471,7 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   left: 50%;
   bottom: max(14px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  z-index: 935;
+  z-index: 946;
   pointer-events: auto;
   width: min(760px, calc(100vw - 24px));
   padding: 14px 20px 15px;
@@ -599,10 +599,28 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+@media (max-width: 900px) {
+  body:has(.walkthrough-layer) .shell {
+    padding-top: 56px;
+    padding-bottom: calc(var(--mobile-nav-height, 68px) + 196px);
+  }
+  .walkthrough-hud:not(.is-top) {
+    bottom: calc(var(--mobile-nav-height, 68px) + 8px);
+  }
+  body:has(.walkthrough-layer):has(.layout:not(.home) .watch-strip) .walkthrough-hud:not(.is-top) {
+    bottom: calc(var(--mobile-nav-height, 68px) + 92px);
+  }
+  body:has(.walkthrough-layer):has(.layout:not(.home) .watch-strip) .shell {
+    padding-bottom: calc(var(--mobile-nav-height, 68px) + 280px);
+  }
+  body:has(.walkthrough-layer) .walkthrough-hud.is-top {
+    top: calc(max(8px, env(safe-area-inset-top)) + 48px);
+  }
+}
 @media (max-width: 640px) {
   body:has(.walkthrough-layer) .shell {
     padding-top: 56px;
-    padding-bottom: 230px;
+    padding-bottom: calc(var(--mobile-nav-height, 68px) + 210px);
   }
   .walkthrough-topbar {
     top: max(8px, env(safe-area-inset-top));
