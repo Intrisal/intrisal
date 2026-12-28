@@ -31,6 +31,7 @@ export function HoldingsDeviceWait({ ownerId, onOpened }: {
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (!attempt) return;
     const controller = new AbortController();
     let timer = 0;
     let privateKey: CryptoKey | null = null;
@@ -40,13 +41,15 @@ export function HoldingsDeviceWait({ ownerId, onOpened }: {
       try {
         const offer = await createHoldingsDeviceOffer();
         privateKey = offer.privateKey;
-        const created = await readJson(await fetch("/api/holdings/device", {
+        const response = await fetch("/api/holdings/device", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ publicKey: offer.publicKey }),
           cache: "no-store",
           signal: controller.signal,
-        }));
+        });
+        if (response.status === 429) throw new Error("Three requests are pending. Wait 10 minutes before requesting another code.");
+        const created = await readJson(response);
         if (controller.signal.aborted || typeof created.id !== "string" || typeof created.code !== "string") return;
         setCode(created.code);
         const poll = async () => {
@@ -92,13 +95,23 @@ export function HoldingsDeviceWait({ ownerId, onOpened }: {
     };
   }, [attempt, onOpened, ownerId]);
 
+  return <DevicePrompt code={code} error={error} requesting={!!attempt} request={() => setAttempt(value => value + 1)} />;
+}
+
+export function DevicePrompt({ code, error, requesting, request }: {
+  code: string;
+  error: string;
+  requesting: boolean;
+  request: () => void;
+}) {
   return <div className="hold-device-wait" role="status">
-    <h2>Open holdings on this browser</h2>
-    <p>These holdings are already saved. Open Holdings on a browser that can see them, then allow this browser. Check that both screens show the same code.</p>
-    {code ? <p className="hold-device-code" aria-label="Holdings approval code">{code}</p> : <p>Waiting for a code…</p>}
-    {error && <p role="alert">{error}</p>}
-    <button type="button" onClick={() => setAttempt(value => value + 1)}>Ask again</button>
-  </div>;
+    <strong>Holdings access</strong>
+    <h2>{error ? "Request paused" : code ? "Confirm this browser" : "Unlock your holdings"}</h2>
+    {error ? <p role="alert">{error}</p> : <>
+      <p>Open Holdings in a browser that already has access. {code ? "Select Allow there only if both codes match." : "Then request a code here to pair this browser."}</p>
+      {code && <p className="hold-device-code" aria-label="Holdings approval code">{code}</p>}
+    </>}
+    {(!code || error) && <button type="button" disabled={requesting && !error} onClick={request}>{error ? "Try again" : requesting ? "Requesting…" : "Request code"}</button>}</div>;
 }
 
 export function HoldingsDeviceApprove({ portfolio, onRotated }: {
@@ -183,3 +196,4 @@ export function HoldingsDeviceApprove({ portfolio, onRotated }: {
     </div>
   </div>;
 }
+

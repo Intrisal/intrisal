@@ -2440,3 +2440,37 @@ dialog.hold-storage-design::backdrop { background: radial-gradient(ellipse at 50
     animation: hold-vault-dialog-exit 220ms ease both;
   }
 }
+.hold-device-wait {
+  box-sizing: border-box;
+  width: min(100%, 460px);
+  margin: 6vh auto;
+  padding: clamp(20px, 5vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--ink);
+  gap: 14px;
+}
+.hold-device-wait > strong { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.hold-device-wait :is(h2,p) { margin: 0; }
+.hold-device-wait h2 { font-size: 24px; letter-spacing: -.03em; }
+.hold-device-wait p.hold-device-code {
+  font-size: 30px;
+  color: var(--ink);
+  background: var(--panel-2);
+  text-align: center;
+  justify-self: stretch;
+  padding: 14px;
+  border-radius: 12px;
+}
+.hold-device-wait p[role=alert] { border-left: 3px solid #dc9744; padding-left: 12px; }
+.hold-device-wait.hold-device-wait button {
+  background: #295dc6;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 20px;
+  font: 600 14px var(--font-display), system-ui, sans-serif;
+  cursor: pointer;
+  margin-top: 6px;
+}
