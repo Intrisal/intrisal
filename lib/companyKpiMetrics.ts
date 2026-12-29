@@ -106,7 +106,7 @@ function latestReportedAmount(metric: CompanyKpiHistory) {
 }
 
 // Keep fiscal years and quarters in separate series.
-export function advancedMetricOptions(ticker: string, metrics: CompanyKpiHistory[]) {
+export function advancedMetricOptions(ticker: string, metrics: CompanyKpiHistory[], now = Date.now()) {
   const unique = new Map<string, CompanyKpiHistory>();
   for (const metric of metrics) {
     if (!metric.dates.length || isHiddenAdvancedMetric(metric.label) || !isAdvancedValueMetric(metric.label, metric.unit)) continue;
@@ -126,6 +126,6 @@ export function advancedMetricOptions(ticker: string, metrics: CompanyKpiHistory
     }
     unique.set(key, metric);
   }
-  return [...unique.values()].filter(metric => hasRecentAdvancedMetric(metric)).sort((a, b) =>
+  return [...unique.values()].filter(metric => hasRecentAdvancedMetric(metric, now)).sort((a, b) =>
     latestReportedAmount(b) - latestReportedAmount(a) || a.label.localeCompare(b.label));
 }

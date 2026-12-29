@@ -1187,9 +1187,9 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
               )}
             </dd>
           </div>
-          {previewRsi && <div>
+          {previewRsi && <div className="stock-momentum">
             <dt>{showRsi ? "RSI (14)" : "Momentum"}{historicalStamp}</dt>
-                        <dd>
+            <dd>
               <span className="stock-trend-row">
                 <span className={historicalClass} style={{ color: rsi != null && (rsi > 70 || rsi < 30) ? "var(--stock-red)" : "inherit" }}>
                   {rsi == null ? "—" : showRsi ? rsi.toFixed(1) : rsi > 70 ? "Overbought" : rsi < 30 ? "Oversold" : "Balanced"}

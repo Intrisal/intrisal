@@ -1,6 +1,6 @@
 "use client";
 
-import { isHiddenAdvancedMetric } from "@/lib/companyKpiMetrics";
+import { advancedMetricOptions, isHiddenAdvancedMetric } from "@/lib/companyKpiMetrics";
 import { StockHoldingBadge } from "@/components/StockHoldingBadge";
 import { InvestLauncher, type InvestDraft } from "@/components/InvestLauncher";
 import { StockUnavailable } from "@/components/StockUnavailable";
@@ -8,7 +8,7 @@ import { StockUnavailable } from "@/components/StockUnavailable";
 import { useValuationHistories } from "@/lib/useValuationHistories";
 import { useFundamentalRatios } from "@/lib/useFundamentalRatios";
 import { useEtfOverview } from "@/lib/useEtfOverview";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import "./landing/market-theme.css";
 import "./platform-theme.css";
@@ -292,6 +292,7 @@ export function Dashboard() {
   const [notifOpen, setNotifOpen] = useState(false);
   const onboardingCheckedOwner = useRef<string | null>(null);
   const pendingWelcomeRef = useRef(false);
+  const tourInvestResume = useRef(false);
   const walkthroughSnapshot = useRef<{
     watchlist: string[];
     selected: string;
@@ -299,6 +300,7 @@ export function Dashboard() {
     analysis: StockView;
     sim: SimState;
     pathname: string;
+    quarterlyTicker: string | null;
   } | null>(null);
   const [notice, setNotice] = useState<{ message: string; visible: boolean } | null>(null);
   // Same initial value on server + client; useLayoutEffect picks pan vs direct before paint.
@@ -1007,8 +1009,10 @@ export function Dashboard() {
           holdings: sim.holdings.map((h) => ({ ...h })),
         },
         pathname: pathname || "/home",
+        quarterlyTicker,
       };
     }
+    setQuarterlyTicker(null);
     setMenu(null);
     setResultsOpen(false);
     setQuery("");
@@ -1118,6 +1122,7 @@ export function Dashboard() {
       setSelected(snap.selected);
       setAnalysis(snap.analysis);
       setSim(snap.sim);
+      setQuarterlyTicker(snap.quarterlyTicker);
       setStockOpen(snap.stockOpen);
       const targetPath = snap.pathname || "/home";
       if (pathname !== targetPath) openPlatformPath(targetPath);
@@ -1345,11 +1350,14 @@ export function Dashboard() {
       document.removeEventListener("visibilitychange", refresh);
     };
   }, [kpiTicker, advancedOpen]);
-  const advancedMetrics = walkthrough.open && selected === "NVDA"
-    ? DEMO_NVDA_FALLBACK_KPIS : kpis;
+  const tourDemoStock = walkthrough.open && selected === "NVDA";
+  const tourHasLiveKpis = useMemo(() => tourDemoStock && Boolean(kpis && advancedMetricOptions("NVDA", kpis).length), [tourDemoStock, kpis]);
+  // Keep the tab available while live metrics load; fall back to the sample only once loading settles.
+  const advancedMetrics = !tourDemoStock || tourHasLiveKpis ? kpis
+    : advancedOpen && !kpis ? undefined : DEMO_NVDA_FALLBACK_KPIS;
   const [previousAdvanced, setPreviousAdvanced] = useState(false);
-  const checkingTabs = !isFund && selectedSnapshotLoading && !selectedSnapshot;
-  const showAdvanced = isFund || (checkingTabs ? previousAdvanced : (advancedMetrics ? advancedMetrics.some(m => !isHiddenAdvancedMetric(m.label)) : Boolean(selectedSnapshot?.hasAdvancedKpis)));
+  const checkingTabs = !isFund && !tourDemoStock && selectedSnapshotLoading && !selectedSnapshot;
+  const showAdvanced = isFund || tourDemoStock || (checkingTabs ? previousAdvanced : (advancedMetrics ? advancedMetrics.some(m => !isHiddenAdvancedMetric(m.label)) : Boolean(selectedSnapshot?.hasAdvancedKpis)));
   useEffect(() => {
     if (!checkingTabs && !isFund) setPreviousAdvanced(showAdvanced);
   }, [checkingTabs, isFund, showAdvanced]);
@@ -1723,10 +1731,10 @@ export function Dashboard() {
                 <div className="home-invest-actions">
                   {user && (
                     <InvestLauncher
-                      key={user.id}
-                      ownerId={user.id}
-                      resume={resumeInvest}
-                      reveal={watchlistReady && (watchlist.length === 0 || homeDigestSettled)}
+                      key={walkthrough.open ? "tour" : user.id}
+                      ownerId={walkthrough.open ? "walkthrough" : user.id}
+                      resume={walkthrough.open ? tourInvestResume : resumeInvest}
+                      reveal={walkthrough.open || (watchlistReady && (watchlist.length === 0 || homeDigestSettled))}
                       onOpenTicker={openStock}
                       onHoldings={openHoldings}
                     />
@@ -1819,8 +1827,9 @@ export function Dashboard() {
                     {user?.id && <SignalAlertButton
                       ticker={selected}
                       companyName={selectedCompanyName}
-                      activeSignals={signalAlerts.getRule(selected)}
+                      activeSignals={walkthrough.open ? [] : signalAlerts.getRule(selected)}
                       onSave={(signals) => {
+                        if (walkthrough.open) return;
                         signalAlerts.setRule(selected, signals);
                         toast(
                           signals.length
@@ -1879,7 +1888,7 @@ export function Dashboard() {
                   {stockAnalysis === "advanced" && (
                     <div className="stock-analysis-pane">
                       {isFund ? <EtfAdvanced key={selected} ticker={selected} overview={etfOverview} />
-                        : advancedMetrics?.length ? <AdvancedKpis key={selected} ticker={selected} metrics={advancedMetrics} initialEarningsDates={kpiData?.earningsDates} />
+                        : advancedMetrics?.length ? <AdvancedKpis key={selected} ticker={selected} metrics={advancedMetrics} initialEarningsDates={kpiData?.earningsDates} sandbox={walkthrough.open} />
                         : <p className="panel" role="status">{kpis ? "KPI data unavailable." : "Loading Advanced data…"}</p>}
                     </div>
                   )}
@@ -1909,7 +1918,13 @@ export function Dashboard() {
                     if (simulation) goToSection(simulation);
                     toast("Loaded your holdings into Simulation");
                   }}
-                  picker={watchlistReady && !walkthrough.open ? {
+                  picker={walkthrough.open ? {
+                    // Demo lists only; nothing here reaches browser storage.
+                    name: "Watchlist",
+                    rename: () => true,
+                    choices: [{ name: "Watchlist", count: watchlist.length }, { name: "Dividends", count: 3 }],
+                    choose: () => true,
+                  } : watchlistReady ? {
                     name: activeList?.name ?? lists.primaryName ?? "Watchlist",
                     rename: (old, name) => storeLists(old === (lists.primaryName ?? "Watchlist")
                       ? {...lists, primaryName:name}

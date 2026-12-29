@@ -176,6 +176,7 @@ const limitShareDecimals = (value: string) => {
 };
 
 function focusEditorInput(input: HTMLInputElement | null) {
+  if (document.querySelector(".walkthrough-layer")) return;
   input?.focus({ preventScroll: true });
 }
 
@@ -635,12 +636,12 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
   }, []);
   useEffect(() => {
-    if (!editor || editorClosing) return;
+    if (!editor || editorClosing || sandbox) return;
     const frame = window.requestAnimationFrame(() => {
       document.querySelector(".hold-form-footer")?.scrollIntoView({ block: "end", inline: "nearest" });
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [editor, editorClosing]);
+  }, [editor, editorClosing, sandbox]);
   useEffect(() => {
     if (sandbox) return;
     if (openedUnlocked.current && vaultCheck === 0) return;

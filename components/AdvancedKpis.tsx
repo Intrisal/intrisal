@@ -84,18 +84,25 @@ function contiguousHistory(metric: Metric): Metric {
   };
 }
 
-export function AdvancedKpis({ ticker, metrics, initialEarningsDates }: { ticker: string; metrics: CompanyKpiHistory[]; initialEarningsDates?: Record<string, string> }) {
-  const options = useMemo(() => advancedMetricOptions(ticker, metrics), [ticker, metrics]);
+export function AdvancedKpis({ ticker, metrics, initialEarningsDates, sandbox = false }: {
+  ticker: string; metrics: CompanyKpiHistory[]; initialEarningsDates?: Record<string, string>; sandbox?: boolean;
+}) {
+  const options = useMemo(() => {
+    const current = advancedMetricOptions(ticker, metrics);
+    // The walkthrough's fixed sample stays usable after its dates age out.
+    return sandbox && !current.length ? advancedMetricOptions(ticker, metrics, 0) : current;
+  }, [ticker, metrics, sandbox]);
   const storageKey = "intrisal:advanced:" + ticker;
   const first = options.find(m => m.label === preferredMetric[companyKpiTicker(ticker)])
     ?? options.find(metric => metric.sourceNote !== "SEC EDGAR Company Facts") ?? options[0];
   const [preference, setPreference] = useState<Preference>({ labels: first ? [first.label] : [], mode: "Bars" });
   useLayoutEffect(() => {
-    const saved = readPreference(storageKey, options);
+    const saved = sandbox ? null : readPreference(storageKey, options);
     if (saved) setPreference(saved);
-  }, [storageKey, options]);
+  }, [storageKey, options, sandbox]);
   function savePreference(next: Preference) {
     setPreference(next);
+    if (sandbox) return;
     try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Session only. */ }
   }
   const [draft, setDraft] = useState<string[]>([]);

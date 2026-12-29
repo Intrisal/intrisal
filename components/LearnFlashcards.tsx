@@ -215,6 +215,7 @@ export function LearnFlashcards({ ownerId }: { ownerId?: string }) {
               {check.options.map((option, index) => (
                 <button key={option} aria-pressed={choice === index} disabled={passed}
                   data-result={choice === index ? passed ? "right" : "wrong" : undefined}
+                  data-tour-answer={!key && index === check.correct ? true : undefined}
                   onClick={() => {
                     const correct = index === check.correct;
                     setChoice(index);

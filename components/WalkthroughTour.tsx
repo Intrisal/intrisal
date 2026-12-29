@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { SimState } from "@/lib/portfolioSim";
 import type { StockView } from "@/components/Dashboard";
 
@@ -26,33 +26,69 @@ type RectBox = {
 };
 
 type TargetResolver = string | (() => (Element | null | undefined)[] | Element | null);
+type SingleTarget = string | (() => Element | null);
 
 type CursorAction = {
-  moveTo: (selector: string | (() => Element | null), offset?: { rx?: number; ry?: number }) => Promise<Element | null>;
-  click: (selector: string | (() => Element | null), opts?: { triggerDomClick?: boolean }) => Promise<Element | null>;
+  moveTo: (selector: SingleTarget, offset?: { rx?: number; ry?: number }) => Promise<Element | null>;
+  click: (selector: SingleTarget, opts?: { triggerDomClick?: boolean }) => Promise<Element | null>;
   sweepHorizontally: (selector: string, fromRatio: number, toRatio: number, durationMs?: number) => Promise<void>;
   wait: (ms: number) => Promise<void>;
-  waitFor: (selector: string | (() => Element | null), timeoutMs?: number) => Promise<Element | null>;
+  waitFor: (selector: SingleTarget, timeoutMs?: number) => Promise<Element | null>;
   frameNow: () => Promise<void>;
+  hide: () => void;
   isCancelled: () => boolean;
 };
 
-type WalkthroughStep = {
-  id: string;
-  chapter: string;
-  scopes: WalkthroughScope[];
+type StepCopy = {
   title: string;
   body: string;
   targets: TargetResolver;
+};
+
+type WalkthroughStep = StepCopy & {
+  id: string;
+  chapter: string;
+  /** Tours that include this step. Leave out "full" for steps only shown in a page tour. */
+  scopes: WalkthroughScope[];
+  /** Replaces copy or targets on the compact (900px and narrower) layout. */
+  mobile?: Partial<StepCopy>;
+  /** Fixed bottom controls to reveal on mobile. The card moves to the top to keep them clear. */
+  chrome?: "nav" | "watch";
   padding?: number;
   cleanup?: () => void;
   run: (driver: WalkthroughDriver, cursor: CursorAction) => Promise<void>;
 };
 
 const DEMO_PEER_STOCKS = ["AAPL", "MSFT", "GOOG", "AMZN", "META", "TSLA", "COST"];
+const DEMO_WATCHLIST = ["NVDA", ...DEMO_PEER_STOCKS.slice(0, 5)];
+const MOBILE_QUERY = "(max-width: 900px)";
+// Lazy-loaded panels and first-time market data can take a few seconds.
+const LOAD_MS = 8000;
+
+function subscribeMobile(onChange: () => void) {
+  const query = window.matchMedia(MOBILE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+const isMobileLayout = () => window.matchMedia(MOBILE_QUERY).matches;
+
+const q = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector);
+const all = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector));
+
+/** First selector that matches a rendered element. */
+function first(...selectors: string[]): HTMLElement | null {
+  for (const selector of selectors) {
+    for (const el of all(selector)) {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) return el;
+    }
+  }
+  return null;
+}
+const either = (...selectors: string[]) => () => first(...selectors);
 
 function mobileBottomChrome() {
-  if (typeof window === "undefined" || window.innerWidth > 900) return 0;
+  if (!isMobileLayout()) return 0;
   const nav = document.querySelector<HTMLElement>("#navDock")?.getBoundingClientRect();
   const strip = document.querySelector<HTMLElement>(".layout:not(.home) .watch-dock")?.getBoundingClientRect();
   const tops = [nav, strip].filter((rect): rect is DOMRect => Boolean(rect && rect.height > 0 && rect.top < window.innerHeight));
@@ -60,70 +96,31 @@ function mobileBottomChrome() {
   return Math.ceil(window.innerHeight - Math.min(...tops.map((rect) => rect.top))) + 8;
 }
 
-function hudIsLifted(hudOnTop = false) {
-  if (hudOnTop) return true;
-  const hudRect = typeof document !== "undefined"
-    ? document.querySelector<HTMLElement>(".walkthrough-hud")?.getBoundingClientRect()
-    : null;
-  return Boolean(hudRect && hudRect.height > 0 && hudRect.top < window.innerHeight * 0.42);
-}
-
-function getStageClearance(hudOnTop = false) {
-  const isCompact = typeof window !== "undefined" && window.innerWidth <= 900;
-  const topEl = typeof document !== "undefined" ? document.querySelector<HTMLElement>(".walkthrough-topbar") : null;
-  const hudEl = typeof document !== "undefined" ? document.querySelector<HTMLElement>(".walkthrough-hud") : null;
-  const topRect = topEl?.getBoundingClientRect();
-  const hudRect = hudEl?.getBoundingClientRect();
+function getStageClearance(hudOnTop: boolean) {
+  const isCompact = isMobileLayout();
+  const topRect = q(".walkthrough-topbar")?.getBoundingClientRect();
+  const hudRect = q(".walkthrough-hud")?.getBoundingClientRect();
   const chrome = mobileBottomChrome();
-  const lifted = hudIsLifted(hudOnTop);
 
-  if (lifted) {
-    const top = hudRect && hudRect.bottom > 0
-      ? Math.ceil(hudRect.bottom) + 10
-      : isCompact ? 236 : 210;
+  if (hudOnTop) {
+    const top = hudRect && hudRect.bottom > 0 ? Math.ceil(hudRect.bottom) + 10 : 236;
     return { top, bottom: Math.max(16, chrome) };
   }
 
-  const top = topRect && topRect.bottom > 0
-    ? Math.ceil(topRect.bottom) + 10
-    : isCompact ? 58 : 66;
-  const hudBottom = hudRect && hudRect.height > 0 && hudRect.top > window.innerHeight * 0.42
+  const top = topRect && topRect.height > 0 ? Math.ceil(topRect.bottom) + 10 : isCompact ? 14 : 66;
+  const hudBottom = hudRect && hudRect.height > 0
     ? Math.ceil(window.innerHeight - hudRect.top) + 10
-    : isCompact ? 248 : 168;
+    : isCompact ? 240 : 168;
   return { top, bottom: Math.max(hudBottom, chrome) };
 }
 
-function holdingsImportButton() {
-  return findButtonByText("article.holdings-panel", "Import holdings");
-}
-
-function closeHoldingsImport() {
-  const dialog = document.querySelector<HTMLDialogElement>("dialog.hold-import-dialog[open]");
-  dialog?.querySelector<HTMLButtonElement>("button")?.click();
-}
-
-function closeExpandedControl(selector: string) {
-  const control = document.querySelector<HTMLElement>(selector);
-  if (!control || control.dataset.tourClosing === "1") return;
-  control.dataset.tourClosing = "1";
-  control.click();
-  window.setTimeout(() => {
-    delete control.dataset.tourClosing;
-  }, 0);
-}
-
-function closeHoldingsAddMenu() {
-  closeExpandedControl(".hold-add-trigger[aria-expanded='true']");
-}
-
-function closeHoldingsColumns() {
-  closeExpandedControl(".hold-columns-toggle[aria-expanded='true']");
-}
-
-function closeHoldingsMenus() {
-  closeHoldingsImport();
-  closeHoldingsAddMenu();
-  closeHoldingsColumns();
+/** Lets overlays opened by the tour lay themselves out inside the visible stage. */
+function publishStage(clearance: { top: number; bottom: number }) {
+  const style = document.documentElement.style;
+  const top = clearance.top + 6 + "px";
+  const bottom = clearance.bottom + 6 + "px";
+  if (style.getPropertyValue("--tour-stage-top") !== top) style.setProperty("--tour-stage-top", top);
+  if (style.getPropertyValue("--tour-stage-bottom") !== bottom) style.setProperty("--tour-stage-bottom", bottom);
 }
 
 function resolveElements(resolver: TargetResolver): Element[] {
@@ -136,7 +133,7 @@ function resolveElements(resolver: TargetResolver): Element[] {
   return [out];
 }
 
-function querySingle(selector: string | (() => Element | null)): Element | null {
+function querySingle(selector: SingleTarget): Element | null {
   if (typeof selector === "function") return selector();
   return document.querySelector(selector);
 }
@@ -150,40 +147,34 @@ function findButtonByText(containerSelector: string, label: string): HTMLElement
   }
   return null;
 }
+const buttonWith = (container: string, label: string) => () => findButtonByText(container, label);
 
-function closeOpenRevenueDialog() {
-  const openDialog = document.querySelector<HTMLDialogElement>("dialog.fundamental-dialog[open]");
-  if (openDialog) {
+function clickOnce(control: HTMLElement | null) {
+  if (!control || control.dataset.tourClosing === "1") return;
+  control.dataset.tourClosing = "1";
+  control.click();
+  window.setTimeout(() => {
+    delete control.dataset.tourClosing;
+  }, 0);
+}
+
+function closeExpanded(selector: string) {
+  for (const control of all(`:is(${selector})[aria-expanded="true"]`)) clickOnce(control);
+}
+
+function hidePopover(selector: string) {
+  for (const popover of all(selector)) {
     try {
-      openDialog.close();
-    } catch {}
+      if (popover.matches(":popover-open")) popover.hidePopover();
+    } catch { /* Popovers are unsupported or already closed. */ }
   }
 }
 
-function closeHistoryPopovers() {
-  for (const btn of document.querySelectorAll<HTMLButtonElement>(".signal-history-toggle[aria-expanded='true']")) {
-    btn.click();
-  }
-}
-
-function closeCompanyDescription() {
-  const closeBtn = document.querySelector<HTMLButtonElement>(".company-description-popover-close");
-  if (closeBtn) {
-    closeBtn.click();
-    return;
-  }
-  const toggle = document.querySelector<HTMLButtonElement>(".company-description-toggle[aria-expanded='true']");
-  if (toggle) toggle.click();
-}
-
-function closeSignalHistoryFilters() {
-  const toggle = document.querySelector<HTMLButtonElement>(".signal-history-filter-button[aria-expanded='true']");
-  if (toggle) toggle.click();
-}
-
-function closeWatchlistDigest() {
-  const back = document.querySelector<HTMLButtonElement>(".watchlist-digest-back");
-  if (back) back.click();
+function closeHoldingsMenus() {
+  q("dialog.hold-import-dialog[open] button")?.click();
+  closeExpanded(".hold-add-trigger, .hold-columns-toggle, .hold-currency-trigger, .hold-position-edit");
+  clickOnce(q(".hold-plan-backdrop[data-open='true'] .sim-receipt-close"));
+  q(".hold-breakdown button[aria-pressed='true']")?.click();
 }
 
 function clearChartScrub() {
@@ -194,6 +185,19 @@ function clearChartScrub() {
   }
 }
 
+/** Leave every step with a clean stage, whether the user moved forward, back, or left the tour. */
+function closeTourOverlays() {
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>("dialog.fundamental-dialog[open], dialog.cmp[open]")) {
+    if (!dialog.matches(":modal")) dialog.close();
+  }
+  closeExpanded(".signal-history-toggle, .company-description-toggle, .signal-history-filter-button, .advanced-metric-toggle, #profileBtn, .sim-entry-toggle, .sim-preset-save");
+  q(".watchlist-digest-overlay:not(.is-closing) .watchlist-digest-back")?.click();
+  q(".alert-modal-backdrop:not(.is-closing) .sim-receipt-close")?.click();
+  hidePopover(".sim-add-options, #watch-choices");
+  closeHoldingsMenus();
+  clearChartScrub();
+}
+
 function setNavLabelsForced(forced: boolean) {
   document.documentElement.toggleAttribute("data-walkthrough-show-nav", forced);
 }
@@ -202,58 +206,190 @@ function tourScrollTop() {
   return Math.max(window.scrollY, document.documentElement.scrollTop, document.body.scrollTop);
 }
 
-function scrollTourTo(top: number) {
+function scrollTourTo(top: number, behavior: ScrollBehavior = "smooth") {
   const next = Math.max(0, top);
-  window.scrollTo({ top: next, behavior: "smooth" });
-  document.documentElement.scrollTo({ top: next, behavior: "smooth" });
-  document.body.scrollTo({ top: next, behavior: "smooth" });
+  window.scrollTo({ top: next, behavior });
+  document.documentElement.scrollTo({ top: next, behavior });
+  document.body.scrollTo({ top: next, behavior });
 }
 
-function closeExpanded(selector: string) {
-  document.querySelector<HTMLButtonElement>(selector + '[aria-expanded="true"]')?.click();
+/** Resolves once the page stops moving, so the pointer lands on the target. */
+async function waitForScroll() {
+  const start = performance.now();
+  let last = tourScrollTop();
+  let still = 0;
+  while (performance.now() - start < 1100 && still < 3) {
+    await new Promise<void>((resolve) => window.setTimeout(resolve, 60));
+    const now = tourScrollTop();
+    still = Math.abs(now - last) < 1 && performance.now() - start > 120 ? still + 1 : 0;
+    last = now;
+  }
 }
 
-const advancedPickerToggle = ".advanced-kpi-title .advanced-metric-toggle";
+/** Scroll the table sideways only, leaving the page's vertical position alone. */
+function scrollTableTo(left: number | "end" | Element | null, behavior: ScrollBehavior = "smooth") {
+  const wrap = q(".watch-table-wrap");
+  if (!wrap || left === null || wrap.scrollWidth <= wrap.clientWidth + 8) return;
+  let target = left === "end" ? wrap.scrollWidth : typeof left === "number" ? left : 0;
+  if (typeof left === "object") {
+    const box = wrap.getBoundingClientRect();
+    const cell = left.getBoundingClientRect();
+    target = wrap.scrollLeft + (cell.left - box.left) - (box.width - cell.width) / 2;
+  }
+  wrap.scrollTo({ left: Math.max(0, target), behavior });
+}
+
+function scrollInside(container: string, to: "end" | "start") {
+  const el = q(container);
+  if (el && el.scrollHeight > el.clientHeight + 8) {
+    el.scrollTo({ top: to === "end" ? el.scrollHeight : 0, behavior: "smooth" });
+  }
+}
+
+/** Animate to a control, then open it unless it is already open. */
+async function expand(cursor: CursorAction, selector: string, menu: string, timeoutMs = LOAD_MS) {
+  const control = await cursor.waitFor(selector, timeoutMs);
+  if (!control || control.getBoundingClientRect().width === 0 || cursor.isCancelled()) return null;
+  if (control.getAttribute("aria-expanded") !== "true") await cursor.click(() => control.isConnected ? control : q(selector));
+  const opened = await cursor.waitFor(menu, 1200);
+  await cursor.frameNow();
+  return opened;
+}
+
+async function point(cursor: CursorAction, selector: SingleTarget, offset?: { rx?: number; ry?: number }) {
+  if (await cursor.waitFor(selector, LOAD_MS)) {
+    await cursor.frameNow();
+    await cursor.moveTo(selector, offset);
+  }
+}
+
+async function openAnalysisTab(driver: WalkthroughDriver, cursor: CursorAction, from: StockView, to: StockView, label: string) {
+  driver.openStock("NVDA", from);
+  const tab = buttonWith(".stock-analysis-switch", label);
+  await cursor.waitFor(tab, LOAD_MS);
+  await cursor.click(tab, { triggerDomClick: false });
+  driver.selectAnalysis(to);
+}
+
+function stopWatchEditing() {
+  const edit = q("button.watch-table-edit");
+  if (edit?.textContent?.trim() === "Done") clickOnce(edit);
+}
+
+async function showResearchStocks(driver: WalkthroughDriver, cursor: CursorAction) {
+  driver.goSection("strong-buys");
+  await cursor.waitFor("article.strong-buys-panel", LOAD_MS);
+  q(".strong-buys-head > .manager-link")?.click();
+  return cursor.waitFor("button.signal-history-filter-button", LOAD_MS);
+}
+
+async function showLearnGallery(driver: WalkthroughDriver, cursor: CursorAction) {
+  driver.goSection("learn");
+  await cursor.waitFor(either(".learn-gallery", ".learn-reader"), LOAD_MS);
+  const back = q(".learn-reader button");
+  if (back && /all lessons/i.test(back.textContent ?? "")) back.click();
+  return cursor.waitFor(".learn-gallery", 2000);
+}
+
+async function showLearnLesson(driver: WalkthroughDriver, cursor: CursorAction, animate = false) {
+  driver.goSection("learn");
+  await cursor.waitFor(either(".learn-gallery", ".learn-reader"), LOAD_MS);
+  if (!q(".learn-reader")) {
+    if (animate) {
+      q('.learn-gallery > header > button[aria-pressed="false"]')?.click();
+      await cursor.wait(200);
+      await cursor.click('.learn-gallery button[id^="learn-tile-"]');
+    } else {
+      q("#learn-start")?.click();
+    }
+  }
+  const reader = await cursor.waitFor(".learn-reader", 2000);
+  // Opening a lesson resets the page scroll.
+  await cursor.wait(150);
+  return reader;
+}
+
+async function showHoldings(driver: WalkthroughDriver, cursor: CursorAction) {
+  driver.openMyStocks("holdings");
+  return cursor.waitFor("article.holdings-panel .hold-overview", 12000);
+}
+
+const demoSim = (extra: Partial<SimState> = {}): SimState => ({
+  capital: 10_000,
+  holdings: [{ ticker: "NVDA", amount: 5_000 }, { ticker: "MSFT", amount: 5_000 }],
+  range: "5Y",
+  ...extra,
+});
+
+async function showSim(driver: WalkthroughDriver, cursor: CursorAction, extra?: Partial<SimState>) {
+  driver.goSection("simulation");
+  driver.setSim(demoSim(extra));
+  return cursor.waitFor("#simCapital", LOAD_MS);
+}
+
+const holdingsImport = buttonWith("article.holdings-panel", "Import holdings");
+const homeStocks = () => [...DEMO_PEER_STOCKS, "AVGO"];
+const advancedToggle = ".advanced-kpi-title .advanced-metric-toggle";
 const advancedPicker = '.advanced-kpi-picker[data-open="true"]';
+const valuationPanel = '.stock-analysis-panels[data-analysis="valuation"]';
+const evChart = `${valuationPanel} article.valuation-history:nth-of-type(1)`;
+const peChart = `${valuationPanel} article.valuation-history:nth-of-type(2)`;
+const fundamentalPanel = '.stock-analysis-panels[data-analysis="fundamental"]';
+const fundamentalCard = ".fundamental-grid > article.fundamental-card:has(.fundamental-chart-action)";
+const totalReturn = ".stock-chart-filters .stock-earnings-filter:first-child";
+const earningsToggle = '.stock-chart-filters [aria-label="Show earnings dates"]';
+const researchFilters = "#signalHistoryFilters:not([hidden])";
+const planModal = ".hold-plan-backdrop[data-open='true'] .hold-plan-modal";
+const learnJourney = ".learn-gallery > header > div:has(#learn-start)";
+const learnDecks = ".learn-gallery div:has(> button[data-earned])";
+const learnQuiz = '.learn-reader section[aria-label="Quick check"]';
+const nvdaSlider = 'input.sim-holding-slider[aria-label="NVDA allocation percent"]';
 
 // Keep this tour to the essentials. When a feature or layout changes, update its full step and check the quick tour's copy and spotlights.
+// OnboardingModal states how many steps this tour has.
 function buildQuickSteps(showLearn: boolean): WalkthroughStep[] {
-  const stops: (Omit<WalkthroughStep, "scopes" | "targets" | "run"> & {
-    targets: string;
+  const sections = showLearn ? "Holdings, Watchlist, Research, Simulation, and Learn" : "Holdings, Watchlist, Research, and Simulation";
+  const stops: (Omit<WalkthroughStep, "scopes" | "run"> & {
     show: (driver: WalkthroughDriver) => void;
+    ready: string;
   })[] = [
     {
       id: "quick-search",
       chapter: "Home",
       title: "Find a stock or ETF",
-      body: "Search by name or ticker to open its chart and research. Add it to your watchlist from the stock page.",
+      body: "Search by name or ticker to open its chart and research. Select Add + on a result to save it, or use Invest on Home to explore ideas for a new deposit.",
       targets: ".search-bar",
+      ready: ".search-bar",
       show: (driver) => driver.goHome(),
     },
     {
       id: "quick-signal",
       chapter: "Graph Analysis",
-      title: "Read the signal and its history",
-      body: "Check the current signal, price trend, and key stats. Open signal history to see when the rating changed. Use Alert to follow future changes.",
-      targets: ".stock-signal-row",
+      title: "Read the signal, risk, and trend",
+      body: "Signals are rule-based research labels. Signal Guide shows what goes into them. Check Risk Outlook, market trend, and momentum alongside the signal.",
+      targets: "aside.stock-snapshot",
+      ready: "aside.stock-snapshot",
       show: (driver) => driver.openStock("NVDA", "graph"),
     },
     {
       id: "quick-research",
       chapter: "Stock Research",
-      title: "Research and compare",
-      body: "Open Valuation, Fundamental, or Advanced for deeper research. From Graph Analysis, use Compare to view two stocks or two ETFs side by side.",
-      targets: ".stock-analysis-switch, .compare-launch",
+      title: "Research, compare, and set alerts",
+      body: "Open Valuation, Fundamental, or Advanced for deeper research. Use Compare to view two tickers side by side and the alert bell to hear when a signal changes.",
+      targets: ".stock-analysis-switch, .stock-analysis-right-controls",
+      ready: ".stock-analysis-switch",
       show: (driver) => driver.openStock("NVDA", "graph"),
     },
     {
       id: "quick-my-stocks",
-      chapter: "Watchlist and Holdings",
-      title: "Track your watchlist and holdings",
-      body: "Holdings shows value, gain, weight, and target. Import a screenshot or CSV, then review every row before it is saved. Watchlist keeps the stocks you follow, and Home has the weekly signal digest.",
-      targets: ".hold-overview",
+      chapter: "Holdings and Watchlist",
+      title: "Track your holdings and watchlists",
+      body: "Holdings tracks value, gain, and targets. Import a screenshot or CSV and review every row before saving. Watchlist keeps one or more lists of stocks you follow.",
+      targets: either(".hold-overview", ".hold-entry"),
+      mobile: { targets: ".hold-summary" },
+      ready: ".hold-overview",
       show: (driver) => {
-        driver.setWatchlist((prev) => prev.length ? prev : ["NVDA", "MSFT"]);
+        driver.setWatchlist([...DEMO_WATCHLIST]);
         driver.openMyStocks("holdings");
       },
     },
@@ -261,17 +397,23 @@ function buildQuickSteps(showLearn: boolean): WalkthroughStep[] {
       id: "quick-simulation",
       chapter: "Simulation",
       title: "See how a portfolio would have performed",
-      body: "Set starting capital, tickers, and weights, then choose a date range. You can benchmark against SPY and compare following Intrisal signals with the portfolio left unchanged.",
-      targets: "#simCapital",
-      show: (driver) => driver.goSection("simulation"),
+      body: "Choose capital, holdings, and a date range. Compare the result with an ETF benchmark, or test what following Intrisal signals would have done.",
+      targets: ".sim-stage",
+      mobile: { targets: ".sim-main" },
+      ready: ".sim-main",
+      show: (driver) => {
+        driver.setSim(demoSim({ benchmark: "SPY" }));
+        driver.goSection("simulation");
+      },
     },
     {
       id: "quick-navigation",
       chapter: "Navigation",
-      title: "Find ideas and get help",
-      body: showLearn ? "Use Research to filter the market and Learn to explore investing concepts. Use Help in the top right to replay a page tour." : "Use Research to filter the market. Use Help in the top right to replay a page tour.",
+      title: "Find your way and get help",
+      body: `Use the navigation bar for ${sections}. The ? in the top right replays a tour of the page you’re on.`,
       targets: "#navDock",
-      cleanup: () => setNavLabelsForced(false),
+      chrome: "nav",
+      ready: "#navDock",
       show: (driver) => {
         driver.goHome();
         setNavLabelsForced(true);
@@ -279,150 +421,114 @@ function buildQuickSteps(showLearn: boolean): WalkthroughStep[] {
     },
   ];
 
-  return stops.map(({ show, ...step }) => ({
+  return stops.map(({ show, ready, ...step }) => ({
     ...step,
     scopes: ["quick"],
     run: async (driver, cursor) => {
       show(driver);
-      await cursor.waitFor(step.targets);
+      await cursor.waitFor(ready, 10000);
     },
   }));
 }
 
 function buildSteps(showLearn: boolean): WalkthroughStep[] {
+  const digestOverlay = ".watchlist-digest-overlay:not(.is-closing) .watchlist-digest-panel";
+  const researchHead = ".strong-buys-head";
   return [
     {
       id: "home-search",
       chapter: "Home",
       scopes: ["full", "home"],
-      title: "Search for any stock",
-      body: "Type a company name or ticker symbol here to look up its price, financial health, and rating.",
+      title: "Search for any stock or ETF",
+      body: "Type a name or ticker to look up its price, signal, and research. Select the empty search bar to see your recent searches.",
       targets: ".search-bar",
-      padding: 12,
       run: async (driver, cursor) => {
-        closeOpenRevenueDialog();
-        closeHistoryPopovers();
-        closeCompanyDescription();
-        closeSignalHistoryFilters();
-        closeWatchlistDigest();
-        setNavLabelsForced(false);
         driver.setSearch("", false);
         driver.setWatchlist([]);
         driver.goHome();
-        await cursor.waitFor(".search-bar");
-        await cursor.frameNow();
-        await cursor.moveTo(".search-bar", { rx: 0.42, ry: 0.5 });
+        await point(cursor, ".search-bar", { rx: 0.42 });
       },
     },
     {
       id: "home-watchlist-recents",
       chapter: "Home",
       scopes: ["full", "home"],
-      title: "Your 8 most recently visited stocks",
-      body: "Start your watchlist right below search. Once you add stocks, your 8 most recently visited companies stay here for one-click access.",
-      targets: () => [
-        document.querySelector(".watch-strip") ?? document.querySelector(".watch-create") ?? document.querySelector(".watch-dock"),
-      ],
+      title: "Quick access to stocks you watch",
+      body: "Start your watchlist below search. Up to eight of the watched stocks you visited most recently stay here for one-click access.",
+      mobile: {
+        body: "Start your watchlist below search. The watched stocks you visited most recently stay here so you can open them quickly.",
+      },
+      targets: either(".watch-strip", ".watch-create", ".watch-dock"),
       padding: 14,
       run: async (driver, cursor) => {
-        closeWatchlistDigest();
         driver.setSearch("", false);
         driver.goHome();
         driver.setWatchlist([]);
-        const createBtn = await cursor.waitFor(".watch-create", 1000);
+        const createBtn = await cursor.waitFor(".watch-create", 2500);
         if (createBtn) {
           await cursor.frameNow();
           await cursor.moveTo(".watch-create");
-          await cursor.wait(750);
+          await cursor.wait(600);
         }
         if (cursor.isCancelled()) return;
-        driver.setWatchlist([...DEMO_PEER_STOCKS, "AVGO"]);
-        await cursor.waitFor("#watchRow .watch-chip", 1000);
+        driver.setWatchlist(homeStocks());
+        await cursor.waitFor("#watchRow .watch-chip", 2000);
         await cursor.frameNow();
-        await cursor.moveTo("#watchRow", { rx: 0.5, ry: 0.48 });
+        await cursor.moveTo("#watchRow");
       },
     },
     {
       id: "home-weekly-digest",
       chapter: "Home",
       scopes: ["full", "home"],
-      title: "Weekly digest",
-      body: "See which watchlist signals changed this week and why. The optional email includes the same reasons.",
-      targets: () => [
-        document.querySelector(".watchlist-digest-panel") ??
-          document.querySelector(".watchlist-digest-launch"),
-      ],
-      padding: 14,
+      title: "Catch up with the Weekly Digest",
+      body: "See which watchlist signals changed this week and why. Watchlist signal emails arrive on days a watched stock’s signal changes. Manage them in Profile → Billing & Referrals.",
+      targets: either(digestOverlay, ".watchlist-digest-launch"),
       run: async (driver, cursor) => {
-        closeWatchlistDigest();
         driver.setSearch("", false);
         driver.goHome();
-        driver.setWatchlist([...DEMO_PEER_STOCKS, "AVGO"]);
-        const launch = await cursor.waitFor(".watchlist-digest-launch", 1800);
-        if (!launch || cursor.isCancelled()) return;
-        await cursor.frameNow();
-        await cursor.wait(350);
-        await cursor.click(".watchlist-digest-launch");
-        await cursor.waitFor(".watchlist-digest-panel", 1200);
-        await cursor.frameNow();
-        await cursor.moveTo(".watchlist-digest-panel", { rx: 0.5, ry: 0.42 });
+        driver.setWatchlist(homeStocks());
+        if (await expand(cursor, ".watchlist-digest-launch", digestOverlay)) cursor.hide();
       },
     },
     {
       id: "home-invest",
       chapter: "Home",
       scopes: ["full", "home"],
-      title: "Invest and add the buys to Holdings",
-      body: "Use Invest to enter a deposit, choose stocks, and save the buys. The cash and shares go straight into Holdings.",
+      title: "Explore ideas for a new deposit",
+      body: "In Invest, enter an amount and pick a risk level from Steady to Aggressive, based on business strength and price risk. Choose stock ideas or investor portfolios, then review buys you can record in Holdings.",
       targets: ".home-invest-start",
-      padding: 12,
       run: async (driver, cursor) => {
-        closeWatchlistDigest();
         driver.setSearch("", false);
         driver.goHome();
-        driver.setWatchlist([...DEMO_PEER_STOCKS, "AVGO"]);
-        await cursor.waitFor(".home-invest-start", 1800);
-        await cursor.frameNow();
-        await cursor.moveTo(".home-invest-start");
+        driver.setWatchlist(homeStocks());
+        await point(cursor, ".home-invest-start");
       },
     },
     {
       id: "home-search-demo",
       chapter: "Home",
       scopes: ["full", "home"],
-      title: "Open a company from search",
-      body: "As you type, matching stocks appear instantly below. Click any result to open its full analysis page.",
-      targets: () => [
-        document.querySelector(".search-bar"),
-        document.querySelector(".search-wrap .results.open"),
-      ],
-      padding: 12,
+      title: "Open or save a result from search",
+      body: "Matching results appear as you type. Select one to open its research page, or select Add + to put it straight on your watchlist.",
+      targets: () => [q(".search-bar"), q(".search-wrap .results.open")],
       run: async (driver, cursor) => {
-        closeWatchlistDigest();
         driver.goHome();
         driver.setWatchlist([...DEMO_PEER_STOCKS]);
         driver.setSearch("", false);
-        await cursor.waitFor("#searchInput", 1000);
-        await cursor.frameNow();
+        await cursor.waitFor("#searchInput", 2500);
         await cursor.click("#searchInput", { triggerDomClick: false });
-        await cursor.wait(220);
-
         const word = "NVIDIA";
-        for (let i = 1; i <= word.length; i++) {
+        for (let i = 2; i <= word.length; i++) {
           if (cursor.isCancelled()) return;
           driver.setSearch(word.slice(0, i), true);
           await cursor.wait(155);
         }
+        const nvdaResult = () => all("#results .result-main")
+          .find((row) => row.querySelector(".tk")?.textContent?.trim() === "NVDA") ?? q("#results .result-main");
+        await cursor.waitFor(nvdaResult, 4000);
         await cursor.frameNow();
-        await cursor.wait(650);
-
-        const nvdaResult = () => {
-          for (const row of document.querySelectorAll<HTMLElement>("#results .result-main")) {
-            if (row.querySelector(".tk")?.textContent?.trim() === "NVDA") return row;
-          }
-          return document.querySelector("#results .result-main");
-        };
-        await cursor.moveTo(nvdaResult, { rx: 0.38, ry: 0.5 });
+        await cursor.moveTo(nvdaResult, { rx: 0.38 });
       },
     },
     {
@@ -430,29 +536,14 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Stock Page",
       scopes: ["full", "stock"],
       title: "Quick company summary from SEC filings",
-      body: "Click the info (i) button on the left of any stock header to read a plain-English company summary automatically generated from SEC filings and structured filing data. Summaries are not prepared or endorsed by the SEC; always review the linked original filing.",
-      targets: () => [
-        document.querySelector(".stock-overview"),
-        document.querySelector(".company-description-popover"),
-      ],
-      padding: 12,
+      body: "Select the i button beside the company name for a plain-English summary generated from SEC filings. Summaries aren’t prepared or endorsed by the SEC, so check the original filings.",
+      targets: () => [q(".stock-overview"), q('.company-description-popover[data-open="true"]')],
       run: async (driver, cursor) => {
-        closeOpenRevenueDialog();
-        closeHistoryPopovers();
-        closeCompanyDescription();
-        closeWatchlistDigest();
         driver.setSearch("", false);
         driver.setWatchlist([...DEMO_PEER_STOCKS]);
         driver.openStock("NVDA", "graph");
-        const infoBtn = await cursor.waitFor(".stock-overview .company-description-toggle", 1800);
-        await cursor.frameNow();
-        if (infoBtn && !cursor.isCancelled()) {
-          await cursor.wait(420);
-          if (infoBtn.getAttribute("aria-expanded") !== "true") {
-            await cursor.click(".stock-overview .company-description-toggle");
-          }
-          await cursor.waitFor(".company-description-popover", 1200);
-          await cursor.frameNow();
+        if (await expand(cursor, ".stock-overview .company-description-toggle", '.company-description-popover[data-open="true"]')) {
+          await cursor.waitFor(".company-description-popover p:not(.company-description-status)", 2500);
         }
       },
     },
@@ -461,324 +552,329 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Stock Page",
       scopes: ["full", "stock"],
       title: "Save any ticker to your watchlist",
-      body: "On the stock header, click Add to Watchlist so you can track that company across the platform. If you already own it, the header also shows Owned.",
-      targets: () => [
-        document.querySelector(".stock-overview"),
-      ],
-      padding: 12,
+      body: "Select Add to Watchlist to follow this ticker across Intrisal. If you hold it, an Owned badge near the tabs shows its weight in your portfolio and opens Holdings.",
+      targets: ".stock-overview",
       run: async (driver, cursor) => {
-        closeCompanyDescription();
         driver.setSearch("", false);
         driver.setWatchlist([...DEMO_PEER_STOCKS]);
         driver.openStock("NVDA", "graph");
-        const addBtn = await cursor.waitFor(".stock-overview .stock-watchlist-button", 1800);
-        await cursor.frameNow();
-        if (addBtn && !cursor.isCancelled()) {
-          await cursor.wait(450);
-          await cursor.click(".stock-overview .stock-watchlist-button", { triggerDomClick: false });
-          driver.setWatchlist((prev) => ["NVDA", ...prev.filter((tk) => tk !== "NVDA")]);
-        }
+        await point(cursor, ".stock-overview .stock-watchlist-button");
+        if (cursor.isCancelled()) return;
+        await cursor.click(".stock-overview .stock-watchlist-button", { triggerDomClick: false });
+        driver.setWatchlist((prev) => ["NVDA", ...prev.filter((tk) => tk !== "NVDA")]);
+      },
+    },
+    {
+      id: "graph-signal-guide",
+      chapter: "Graph Analysis",
+      scopes: ["full", "stock"],
+      title: "See what goes into a signal",
+      body: "Signals are rule-based research labels. Open Signal Guide to see which inputs shaped this rating, such as moving averages, valuation, return on capital, revenue growth, and risk.",
+      targets: either("dialog.signal-explanation[open]", "aside.stock-snapshot dl > div:nth-child(1)"),
+      run: async (driver, cursor) => {
+        driver.setSearch("", false);
+        driver.setWatchlist((prev) => (prev.includes("NVDA") ? prev : ["NVDA", ...DEMO_PEER_STOCKS]));
+        driver.openStock("NVDA", "graph");
+        await cursor.waitFor("aside.stock-snapshot .stock-signal-row.is-ready", LOAD_MS);
+        await cursor.click(".signal-explanation-trigger");
+        if (await cursor.waitFor("dialog.signal-explanation[open]", 1200)) cursor.hide();
       },
     },
     {
       id: "graph-signal-history",
-      chapter: "Graph Tab",
-      scopes: ["full", "stock"],
-      title: "Current signal & signal history",
-      body: "Intrisal signals are rule-based research labels. Open the history to see when the rating changed based on the data at the time. Use it alongside the chart, valuation, and Risk Outlook.",
-      targets: () => [
-        document.querySelector("aside.stock-snapshot dl > div:nth-child(1)"),
-        document.querySelector(".stock-signal-row .signal-history-menu"),
-      ],
-      padding: 12,
-      run: async (driver, cursor) => {
-        closeOpenRevenueDialog();
-        closeHistoryPopovers();
-        closeCompanyDescription();
-        clearChartScrub();
-        driver.setWatchlist((prev) => (prev.includes("NVDA") ? prev : ["NVDA", ...DEMO_PEER_STOCKS]));
-        driver.openStock("NVDA", "graph");
-        await cursor.waitFor("aside.stock-snapshot dl > div:nth-child(1)", 1800);
-        await cursor.frameNow();
-
-        const sigToggle = await cursor.waitFor(".stock-signal-row .signal-history-toggle", 2200);
-        if (sigToggle && !cursor.isCancelled()) {
-          await cursor.wait(350);
-          if (sigToggle.getAttribute("aria-expanded") !== "true") {
-            await cursor.click(".stock-signal-row .signal-history-toggle");
-          }
-          await cursor.waitFor(".stock-signal-row .signal-history-menu", 900);
-          await cursor.frameNow();
-        }
-      },
-    },
-    {
-      id: "graph-signal-alert",
       chapter: "Graph Analysis",
-      scopes: ["stock"],
-      title: "Get notified when a signal changes",
-      body: "Use Alert to follow a ticker’s signal changes. Manage individual alerts from Watchlist, and check the weekly digest on Home for a summary of changes and their reasons.",
-      targets: ".stock-alert-button",
+      scopes: ["full", "stock"],
+      title: "Review signal history",
+      body: "Open the history beside the current signal to see when the rating changed, based on the data available at the time.",
+      targets: () => [
+        q("aside.stock-snapshot dl > div:nth-child(1)"),
+        q("aside.stock-snapshot .stock-signal-row .signal-history-menu"),
+      ],
       run: async (driver, cursor) => {
         driver.openStock("NVDA", "graph");
-        await cursor.waitFor(".stock-alert-button", 3500);
-        await cursor.moveTo(".stock-alert-button");
+        await expand(cursor, "aside.stock-snapshot .stock-signal-row .signal-history-toggle", "aside.stock-snapshot .stock-signal-row .signal-history-menu");
+        await cursor.waitFor("aside.stock-snapshot .stock-signal-row .signal-history-menu li", 3000);
       },
     },
     {
       id: "graph-risk-outlook",
       chapter: "Graph Analysis",
-      scopes: ["stock"],
+      scopes: ["full", "stock"],
       title: "Check the Risk Outlook",
-      body: "Open Risk Outlook for business model risk, cyclicality, and the evidence behind them. High business model risk can trigger a Sell. High cyclicality can cap a Strong Buy at Buy when the evidence points to a peak or downturn.",
-      targets: () => document.querySelector(".stock-snapshot .context-trigger") ?? document.querySelector(".stock-signal-row"),
+      body: "See business model risk, cyclicality, market sensitivity (beta), and the evidence behind them. High business risk can trigger a Sell. High cyclicality near a peak or downturn can cap a Strong Buy at Buy.",
+      targets: either("dialog.stock-context[open]", ".stock-risk-outlook", "aside.stock-snapshot"),
       run: async (driver, cursor) => {
-        closeHistoryPopovers();
         driver.openStock("NVDA", "graph");
-        await cursor.moveTo(() => document.querySelector(".stock-snapshot .context-trigger") ?? document.querySelector(".stock-signal-row"));
+        const trigger = ".stock-risk-outlook .signal-history-toggle";
+        const found = await cursor.waitFor(trigger, LOAD_MS);
+        if (!found) {
+          await cursor.moveTo(".stock-risk-outlook");
+          return;
+        }
+        if (!(await cursor.click(trigger, { triggerDomClick: false }))) return;
+        // Show the panel without making the walkthrough controls inert.
+        const dialog = q<HTMLDialogElement>("dialog.stock-context");
+        if (dialog && !dialog.open) {
+          dialog.show();
+        }
+        cursor.hide();
+      },
+    },
+    {
+      id: "graph-momentum",
+      chapter: "Graph Analysis",
+      scopes: ["full", "stock"],
+      title: "Gauge momentum with RSI",
+      body: "Momentum rates recent price moves using the 14-day RSI. Above 70 is Overbought, below 30 is Oversold, and anything between is Balanced. Select the icon to see the RSI value.",
+      targets: either(".stock-momentum", "aside.stock-snapshot"),
+      padding: 16,
+      run: async (driver, cursor) => {
+        driver.openStock("NVDA", "graph");
+        const toggle = ".stock-momentum .signal-history-toggle";
+        await point(cursor, toggle);
+        if (q(toggle)?.getAttribute("aria-expanded") === "false") await cursor.click(toggle);
+      },
+    },
+    {
+      id: "graph-trend-and-stats",
+      chapter: "Graph Analysis",
+      scopes: ["stock"],
+      title: "Market trend, dividends & key stats",
+      body: "Market trend is bullish or bearish depending on the 50-day and 200-day averages, with a history of past flips. Also check market cap, dividend yield and payout history, the 52-week range, and the gain needed to reach the all-time high.",
+      targets: () => {
+        const rows = all(".stock-market-trend, .stock-market-trend ~ div");
+        return rows.length ? rows : [q("aside.stock-snapshot")];
+      },
+      run: async (driver, cursor) => {
+        driver.openStock("NVDA", "graph");
+        await point(cursor, ".stock-market-trend .signal-history-toggle");
+        await cursor.wait(600);
+        await cursor.moveTo(".stock-range-heading", { rx: 0.5, ry: 1.6 });
+      },
+    },
+    {
+      id: "graph-hover",
+      chapter: "Graph Analysis",
+      scopes: ["full", "stock"],
+      title: "Hover to inspect historical prices",
+      body: "The chart is green above its starting baseline and red below. Hover to see the price, return, and signal on any date, along with the trend, momentum, and estimated market cap. Drag to measure the return between two dates.",
+      mobile: {
+        title: "Inspect historical prices",
+        body: "The chart is green above its starting baseline and red below. Touch and move across it to see the price, return, and signal on any date. Trend, momentum, and estimated market cap update too.",
+      },
+      targets: () => [q(".stock-chart-panel"), q(".stock-chart-tip")],
+      padding: 10,
+      run: async (driver, cursor) => {
+        driver.openStock("NVDA", "graph");
+        const chart = await cursor.waitFor("svg.stock-chart", LOAD_MS);
+        await cursor.frameNow();
+        if (chart) {
+          await cursor.wait(280);
+          await cursor.sweepHorizontally("svg.stock-chart", 0.2, 0.72, 1900);
+        }
+      },
+    },
+    {
+      id: "graph-chart-options",
+      chapter: "Graph Analysis",
+      scopes: ["full", "stock"],
+      title: "Add dividends and earnings to the chart",
+      body: "Total Return shows how $100 would have grown with dividends reinvested. Earnings marks report dates on ranges up to 1Y. Select a 50-day or 200-day average in the legend to hide or show it.",
+      targets: ".stock-chart-panel",
+      padding: 10,
+      cleanup: () => {
+        for (const selector of [totalReturn, earningsToggle]) {
+          const toggle = q<HTMLButtonElement>(selector);
+          if (toggle?.dataset.tourEnabled) {
+            delete toggle.dataset.tourEnabled;
+            if (toggle.getAttribute("aria-pressed") === "true") toggle.click();
+          }
+        }
+      },
+      run: async (driver, cursor) => {
+        driver.openStock("NVDA", "graph");
+        await cursor.waitFor(totalReturn, LOAD_MS);
+        await cursor.frameNow();
+        for (const selector of [totalReturn, earningsToggle + ":not(:disabled)"]) {
+          const toggle = await cursor.waitFor(selector, 1800);
+          if (toggle instanceof HTMLElement && toggle.getAttribute("aria-pressed") === "false") {
+            toggle.dataset.tourEnabled = "true";
+            await cursor.click(selector);
+            await cursor.wait(400);
+          }
+        }
+        cursor.hide();
+      },
+    },
+    {
+      id: "graph-timeframes",
+      chapter: "Graph Analysis",
+      scopes: ["full", "stock"],
+      title: "Switch timeframes from 1M to 10Y",
+      body: "Choose 1M, 3M, 6M, YTD, 1Y, 5Y, or 10Y to move between recent price action and longer history. Stocks with less than 10 years of history show MAX.",
+      targets: ".stock-chart-panel",
+      cleanup: () => {
+        const oneYear = findButtonByText(".stock-chart-menu .stock-ranges", "1Y");
+        if (oneYear?.getAttribute("aria-pressed") === "false") oneYear.click();
+      },
+      run: async (driver, cursor) => {
+        driver.openStock("NVDA", "graph");
+        const ranges = ".stock-chart-menu .stock-ranges";
+        if (!(await cursor.waitFor(ranges, LOAD_MS))) return;
+        const longest = () => findButtonByText(ranges, "10Y") ?? findButtonByText(ranges, "MAX");
+        for (const option of [buttonWith(ranges, "1M"), longest, buttonWith(ranges, "1Y")]) {
+          if (cursor.isCancelled()) return;
+          if (option()) {
+            await cursor.click(option);
+            await cursor.wait(450);
+          }
+        }
       },
     },
     {
       id: "graph-compare",
       chapter: "Graph Analysis",
-      scopes: ["stock"],
+      scopes: ["full", "stock"],
       title: "Compare two tickers side by side",
-      body: "Compare starts with the current ticker on the left. Search for a second ticker to compare prices and returns together, then review signals, valuation, fundamentals, and advanced metrics. ETFs compare with other ETFs.",
+      body: "Compare starts with the current ticker. Search for a second one to compare returns, signals, valuation, fundamentals, and advanced metrics. An ETF can be compared with another ETF.",
       targets: ".compare-launch",
       run: async (driver, cursor) => {
         driver.openStock("NVDA", "graph");
-        await cursor.moveTo(".compare-launch");
+        await point(cursor, ".compare-launch");
       },
     },
     {
-      id: "graph-trend-and-stats",
-      chapter: "Graph Tab",
+      id: "graph-signal-alert",
+      chapter: "Graph Analysis",
       scopes: ["full", "stock"],
-      title: "Market trend, dividends & key stats",
-      body: "Below the rating, check whether the price trend is Bullish or Bearish (with its flip history), plus market cap, dividend yield with payout history, latest earnings, and 52-week range.",
-      targets: () => [
-        document.querySelector("aside.stock-snapshot"),
-        document.querySelector("aside.stock-snapshot .stock-market-trend .signal-history-menu"),
-      ],
-      padding: 12,
+      title: "Get alerted when a signal changes",
+      body: "Use the alert bell beside Compare and choose the signals you care about. Alerts appear in the notifications bell at the top, and you can also manage them from Watchlist.",
+      targets: either(".alert-modal-backdrop:not(.is-closing) .alert-modal", ".stock-alert-button", ".stock-analysis-right-controls"),
       run: async (driver, cursor) => {
-        closeHistoryPopovers();
         driver.openStock("NVDA", "graph");
-        await cursor.waitFor("aside.stock-snapshot", 1600);
-        await cursor.frameNow();
-
-        const trendToggle = await cursor.waitFor("aside.stock-snapshot .stock-market-trend .signal-history-toggle", 1800);
-        if (trendToggle && !cursor.isCancelled()) {
-          await cursor.wait(320);
-          if (trendToggle.getAttribute("aria-expanded") !== "true") {
-            await cursor.click("aside.stock-snapshot .stock-market-trend .signal-history-toggle");
-          }
-          await cursor.waitFor("aside.stock-snapshot .stock-market-trend .signal-history-menu", 800);
-          await cursor.frameNow();
-        }
-      },
-    },
-    {
-      id: "graph-hover",
-      chapter: "Graph Tab",
-      scopes: ["full", "stock"],
-      title: "Hover to inspect historical prices",
-      body: "The chart turns green above the starting baseline and red below it. Move across the chart to see the price, return, and rating on any date, with the 50-day and 200-day averages.",
-      targets: () => [
-        document.querySelector(".stock-chart-panel"),
-        document.querySelector(".stock-chart-tip"),
-      ],
-      padding: 10,
-      run: async (driver, cursor) => {
-        closeHistoryPopovers();
-        driver.openStock("NVDA", "graph");
-        const chart = await cursor.waitFor("svg.stock-chart", 2200);
-        await cursor.frameNow();
-        if (chart) {
-          await cursor.wait(280);
-          await cursor.sweepHorizontally("svg.stock-chart", 0.2, 0.76, 1900);
-        }
-      },
-    },
-    {
-      id: "graph-timeframes",
-      chapter: "Graph Tab",
-      scopes: ["full", "stock"],
-      title: "Switch timeframes from 1M to 10Y",
-      body: "Tap 1M, 3M, 6M, YTD, 1Y, 5Y, or 10Y to zoom between recent price action and longer history. MAX appears when more history is available.",
-      targets: () => [
-        document.querySelector(".stock-chart-menu .stock-ranges") ?? document.querySelector(".stock-chart-panel"),
-      ],
-      padding: 12,
-      run: async (driver, cursor) => {
-        clearChartScrub();
-        driver.openStock("NVDA", "graph");
-        await cursor.waitFor(".stock-chart-menu .stock-ranges", 1600);
-        await cursor.frameNow();
-        const oneM = () => findButtonByText(".stock-chart-menu .stock-ranges", "1M");
-        const tenY = () => findButtonByText(".stock-chart-menu .stock-ranges", "10Y")
-          ?? findButtonByText(".stock-chart-menu .stock-ranges", "MAX");
-        const oneY = () => findButtonByText(".stock-chart-menu .stock-ranges", "1Y");
-        if (oneM()) {
-          await cursor.wait(260);
-          await cursor.click(oneM);
-          await cursor.wait(550);
-        }
-        if (!cursor.isCancelled() && tenY()) {
-          await cursor.click(tenY);
-          await cursor.wait(550);
-        }
-        if (!cursor.isCancelled() && oneY()) {
-          await cursor.click(oneY);
+        if (!(await cursor.waitFor(".stock-alert-button", 4000))) return;
+        await cursor.click(".stock-alert-button");
+        if (await cursor.waitFor(".alert-modal", 1200)) {
+          cursor.hide();
+          // Pick a signal so the dialog offers to save.
+          const choice = q('.alert-signal-pill:not([aria-pressed="true"])');
+          if (!q('.alert-signal-pill[aria-pressed="true"]')) (all(".alert-signal-pill")[1] ?? choice)?.click();
+          await cursor.wait(200);
         }
       },
     },
     {
       id: "graph-sec-filings",
-      chapter: "Graph Tab",
+      chapter: "Graph Analysis",
       scopes: ["full", "stock"],
-      title: "Recent SEC filings & plain-English summaries",
-      body: "Below the chart, browse recent EDGAR filings filtered by Earnings, Insider trades, Company updates, Proxy statements, or Ownership, with automatically generated summaries and direct SEC.gov links. Summaries may omit material context.",
-      targets: () => [
-        document.querySelector("section.edgar-feed") ?? document.querySelector(".stock-analysis-pane"),
-      ],
-      padding: 12,
+      title: "Recent SEC filings & summaries",
+      body: "Filter recent EDGAR filings by earnings, insider trades, company updates, proxy statements, or ownership. Each one links to SEC.gov. Earnings and insider filings include generated summaries, which may omit material context.",
+      targets: either("section.edgar-feed", ".stock-analysis-pane"),
       run: async (driver, cursor) => {
-        clearChartScrub();
-        closeHistoryPopovers();
         driver.openStock("NVDA", "graph");
-        await cursor.waitFor("section.edgar-feed", 1800);
+        await cursor.waitFor("section.edgar-feed", LOAD_MS);
         await cursor.frameNow();
-        const earningsBtn = () => findButtonByText(".edgar-feed-filters", "Earnings");
-        const allBtn = () => findButtonByText(".edgar-feed-filters", "All filings");
-        if (earningsBtn() && !cursor.isCancelled()) {
-          await cursor.wait(350);
-          await cursor.click(earningsBtn);
-          await cursor.wait(650);
-        }
-        if (!cursor.isCancelled() && allBtn()) {
-          await cursor.click(allBtn);
-        }
-      },
-    },
-    {
-      id: "valuation-ev-nopat",
-      chapter: "Valuation Tab",
-      scopes: ["full", "stock"],
-      title: "EV/NOPAT: core business value",
-      body: "EV/NOPAT compares a company’s total price tag (including debt and cash) to its real after-tax operating profit, showing if today’s price is higher or lower than its historical norm.",
-      targets: () => [
-        document.querySelector('.stock-analysis-panels[data-analysis="valuation"] article.valuation-history:nth-of-type(1)')
-        ?? document.querySelector('.stock-analysis-panels[data-analysis="valuation"]'),
-      ],
-      padding: 12,
-      run: async (driver, cursor) => {
-        clearChartScrub();
-        driver.openStock("NVDA", "graph");
-        const valTab = () => findButtonByText(".stock-analysis-switch", "Valuation");
-        await cursor.waitFor(valTab, 1600);
-        await cursor.frameNow();
-        await cursor.click(valTab, { triggerDomClick: false });
-        driver.selectAnalysis("valuation");
-        await cursor.waitFor(
-          '.stock-analysis-panels[data-analysis="valuation"] article.valuation-history:nth-of-type(1)',
-          2400,
-        );
-        await cursor.frameNow();
-        await cursor.moveTo(
-          '.stock-analysis-panels[data-analysis="valuation"] article.valuation-history:nth-of-type(1)',
-          { rx: 0.45, ry: 0.25 },
-        );
-      },
-    },
-    {
-      id: "valuation-adj-pe",
-      chapter: "Valuation Tab",
-      scopes: ["full", "stock"],
-      title: "Adjusted TTM P/E: clean earnings multiple",
-      body: "Adjusted TTM P/E shows how much you pay for $1 of the past year’s profits after removing one-time accounting noise, compared against its own history.",
-      targets: () => [
-        document.querySelector('.stock-analysis-panels[data-analysis="valuation"] article.valuation-history:nth-of-type(2)')
-        ?? document.querySelector('.stock-analysis-panels[data-analysis="valuation"]'),
-      ],
-      padding: 12,
-      run: async (driver, cursor) => {
-        driver.openStock("NVDA", "valuation");
-        await cursor.waitFor(
-          '.stock-analysis-panels[data-analysis="valuation"] article.valuation-history:nth-of-type(2)',
-          2200,
-        );
-        await cursor.frameNow();
-        await cursor.moveTo(
-          '.stock-analysis-panels[data-analysis="valuation"] article.valuation-history:nth-of-type(2)',
-          { rx: 0.45, ry: 0.25 },
-        );
+        await cursor.wait(350);
+        const earnings = buttonWith(".edgar-feed-filters", "Earnings");
+        if (earnings()) await cursor.click(earnings);
       },
     },
     {
       id: "valuation-overall",
-      chapter: "Valuation Tab",
+      chapter: "Valuation",
       scopes: ["full", "stock"],
       title: "Overall valuation verdict",
-      body: "This summary combines both EV/NOPAT and Adjusted TTM P/E into one simple call: Undervalued, Fair Value, or Overvalued.",
-      targets: () => [
-        document.querySelector(".valuation-overall")
-        ?? document.querySelector('.stock-analysis-panels[data-analysis="valuation"]'),
-      ],
+      body: "This combines EV/NOPAT and Adjusted TTM P/E against their 5-year medians into Undervalued, Fair Value, or Overvalued. Mixed means the two measures disagree.",
+      targets: either(".valuation-overall", valuationPanel, ".stock-analysis-switch"),
       padding: 14,
       run: async (driver, cursor) => {
+        await openAnalysisTab(driver, cursor, "graph", "valuation", "Valuation");
+        await point(cursor, ".valuation-overall", { rx: 0.4 });
+      },
+    },
+    {
+      id: "valuation-ev-nopat",
+      chapter: "Valuation",
+      scopes: ["full", "stock"],
+      title: "EV/NOPAT: core business value",
+      body: "EV/NOPAT compares a company’s total value, including debt and cash, with its after-tax operating profit. Switch Median between 5Y and 10Y to choose which history today’s multiple is measured against.",
+      targets: either(evChart, valuationPanel),
+      run: async (driver, cursor) => {
         driver.openStock("NVDA", "valuation");
-        await cursor.waitFor(".valuation-overall", 1800);
+        await cursor.waitFor(evChart, LOAD_MS);
         await cursor.frameNow();
-        await cursor.moveTo(".valuation-overall", { rx: 0.4, ry: 0.5 });
+        const tenYear = evChart + ' .valuation-median-control button:last-child:not(:disabled)';
+        if (await cursor.waitFor(evChart + " .valuation-median-control", 5000)) {
+          if (q(tenYear)) await cursor.click(tenYear);
+          else await cursor.moveTo(evChart + " .valuation-median-control");
+        }
+      },
+    },
+    {
+      id: "valuation-adj-pe",
+      chapter: "Valuation",
+      scopes: ["stock"],
+      title: "Adjusted TTM P/E: earnings multiple",
+      body: "Adjusted TTM P/E shows what you pay for $1 of the past year’s earnings after removing selected one-off items, such as impairments, compared with the stock’s own history.",
+      targets: either(peChart, valuationPanel),
+      run: async (driver, cursor) => {
+        driver.openStock("NVDA", "valuation");
+        await cursor.waitFor(peChart, LOAD_MS);
+        await cursor.frameNow();
+        if (await cursor.waitFor(peChart + " .valuation-plot", 5000)) {
+          await cursor.sweepHorizontally(peChart + " .valuation-plot", 0.3, 0.7, 1500);
+        }
       },
     },
     {
       id: "fundamental-expand",
-      chapter: "Fundamental Tab",
+      chapter: "Fundamental",
       scopes: ["full", "stock"],
-      title: "Business metrics & expandable charts",
-      body: "Track core results like revenue, profit margins, earnings, and cash flow over time. Click the expand button on a chart like Revenue for a larger, detailed view.",
-      targets: () => [
-        document.querySelector('button.fundamental-chart-action[aria-label="Expand Revenue chart"]')
-        ?? document.querySelector(".fundamental-grid > article.fundamental-card:first-child")
-        ?? document.querySelector('.stock-analysis-panels[data-analysis="fundamental"]'),
-      ],
-      padding: 12,
+      title: "Explore business results over time",
+      body: "Follow revenue, earnings, cash flow, margins, and more. Change a chart’s period, drag across bars to compare two periods, or expand any chart for a larger view.",
+      targets: either(fundamentalCard, ".fundamental-grid > .fundamental-card", fundamentalPanel, ".stock-analysis-switch"),
       run: async (driver, cursor) => {
-        closeOpenRevenueDialog();
-        driver.openStock("NVDA", "valuation");
-        const fundTab = () => findButtonByText(".stock-analysis-switch", "Fundamental");
-        await cursor.waitFor(fundTab, 1500);
-        await cursor.frameNow();
-        await cursor.click(fundTab, { triggerDomClick: false });
-        driver.selectAnalysis("fundamental");
-
-        const expandBtn = await cursor.waitFor('button.fundamental-chart-action[aria-label="Expand Revenue chart"]', 2200);
-        if (expandBtn instanceof HTMLElement) expandBtn.scrollIntoView({ block: "center", inline: "nearest" });
-        await cursor.frameNow();
-        await cursor.moveTo(() => document.querySelector('button.fundamental-chart-action[aria-label="Expand Revenue chart"]')
-          ?? document.querySelector(".fundamental-grid > article.fundamental-card:first-child"));
+        await openAnalysisTab(driver, cursor, "valuation", "fundamental", "Fundamental");
+        await point(cursor, fundamentalCard + " .fundamental-chart-action");
+      },
+    },
+    {
+      id: "fundamental-period",
+      chapter: "Fundamental",
+      scopes: ["stock"],
+      title: "Switch between TTM and Quarterly",
+      body: "TTM rolls up the trailing twelve months to smooth out seasonal swings. Quarterly shows each reported quarter. Companies that report in another currency also get a switch to USD.",
+      targets: () => {
+        const toggle = q(".fundamental-period-toggle");
+        return toggle ? [toggle, q(fundamentalCard)] : [q(".stock-analysis-switch")];
+      },
+      mobile: { targets: either(".fundamental-period-toggle", ".stock-analysis-switch") },
+      cleanup: () => q('.fundamental-period-toggle button:first-child[aria-pressed="false"]')?.click(),
+      run: async (driver, cursor) => {
+        driver.openStock("NVDA", "fundamental");
+        const quarterly = ".fundamental-period-toggle button:last-child";
+        if (await cursor.waitFor(quarterly, LOAD_MS)) {
+          await cursor.wait(300);
+          await cursor.click(quarterly);
+        }
       },
     },
     {
       id: "advanced-kpis",
-      chapter: "Advanced Tab",
+      chapter: "Advanced",
       scopes: ["full", "stock"],
-      title: "Explore company metrics",
-      body: "Search for a KPI or reported segment revenue, select a report, or drag across a chart to compare periods. Available metrics and segments vary by company.",
-      targets: () => document.querySelector(advancedPicker)
-        ?? document.querySelector(".advanced-kpi-header")
-        ?? document.querySelector(".stock-analysis-switch"),
-      padding: 12,
-      cleanup: () => closeExpanded(advancedPickerToggle),
+      title: "Chart company metrics and segments",
+      body: "Select up to four compatible KPIs or revenue segments. View them as bars or lines, drag across the chart to compare reports, and check report history. Available metrics vary by company.",
+      targets: either(advancedPicker, ".advanced-kpis", ".stock-analysis-switch"),
       run: async (driver, cursor) => {
-        closeOpenRevenueDialog();
         driver.openStock("NVDA", "advanced");
-        const toggle = await cursor.waitFor(advancedPickerToggle, 4500);
-        if (toggle?.getAttribute("aria-expanded") === "false") await cursor.click(advancedPickerToggle);
+        if (!(await expand(cursor, advancedToggle, advancedPicker, 12000))) return;
+        const next = advancedPicker + ' .advanced-options button[aria-pressed="false"]:not(:disabled)';
+        if (q(next)) await cursor.click(next);
+        await cursor.wait(500);
+        await cursor.click(buttonWith(advancedPicker + " .kpi-actions", "Done"));
+        cursor.hide();
         await cursor.frameNow();
-        await cursor.moveTo(advancedPicker + " button:first-of-type");
       },
     },
     {
@@ -786,53 +882,85 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "ETF Research",
       scopes: ["stock"],
       title: "See what an ETF holds",
-      body: "Open Advanced on an ETF to see its top holdings, concentration, and exposure by sector, geography, or market cap. Use the breakdowns to understand what drives the fund when data is available.",
-      targets: () => document.querySelector(".etf-advanced .fund-switch") ?? document.querySelector(".stock-analysis-switch"),
+      body: "An ETF’s Advanced tab shows its top holdings, concentration, and exposure by sector, geography, market cap, and factors when data is available. Its Graph Analysis tab shows assets and the expense ratio.",
+      targets: either(".etf-advanced > section:has(.fund-switch)", ".etf-advanced", ".stock-analysis-switch"),
       run: async (driver, cursor) => {
         driver.openStock("SPMO", "advanced");
-        await cursor.moveTo(".etf-advanced .fund-switch");
+        if (!(await cursor.waitFor(".etf-advanced .fund-switch", 10000))) return;
+        await cursor.frameNow();
+        await cursor.wait(700);
+        await cursor.click(buttonWith(".fund-switch", "Market cap"));
       },
     },
     {
       id: "profile-appearance",
       chapter: "Profile",
-      scopes: ["home"],
-      title: "Choose light or dark appearance",
-      body: "Open Profile to switch between Light and Dark. The setting applies across the platform.",
-      targets: () => document.querySelector("#profileMenu.open .profile-appearance")
-        ?? document.querySelector("#profileBtn"),
-      cleanup: () => closeExpanded("#profileBtn"),
+      scopes: ["full", "home"],
+      title: "Appearance, billing, and referrals",
+      body: "Open Profile to switch between Light and Dark. Billing & Referrals holds your plan, referral options, and the Watchlist signal emails setting.",
+      targets: either("#profileMenu.open", "#profileBtn"),
       run: async (driver, cursor) => {
         driver.goHome();
-        const profile = await cursor.waitFor("#profileBtn");
-        if (profile?.getAttribute("aria-expanded") === "false") await cursor.click("#profileBtn");
-        await cursor.moveTo("#profileMenu.open .profile-appearance");
+        if (await expand(cursor, "#profileBtn", "#profileMenu.open")) {
+          await cursor.moveTo("#profileMenu.open .profile-appearance", { ry: 0.7 });
+        }
+      },
+    },
+    {
+      id: "home-notifications",
+      chapter: "Home",
+      scopes: ["home"],
+      title: "Check notifications and alerts",
+      body: "The bell shows alerts that have triggered. Open My alerts inside it to review or change the signal alerts you’ve set.",
+      targets: either("#notifBtn", "#helpBtn"),
+      run: async (driver, cursor) => {
+        driver.goHome();
+        await point(cursor, either("#notifBtn", "#helpBtn"));
       },
     },
     {
       id: "home-return-and-nav",
       chapter: "Navigation",
       scopes: ["full", "home"],
-      title: "Switch sections from the navigation dock",
-      body: showLearn ? "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Holdings, Watchlist, Research, Simulation, or Learn." : "Back on Home, your saved stocks stay in your watchlist. Use the navigation dock to open Holdings, Watchlist, Research, or Simulation.",
-      targets: () => [
-        document.querySelector("#navDock"),
-        ...Array.from(document.querySelectorAll("#navList .nav-label")),
-      ],
+      title: "Switch sections from the navigation bar",
+      body: `Use the navigation bar to open Holdings, Watchlist, Research, ${showLearn ? "Simulation, or Learn" : "or Simulation"}.`,
+      targets: () => [q("#navDock"), ...all("#navList .nav-label")],
+      chrome: "nav",
       padding: 14,
       run: async (driver, cursor) => {
-        closeOpenRevenueDialog();
-        closeSignalHistoryFilters();
         driver.setWatchlist((prev) => ["NVDA", ...prev.filter((tk) => tk !== "NVDA" && DEMO_PEER_STOCKS.includes(tk))]);
         driver.goHome();
         setNavLabelsForced(true);
-        await cursor.waitFor("#navDock", 1000);
+        await cursor.waitFor("#navDock", 2000);
         await cursor.frameNow();
         for (const sec of ["holdings", "watchlist", "strong-buys", "simulation", "learn"] as const) {
           if (sec === "learn" && !showLearn) continue;
           if (cursor.isCancelled()) return;
           await cursor.moveTo(`#navList a[data-section="${sec}"]`);
-          await cursor.wait(380);
+          await cursor.wait(250);
+        }
+      },
+    },
+    {
+      id: "research-overview",
+      chapter: "Research",
+      scopes: ["full", "strong-buys"],
+      title: "Scan the market in Research",
+      body: "Compare stocks by signal, Risk Outlook, valuation, adjusted P/E, revenue growth, and market cap. Select a row to open the stock, or select + to add it to your watchlist.",
+      mobile: {
+        body: "Scan stocks by signal, risk, valuation, growth, and more. Tap a row to open the stock, or tap + to add it to your watchlist.",
+      },
+      targets: either(".strong-buys-list", ".strong-buys-empty", "article.strong-buys-panel"),
+      run: async (driver, cursor) => {
+        driver.setSearch("", false);
+        driver.setWatchlist([]);
+        await showResearchStocks(driver, cursor);
+        await cursor.waitFor(".strong-buys-list-item", 12000);
+        await cursor.frameNow();
+        const add = ".strong-buys-list-item > .strong-buys-watch:not(:disabled)";
+        if (q(add)) {
+          await cursor.click(add);
+          cursor.hide();
         }
       },
     },
@@ -840,232 +968,176 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       id: "home-strong-buys",
       chapter: "Research",
       scopes: ["full", "strong-buys"],
-      title: "Scan the market in Research",
-      body: "Filter by signal, business model risk, sector, or growth. Sort by market cap, undervalued, or revenue growth. Open Investor Portfolios to explore holdings from quarterly 13F filings.",
-      targets: () => [
-        document.querySelector("article.strong-buys-panel") ?? document.querySelector('#navList a[data-section="strong-buys"]'),
-        document.querySelector("#signalHistoryFilters"),
-      ],
-      padding: 12,
+      title: "Filter stocks to match your criteria",
+      body: "Filter by signal, Risk Outlook, sector, and industry. Require minimum revenue growth for 1 to 10 years, and choose whether to include stocks with a caution flag.",
+      targets: either(researchFilters, ".signal-history-filter-button"),
       run: async (driver, cursor) => {
-        setNavLabelsForced(false);
-        driver.setSearch("", false);
-        await cursor.click('#navList a[data-section="strong-buys"]', { triggerDomClick: false });
+        await showResearchStocks(driver, cursor);
+        if (!(await expand(cursor, ".signal-history-filter-button", researchFilters))) return;
+        cursor.hide();
+        await cursor.wait(1400);
+        scrollInside(".signal-history-filter-body", "end");
+      },
+    },
+    {
+      id: "research-sort",
+      chapter: "Research",
+      scopes: ["strong-buys"],
+      title: "Sort the results",
+      body: "Rank matches by market cap, how undervalued they are, or revenue growth. Use the button under the list to load more stocks.",
+      targets: () => [first(".research-sort", researchHead), ...all(".strong-buys-list-item").slice(0, 2)],
+      run: async (driver, cursor) => {
+        await showResearchStocks(driver, cursor);
+        await cursor.click(buttonWith(".research-sort", "Undervalued"));
+        await cursor.wait(700);
+        await cursor.click(buttonWith(".research-sort", "Revenue growth"));
+        await cursor.wait(500);
+        cursor.hide();
+      },
+    },
+    {
+      id: "research-portfolios",
+      chapter: "Research",
+      scopes: ["full", "strong-buys"],
+      title: "Explore Investor Portfolios",
+      body: "See what well-known investors reported in quarterly 13F filings. Open a portfolio for its full list of positions. View all portfolios lets you search by manager or by a stock they hold.",
+      targets: either("section.manager-directory", "article.strong-buys-panel"),
+      run: async (driver, cursor) => {
         driver.goSection("strong-buys");
-        const filterBtn = await cursor.waitFor("button.signal-history-filter-button", 4000);
+        await cursor.waitFor("section.manager-directory", LOAD_MS);
+        // Wait for the stock list so it doesn't push this section down mid-step.
+        if (!q('.manager-directory[data-expanded="true"]')) await cursor.waitFor(".strong-buys-list-item, .strong-buys-empty:not([role='status'])", 8000);
         await cursor.frameNow();
-        if (filterBtn && !cursor.isCancelled()) {
-          await cursor.wait(360);
-          if (filterBtn.getAttribute("aria-expanded") !== "true") {
-            await cursor.click("button.signal-history-filter-button");
-          }
-          await cursor.waitFor("#signalHistoryFilters", 900);
-          await cursor.frameNow();
-        }
+        if (await cursor.waitFor(".manager-card", 8000)) await cursor.moveTo(".manager-card", { ry: 0.12 });
       },
     },
     {
       id: "learn-resources",
       chapter: "Learn",
       scopes: ["full", "learn"],
-      title: "Visual decks in Learn",
-      body: "Visit Learn anytime to browse beginner-friendly decks by category, each packed with short visual lessons on market basics, valuation, and financials.",
-      targets: () => [
-        document.querySelector(".learn-gallery") ?? document.querySelector("#panels"),
-      ],
-      padding: 12,
+      title: "Browse four decks in Learn",
+      body: "Lessons are grouped into Investing 101, Company Fundamentals, Valuation, and Reading the Graph. Select a deck to filter, and finish one to earn its badge.",
+      targets: either(learnDecks, ".learn-gallery", "#panels"),
       run: async (driver, cursor) => {
-        closeSignalHistoryFilters();
-        setNavLabelsForced(false);
-        await cursor.click('#navList a[data-section="learn"]', { triggerDomClick: false });
-        driver.goSection("learn");
-        // If a lesson reader is already open (e.g. page walkthrough on Learn), return to the gallery first.
-        const backBtn = document.querySelector<HTMLButtonElement>(".learn-reader button");
-        if (backBtn && /all lessons/i.test(backBtn.textContent ?? "")) {
-          backBtn.click();
-        }
-        await cursor.waitFor(".learn-gallery", 1600);
+        await showLearnGallery(driver, cursor);
+        q('.learn-gallery > header > button[aria-pressed="false"]')?.click();
         await cursor.frameNow();
-        await cursor.moveTo('nav[aria-label="Filter lessons by category"] button:nth-child(2)', { rx: 0.5, ry: 0.5 });
+        await cursor.click(".learn-gallery button[data-earned]:nth-child(2)");
+      },
+    },
+    {
+      id: "learn-progress",
+      chapter: "Learn",
+      scopes: ["learn"],
+      title: "Track your progress",
+      body: "Pick up your next lesson here and follow your XP, streak, and daily goal of three lessons. Change Investing Style at the top adjusts which lesson is suggested first.",
+      targets: either(learnJourney, ".learn-gallery"),
+      run: async (driver, cursor) => {
+        await showLearnGallery(driver, cursor);
+        await cursor.wait(150);
+        await point(cursor, "#learn-start");
       },
     },
     {
       id: "learn-visual-demo",
       chapter: "Learn",
       scopes: ["full", "learn"],
-      title: "Looping visual demos & plain-English guides",
-      body: "Click any card to open a looping visual demo paired with plain-English explanations, why the concept matters, and how to read it on Intrisal.",
-      targets: () => [
-        document.querySelector(".learn-reader") ?? document.querySelector(".learn-gallery") ?? document.querySelector("#panels"),
-      ],
-      padding: 12,
+      title: "Visual demos & plain-English guides",
+      body: "Each lesson pairs an animated example with a plain-English explanation and why it matters. Open Examples and key terms for an analogy, a worked example, and definitions.",
+      targets: () => {
+        const figure = q(".learn-reader figure");
+        return figure ? [figure.previousElementSibling, figure] : [first(".learn-reader article", ".learn-gallery")];
+      },
       run: async (driver, cursor) => {
-        driver.goSection("learn");
-        const existingReader = document.querySelector(".learn-reader");
-        if (!existingReader) {
-          const firstTile = await cursor.waitFor('.learn-gallery button[id^="learn-tile-"]', 1600);
-          await cursor.frameNow();
-          if (firstTile && !cursor.isCancelled()) {
-            await cursor.wait(340);
-            await cursor.click('.learn-gallery button[id^="learn-tile-"]');
-          }
-        }
-        await cursor.waitFor(".learn-reader", 1400);
+        await showLearnLesson(driver, cursor, true);
         await cursor.frameNow();
-        await cursor.moveTo(".learn-reader article", { rx: 0.5, ry: 0.35 });
+        await cursor.moveTo(either(".learn-reader figure", ".learn-reader article"), { ry: 0.6 });
+      },
+    },
+    {
+      id: "learn-quiz",
+      chapter: "Learn",
+      scopes: ["learn"],
+      title: "Earn XP with a quick check",
+      body: "Answer the question at the end of a lesson to earn 10 XP the first time. If you miss it, the explanation helps you try again, and the lesson waits in Review until you get it right.",
+      targets: either(learnQuiz, ".learn-reader", ".learn-gallery"),
+      run: async (driver, cursor) => {
+        await showLearnLesson(driver, cursor);
+        await cursor.frameNow();
+        const answer = `${learnQuiz} [data-tour-answer]:not(:disabled)`;
+        if (q(answer)) {
+          await cursor.wait(500);
+          await cursor.click(answer);
+          cursor.hide();
+          await cursor.frameNow();
+        }
       },
     },
     {
       id: "sim-add-watchlist",
       chapter: "Simulation",
       scopes: ["full", "simulation"],
-      title: "Import your watchlist into Simulation",
-      body: "Simulation lets you test how a portfolio would have performed historically. Open Add and choose Add Watchlist to load your saved stocks.",
-      targets: () => [
-        document.querySelector("button.sim-watchlist-button"),
-        document.querySelector(".sim-holdings"),
-      ],
-      padding: 12,
+      title: "Load a watchlist or your holdings",
+      body: "Simulation shows how a portfolio would have performed. Open Add and choose Add Watchlist, or Add Holdings to bring in your saved target weights.",
+      targets: either(".sim-add-options:popover-open", ".sim-watchlist-button[data-tour-pending]", ".sim-holdings", ".sim-watchlist-button"),
       run: async (driver, cursor) => {
-        driver.setWatchlist((prev) => {
-          const base = prev.length ? prev : DEMO_PEER_STOCKS.slice(0, 3);
-          return ["NVDA", ...base.filter((tk) => tk !== "NVDA")].slice(0, 4);
-        });
-        driver.setSim({ capital: 10_000, holdings: [], range: "5Y" });
-        await cursor.click('#navList a[data-section="simulation"]', { triggerDomClick: false });
-        driver.goSection("simulation");
-        const addWatchBtn = await cursor.waitFor("button.sim-watchlist-button", 2200);
-        await cursor.frameNow();
-        if (addWatchBtn && !cursor.isCancelled()) {
-          await cursor.wait(420);
-          await cursor.click("button.sim-watchlist-button");
-          const watchlistOption = await cursor.waitFor(".sim-add-options:popover-open [data-add-watchlist]", 800);
-          if (watchlistOption && !cursor.isCancelled()) {
-            await cursor.click(".sim-add-options:popover-open [data-add-watchlist]");
+        driver.setWatchlist(["NVDA", ...DEMO_PEER_STOCKS.slice(0, 2)]);
+        await showSim(driver, cursor, { holdings: [] });
+        const add = q(".sim-watchlist-button");
+        if (!add) return;
+        add.dataset.tourPending = "true";
+        try {
+          await cursor.click(".sim-watchlist-button");
+          const option = ".sim-add-options:popover-open [data-add-watchlist]:not(:disabled)";
+          if (await cursor.waitFor(option, 1500)) {
+            await cursor.wait(400);
+            await cursor.click(option);
           }
-          await cursor.wait(700);
-          await cursor.frameNow();
+          await cursor.waitFor(".sim-holdings .sim-holding-slider", LOAD_MS);
+        } finally {
+          delete add.dataset.tourPending;
         }
+        await cursor.frameNow();
+        cursor.hide();
       },
     },
     {
       id: "sim-capital",
       chapter: "Simulation",
       scopes: ["full", "simulation"],
-      title: "Set your starting investment amount",
-      body: "Enter how much money you want to start with, such as $10,000, to see historical dollar growth and annual returns.",
-      targets: () => [
-        document.querySelector(".sim-capital-block") ?? document.querySelector("#simCapital"),
-      ],
-      padding: 12,
+      title: "Set starting capital and contributions",
+      body: "Enter your starting capital. To model dollar-cost averaging, add a Recurring (DCA) amount and choose weekly, biweekly, or monthly deposits.",
+      targets: ".sim-capital-block",
       run: async (driver, cursor) => {
-        driver.goSection("simulation");
-        await cursor.waitFor("#simCapital", 1600);
-        driver.setSim((prev) => ({ ...prev, capital: 10_000 }));
-        await cursor.frameNow();
-        await cursor.moveTo("#simCapital", { rx: 0.5, ry: 0.5 });
+        await showSim(driver, cursor);
+        await cursor.moveTo("#simCapital");
+        await cursor.wait(300);
+        await cursor.click("#simDca", { triggerDomClick: false });
+        driver.setSim(demoSim({ dcaAmount: 250, dcaCadence: "monthly" }));
+        await cursor.wait(400);
+        cursor.hide();
       },
     },
     {
       id: "sim-allocate-percent",
       chapter: "Simulation",
       scopes: ["full", "simulation"],
-      title: "Add tickers & set portfolio percentages",
-      body: "Search by company name or ticker, select an investment, and drag its slider to set its share of your portfolio.",
-      targets: () => [
-        document.querySelector(".sim-add-row"),
-        document.querySelector(".sim-holdings"),
-      ],
-      padding: 12,
+      title: "Add tickers & set allocations",
+      body: "Search for a company or ETF to add it, then drag a slider or type a percentage. Anything unassigned stays in cash. Even weights splits capital equally.",
+      targets: ".sim-builder",
+      mobile: { targets: ".sim-add-row, .sim-alloc-chip, .sim-holdings-head, .sim-holdings" },
       run: async (driver, cursor) => {
+        const split = (amount: number) => demoSim({ holdings: [{ ticker: "NVDA", amount }, { ticker: "MSFT", amount: 3_000 }] });
         driver.goSection("simulation");
-        driver.setSim({
-          capital: 10_000,
-          holdings: [{ ticker: "NVDA", amount: 2_000 }],
-          range: "5Y",
-        });
-        const slider = await cursor.waitFor('input.sim-holding-slider[aria-label="NVDA allocation percent"]', 1600);
-        await cursor.frameNow();
-        if (slider && !cursor.isCancelled()) {
-          await cursor.moveTo('input.sim-holding-slider[aria-label="NVDA allocation percent"]', { rx: 0.2, ry: 0.5 });
-          await cursor.wait(300);
-          for (const amt of [4_500, 7_500, 10_000]) {
-            if (cursor.isCancelled()) return;
-            driver.setSim((prev) => ({ ...prev, holdings: [{ ticker: "NVDA", amount: amt }] }));
-            await cursor.wait(260);
-          }
-          await cursor.moveTo('input.sim-holding-slider[aria-label="NVDA allocation percent"]', { rx: 0.92, ry: 0.5 });
+        driver.setSim(split(2_000));
+        if (!(await cursor.waitFor(nvdaSlider, LOAD_MS))) return;
+        await cursor.moveTo(nvdaSlider, { rx: 0.2 });
+        for (const amount of [3_000, 4_000, 5_000]) {
+          if (cursor.isCancelled()) return;
+          driver.setSim(split(amount));
+          await cursor.wait(260);
         }
-      },
-    },
-    {
-      id: "sim-custom-range",
-      chapter: "Simulation",
-      scopes: ["simulation"],
-      title: "Choose a custom timeframe",
-      body: "Pick a preset or choose Custom to set a start and end date. The earliest selectable date depends on the price history available for the holdings in the simulation.",
-      targets: ".sim-ranges, .sim-custom-dates",
-      run: async (driver, cursor) => {
-        driver.goSection("simulation");
-        await cursor.waitFor(".sim-ranges");
-        if (cursor.isCancelled()) return;
-        driver.setSim((prev) => ({ ...prev, range: "Custom" }));
-        await cursor.moveTo(".sim-custom-dates input");
-      },
-    },
-    {
-      id: "sim-market-check",
-      chapter: "Simulation",
-      scopes: ["simulation"],
-      title: "Check whether you are beating the market",
-      body: "Are you beating the market? compares your own investment history with a benchmark, using the currency and dates you choose.",
-      targets: () => findButtonByText("body", "Are you beating the market?")
-        ?? document.querySelector(".sim-ranges"),
-      run: async (driver, cursor) => {
-        driver.goSection("simulation");
-        await cursor.moveTo(() => findButtonByText("body", "Are you beating the market?"));
-      },
-    },
-    {
-      id: "sim-benchmark-spy",
-      chapter: "Simulation",
-      scopes: ["full", "simulation"],
-      title: "Compare against the S&P 500 (SPY)",
-      body: "Choose SPY from the Benchmark dropdown to see whether your portfolio would have outperformed a standard S&P 500 index fund.",
-      targets: () => [
-        document.querySelector(".sim-benchmark-select"),
-        document.querySelector(".sim-metrics"),
-        document.querySelector(".sim-vs-spy"),
-      ],
-      padding: 12,
-      run: async (driver, cursor) => {
-        driver.goSection("simulation");
-        driver.setSim({
-          capital: 10_000,
-          holdings: [{ ticker: "NVDA", amount: 10_000 }],
-          range: "5Y",
-        });
-        const bench = await cursor.waitFor(".sim-benchmark-select", 1600);
-        await cursor.frameNow();
-        if (bench && !cursor.isCancelled()) {
-          await cursor.wait(400);
-          await cursor.click(".sim-benchmark-select", { triggerDomClick: false });
-          driver.setSim((prev) => ({ ...prev, benchmark: "SPY" }));
-          await cursor.wait(350);
-          await cursor.frameNow();
-        }
-      },
-    },
-    {
-      id: "sim-recurring-contributions",
-      chapter: "Simulation",
-      scopes: ["simulation"],
-      title: "Model recurring contributions",
-      body: "Add a recurring amount and choose how often to contribute. The simulation includes those deposits alongside your starting investment.",
-      targets: ".sim-dca-block",
-      run: async (driver, cursor) => {
-        driver.goSection("simulation");
-        await cursor.moveTo(".sim-dca-cadence");
+        await cursor.moveTo(nvdaSlider, { rx: 0.5 });
       },
     },
     {
@@ -1073,80 +1145,107 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Simulation",
       scopes: ["simulation"],
       title: "Choose when a simulated trade happens",
-      body: "Use Entry and Exit on a holding to pick historical trade dates. You can choose a closing price date or use one of the recent signal changes shown in the picker.",
-      targets: () => document.querySelector(".sim-entry-menu") ?? document.querySelector(".sim-entry-toggle"),
-      cleanup: () => closeExpanded(".sim-entry-toggle"),
+      body: "Use Entry date and Exit date on a holding to buy or sell on a specific close or a recent signal change. Selling frees up capital for another holding.",
+      targets: either(".sim-entry-menu", ".sim-holdings", "#simCapital"),
       run: async (driver, cursor) => {
-        driver.goSection("simulation");
-        driver.setSim(prev => prev.holdings.length ? prev : {
-          ...prev, capital: 10_000, holdings: [{ ticker: "NVDA", amount: 10_000 }],
-        });
-        const selector = ".sim-entry-toggle";
-        const entry = await cursor.waitFor(selector, 3500);
-        if (entry?.getAttribute("aria-expanded") === "false") await cursor.click(selector);
+        await showSim(driver, cursor);
+        if (await expand(cursor, ".sim-entry-toggle", ".sim-entry-menu")) cursor.hide();
+      },
+    },
+    {
+      id: "sim-custom-range",
+      chapter: "Simulation",
+      scopes: ["full", "simulation"],
+      title: "Pick a timeframe or custom dates",
+      body: "Test over 1, 2, 5, or 10 years, or choose Custom to set your own start and end dates. The earliest date depends on the price history of your holdings.",
+      targets: ".sim-ranges, .sim-custom-dates",
+      run: async (driver, cursor) => {
+        await showSim(driver, cursor);
+        await cursor.click(buttonWith(".sim-ranges", "Custom"));
+        if (await cursor.waitFor(".sim-custom-dates .sim-date-trigger", 3000)) {
+          await cursor.frameNow();
+          await cursor.moveTo(".sim-custom-dates .sim-date-trigger");
+        }
+      },
+    },
+    {
+      id: "sim-benchmark-spy",
+      chapter: "Simulation",
+      scopes: ["full", "simulation"],
+      title: "Compare against a benchmark",
+      body: "Choose SPY, QQQ, VOO, or VFV as a benchmark to compare ending value, growth per $100, and annualized return (CAGR) over the same period.",
+      targets: ".sim-stage[data-tour-benched], .sim-benchmark-select",
+      mobile: { targets: either(".sim-stage[data-tour-benched] .sim-metrics.is-active", ".sim-benchmark-select") },
+      cleanup: () => { const stage = q(".sim-stage"); if (stage) delete stage.dataset.tourBenched; },
+      run: async (driver, cursor) => {
+        await showSim(driver, cursor);
+        await cursor.click(".sim-benchmark-select", { triggerDomClick: false });
+        driver.setSim(demoSim({ benchmark: "SPY" }));
+        await cursor.waitFor(".sim-metrics-compare.is-active", 4000);
+        const stage = q(".sim-stage");
+        if (stage) stage.dataset.tourBenched = "true";
+        cursor.hide();
         await cursor.frameNow();
       },
     },
     {
       id: "sim-follow-signals",
       chapter: "Simulation",
-      scopes: ["simulation"],
-      title: "Try your signal rules",
-      body: "Follow Intrisal signals shows signal-based trades and compares that result with the same portfolio if you had not followed the signals. Choose which signals trigger buys or sells.",
-      targets: () => document.querySelector(".sim-signal-picker") ?? document.querySelector(".sim-signal-toggle"),
-      cleanup: () => {
-        const toggle = document.querySelector<HTMLInputElement>('.sim-signal-toggle input[data-tour-enabled]');
-        if (toggle) {
-          delete toggle.dataset.tourEnabled;
-          if (toggle.checked) toggle.click();
+      scopes: ["full", "simulation"],
+      title: "Test following Intrisal signals",
+      body: "Turn on Follow Intrisal signals and choose which signals trigger buys and sells. The result is compared with the same portfolio left unchanged.",
+      targets: either(".sim-signal-card", ".sim-signal-toggle"),
+      run: async (driver, cursor) => {
+        await showSim(driver, cursor, { holdings: [{ ticker: "NVDA", amount: 10_000 }] });
+        const input = await cursor.waitFor(".sim-signal-toggle input:not(:disabled)", LOAD_MS);
+        if (!input) return;
+        await cursor.click(".sim-signal-toggle", { triggerDomClick: false });
+        (q(".sim-signal-toggle input") as HTMLInputElement | null)?.click();
+        if (await cursor.waitFor(".sim-signal-picker", 10000)) {
+          cursor.hide();
+          await cursor.frameNow();
         }
       },
+    },
+    {
+      id: "sim-market-check",
+      chapter: "Simulation",
+      scopes: ["simulation"],
+      title: "Check whether you are beating the market",
+      body: "Pick a benchmark ETF and USD or CAD, then enter your cumulative time-weighted return and the date you started. Intrisal shows how far ahead or behind the ETF you are.",
+      targets: either(".sim-market-trigger", ".sim-ranges"),
       run: async (driver, cursor) => {
-        driver.goSection("simulation");
-        driver.setSim(prev => prev.holdings.length ? prev : {
-          ...prev, capital: 10_000, holdings: [{ ticker: "NVDA", amount: 10_000 }],
-        });
-        const selector = ".sim-signal-toggle input:not(:disabled)";
-        const input = await cursor.waitFor(selector, 3500);
-        if (input instanceof HTMLInputElement && !input.checked && await cursor.click(selector)) {
-          input.dataset.tourEnabled = "true";
-        }
-        if (await cursor.waitFor(".sim-signal-picker", 5000)) {
-          await cursor.moveTo(".sim-signal-picker");
-        }
+        await showSim(driver, cursor);
+        await point(cursor, ".sim-market-trigger");
       },
     },
     {
       id: "sim-save-preset",
       chapter: "Simulation",
-      scopes: ["full", "simulation"],
-      title: "Save portfolios into presets",
-      body: "Click Save to store your portfolio mix into slot I, II, or III so you can compare different strategies anytime.",
-      targets: () => [
-        document.querySelector(".sim-presets"),
-        document.querySelector("#sim-preset-save-menu"),
-      ],
-      padding: 12,
+      scopes: ["simulation"],
+      title: "Save up to three presets",
+      body: "Select Save to store this setup in slot I, II, or III, then switch between slots to revisit each one. Presets are kept in this browser.",
+      targets: ".sim-presets, #sim-preset-save-menu",
       run: async (driver, cursor) => {
-        driver.goSection("simulation");
-        driver.setSim({
-          capital: 10_000,
-          holdings: [{ ticker: "NVDA", amount: 10_000 }],
-          range: "5Y",
-          benchmark: "SPY",
-        });
-        const saveBtn = await cursor.waitFor("button.sim-preset-save", 1600);
-        await cursor.frameNow();
-        if (saveBtn && !cursor.isCancelled()) {
-          await cursor.wait(350);
-          await cursor.click("button.sim-preset-save");
-          const slotOne = await cursor.waitFor(".sim-preset-save-options > button.sim-preset-save-option:nth-child(1)", 900);
-          await cursor.frameNow();
-          if (slotOne && !cursor.isCancelled()) {
-            await cursor.wait(550);
-            await cursor.click(".sim-preset-save-options > button.sim-preset-save-option:nth-child(1)");
-          }
+        await showSim(driver, cursor);
+        if (await expand(cursor, ".sim-preset-save:not(:disabled)", "#sim-preset-save-menu")) {
+          await cursor.wait(500);
+          await cursor.click(".sim-preset-save-options > .sim-preset-save-option");
+          cursor.hide();
         }
+      },
+    },
+    {
+      id: "sim-share",
+      chapter: "Simulation",
+      scopes: ["simulation"],
+      title: "Share your results",
+      body: "The share button beside the timeframes turns your simulation results into an image you can save or send.",
+      targets: either(".sim-top-tools .sim-share-btn", ".sim-top-tools"),
+      run: async (driver, cursor) => {
+        await showSim(driver, cursor);
+        await cursor.waitFor(".sim-top-tools .sim-share-btn:not(:disabled)", 5000);
+        await point(cursor, ".sim-top-tools .sim-share-btn");
       },
     },
     {
@@ -1154,56 +1253,104 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Watchlist",
       scopes: ["full", "watchlist"],
       title: "Compare your saved stocks",
-      body: "Compare saved stocks by price, signal, valuation, business model risk, and adjusted P/E. Use Search to find a name, and Alert to follow signal changes.",
-      targets: () => [
-        document.querySelector(".watch-table-wrap") ?? document.querySelector("table.watch-table"),
-      ],
-      padding: 12,
+      body: "Compare price, signal, valuation, business model risk, and adjusted P/E. Select a risk rating to open its Risk Outlook, or use Search to find a stock in the list.",
+      targets: either(".watch-table-wrap", "article.watch-panel"),
       run: async (driver, cursor) => {
-        driver.setWatchlist(["NVDA", ...DEMO_PEER_STOCKS.slice(0, 5)]);
-        await cursor.click('#navList a[data-section="watchlist"]', { triggerDomClick: false });
+        driver.setWatchlist([...DEMO_WATCHLIST]);
         driver.openMyStocks("watchlist");
-        await cursor.waitFor("table.watch-table", 1800);
-        const wrap = document.querySelector<HTMLElement>(".watch-table-wrap");
-        if (wrap && wrap.scrollWidth > wrap.clientWidth + 8) {
-          wrap.scrollTo({ left: 0, behavior: "instant" });
-          await cursor.wait(450);
-          if (!cursor.isCancelled()) wrap.scrollTo({ left: wrap.scrollWidth, behavior: "smooth" });
-          await cursor.wait(900);
-        }
+        await cursor.waitFor("table.watch-table", LOAD_MS);
+        stopWatchEditing();
+        scrollTableTo(0, "instant");
         await cursor.frameNow();
-        await cursor.moveTo(() => document.querySelector(".watch-table-wrap") ?? document.querySelector("table.watch-table thead"));
+        await cursor.waitFor("table.watch-table tbody:not([data-waiting])", 3000);
+        scrollTableTo("end");
+        await cursor.wait(1100);
+        scrollTableTo(0);
+      },
+    },
+    {
+      id: "watchlist-lists",
+      chapter: "Watchlist",
+      scopes: ["full", "watchlist"],
+      title: "Create multiple watchlists",
+      body: "Select the list name to switch lists, rename one with the pencil, or add a new watchlist. Extra lists and custom names are saved only in this browser.",
+      targets: () => [q(".list-picker"), q("#watch-choices:popover-open")],
+      run: async (driver, cursor) => {
+        driver.openMyStocks("watchlist");
+        driver.setWatchlist([...DEMO_WATCHLIST]);
+        if (!(await cursor.waitFor(".list-picker", LOAD_MS))) return;
+        stopWatchEditing();
+        scrollTableTo(0, "instant");
+        await cursor.frameNow();
+        await cursor.click(".list-picker");
+        if (await cursor.waitFor("#watch-choices:popover-open", 1000)) {
+          await cursor.moveTo("#watch-choices .list-add", { rx: 0.8 });
+        }
+      },
+    },
+    {
+      id: "watchlist-sort",
+      chapter: "Watchlist",
+      scopes: ["watchlist"],
+      title: "Sort by any metric",
+      body: "Select a column heading to sort by daily change, signal, valuation, risk, or adjusted P/E. Select it again to reverse the order. Your choice is remembered.",
+      targets: either(".watch-table-wrap", "article.watch-panel"),
+      run: async (driver, cursor) => {
+        driver.openMyStocks("watchlist");
+        driver.setWatchlist([...DEMO_WATCHLIST]);
+        const heading = "table.watch-table th[aria-sort]:nth-of-type(3) button";
+        const control = await cursor.waitFor(heading, LOAD_MS);
+        if (!control) return;
+        stopWatchEditing();
+        scrollTableTo(control, "instant");
+        await cursor.waitFor("table.watch-table tbody:not([data-waiting])", 3000);
+        await cursor.click(heading);
+      },
+    },
+    {
+      id: "watchlist-alerts",
+      chapter: "Watchlist",
+      scopes: ["watchlist"],
+      title: "Set signal alerts from the list",
+      body: "Select Set alert on any row and choose the signals that should notify you. The button then shows which signals you’re watching.",
+      targets: () => {
+        const chips = all("table.watch-table tbody .watch-alert-chip").slice(0, 3);
+        return chips.length ? chips : [q(".watch-table-wrap")];
+      },
+      run: async (driver, cursor) => {
+        driver.openMyStocks("watchlist");
+        driver.setWatchlist([...DEMO_WATCHLIST]);
+        const chip = "table.watch-table tbody tr:first-child .watch-alert-chip";
+        if (!(await cursor.waitFor("table.watch-table", LOAD_MS))) return;
+        stopWatchEditing();
+        await cursor.waitFor("table.watch-table tbody:not([data-waiting])", 3000);
+        scrollTableTo("end", "instant");
+        await cursor.frameNow();
+        await cursor.moveTo(chip, { rx: 0.7, ry: 0.75 });
       },
     },
     {
       id: "watchlist-edit-remove",
       chapter: "Watchlist",
-      scopes: ["full", "watchlist"],
+      scopes: ["watchlist"],
       title: "Edit & remove stocks anytime",
-      body: "Click Edit at the top-left of the table, then tap the minus icon next to any company you want to remove.",
-      targets: () => [
-        document.querySelector(".watch-table-wrap") ?? document.querySelector("article.watch-panel"),
-      ],
-      padding: 12,
+      body: "Select Edit above the company names, then the × beside any company to remove it. Select Done when you’re finished.",
+      targets: either(".watch-table-wrap", "article.watch-panel"),
+      cleanup: stopWatchEditing,
       run: async (driver, cursor) => {
         driver.openMyStocks("watchlist");
-        driver.setWatchlist(["NVDA", ...DEMO_PEER_STOCKS.slice(0, 5)]);
-        document.querySelector<HTMLElement>(".watch-table-wrap")?.scrollTo({ left: 0, behavior: "instant" });
-        const editBtn = await cursor.waitFor("button.watch-table-edit", 1600);
-        await cursor.frameNow();
-        if (editBtn && !cursor.isCancelled()) {
-          if ((editBtn.textContent ?? "").trim() === "Edit") {
-            await cursor.wait(350);
-            await cursor.click("button.watch-table-edit");
-            await cursor.wait(550);
-          }
-          const removePeer = () =>
-            document.querySelector<HTMLElement>('button.watch-row-remove:not([aria-label*="NVDA"])');
-          const rmBtn = await cursor.waitFor(removePeer, 900);
-          if (rmBtn && !cursor.isCancelled()) {
-            await cursor.click(removePeer);
-            await cursor.wait(500);
-          }
+        driver.setWatchlist([...DEMO_WATCHLIST]);
+        const edit = await cursor.waitFor("button.watch-table-edit", LOAD_MS);
+        if (!edit) return;
+        scrollTableTo(0, "instant");
+        if (edit.textContent?.trim() === "Edit") {
+          await cursor.click("button.watch-table-edit");
+          await cursor.wait(400);
+        }
+        const remove = 'button.watch-row-remove:not(:disabled):not([aria-label*="NVDA"])';
+        if (await cursor.waitFor(remove, 1000)) {
+          await cursor.click(remove);
+          cursor.hide();
         }
       },
     },
@@ -1211,32 +1358,31 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       id: "holdings-overview",
       chapter: "Holdings",
       scopes: ["full", "holdings"],
-      title: "See value, gain, and target allocation",
-      body: "The overview shows market value, unrealized gain, and how much of the portfolio is assigned to targets. The breakdown shows each holding’s share.",
-      targets: () => document.querySelector(".hold-overview") ?? document.querySelector("article.holdings-panel"),
-      padding: 12,
+      title: "See value, gain, and allocation",
+      body: "The overview shows market value, unrealized gain, and how much is assigned to targets. Select a holding in the breakdown to highlight its share.",
+      targets: either(".hold-overview", "article.holdings-panel", ".hold-entry"),
       run: async (driver, cursor) => {
-        closeHoldingsMenus();
-        await cursor.click('#navList a[data-section="holdings"]', { triggerDomClick: false });
-        driver.openMyStocks("holdings");
-        await cursor.waitFor("article.holdings-panel", 2400);
+        await showHoldings(driver, cursor);
         await cursor.frameNow();
-        await cursor.moveTo(() => document.querySelector(".hold-overview") ?? document.querySelector("article.holdings-panel"));
+        if (await cursor.waitFor(".hold-breakdown ul button", 3000)) {
+          await cursor.click(".hold-breakdown ul button");
+        }
       },
     },
     {
-      id: "holdings-positions",
+      id: "holdings-add",
       chapter: "Holdings",
       scopes: ["full", "holdings"],
-      title: "Compare weight with your target",
-      body: "Each position shows its current weight and target. Under target or over target appears only after that target is set.",
-      targets: () => document.querySelector(".hold-position") ?? document.querySelector(".hold-book"),
-      padding: 12,
+      title: "Add a holding, cash, or your watchlist",
+      body: "Use Add to enter a holding or a USD or CAD cash balance. Add Watchlist brings in stocks you follow with zero shares so you can fill them in later.",
+      targets: () => [q(".hold-add-trigger"), q(".hold-add-options[data-open='true']")],
       run: async (driver, cursor) => {
-        driver.openMyStocks("holdings");
-        await cursor.waitFor(".hold-position", 2000);
-        await cursor.frameNow();
-        await cursor.moveTo(".hold-position");
+        // Include a ticker the sample portfolio doesn't hold so Add Watchlist is available.
+        driver.setWatchlist([...DEMO_WATCHLIST]);
+        await showHoldings(driver, cursor);
+        if (await expand(cursor, ".hold-add-trigger:not(:disabled)", ".hold-add-options[data-open='true']")) {
+          await cursor.moveTo(".hold-add-options[data-open='true'] button:last-child", { rx: 0.9, ry: 0.8 });
+        }
       },
     },
     {
@@ -1245,106 +1391,113 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       scopes: ["full", "holdings"],
       title: "Import a screenshot or CSV",
       body: "Import holdings can read a brokerage screenshot on this device or a CSV with ticker and shares. Review every row before it is saved.",
-      targets: () => holdingsImportButton() ?? document.querySelector(".hold-position-actions"),
-      padding: 12,
+      targets: () => holdingsImport() ?? q(".hold-position-actions"),
       run: async (driver, cursor) => {
-        closeHoldingsMenus();
-        driver.openMyStocks("holdings");
-        const button = await cursor.waitFor(holdingsImportButton, 4000);
-        if (button instanceof HTMLElement) button.scrollIntoView({ block: "center", inline: "nearest" });
-        await cursor.frameNow();
-        await cursor.moveTo(holdingsImportButton);
+        await showHoldings(driver, cursor);
+        await point(cursor, holdingsImport);
       },
     },
     {
-      id: "holdings-add",
+      id: "holdings-positions",
       chapter: "Holdings",
-      scopes: ["holdings"],
-      title: "Add a holding, cash, or your watchlist",
-      body: "Use Add to enter a holding or cash, or to bring in watchlist names. You can edit shares, average price, and target later.",
-      targets: () => document.querySelector(".hold-add-options[data-open='true']") ?? document.querySelector(".hold-add-trigger"),
-      padding: 12,
-      cleanup: () => closeHoldingsAddMenu(),
+      scopes: ["full", "holdings"],
+      title: "Compare weights and edit positions",
+      body: "Each position shows whether it is over or under target. Targets start at your current weights. Use Edit to change shares, average price, or target, or to remove the holding.",
+      targets: either(".hold-position-group:has(.hold-editor-motion:not(.is-closing))", ".hold-position", ".hold-book"),
       run: async (driver, cursor) => {
-        closeHoldingsMenus();
-        driver.openMyStocks("holdings");
-        const add = await cursor.waitFor(".hold-add-trigger", 1800);
-        if (add?.getAttribute("aria-expanded") !== "true") await cursor.click(".hold-add-trigger");
-        await cursor.waitFor(".hold-add-options[data-open='true']", 900);
-        await cursor.frameNow();
-        await cursor.moveTo(".hold-add-options[data-open='true']");
+        await showHoldings(driver, cursor);
+        if (await expand(cursor, ".hold-position:has(.hold-company-link) .hold-position-edit", ".hold-editor-motion:not(.is-closing) .hold-form")) {
+          cursor.hide();
+          await cursor.wait(350);
+        }
       },
     },
     {
       id: "mystocks-holdings",
       chapter: "Holdings",
-      scopes: ["full", "holdings"],
-      title: "Choose which holdings columns to show",
-      body: "Use View to show or hide Value, Gain, Weight, Adjusted TTM P/E, Target, Signals, and Business model risk.",
-      targets: () => [
-        document.querySelector(".hold-columns-picker[data-open='true']")
-        ?? document.querySelector(".hold-columns-toggle")
-        ?? document.querySelector('#navList a[data-section="holdings"]'),
-      ],
-      padding: 12,
-      cleanup: () => closeHoldingsColumns(),
+      scopes: ["holdings"],
+      title: "Choose what each position shows",
+      body: "Use View to show or hide Value, Gain, Weight, Target, Adjusted TTM P/E, Signals, and Business model risk.",
+      targets: either(".hold-columns-picker[data-open='true']", ".hold-columns-toggle"),
       run: async (driver, cursor) => {
-        closeHoldingsMenus();
-        driver.openMyStocks("holdings");
-        const toggle = await cursor.waitFor(".hold-columns-toggle", 2000);
-        if (toggle?.getAttribute("aria-expanded") !== "true") await cursor.click(".hold-columns-toggle");
-        const picker = await cursor.waitFor(".hold-columns-picker[data-open='true']", 900);
-        if (picker instanceof HTMLElement) picker.scrollIntoView({ block: "nearest", inline: "nearest" });
-        await cursor.frameNow();
-        await cursor.moveTo(() => document.querySelector(".hold-columns-picker[data-open='true']") ?? document.querySelector(".hold-columns-toggle"));
+        await showHoldings(driver, cursor);
+        if (await expand(cursor, ".hold-columns-toggle", ".hold-columns-picker[data-open='true']")) cursor.hide();
       },
     },
     {
       id: "holdings-action-plan",
       chapter: "Holdings",
-      scopes: ["holdings"],
-      title: "Plan buys from cash or targets",
-      body: "Action plan calculates buys to deploy cash or move positions toward the targets you set.",
-      targets: ".hold-plan-trigger",
+      scopes: ["full", "holdings"],
+      title: "Plan a rebalance or a deposit",
+      body: "Action plan calculates what to add or trim to reach your targets. Its second tab spreads cash or a new deposit across underweight holdings and skips Sell signals by default. These are calculations only.",
+      targets: either(planModal, ".hold-plan-trigger"),
       run: async (driver, cursor) => {
-        closeHoldingsMenus();
-        driver.openMyStocks("holdings");
-        const plan = await cursor.waitFor(".hold-plan-trigger", 1800);
-        if (plan instanceof HTMLElement) plan.scrollIntoView({ block: "center", inline: "nearest" });
-        await cursor.frameNow();
-        await cursor.moveTo(".hold-plan-trigger");
+        await showHoldings(driver, cursor);
+        const trigger = ".hold-plan-trigger:not(:disabled)";
+        if (!(await cursor.waitFor(trigger, 6000))) return;
+        await cursor.click(trigger);
+        if (!(await cursor.waitFor(planModal, 1500))) return;
+        const [rebalance, deploy] = all(planModal + " .hold-plan-mode [role=tab]");
+        rebalance?.click();
+        await cursor.wait(1200);
+        if (deploy) await cursor.click(() => deploy);
+        cursor.hide();
+      },
+    },
+    {
+      id: "holdings-deploy-cash",
+      chapter: "Holdings",
+      scopes: ["holdings"],
+      title: "Record a purchase made with cash",
+      body: "After you buy through your broker, select Deploy on your cash balance to record the shares and cost. Intrisal updates the holding and reduces your cash.",
+      targets: either(".hold-position:has(.hold-position-deploy)", ".hold-book"),
+      run: async (driver, cursor) => {
+        await showHoldings(driver, cursor);
+        await point(cursor, ".hold-position-deploy");
+      },
+    },
+    {
+      id: "holdings-currency",
+      chapter: "Holdings",
+      scopes: ["holdings"],
+      title: "Switch currency or share",
+      body: "View your portfolio in USD or CAD. The share button creates an image of your allocation that includes the total value.",
+      targets: ".hold-head-actions, .hold-currency[data-open='true'] .hold-currency-menu",
+      run: async (driver, cursor) => {
+        await showHoldings(driver, cursor);
+        if (await expand(cursor, ".hold-currency-trigger", ".hold-currency[data-open='true'] .hold-currency-menu")) cursor.hide();
       },
     },
     {
       id: "holdings-storage",
       chapter: "Holdings",
-      scopes: ["holdings"],
-      title: "Your holdings stay private to your account",
-      body: "Holdings open when you are signed in. They are encrypted for your account, and there is no separate holdings password. Another browser can open them after you approve that device.",
+      scopes: ["full", "holdings"],
+      title: "Your holdings stay private",
+      body: "Holdings are encrypted and open when you sign in, with no separate password. On a new browser, select Request code in Holdings, then choose Allow on a browser that already has access if the codes match.",
       targets: ".hold-main-head",
       run: async (driver, cursor) => {
-        closeHoldingsMenus();
-        driver.openMyStocks("holdings");
-        await cursor.waitFor(".hold-main-head", 1800);
-        await cursor.moveTo(".hold-main-head");
+        await showHoldings(driver, cursor);
+        await point(cursor, ".hold-main-head .hold-title-group");
       },
     },
     {
       id: "holdings-backtest",
       chapter: "Holdings",
-      scopes: ["full", "holdings"],
+      scopes: ["holdings"],
       title: "Send this portfolio to Simulation",
-      body: "Simulation loads this portfolio’s value and stock weights so you can see how that allocation would have performed historically.",
-      targets: () => document.querySelector("#simCapital") ?? document.querySelector(".hold-backtest-trigger"),
+      body: "Simulation loads this portfolio’s value and current weights so you can see how that allocation would have performed historically.",
+      targets: either(".sim-main", ".hold-backtest-trigger"),
       run: async (driver, cursor) => {
-        closeHoldingsMenus();
-        driver.openMyStocks("holdings");
-        const selector = ".hold-backtest-trigger:not(:disabled)";
-        if (await cursor.waitFor(selector, 5000)) {
-          await cursor.click(selector);
-          await cursor.waitFor("#simCapital", 2400);
-          await cursor.frameNow();
-          await cursor.moveTo("#simCapital");
+        await showHoldings(driver, cursor);
+        const trigger = ".hold-backtest-trigger:not(:disabled)";
+        if (await cursor.waitFor(trigger, 6000)) {
+          driver.setSim((prev) => ({ ...prev, range: "5Y", benchmark: undefined }));
+          await cursor.wait(100);
+          await cursor.click(trigger);
+          if (await cursor.waitFor(".sim-main", LOAD_MS)) {
+            cursor.hide();
+            await cursor.wait(300);
+          }
         } else {
           await cursor.moveTo(".hold-backtest-trigger");
         }
@@ -1354,23 +1507,17 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       id: "watchlist-dock-pill",
       chapter: "Watchlist Shortcut",
       scopes: ["full"],
-      title: "Quick-jump from the 8-stock side pill",
-      body: "On stock and tool pages, your 8 most recent stocks sit in a side pill. Click its Watchlist button to jump straight to Watchlist.",
-      targets: () => [
-        document.querySelector(".watch-strip"),
-      ],
-      padding: 12,
+      title: "Jump between watched stocks",
+      body: "On stock and other pages, your recently viewed watched stocks sit in this shortcut bar. Open any of them directly, or select the list icon to go to Watchlist.",
+      targets: ".layout:not(.home) .watch-strip",
+      chrome: "watch",
       run: async (driver, cursor) => {
+        driver.setWatchlist([...DEMO_WATCHLIST]);
         driver.openStock("NVDA", "graph");
-        const pillBtn = await cursor.waitFor(".watch-strip .list-tile", 1800);
-        await cursor.frameNow();
-        if (pillBtn && !cursor.isCancelled()) {
-          await cursor.wait(550);
-          await cursor.click(".watch-strip .list-tile", { triggerDomClick: false });
+        if (await cursor.waitFor(".layout:not(.home) .watch-strip .list-tile", 4000)) {
           await cursor.wait(450);
-          driver.openMyStocks("watchlist");
-          await cursor.waitFor("article.watch-panel", 1200);
-          await cursor.frameNow();
+          await cursor.moveTo(".watch-strip .coin");
+          await cursor.moveTo(".watch-strip .list-tile");
         }
       },
     },
@@ -1378,23 +1525,18 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       id: "finish-help-icon",
       chapter: "Help Anytime",
       scopes: ["full", "home"],
-      title: "Replay any page’s walkthrough from Help",
-      body: "Click the \"?\" button in the top-right corner anytime to replay the walkthrough for the page you are on.",
+      title: "Replay any page’s walkthrough",
+      body: "Select the ? button in the top right anytime for a detailed walkthrough of the page you are on.",
       targets: "#helpBtn",
-      padding: 12,
       run: async (driver, cursor) => {
-        closeOpenRevenueDialog();
-        closeCompanyDescription();
-        closeSignalHistoryFilters();
-        setNavLabelsForced(false);
         driver.goHome();
-        await cursor.waitFor("#helpBtn", 1200);
-        await cursor.frameNow();
-        await cursor.moveTo("#helpBtn", { rx: 0.5, ry: 0.5 });
+        await point(cursor, "#helpBtn");
       },
     },
   ];
 }
+
+const CHROME_TARGETS = ".sidenav, .layout:not(.home) .watch-dock";
 
 function unionRects(elements: Element[], pad: number, hudOnTop = false): RectBox | null {
   let minLeft = Infinity;
@@ -1415,13 +1557,14 @@ function unionRects(elements: Element[], pad: number, hudOnTop = false): RectBox
 
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const effectivePad = vw <= 640 ? Math.min(pad, 8) : pad;
   const clearance = getStageClearance(hudOnTop);
+  publishStage(clearance);
+  const effectivePad = vw <= 640 ? Math.min(pad, 8) : pad;
   const left = Math.max(6, minLeft - effectivePad);
   const top = Math.max(clearance.top - 8, minTop - effectivePad);
   const right = Math.min(vw - 6, maxRight + effectivePad);
-  const chromeTarget = elements.some((el) => el.closest("#navDock, .sidenav, .watch-dock, .watch-strip"));
-  const bottomLimit = hudOnTop && chromeTarget ? vh - 4 : vh - clearance.bottom + 8;
+  const chromeTarget = elements.some((el) => el.closest(CHROME_TARGETS));
+  const bottomLimit = chromeTarget ? vh - 4 : vh - clearance.bottom + 8;
   const bottom = Math.min(bottomLimit, maxBottom + effectivePad);
 
   if (right <= left || bottom <= top) return null;
@@ -1432,6 +1575,18 @@ function unionRects(elements: Element[], pad: number, hudOnTop = false): RectBox
     width: Math.max(28, right - left),
     height: Math.max(28, bottom - top),
   };
+}
+
+function isPinned(el: Element) {
+  for (let node: Element | null = el; node && node !== document.body; node = node.parentElement) {
+    if (window.getComputedStyle(node).position === "fixed") return true;
+  }
+  return false;
+}
+
+function measuredRect(el: Element) {
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 ? r : null;
 }
 
 export function WalkthroughTour({
@@ -1449,14 +1604,17 @@ export function WalkthroughTour({
   onClose: () => void;
   showLearn?: boolean;
 }) {
-  const allSteps = useMemo(() => buildSteps(showLearn).filter((step) => showLearn || !step.scopes.includes("learn")), [showLearn]);
   const steps = useMemo(
-    () => scope === "quick" ? buildQuickSteps(showLearn) : scope === "full" ? allSteps : allSteps.filter((s) => s.scopes.includes(scope)),
-    [allSteps, scope, showLearn],
+    () => scope === "quick"
+      ? buildQuickSteps(showLearn)
+      : buildSteps(showLearn).filter((s) => s.scopes.includes(scope) && (showLearn || !s.scopes.includes("learn"))),
+    [scope, showLearn],
   );
+  const mobile = useSyncExternalStore(subscribeMobile, isMobileLayout, () => false);
 
   const [stepIndex, setStepIndex] = useState(0);
   const [spotlight, setSpotlight] = useState<RectBox | null>(null);
+  const [settledStep, setSettledStep] = useState<string | null>(null);
   const [cursorPos, setCursorPos] = useState<{ x: number; y: number; visible: boolean; clicking: boolean }>({
     x: 0,
     y: 0,
@@ -1468,109 +1626,105 @@ export function WalkthroughTour({
   driverRef.current = driver;
 
   useEffect(() => {
-    if (open) {
-      setStepIndex(0);
-    }
+    if (!open) return;
     return () => {
-      closeOpenRevenueDialog();
-      closeHistoryPopovers();
-      closeCompanyDescription();
-      closeSignalHistoryFilters();
-      closeWatchlistDigest();
-      closeHoldingsMenus();
-      clearChartScrub();
+      closeTourOverlays();
       setNavLabelsForced(false);
+      document.documentElement.style.removeProperty("--tour-stage-top");
+      document.documentElement.style.removeProperty("--tour-stage-bottom");
     };
   }, [open, scope]);
 
-  const currentStep = steps[Math.min(stepIndex, Math.max(0, steps.length - 1))] ?? null;
-  const [hudOnTop, setHudOnTop] = useState(false);
-  const hudOnTopRef = useRef(false);
+  const currentStep: WalkthroughStep | null = steps[Math.min(stepIndex, Math.max(0, steps.length - 1))] ?? null;
+  const copy: StepCopy | null = currentStep && mobile && currentStep.mobile ? { ...currentStep, ...currentStep.mobile } : currentStep;
+  const targets = copy?.targets;
+  const hudOnTop = mobile && Boolean(currentStep?.chrome);
+  const viewRef = useRef({ targets, hudOnTop });
 
-  useEffect(() => {
-    if (!open) return;
-    hudOnTopRef.current = false;
-    setHudOnTop(false);
-  }, [open, stepIndex]);
+  useLayoutEffect(() => {
+    viewRef.current = { targets, hudOnTop };
+    const root = document.documentElement;
+    if (open && currentStep?.chrome) root.setAttribute("data-walkthrough-chrome", currentStep.chrome);
+    else root.removeAttribute("data-walkthrough-chrome");
+    q(".walkthrough-hud-copy")?.scrollTo(0, 0);
+    return () => root.removeAttribute("data-walkthrough-chrome");
+  }, [open, currentStep, targets, hudOnTop]);
 
   const measureTarget = useCallback(() => {
-    if (!open || !currentStep) {
+    const view = viewRef.current;
+    if (!open || !currentStep || !view.targets) {
       setSpotlight(null);
       return;
     }
-    const elements = resolveElements(currentStep.targets);
-    const mobile = window.innerWidth <= 900;
-    const hud = document.querySelector(".walkthrough-hud")?.getBoundingClientRect();
-    const lifted = hudOnTopRef.current;
-    const lift = mobile && elements.some((el) => {
-      const rect = el.getBoundingClientRect();
-      if (el.closest("#navDock, .sidenav, .watch-dock, .watch-strip, dialog")) return true;
-      const compact = rect.height > 0 && rect.height <= 200;
-      const hudLine = lifted ? window.innerHeight - mobileBottomChrome() - 8 : (hud?.top ?? window.innerHeight);
-      return compact && rect.bottom > hudLine + 4 && rect.top < window.innerHeight;
-    });
-    if (lift !== lifted) {
-      hudOnTopRef.current = lift;
-      setHudOnTop(lift);
-    }
-    const box = unionRects(elements, currentStep.padding ?? 12, lift);
-    setSpotlight(box);
+    publishStage(getStageClearance(view.hudOnTop));
+    const box = unionRects(resolveElements(view.targets), currentStep.padding ?? 12, view.hudOnTop);
+    setSpotlight((prev) => prev && box && prev.left === box.left && prev.top === box.top
+      && prev.width === box.width && prev.height === box.height ? prev : box);
   }, [open, currentStep]);
 
-  // Automatically frame the active target inside the dedicated stage between top & bottom bars.
-  const autoFrameStage = useCallback(async () => {
-    if (!open || !currentStep) return;
-    const elements = resolveElements(currentStep.targets);
-    if (!elements.length) return;
+  /** How far the page must scroll to bring this box, or the active target, onto the stage. */
+  const framingDelta = useCallback((focus?: Element | null) => {
+    const view = viewRef.current;
+    const clearance = getStageClearance(view.hudOnTop);
+    const stageTop = clearance.top + 8;
+    const stageBottom = window.innerHeight - clearance.bottom - 8;
+    const stageHeight = Math.max(120, stageBottom - stageTop);
 
     let minTop = Infinity;
     let maxBottom = -Infinity;
-    for (const el of elements) {
-      const st = window.getComputedStyle(el);
-      if (st.position === "fixed") continue;
-      const r = el.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0) continue;
+    for (const el of view.targets ? resolveElements(view.targets) : []) {
+      const r = measuredRect(el);
+      if (!r || isPinned(el)) continue;
       minTop = Math.min(minTop, r.top);
       maxBottom = Math.max(maxBottom, r.bottom);
     }
+    const point = focus && !isPinned(focus) ? measuredRect(focus) : null;
+    let height = maxBottom - minTop;
 
-    if (!Number.isFinite(minTop)) {
-      measureTarget();
-      return;
-    }
-
-    const clearance = getStageClearance(hudOnTopRef.current);
-    const stageTop = clearance.top + 8;
-    const stageBottom = window.innerHeight - clearance.bottom - 8;
-    const stageHeight = Math.max(160, stageBottom - stageTop);
-    const targetHeight = maxBottom - minTop;
-
-    let deltaY = 0;
-    if (targetHeight <= stageHeight) {
-      if (minTop < stageTop || maxBottom > stageBottom) {
-        const stageCenter = stageTop + stageHeight / 2;
-        const targetCenter = minTop + targetHeight / 2;
-        deltaY = targetCenter - stageCenter;
+    if (point && (!Number.isFinite(minTop) || height > stageHeight) && point.height <= stageHeight) {
+      const pointMiddle = point.top + point.height / 2;
+      const visibleFromTop = Number.isFinite(minTop) && pointMiddle - minTop < stageHeight - 24 && point.top >= minTop - 8;
+      if (!visibleFromTop) {
+        minTop = point.top - 12;
+        maxBottom = point.bottom + 12;
+        height = maxBottom - minTop;
       }
-    } else {
-      // Align the top of taller panels cleanly right below the stage header.
-      deltaY = minTop - stageTop;
+    } else if (point && Number.isFinite(minTop) && (point.top < minTop - 8 || point.bottom > maxBottom + 8)) {
+      const span = Math.max(maxBottom, point.bottom) - Math.min(minTop, point.top);
+      minTop = span <= stageHeight ? Math.min(minTop, point.top) : point.top;
+      maxBottom = span <= stageHeight ? Math.max(maxBottom, point.bottom) : point.bottom;
+      height = maxBottom - minTop;
     }
+    if (!Number.isFinite(minTop)) return 0;
 
-    if (Math.abs(deltaY) > 6) {
-      scrollTourTo(tourScrollTop() + deltaY);
-      await new Promise<void>((r) => window.setTimeout(r, 340));
+    if (height <= stageHeight) {
+      if (minTop < stageTop || maxBottom > stageBottom) return minTop + height / 2 - (stageTop + stageHeight / 2);
+      return 0;
+    }
+    // Align the top of taller panels cleanly right below the stage header.
+    return minTop - stageTop;
+  }, []);
+
+  const autoFrameStage = useCallback(async (focus?: Element | null) => {
+    if (!open || !currentStep) return;
+    measureTarget();
+    const deltaY = framingDelta(focus);
+    const from = tourScrollTop();
+    if (Math.abs(deltaY) > 6 && (deltaY > 0 || from > 0)) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      scrollTourTo(from + deltaY, reduce ? "instant" : "smooth");
+      await waitForScroll();
     }
     measureTarget();
-  }, [open, currentStep, measureTarget]);
+  }, [open, currentStep, measureTarget, framingDelta]);
 
   // Block manual wheel / touch scrolling so the tour feels like a locked, self-driving screen.
   useEffect(() => {
     if (!open) return;
     const blockScroll = (ev: Event) => {
       const t = ev.target instanceof Element ? ev.target : null;
-      if (t?.closest(".walkthrough-hud")) return;
-      ev.preventDefault();
+      if (t?.closest(".walkthrough-hud-copy")) return;
+      if (ev.cancelable) ev.preventDefault();
     };
     window.addEventListener("wheel", blockScroll, { passive: false });
     window.addEventListener("touchmove", blockScroll, { passive: false });
@@ -1583,7 +1737,14 @@ export function WalkthroughTour({
   useEffect(() => {
     if (!open || !currentStep) return;
     let cancelled = false;
+    let settled = false;
+    let reframing = false;
+    let lastRetry = 0;
+    let lastFocus = null as Element | null;
     const timers = new Set<number>();
+    setSettledStep(null);
+    closeTourOverlays();
+    setNavLabelsForced(false);
 
     const wait = (ms: number) =>
       new Promise<void>((resolve) => {
@@ -1594,61 +1755,62 @@ export function WalkthroughTour({
         timers.add(id);
       });
 
-    const waitFor = async (selector: string | (() => Element | null), timeoutMs = 1800) => {
+    const waitFor = async (selector: SingleTarget, timeoutMs = 1800) => {
       const start = performance.now();
       while (!cancelled && performance.now() - start < timeoutMs) {
         const found = querySingle(selector);
-        if (found) {
-          const r = found.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0) return found;
-        }
+        // Inputs styled away inside a visible label still count as present.
+        if (found && (measuredRect(found) || (found.matches("input") && found.parentElement && measuredRect(found.parentElement)))) return found;
         await wait(65);
       }
-      return cancelled ? null : querySingle(selector);
+      return null;
     };
 
+    // Like `wait`, a step that was left behind stays paused so it can't touch the page.
     const frameNow = async () => {
-      if (cancelled) return;
-      await autoFrameStage();
+      if (!cancelled) await autoFrameStage();
+      if (cancelled) await new Promise<void>(() => undefined);
     };
 
-    const moveTo = async (
-      selector: string | (() => Element | null),
-      offset?: { rx?: number; ry?: number },
-    ) => {
+    const placeCursor = (x: number, y: number) => {
+      const clearance = getStageClearance(viewRef.current.hudOnTop);
+      const maxY = currentStep.chrome ? window.innerHeight - 24 : window.innerHeight - clearance.bottom - 12;
+      setCursorPos({
+        x: Math.max(4, Math.min(window.innerWidth - 26, x)),
+        y: Math.max(clearance.top - 8, Math.min(maxY, y)),
+        visible: true,
+        clicking: false,
+      });
+    };
+
+    const moveTo = async (selector: SingleTarget, offset?: { rx?: number; ry?: number }) => {
       const el = await waitFor(selector, 1300);
       if (!el || cancelled) return null;
       const bounds = el.getBoundingClientRect();
       if (bounds.left < 0 || bounds.right > window.innerWidth) {
         el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
       }
-      await autoFrameStage();
+      await autoFrameStage(el);
       if (cancelled) return null;
+      lastFocus = el;
       const rect = el.getBoundingClientRect();
-      const rx = offset?.rx ?? 0.5;
-      const ry = offset?.ry ?? 0.5;
-      setCursorPos({
-        x: rect.left + rect.width * rx,
-        y: rect.top + rect.height * ry,
-        visible: true,
-        clicking: false,
-      });
+      // Rest slightly off-center on buttons so their labels stay readable.
+      const isButton = el.matches("button, a");
+      placeCursor(rect.left + rect.width * (offset?.rx ?? (isButton && rect.width > 90 ? 0.75 : 0.5)),
+        rect.top + rect.height * (offset?.ry ?? (isButton ? 0.68 : 0.5)));
       measureTarget();
-      await wait(760);
+      await wait(700);
       measureTarget();
       return cancelled ? null : el;
     };
 
-    const click = async (
-      selector: string | (() => Element | null),
-      opts?: { triggerDomClick?: boolean },
-    ) => {
+    const click = async (selector: SingleTarget, opts?: { triggerDomClick?: boolean }) => {
       const el = await moveTo(selector);
       if (!el || cancelled) return null;
-      await wait(200);
+      await wait(120);
       if (cancelled) return null;
       setCursorPos((prev) => ({ ...prev, clicking: true }));
-      await wait(230);
+      await wait(220);
       if (!cancelled && (opts?.triggerDomClick ?? true) && el instanceof HTMLElement) {
         el.click();
       }
@@ -1660,40 +1822,47 @@ export function WalkthroughTour({
       return cancelled ? null : el;
     };
 
-    const sweepHorizontally = async (
-      selector: string,
-      fromRatio: number,
-      toRatio: number,
-      durationMs = 1850,
-    ) => {
+    const sweepHorizontally = async (selector: string, fromRatio: number, toRatio: number, durationMs = 1850) => {
       const el = await waitFor(selector, 1600);
       if (!el || cancelled) return;
-      await autoFrameStage();
-      const rect = el.getBoundingClientRect();
-      const y = rect.top + rect.height * 0.46;
+      await autoFrameStage(el);
+      lastFocus = el;
+      let rect = el.getBoundingClientRect();
       const stepsCount = 26;
       const stepWait = Math.max(32, Math.round(durationMs / stepsCount));
       for (let i = 0; i <= stepsCount; i++) {
         if (cancelled) return;
+        rect = el.getBoundingClientRect();
+        const y = rect.top + rect.height * 0.46;
         const t = i / stepsCount;
         const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-        const ratio = fromRatio + (toRatio - fromRatio) * eased;
-        const x = rect.left + rect.width * ratio;
-        setCursorPos({ x, y, visible: true, clicking: false });
-        el.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: x, clientY: y }));
+        const x = rect.left + rect.width * (fromRatio + (toRatio - fromRatio) * eased);
+        placeCursor(x, y);
+        const hit = Array.from(el.querySelectorAll(":scope > rect[fill='transparent']")).find((node) => {
+          const r = node.getBoundingClientRect();
+          return x >= r.left && x <= r.right;
+        });
+        (hit ?? el).dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: x, clientY: y }));
         measureTarget();
         await wait(stepWait);
       }
       measureTarget();
     };
 
+    const hide = () => {
+      lastFocus = null;
+      if (!cancelled) setCursorPos((prev) => ({ ...prev, visible: false, clicking: false }));
+    };
+
+    // Steps left behind while a navigation was pending must not steer the next step.
+    const guarded = new Proxy({} as WalkthroughDriver, {
+      get: (_, name: keyof WalkthroughDriver) => (...args: unknown[]) => {
+        if (!cancelled) (driverRef.current[name] as (...values: unknown[]) => void)(...args);
+      },
+    });
+
     const cursorApi: CursorAction = {
-      moveTo,
-      click,
-      sweepHorizontally,
-      wait,
-      waitFor,
-      frameNow,
+      moveTo, click, sweepHorizontally, wait, waitFor, frameNow, hide,
       isCancelled: () => cancelled,
     };
 
@@ -1706,15 +1875,37 @@ export function WalkthroughTour({
 
     void (async () => {
       try {
-        await currentStep.run(driverRef.current, cursorApi);
+        await currentStep.run(guarded, cursorApi);
+      } catch (error) {
+        console.error("Walkthrough step failed", currentStep.id, error);
       } finally {
         if (!cancelled) {
-          await autoFrameStage();
+          await wait(120);
+          await autoFrameStage(lastFocus?.isConnected ? lastFocus : null);
+          if (!cancelled) {
+            settled = true;
+            setSettledStep(currentStep.id);
+          }
         }
       }
     })();
 
-    const poll = window.setInterval(measureTarget, 150);
+    const poll = window.setInterval(() => {
+      measureTarget();
+      // Data that arrives late can move the target off the stage.
+      if (!settled || reframing) return;
+      const focus = lastFocus?.isConnected ? lastFocus : null;
+      const from = tourScrollTop();
+      const delta = framingDelta(focus);
+      if (Math.abs(delta) > 24 && (delta > 0 || from > 0) && Math.abs(delta - lastRetry) > 4) {
+        lastRetry = delta;
+        reframing = true;
+        void autoFrameStage(focus).then(() => {
+          reframing = false;
+          if (Math.abs(tourScrollTop() - from) > 8) hide();
+        });
+      }
+    }, 200);
     window.addEventListener("resize", measureTarget);
     window.addEventListener("scroll", measureTarget, true);
     document.body.addEventListener("scroll", measureTarget, { passive: true });
@@ -1722,13 +1913,15 @@ export function WalkthroughTour({
     return () => {
       cancelled = true;
       currentStep.cleanup?.();
+      closeTourOverlays();
+      setNavLabelsForced(false);
       timers.forEach((id) => window.clearTimeout(id));
       window.clearInterval(poll);
       window.removeEventListener("resize", measureTarget);
       window.removeEventListener("scroll", measureTarget, true);
       document.body.removeEventListener("scroll", measureTarget);
     };
-  }, [open, stepIndex, currentStep, measureTarget, autoFrameStage]);
+  }, [open, stepIndex, currentStep, measureTarget, autoFrameStage, framingDelta]);
 
   useEffect(() => {
     if (!open) return;
@@ -1738,29 +1931,25 @@ export function WalkthroughTour({
         if (allowSkip) onClose();
       } else if (ev.key === "ArrowRight") {
         ev.preventDefault();
-        setStepIndex((idx) => {
-          if (idx >= steps.length - 1) {
-            onClose();
-            return idx;
-          }
-          return idx + 1;
-        });
+        if (stepIndex >= steps.length - 1) onClose();
+        else setStepIndex(stepIndex + 1);
       } else if (ev.key === "ArrowLeft") {
         ev.preventDefault();
-        setStepIndex((idx) => Math.max(0, idx - 1));
+        setStepIndex(Math.max(0, stepIndex - 1));
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, steps.length, allowSkip, onClose]);
+  }, [open, stepIndex, steps.length, allowSkip, onClose]);
 
-  if (!open || !currentStep) return null;
+  if (!open || !currentStep || !copy) return null;
 
   const isLast = stepIndex >= steps.length - 1;
   const progressPct = ((stepIndex + 1) / steps.length) * 100;
 
   return (
-    <div className="walkthrough-layer" role="dialog" aria-modal="true" aria-label="Intrisal interactive walkthrough">
+    <div className="walkthrough-layer" role="dialog" aria-modal="true" aria-label="Intrisal interactive walkthrough"
+      data-step={currentStep.id} data-settled={settledStep === currentStep.id || undefined}>
       <div className="walkthrough-shield" aria-hidden="true" />
 
       {spotlight ? (
@@ -1801,7 +1990,6 @@ export function WalkthroughTour({
               fill="currentColor"
               stroke="rgba(10, 12, 18, 0.9)"
               strokeWidth="1.6"
-              strokeLinejoin="round"
             />
           </svg>
         </div>
@@ -1820,9 +2008,10 @@ export function WalkthroughTour({
               <span className="walkthrough-counter">
                 {stepIndex + 1} / {steps.length}
               </span>
+              <span className="walkthrough-demo-pill walkthrough-hud-demo">{allowSkip ? "Demo" : "Demo · Required"}</span>
             </div>
-            <h3 className="walkthrough-title">{currentStep.title}</h3>
-            <p className="walkthrough-body">{currentStep.body}</p>
+            <h3 className="walkthrough-title">{copy.title}</h3>
+            <p className="walkthrough-body">{copy.body}</p>
           </div>
 
           <div className="walkthrough-nav-btns">

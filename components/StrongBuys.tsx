@@ -95,7 +95,7 @@ type SectorFilter = (typeof SECTOR_OPTIONS)[number];
 
 // The panel unmounts when opening a stock. Keep selections for this browser tab.
 let rememberedPortfolioView = false;
-let rememberedFilters = {
+const DEFAULT_FILTERS = {
   sort: "marketCap" as StrongBuySort,
   selectedSignals: new Set<SignalFilter>(DEFAULT_SIGNAL_FILTERS),
   selectedRisks: new Set<RiskFilter>(RISK_OPTIONS),
@@ -106,10 +106,12 @@ let rememberedFilters = {
   minimumRevenueGrowth: 5,
   revenueGrowthYears: 1,
 };
+let rememberedFilters = DEFAULT_FILTERS;
 
 export function StrongBuysPanel({
-  onSelect, onAdd, watchlist, watchlistReady,
+  onSelect, onAdd, watchlist, watchlistReady, sandbox = false,
 }: {
+  sandbox?: boolean;
   onSelect: (ticker: string) => void;
   onAdd: (ticker: string) => void;
   watchlist: string[];
@@ -122,37 +124,40 @@ export function StrongBuysPanel({
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(PREVIEW_SIZE);
-  const [portfolios, setPortfolios] = useState(rememberedPortfolioView);
+  // Walkthroughs start from the defaults and leave the user's selections alone.
+  const initialFilters = sandbox ? DEFAULT_FILTERS : rememberedFilters;
+  const [portfolios, setPortfolios] = useState(sandbox ? false : rememberedPortfolioView);
   const panel = useRef<HTMLElement>(null);
   function switchView(next: boolean) {
     setFiltersOpen(false);
-    rememberedPortfolioView = next;
+    if (!sandbox) rememberedPortfolioView = next;
     setPortfolios(next);
     if (panel.current && panel.current.getBoundingClientRect().top < 0) {
       panel.current.scrollIntoView({ block: "start" });
     }
   }
-  const [sort, setSort] = useState(rememberedFilters.sort);
+  const [sort, setSort] = useState(initialFilters.sort);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [selectedSignals, setSelectedSignals] = useState(rememberedFilters.selectedSignals);
-  const [selectedRisks, setSelectedRisks] = useState(rememberedFilters.selectedRisks);
-  const [selectedSectors, setSelectedSectors] = useState(rememberedFilters.selectedSectors);
+  const [selectedSignals, setSelectedSignals] = useState(initialFilters.selectedSignals);
+  const [selectedRisks, setSelectedRisks] = useState(initialFilters.selectedRisks);
+  const [selectedSectors, setSelectedSectors] = useState(initialFilters.selectedSectors);
   const [industryQuery, setIndustryQuery] = useState("");
-  const [selectedIndustry, setSelectedIndustry] = useState(rememberedFilters.selectedIndustry);
-  const [includeCaution, setIncludeCaution] = useState(rememberedFilters.includeCaution);
-  const [revenueGrowthEnabled, setRevenueGrowthEnabled] = useState(rememberedFilters.revenueGrowthEnabled);
-  const [revenueGrowthYears, setRevenueGrowthYears] = useState(rememberedFilters.revenueGrowthYears);
-  const [minimumRevenueGrowth, setMinimumRevenueGrowth] = useState(rememberedFilters.minimumRevenueGrowth);
+  const [selectedIndustry, setSelectedIndustry] = useState(initialFilters.selectedIndustry);
+  const [includeCaution, setIncludeCaution] = useState(initialFilters.includeCaution);
+  const [revenueGrowthEnabled, setRevenueGrowthEnabled] = useState(initialFilters.revenueGrowthEnabled);
+  const [revenueGrowthYears, setRevenueGrowthYears] = useState(initialFilters.revenueGrowthYears);
+  const [minimumRevenueGrowth, setMinimumRevenueGrowth] = useState(initialFilters.minimumRevenueGrowth);
   const filtersRef = useRef<HTMLDivElement>(null);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const hadCacheOnMount = useRef(cachedRows !== null);
 
   useEffect(() => {
+    if (sandbox) return;
     rememberedFilters = {
       sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry,
       includeCaution, revenueGrowthEnabled, minimumRevenueGrowth, revenueGrowthYears,
     };
-  }, [sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry,
+  }, [sandbox, sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry,
     includeCaution, revenueGrowthEnabled, minimumRevenueGrowth, revenueGrowthYears]);
 
   useEffect(() => {

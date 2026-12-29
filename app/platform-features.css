@@ -256,9 +256,15 @@ html:has(.walkthrough-layer) {
 html:has(.walkthrough-layer)::-webkit-scrollbar {
   display: none;
 }
+html:root:has(.walkthrough-layer) {
+  --tour-stage-height: calc(100dvh - var(--tour-stage-top, 72px) - var(--tour-stage-bottom, 200px));
+}
 body:has(.walkthrough-layer) .shell {
   padding-top: 64px;
-  padding-bottom: 240px;
+  padding-bottom: calc(var(--tour-stage-bottom, 200px) + 120px);
+}
+body:has(.walkthrough-layer) .compare-launch:disabled {
+  opacity: 1;
 }
 html[data-walkthrough-show-nav] .sidenav a .nav-label {
   --nav-label-opacity: 1;
@@ -266,13 +272,13 @@ html[data-walkthrough-show-nav] .sidenav a .nav-label {
 }
 body:has(.walkthrough-layer) .fundamental-dialog[open] {
   position: fixed;
-  top: 68px;
-  bottom: 176px;
+  top: var(--tour-stage-top, 72px);
+  bottom: var(--tour-stage-bottom, 200px);
   left: 0;
   right: 0;
   width: min(860px, calc(100vw - 36px));
   height: fit-content;
-  max-height: calc(100dvh - 246px);
+  max-height: var(--tour-stage-height);
   z-index: 860;
   margin: auto;
   overflow: hidden;
@@ -285,6 +291,57 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   width: auto;
   max-width: 100%;
   margin: 8px auto;
+}
+
+/* Keep overlays demonstrated by the tour inside the stage between its bars. */
+html body:has(.walkthrough-layer) > dialog.cmp[open] {
+  position: fixed;
+  inset: var(--tour-stage-top, 72px) 0 var(--tour-stage-bottom, 200px);
+  z-index: 900;
+  box-sizing: border-box;
+  width: min(680px, calc(100vw - 28px));
+  height: fit-content;
+  min-height: 0;
+  max-height: var(--tour-stage-height);
+  margin: auto;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+html body:has(.walkthrough-layer) > dialog.stock-context[open] {
+  display: flex;
+  flex-direction: column;
+  padding-block: 8px;
+}
+html body:has(.walkthrough-layer) > dialog.stock-context[open] > .cmp-shell {
+  min-height: 0;
+  max-height: 100%;
+}
+html body:has(.walkthrough-layer) > :is(.watchlist-digest-overlay, .alert-modal-backdrop, .hold-plan-backdrop) {
+  z-index: 900;
+  padding: var(--tour-stage-top, 72px) 14px var(--tour-stage-bottom, 200px);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+}
+html body:has(.walkthrough-layer) :is(.watchlist-digest-overlay > .watchlist-digest-panel, .alert-modal-backdrop > .alert-modal, .hold-plan-backdrop > .hold-plan-modal) {
+  box-sizing: border-box;
+  min-height: 0;
+  max-height: min(760px, var(--tour-stage-height));
+  margin-block: 0;
+  align-self: center;
+}
+html body:has(.walkthrough-layer) .alert-modal-backdrop > .alert-modal {
+  overflow: auto;
+}
+html body:has(.walkthrough-layer) :is(.signal-history-menu, .menu.menu-compact) {
+  max-height: max(200px, calc(var(--tour-stage-height) - 90px));
+  overflow-y: auto;
+}
+html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
+  max-height: min(540px, max(240px, var(--tour-stage-height)));
+}
+.walkthrough-hud-demo {
+  display: none;
 }
 
 .walkthrough-layer {
@@ -600,28 +657,47 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
   outline-offset: 2px;
 }
 @media (max-width: 900px) {
-  body:has(.walkthrough-layer) .shell {
-    padding-top: 56px;
-    padding-bottom: calc(var(--mobile-nav-height, 68px) + 196px);
+  /* On compact screens the stage drops chrome the current step doesn't use. */
+  html body:has(.walkthrough-layer) .shell {
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(var(--tour-stage-bottom, 260px) + 160px);
   }
+  html body:has(.walkthrough-layer) :is(.stock-topbar, .layout.stock .search-dock),
+  html:not([data-walkthrough-chrome]) body:has(.walkthrough-layer) .shell .sidenav,
+  html:not([data-walkthrough-chrome="watch"]) body:has(.walkthrough-layer) .layout:not(.home) .watch-dock {
+    display: none;
+  }
+  html body:has(.walkthrough-layer) .layout.stock {
+    padding-top: 0;
+  }
+  html body:has(.walkthrough-layer) .layout.stock .stock-analysis-controls {
+    position: relative;
+    top: auto;
+  }
+  html body:has(.walkthrough-layer) .research .signal-history-filter-menu:not([hidden]) {
+    inset: var(--tour-stage-top, 20px) 14px auto;
+    width: auto;
+    max-width: 480px;
+    margin-inline: auto;
+  }
+  .walkthrough-topbar {
+    display: none;
+  }
+  .walkthrough-hud-demo {
+    display: inline-block;
+    margin-inline-start: auto;
+    padding: 2px 8px;
+  }
+  .walkthrough-hud,
   .walkthrough-hud:not(.is-top) {
-    bottom: calc(var(--mobile-nav-height, 68px) + 8px);
+    bottom: max(10px, env(safe-area-inset-bottom));
   }
-  body:has(.walkthrough-layer):has(.layout:not(.home) .watch-strip) .walkthrough-hud:not(.is-top) {
-    bottom: calc(var(--mobile-nav-height, 68px) + 92px);
-  }
-  body:has(.walkthrough-layer):has(.layout:not(.home) .watch-strip) .shell {
-    padding-bottom: calc(var(--mobile-nav-height, 68px) + 280px);
-  }
-  body:has(.walkthrough-layer) .walkthrough-hud.is-top {
-    top: calc(max(8px, env(safe-area-inset-top)) + 48px);
+  .walkthrough-hud.is-top {
+    top: max(10px, env(safe-area-inset-top));
+    bottom: auto;
   }
 }
 @media (max-width: 640px) {
-  body:has(.walkthrough-layer) .shell {
-    padding-top: 56px;
-    padding-bottom: calc(var(--mobile-nav-height, 68px) + 210px);
-  }
   .walkthrough-topbar {
     top: max(8px, env(safe-area-inset-top));
     width: calc(100vw - 16px);
@@ -639,9 +715,6 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
     width: calc(100vw - 16px);
     padding: 11px 14px 12px;
     border-radius: 16px;
-  }
-  .walkthrough-hud.is-top {
-    top: calc(max(8px, env(safe-area-inset-top)) + 48px);
   }
   .walkthrough-progress {
     margin-bottom: 9px;
@@ -667,7 +740,7 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
     margin-inline-end: auto;
   }
   .walkthrough-hud-copy {
-    max-height: 24dvh;
+    max-height: 30dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -679,10 +752,7 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
     font-size: 13px;
   }
   body:has(.walkthrough-layer) .fundamental-dialog[open] {
-    top: 56px;
-    bottom: 200px;
-    width: calc(100vw - 16px);
-    max-height: calc(100dvh - 260px);
+    width: calc(100vw - 28px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

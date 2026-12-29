@@ -28,7 +28,10 @@ export function SignalExplanation({ ticker, isFund, signal, availability, riskOv
   const [closing, setClosing] = useState(false);
   const bindDialog = useCallback((node: HTMLDialogElement | null) => {
     dialog.current = node;
-    if (node && !node.open) node.showModal();
+    if (!node || node.open) return;
+    // A modal dialog would make the walkthrough controls inert.
+    if (document.querySelector(".walkthrough-layer")) node.show();
+    else node.showModal();
   }, []);
 
   function close() {

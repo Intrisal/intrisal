@@ -206,7 +206,9 @@ function WatchPanel({
   ownerId,
   signalAlerts,
   watchlistReady = true,
+  sandbox = false,
 }: {
+  sandbox?: boolean;
   picker?: Picker;
   watchlist: string[];
   selected: string;
@@ -221,7 +223,7 @@ function WatchPanel({
   const [searchOpen, setSearchOpen] = useState(false);
   const focusSearch = useCallback((field: HTMLInputElement | null) => { if (searchOpen) field?.focus(); }, [searchOpen]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [sort, setSort] = useAccountWatchSort(ownerId);
+  const [sort, setSort] = useAccountWatchSort(sandbox ? undefined : ownerId);
   const [riskRanks, setRiskRanks] = useState<Record<string, number | null>>({});
   const updateRiskLevel = useCallback((ticker: string, level: MuseTag["exposure"] | null) => {
     const rank = level === null ? null : watchRiskRank[level];
@@ -314,7 +316,7 @@ function WatchPanel({
             <tbody key={picker?.name} className="watch-list-content" data-waiting={!error && rows.some(row => !row.snap) || undefined}>{visibleRows.length ? visibleRows.map(({ tk, snap, overall, value, pe }, index) => {
               const name = snap?.name ?? nameOf(tk);
               const missing = loading && !snap ? <WatchLoadingDots /> : "—";
-              const alertSignals = ownerId && signalAlerts ? signalAlerts.getRule(tk) : [];
+              const alertSignals = ownerId && signalAlerts && !sandbox ? signalAlerts.getRule(tk) : [];
               return <tr key={tk} style={{
                 "--watch-loading-row": index % 12,
               } as CSSProperties}>
@@ -355,7 +357,7 @@ function WatchPanel({
                       companyName={name}
                       variant="chip"
                       activeSignals={alertSignals}
-                      onSave={(signals) => signalAlerts.setRule(tk, signals)}
+                      onSave={(signals) => { if (!sandbox) signalAlerts.setRule(tk, signals); }}
                     />
                   </td>
                 ) : null}
@@ -383,7 +385,7 @@ function PortfolioPanel({ view, ownerId, watchlistReady, sandbox = false, onBack
     <section className="panels watchlist-panels" id="panels">
       {view === "watchlist" ? (
         <div key="watchlist" className="watchlist-view" id="watchlist-view" aria-live="polite">
-          <WatchPanel {...props} ownerId={ownerId} watchlistReady={watchlistReady || sandbox} />
+          <WatchPanel key={sandbox ? "tour" : "live"} {...props} ownerId={ownerId} watchlistReady={watchlistReady || sandbox} sandbox={sandbox} />
         </div>
       ) : (
         <div key="holdings" className="watchlist-view" id="holdings-view">
@@ -395,7 +397,7 @@ function PortfolioPanel({ view, ownerId, watchlistReady, sandbox = false, onBack
               ownerId={ownerId ?? "sandbox"}
               watchlist={props.watchlist}
               onSelect={props.onSelect}
-              watchlistReady={watchlistReady}
+              watchlistReady={watchlistReady || sandbox}
               sandbox={sandbox}
               onBacktest={onBacktest}
             />
@@ -660,7 +662,8 @@ export function Panels({
   if (section === "strong-buys") {
     body = (
       <StrongBuysPanel
-        key="strong-buys"
+        key={sandbox ? "strong-buys-sandbox" : "strong-buys"}
+        sandbox={sandbox}
         onSelect={onSelect}
         onAdd={onAdd}
         watchlist={watchlist}
