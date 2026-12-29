@@ -14,6 +14,7 @@ import { baselineBands } from "@/lib/baselineBands";
 import type { GraphOverview } from "@/lib/companyData";
 import { DAY_MS } from "@/lib/fiscalQuarter";
 import { movingAverageSeries, stockSignalClass, type SignalFactorAvailability, type StockSignal } from "@/lib/stockSignal";
+import { rsi14 } from "@/lib/rsi";
 import { graphHoverSignal, recentSignalChanges, type SignalChange } from "@/lib/signalHistory";
 import { recentTrendChanges, trendClass, type TrendChange } from "@/lib/trendHistory";
 import type { HistoryState } from "@/lib/useMarketData";
@@ -691,7 +692,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   valuationHistories: ValuationHistories;
   onRequestValuation?: () => void;
 }) {
-  const latestEarnings = earnings?.latest;
+
   const [showEarnings, setShowEarnings] = useState(false);
   const [totalReturnTicker, setTotalReturnTicker] = useState<string | null>(null);
   const showTotalReturn = totalReturnTicker === ticker;
@@ -802,7 +803,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const priceDate = newerQuote?.priceAsOf ?? history?.asOf;
   const hasFilings = snapshot?.sources.fundamentals === "edgar";
   // Never substitute sample placeholders for filing-backed fields — show N/A instead of a fake number.
-  const marketCapBillions = hasFilings ? snapshot.marketCapBillions : null;
+  const currentCap = hasFilings ? snapshot.marketCapBillions : null;
   const dividendYieldPercent = hasFilings ? snapshot.dividendYieldPercent : null;
   const signal = snapshot?.signal ?? null;
   const signalLoading = snapshotLoading;
@@ -902,8 +903,10 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const year = chart.closes.slice(-252).filter((value) => value > 0 && Number.isFinite(value));
   const lowCandidate = history?.low52 && history.low52 > 0 ? history.low52 : null;
   const highCandidate = history?.high52 && history.high52 > 0 ? history.high52 : null;
-  const low = lowCandidate ?? (year.length ? Math.min(...year) : null);
-  const high = highCandidate ?? (year.length ? Math.max(...year) : null);
+  const historicalLow = lowCandidate ?? (year.length ? Math.min(...year) : null);
+  const historicalHigh = highCandidate ?? (year.length ? Math.max(...year) : null);
+  const low = price && historicalLow ? Math.min(price, historicalLow) : historicalLow;
+  const high = price && historicalHigh ? Math.max(price, historicalHigh) : historicalHigh;
   const adjustedClose = history?.closes.at(-1);
   const allTimeHigh = history?.allTimeClosingHigh;
   const gainToHigh = adjustedClose && adjustedClose > 0 && allTimeHigh && allTimeHigh > 0
@@ -915,14 +918,9 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     // A partial history has no prices before its first session. Don't report
     // crossover events until the long SMA has had a full window to warm up.
     const start = history?.hasOlder ? 199 : 0;
-    return recentTrendChanges(chart.dates.slice(start), chart.shortSma.slice(start), chart.longSma.slice(start), 3);
+    return recentTrendChanges(chart.dates.slice(start), chart.shortSma.slice(start), chart.longSma.slice(start), Infinity);
   }, [chart, history?.hasOlder]);
-  const short = chart.shortSma.at(-1);
-  const long = chart.longSma.at(-1);
-  const currentTrend = trendChanges[0]?.to ?? (history?.hasOlder && short !== undefined && long !== undefined
-    ? short >= long ? "Bullish" : "Bearish"
-    : undefined);
-  const cross = currentTrend ? { name: `${currentTrend} Trend` as const, up: currentTrend === "Bullish" } : undefined;
+
 
   const { ranges, options: rangeOptions } = graphRanges(chart.dates, STOCK_RANGE_OPTIONS, !isFund,
     history?.hasOlder ? history.earliestDate : undefined);
@@ -970,12 +968,34 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const earningsInRange = canShowEarnings
     ? (earnings?.dates ?? []).filter(date => date >= rangeDates[0]! && date <= rangeDates.at(-1)!)
     : [];
+  const [showRsi, setShowRsi] = useState(false);
+  const previewRsi = !isFund;
+  const momentum = useMemo(() => previewRsi ? rsi14(chart.closes) : [], [previewRsi, chart.closes]);
   const scrubActive = scrubIndex !== null && scrubIndex >= 0 && scrubIndex < rangeCloses.length;
+  const trendIndex = scrubActive ? rangeStart + scrubIndex : chart.closes.length - 1;
+  const trendDate = chart.dates[trendIndex];
+  const visibleChanges = trendChanges.filter(change => trendDate && change.date <= trendDate).slice(0, 3);
+  const short = chart.shortSma[trendIndex];
+  const long = chart.longSma[trendIndex];
+  const trendAvailable = trendIndex >= (history?.hasOlder ? 199 : 0) &&
+    short !== undefined && long !== undefined && (history?.hasOlder || visibleChanges.length > 0);
+  const cross = trendAvailable
+    ? { name: short >= long ? "Bullish Trend" : "Bearish Trend", up: short >= long }
+    : undefined;
   const scrubReturn = scrubActive
     ? (rangeCloses[scrubIndex]! / rangeCloses[0]! - 1) * 100
     : rangeReturn;
+  const rsi = scrubActive ? momentum[rangeStart + scrubIndex] : momentum.at(-1);
   const scrubPrice = scrubActive ? rangeCloses[scrubIndex]! : null;
+  // Estimate with current shares and split-adjusted prices, excluding reinvested dividends.
+  const historicalPrice = scrubActive ? priceOnlyChart?.closes[rangeStart + scrubIndex] : null;
+  const marketCapBillions = !scrubActive ? currentCap
+    : currentCap && historicalPrice && quote?.price && quote.price > 0
+      ? currentCap * historicalPrice / quote.price : null;
   const scrubDate = scrubActive ? rangeDates[scrubIndex]! : null;
+  const historicalDate = scrubDate && scrubDate < chart.dates.at(-1)! ? scrubDate : null;
+  const historicalStamp = historicalDate && <time className="historical-date" dateTime={historicalDate}>{CLOSE_DATE_FORMAT.format(new Date(historicalDate + "T00:00:00Z"))}</time>;
+  const historicalClass = historicalDate ? "historical-value" : undefined;
   const scrubSignal = useMemo(() => {
     if (scrubIndex === null || !scrubActive) return null;
     const index = rangeStart + scrubIndex;
@@ -1094,6 +1114,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
       </article>
       {isFund && <EtfHoldingsPanel overview={etfOverview} />}
       <aside className="stock-snapshot" aria-label="Signal and market statistics">
+
         <dl>
           <div ref={signalHistoryRef}>
             <dt className="stock-signal-heading">
@@ -1139,22 +1160,22 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
           </div>
           {!isFund && <div className="stock-risk-outlook">
             <dt>Risk Outlook</dt>
-            <dd>
+            <dd className="stock-trend-row">
               <MuseDisruptionContext ticker={ticker} showRiskLabel onRiskFactors={onRiskFactors}
                 fallback={<span className="stock-stat-unavailable">Data unavailable</span>} />
             </dd>
           </div>}
           <div ref={trendHistoryRef} className="stock-market-trend">
-            <dt>Market trend</dt>
+            <dt>Market trend{historicalStamp}</dt>
             <dd className={["stock-trend-row", cross ? (cross.up ? "stock-positive" : "stock-negative") : undefined].filter(Boolean).join(" ")}>
-              {graphDataLoading && !cross
+              {historicalDate && cross ? <span className={historicalClass}>{cross.name}</span> : graphDataLoading && !cross
                 ? loadingPlaceholder
                 : cross?.up
                   ? <SnapshotGlow label={cross.name} />
                   : (cross?.name ?? (chart.closes.length ? "No crossover yet" : "Data unavailable"))}
               {!graphDataLoading && chart.closes.length > 1 && (
                 <TrendHistoryMenu
-                  changes={trendChanges}
+                  changes={visibleChanges}
                   open={trendHistoryOpen}
                   loading={loadingOlder}
                   onToggle={() => {
@@ -1166,6 +1187,28 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
               )}
             </dd>
           </div>
+          {previewRsi && <div>
+            <dt>{showRsi ? "RSI (14)" : "Momentum"}{historicalStamp}</dt>
+                        <dd>
+              <span className="stock-trend-row">
+                <span className={historicalClass} style={{ color: rsi != null && (rsi > 70 || rsi < 30) ? "var(--stock-red)" : "inherit" }}>
+                  {rsi == null ? "—" : showRsi ? rsi.toFixed(1) : rsi > 70 ? "Overbought" : rsi < 30 ? "Oversold" : "Balanced"}
+                </span>
+                <button type="button" className="signal-history-toggle" aria-expanded={showRsi}
+                  aria-label={showRsi ? "Show momentum rating" : "Show RSI details"} onClick={() => setShowRsi(value => !value)}>
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d={showRsi ? "M2 4h12 M2 8h12 M2 12h7" : "M2 13V3 M2 13h12 M4 9l3-4 3 3 4-5"} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              </span>
+              {showRsi && <>
+              <span style={{display:"block", position:"relative", margin:"6px 5px", height:4, borderRadius:4, background:"var(--line)"}}>
+                {[30, 70].map(mark => <small key={mark} style={{position:"absolute", left:mark+"%", top:5, transform:"translateX(-50%)", fontSize:10}}>{mark}</small>)}
+                {rsi != null && <span style={{position:"absolute", left:rsi+"%", top:-2, transform:"translateX(-50%)", width:8, height:8, borderRadius:"50%", background:"currentColor"}} />}
+              </span>
+              </>}
+            </dd>
+          </div>}
           {isFund ? <>
             <div className="stock-etf-assets">
               <dt>Assets</dt>
@@ -1186,32 +1229,24 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
             </div>
           </> : <>
             <div>
-              <dt>Market cap</dt>
-              <dd>
+              <dt title="Historical values use the current share count and split-adjusted closing prices.">Market cap{historicalStamp}</dt>
+              <dd><span className={historicalClass}>
                 {marketCapBillions == null && graphDataLoading ? loadingPlaceholder : marketCapBillions == null
                   ? <span className="stock-stat-unavailable">Data unavailable</span>
                   : marketCapBillions >= 1000
                     ? "$" + fmt(marketCapBillions / 1000, 2) + "T"
-                    : "$" + fmt(marketCapBillions, 2) + "B"}
+                    : "$" + fmt(marketCapBillions, 2) + "B"}</span>
               </dd>
             </div>
             <div>
               <dt>Dividend Yield</dt>
               <dd className="stock-trend-row">
-                {dividendYieldPercent == null ? graphDataLoading ? loadingPlaceholder : <span className="stock-stat-unavailable">Data unavailable</span> : fmt(dividendYieldPercent, 2) + "%"}
+                {dividendYieldPercent == null ? graphDataLoading ? loadingPlaceholder : <span className="stock-stat-unavailable">Data unavailable</span> : <span className={dividendYieldPercent > 2 ? "stock-positive" : undefined}>{fmt(dividendYieldPercent, 2)}%</span>}
                 {!snapshotLoading && (
                   <DividendHistoryMenu key={ticker} ticker={ticker} isFund={snapshot?.isFund ?? false}
                     allowDiscovery={dividendYieldPercent != null && dividendYieldPercent > 0} />
                 )}
               </dd>
-            </div>
-            <div>
-              <dt>Latest earnings</dt>
-              <dd>{latestEarnings ? (
-                <time dateTime={latestEarnings.date}>{CLOSE_DATE_FORMAT.format(new Date(latestEarnings.date))}</time>
-              ) : latestEarnings === undefined ? loadingPlaceholder : (
-                <span className="stock-stat-unavailable">Data unavailable</span>
-              )}</dd>
             </div>
           </>}
           <div>
@@ -1236,3 +1271,23 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     </section>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

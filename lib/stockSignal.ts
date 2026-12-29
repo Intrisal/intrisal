@@ -1,3 +1,4 @@
+import { annualRange } from "./annualRange";
 import type { ValuationOverallSide } from "@/lib/valuationSignal";
 
 export type StockSignal = "Sell" | "Hold" | "Buy" | "Strong Buy";
@@ -148,9 +149,8 @@ export function sanitizeHistory<T extends {
   if (closes.length === history.closes.length || closes.length < 2) return history;
   const price = closes[closes.length - 1];
   const previous = closes[closes.length - 2];
-  const year = closes.slice(-252);
   return { ...history, dates, closes, ...(history.rawCloses ? { rawCloses } : {}), price, change: (price / previous - 1) * 100,
-    high52: Math.max(...year), low52: Math.min(...year) };
+    ...annualRange(dates, closes, price) };
 }
 
 

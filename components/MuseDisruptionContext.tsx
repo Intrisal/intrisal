@@ -24,7 +24,7 @@ const cycle = {
   unknown: null,
 };
 
-type ContextResponse = { tag: MuseTag | null; rubricVersion: string | null };
+type ContextResponse = { sensitivityData?: { beta: number | null; benchmark: string }; tag: MuseTag | null; rubricVersion: string | null };
 const panelTitle = "Risk Outlook";
 const disruptionCache = new Map<string, ContextResponse>();
 const disruptionRequests = new Map<string, Promise<ContextResponse>>();
@@ -136,6 +136,8 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
   const isV3 = result.rubricVersion === businessModelRiskRubricVersion;
   const riskTitle = isV3 ? "Business Model Risk" : result.rubricVersion === disruptionRiskRubricVersion ? "Disruption risk" : "Disruption exposure";
   const riskLevel = tag.business_model_risk ?? tag.exposure;
+  const beta = result.sensitivityData?.beta ?? undefined;
+  const sensitivity = beta === undefined ? null : beta < .85 ? "low" : beta <= 1.1 ? "med" : "high";
   const score = isV3 ? businessRiskScore(ticker, riskLevel, tag.tagged_date) : null;
   const exposureAvailable = riskLevel !== "insufficient-data";
   const cycleAvailable = tag.cyclicality !== "insufficient-data";
@@ -167,10 +169,11 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
   const expandedNotes = overview.filter(item => item.summary !== item.full);
   const cycleEvidence = tag.cyclicality_evidence;
   return <>
-    <button type="button" className="context-trigger" data-risk={riskLevel} aria-haspopup="dialog"
-      data-tooltip={panelTitle + " · " + riskTitle + ": " + risk}
+    {showRiskLabel && <span className="context-risk-label" data-risk={riskLevel} style={{ color: "var(--risk)" }}>{buttonLabel}</span>}
+    <button type="button" className={showRiskLabel ? "signal-history-toggle" : "context-trigger"} data-risk={riskLevel} aria-haspopup="dialog"
+      data-tooltip={showRiskLabel ? undefined : panelTitle + " · " + riskTitle + ": " + risk}
       aria-label={showRiskLabel ? `${ticker} ${buttonLabel}. Open Risk Outlook` : watchlist ? `${ticker} ${riskTitle}: ${risk}. Open Risk Outlook` : `${panelTitle}, ${riskTitle}: ${risk}`}
-      onClick={() => dialog.current?.showModal()}>{buttonLabel}</button>
+      onClick={() => dialog.current?.showModal()}>{showRiskLabel ? <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 1 0 0 13 M8 7v4 M8 4.6v.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg> : buttonLabel}</button>
     {createPortal(<dialog ref={dialog} className="cmp stock-context" aria-labelledby={heading}
       data-risk={riskLevel} data-closing={closing}
       onCancel={event => { event.preventDefault(); close(); }}
@@ -187,7 +190,7 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
           </div>
           <button type="button" aria-label="Close Risk Outlook" onClick={close}>×</button>
         </header>
-        <div className="cmp-matchup">
+        <div className="cmp-matchup" data-beta={sensitivity ? "true" : undefined}>
           <div>
             <small>{riskTitle}</small><b>{risk}</b>
             {score ? (
@@ -216,12 +219,21 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
               </span>
             )}
           </div>
-        </div>
+        {beta !== undefined && sensitivity && <div title="Weekly returns over three years">
+            <small>Market Sensitivity</small>
+            <b className="context-cycle-level" data-risk={sensitivity}>{sensitivityLevels[sensitivity]}</b>
+            <span className="context-score context-cycle-scale" data-risk={sensitivity}>
+              <span className="context-score-caption"><span>Beta vs {result.sensitivityData?.benchmark}</span><strong>{beta.toFixed(2)}</strong></span>
+              <span className="context-score-track" aria-hidden="true">
+                <i style={{ left: sensitivity === "high" ? "100%" : sensitivity === "med" ? "50%" : "0%" }} />
+              </span>
+            </span>
+          </div>}</div>
         {riskSummaries.length > 0 && <section className="context-pair">
           {riskSummaries.map(({ field, summary }) => {
             const trigger = field === "escalation_trigger" || field === "de_escalation_trigger";
             return <div key={field} className={trigger ? "context-escalation" : field === "primary_risk_driver" ? "context-driver" : undefined}
-              data-paired={trigger ? hasBothTriggers : undefined}>
+              data-trigger={trigger ? field : undefined} data-paired={trigger ? hasBothTriggers : undefined}>
               <h3>{overviewHeadings[field]}</h3><p>{summary}</p>
             </div>;
           })}
@@ -285,3 +297,11 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
     </dialog>, document.body)}
   </>;
 }
+
+
+
+
+
+
+
+

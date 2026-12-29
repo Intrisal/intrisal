@@ -11,7 +11,7 @@ function windowPrices(rows:Point[], asOf:string) {
   return [...prices].sort(([a],[b])=>a.localeCompare(b));
 }
 
-export function marketBand(rows:Point[], benchmark:Point[], asOf:string) {
+export function marketMetrics(rows:Point[], benchmark:Point[], asOf:string) {
   const prices = windowPrices(rows,asOf);
   if (prices.length < 480 || Date.parse(asOf)-Date.parse(prices.at(-1)![0]) > 7*day ||
       Date.parse(prices.at(-1)![0])-Date.parse(prices[0][0]) < 720*day) return null;
@@ -44,7 +44,11 @@ export function marketBand(rows:Point[], benchmark:Point[], asOf:string) {
   const x=centered(returns(aligned,2)), y=centered(returns(aligned,1));
   const xx=dot(x,x), xy=dot(x,y), yy=dot(y,y);
   const beta=x.length>=100 && x.length>=weekly.length*.9 && xx>0 && yy>0 && xy*xy/(xx*yy)>=.25 ? xy/xx : null;
-  return priceBand(vol,drawdown,beta);
+  return { beta, band: priceBand(vol,drawdown,beta) };
+}
+
+export function marketBand(rows: Point[], benchmark: Point[], asOf: string) {
+  return marketMetrics(rows, benchmark, asOf)?.band ?? null;
 }
 
 export function priceBand(vol:number, loss:number, beta:number|null) {
@@ -54,3 +58,4 @@ export function priceBand(vol:number, loss:number, beta:number|null) {
   const score=(5*v+3*d+2*b)/(b?10:8);
   return Math.max(v===1 && d===1?1:2,Math.round(score));
 }
+

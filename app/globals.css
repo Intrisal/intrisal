@@ -1,4 +1,4 @@
-﻿button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
 
       :root {
         /* Soft stone page so white panels, docks, and search read as separate surfaces. */
@@ -6076,3 +6076,20 @@
 @media (prefers-reduced-motion:reduce) {
   .advanced-kpis *, .advanced-kpis *::before { animation:none!important; transition:none!important; }
 }
+      .stock-trend-row > .signal-history { margin-inline-start: 0; }
+.stock-snapshot .historical-date {
+  display: inline-block;
+  margin-left: 6px;
+  color: var(--ink-2);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.stock-snapshot span.historical-value {
+  text-shadow: 0 0 7px color-mix(in srgb, currentColor 45%, transparent);
+}
+
+

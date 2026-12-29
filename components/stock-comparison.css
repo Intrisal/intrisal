@@ -211,10 +211,10 @@ html:has(.cmp[open]), body:has(.cmp[open]) { overflow: hidden; }
 
 /* Risk Outlook uses the comparison dialog shell and motion. */
 :where(.context-trigger,.stock-context) { --risk: var(--ink-2); }
-:is(.context-trigger,.stock-context,.context-cycle-level):is([data-risk="low"],[data-risk="very-low"]) { --risk: #08754d; }
+:is(.context-trigger,.stock-context,.context-cycle-level,.context-risk-label):is([data-risk="low"],[data-risk="very-low"]) { --risk: #08754d; }
 [data-risk="med"] { --risk: #865d00; }
 [data-risk="high"] { --risk: #bb302e; }
-[data-theme="dark"] :is(.context-trigger,.stock-context,.context-cycle-level):is([data-risk="low"],[data-risk="very-low"]) { --risk: #57dfab; }
+[data-theme="dark"] :is(.context-trigger,.stock-context,.context-cycle-level,.context-risk-label):is([data-risk="low"],[data-risk="very-low"]) { --risk: #57dfab; }
 [data-theme="dark"] [data-risk="med"] { --risk: #ffda60; }
 [data-theme="dark"] [data-risk="high"] { --risk: #ff837b; }
 :is(button.context-trigger, .context-rating) {
@@ -281,3 +281,28 @@ button.context-trigger:hover { border-color: currentColor; background: color-mix
   .stock-context .cmp-matchup div { padding: 12px; }
   .stock-context section { padding: 14px 0; }
 }
+.stock-context .cmp-matchup[data-beta] { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.stock-context .cmp-matchup[data-beta]::after { display:none; }
+.stock-context .cmp-matchup[data-beta] > div + div { border-left:1px solid var(--line); }
+.stock-context .cmp-matchup[data-beta] div:last-child .context-score-caption { display:flex; justify-content:space-between; }
+@media(max-width:640px) {
+  .stock-context .cmp-matchup[data-beta] { grid-template-columns:1fr; }
+  .stock-context .cmp-matchup[data-beta] > div + div { border-left:0; border-top:1px solid var(--line); }
+}
+.context-escalation[data-trigger="escalation_trigger"] { background: color-mix(in srgb, #ef4444 8%, var(--panel)); }
+.context-escalation[data-trigger="de_escalation_trigger"] { background: color-mix(in srgb, #10b981 9%, var(--panel)); }
+dialog.cmp.stock-context { overflow: hidden; padding-block: 14px; box-sizing: border-box; }
+.stock-context > .cmp-shell {
+  box-sizing: border-box;
+  max-height: calc(92dvh - 30px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-2) transparent;
+}
+.stock-context > .cmp-shell::-webkit-scrollbar { width: 5px; }
+.stock-context > .cmp-shell::-webkit-scrollbar-button { display: none; }
+.stock-context > .cmp-shell::-webkit-scrollbar-thumb { background: var(--ink-2); border-radius: 6px; }
+
+.stock-context > .cmp-shell header { padding-top: 4px; }
+

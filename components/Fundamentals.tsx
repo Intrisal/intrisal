@@ -594,7 +594,7 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
       unit: "percent" as const,
       currency: localCurrency,
       sourceNote: formula,
-      historyRequirement,
+      historyRequirement: key === "roic" ? "The company's latest reported figures don't support a reliable calculation of ROIC." : historyRequirement,
       dataLoading: view.loading,
       unavailableMessage: !view.loading && !view.data ? "Filing data could not be loaded. Try refreshing the page." : undefined,
     };
@@ -699,7 +699,7 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
     const reason = metric.dates.length && !history.dates.length
       ? metric.dates.includes(through)
         ? "This chart needs two consecutive reports, including the latest one."
-        : "The latest report is missing data needed for this chart. Older figures are hidden."
+        : "The company's latest reported figures don't support a reliable calculation of this metric."
       : undefined;
     return <MetricCard key={metric.label} {...metric} {...history}
       unavailableMessage={("unavailableMessage" in metric && metric.unavailableMessage) || reason}
@@ -726,3 +726,6 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
 
 // Keep export for any leftover imports of quarter helpers in other files.
 export { quarterLabelFromEnd };
+
+
+

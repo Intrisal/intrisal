@@ -45,7 +45,8 @@ function averageCapital(html: string, period: string, scale: number, sales: (num
     const pairs = [equity, cash, ...debt].map(pair);
     if (!pairs.every(values => values.length === 2 && values.every(v => v != null && v >= 0))) continue;
     const capital = [0, 1].map(i => pairs[0][i]! - pairs[1][i]! + pairs[2][i]! + pairs[3][i]!);
-    if (capital.every(v => v > 0)) return capital.reduce((sum,v,i)=>sum+v+operatingCash(pairs[1][i]!,sales[i] ?? 0),0)/2;
+    const invested = capital.map((value, i) => value + operatingCash(pairs[1][i]!, sales[i] ?? 0));
+    if (invested.every(value => value > 0)) return (invested[0]! + invested[1]!) / 2;
   }
 }
 
@@ -305,3 +306,4 @@ export function readPreliminaryEarnings(ticker: string, currency: string, stored
     releaseUnavailable: true,
   }));
 }
+

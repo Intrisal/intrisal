@@ -1,3 +1,4 @@
+import { annualRange } from "./annualRange";
 import { normalizedRate } from "@/lib/capitalReturns";
 import { restoreDebt } from "@/lib/secDebt";
 import { supplementalCharts, supplementalPe } from "@/lib/secSupplement";
@@ -1177,7 +1178,7 @@ function cacheAvailablePriceHistory(
   };
 }
 
-const cachedPrices = cacheAvailablePriceHistory("stock-price-history-v5",
+const cachedPrices = cacheAvailablePriceHistory("stock-price-history-v6",
   (ticker, fullHistory) => readPrices(ticker, fullHistory ? Infinity : RECENT_PRICE_LIMIT),
 );
 
@@ -1264,14 +1265,13 @@ function historyFromRows(ticker: string, rows: PriceRow[]): StockHistory | null 
   if (!rows.length) return null;
   const last = rows[0];
   const previous = rows[1];
-  const year = rows.slice(0, 252).map(({ close, adjusted_close }) => adjusted_close ?? close);
   rows.reverse();
   return {
     ticker, symbol: marketstackSymbol(ticker), dates: rows.map(({ date }) => date),
     closes: rows.map(({ close, adjusted_close }) => adjusted_close ?? close),
     rawCloses: rows.map(({ close }) => close),
     price: last.close, change: closingPriceChange(last, previous),
-    high52: Math.max(...year), low52: Math.min(...year), asOf: last.date, source: "marketstack",
+    ...annualRange(rows.map(row => row.date), rows.map(row => row.adjusted_close ?? row.close), last.close), asOf: last.date, source: "marketstack",
   };
 }
 

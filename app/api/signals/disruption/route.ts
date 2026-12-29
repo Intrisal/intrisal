@@ -6,6 +6,19 @@ import { loadDisruptionQuarters } from "@/lib/edgar";
 import { adminData } from "@/lib/adminData";
 import { businessModelRiskRubricVersion, isMuseArchiveTicker, parseMuseDelivery, type MuseTag } from "@/lib/museDisruption";
 
+import { readRiskPrices } from "@/lib/stockStore";
+import { listingExchange, isKnownFund } from "@/lib/market";
+import { marketMetrics } from "@/lib/investMarketRisk";
+
+const riskPrices = unstable_cache(readRiskPrices, ["outlook-prices-v1"], { revalidate: 3600 });
+
+async function sensitivityData(ticker: string) {
+  const benchmark = ["TSX", "TSXV", "CSE", "Cboe Canada"].includes(listingExchange(ticker) ?? "") ? "XIC" : "SPY";
+  const [rows, index] = await Promise.all([riskPrices(ticker), riskPrices(benchmark)]);
+  const date = rows.reduce((latest, row) => row.date > latest ? row.date : latest, "");
+  return { benchmark, beta: marketMetrics(rows, index, date)?.beta ?? null };
+}
+
 const latest = unstable_cache(async (ticker: DisruptionTicker) =>
   disruptionHistory(await loadDisruptionQuarters(ticker)).at(-1) ?? null,
 ["disruption-watch-v1"], { revalidate: 3600 });
@@ -25,7 +38,7 @@ export async function GET(request: Request) {
           return NextResponse.json({ error: "Invalid Risk Outlook preview" }, { status: 503 });
         }
         return NextResponse.json(
-          { tag: delivery.tags.find(tag => tag.ticker === ticker) ?? null, rubricVersion: delivery.rubric_version, preview: true },
+          { tag: delivery.tags.find(tag => tag.ticker === ticker) ?? null, rubricVersion: delivery.rubric_version, preview: true, sensitivityData: await sensitivityData(ticker).catch(() => null) },
           { headers: { "Cache-Control": "private, no-store" } },
         );
       }
@@ -33,7 +46,8 @@ export async function GET(request: Request) {
         "rpc/read_muse_disruption", { body: { p_ticker: ticker } },
       );
       return NextResponse.json(
-        { tag: snapshot?.tag ?? null, rubricVersion: snapshot?.rubric_version ?? null },
+        { tag: snapshot?.tag ?? null, rubricVersion: snapshot?.rubric_version ?? null,
+          sensitivityData: snapshot?.tag && !isKnownFund(ticker) ? await sensitivityData(ticker).catch(() => null) : null },
         { headers: { "Cache-Control": "private, no-store" } },
       );
     } catch {
@@ -55,3 +69,5 @@ export async function GET(request: Request) {
     headers: { "Cache-Control": "private, max-age=300" },
   });
 }
+
+

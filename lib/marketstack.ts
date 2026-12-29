@@ -1,3 +1,4 @@
+import { annualRange } from "./annualRange";
 import { isCanadianFund, normalizeTicker } from "@/lib/market";
 
 // Marketstack is called by the scheduled price worker.
@@ -145,7 +146,6 @@ function buildHistory(ticker: string, bars: EodBar[]): StockHistory {
   const price = closes[closes.length - 1];
   const prev = closes.length > 1 ? closes[closes.length - 2] : price;
   const change = prev ? ((price - prev) / prev) * 100 : 0;
-  const year = closes.slice(-252);
   return {
     symbol: marketstackSymbol(ticker),
     ticker: ticker.toUpperCase(),
@@ -154,8 +154,7 @@ function buildHistory(ticker: string, bars: EodBar[]): StockHistory {
     rawCloses: sorted.map((bar) => bar.rawClose ?? null),
     price,
     change,
-    high52: year.length ? Math.max(...year) : price,
-    low52: year.length ? Math.min(...year) : price,
+    ...annualRange(dates, closes, price, sorted),
     asOf: dates[dates.length - 1] ?? "",
     source: "marketstack",
   };

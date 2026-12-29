@@ -1240,6 +1240,16 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     return result;
   }
   const equity = instants(["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest", "StockholdersEquity", "Equity"]);
+  // Reconstruct missing consolidated equity only from matching balance sheets.
+  // Redeemable interests can sit outside both liabilities and common equity.
+  const liabilities = instants(["Liabilities"]);
+  const temporaryEquity = instants(["TemporaryEquityCarryingAmount", "RedeemableNoncontrollingInterestEquityCarryingAmount"]);
+  for (const [end, assets] of instants(["Assets"])) {
+    const owed = liabilities.get(end);
+    if (!equity.has(end) && assets > 0 && owed != null && owed >= 0 && !temporaryEquity.get(end)) {
+      equity.set(end, assets - owed);
+    }
+  }
   const cash = instants(["CashAndCashEquivalentsAtCarryingValue", "CashAndCashEquivalents"]);
   const periodDebt = roicOnly ? null : debtByPeriod(tag => pickUnit(facts, [tag], [currency]));
   const leaseDebt = instants(["DebtAndFinanceLeaseObligations", "DebtAndCapitalLeaseObligations"]);
@@ -1492,7 +1502,8 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     const positions = new Map(ends.map((date,index)=>[date,index]));
     const invested = (date: string) => {
       const base = capital(date), index = positions.get(date);
-      if (base == null || base <= 0 || index == null || financial) return base;
+      if (base == null || index == null || financial) return base;
+      // Test positivity after restoring operating cash at both endpoints.
       const dates = ends.slice(Math.max(0,index-(annual ? 0 : 3)),index+1);
       if (!annual && (dates.length !== 4 || dates.slice(1).some((d,j)=>!isFiscalQuarterGap(daysBetween(dates[j],d) ?? NaN)))) return base;
       return base + operatingCash(cash.get(date) ?? 0,sum(dates,sales));
@@ -1520,7 +1531,7 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       for (const taxonomy of Object.values(facts.facts ?? {})) {
         for (const [tag, fact] of Object.entries(taxonomy)) {
           if (![...operatingTags, ...taxTags, ...pretaxTags].includes(tag) && !/Revenue|Sales/.test(tag)
-            && !/Equity|Debt|Borrowing|InterestExpense|CashAndCashEquivalents|CashEquivalentsAtCarryingValue|ContinuingOperations/.test(tag)) continue;
+            && !/^(Assets|Liabilities)$|Equity|Debt|Borrowing|InterestExpense|CashAndCashEquivalents|CashEquivalentsAtCarryingValue|ContinuingOperations/.test(tag)) continue;
           for (const point of fact.units?.[currency] ?? []) {
             if (point.filed && point.filed > (filingsByEnd.get(point.end) ?? "")) filingsByEnd.set(point.end, point.filed);
           }
@@ -1669,8 +1680,26 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
   const capex = new Map<string, number>();
   if (includeCapex) {
     for (const concept of capexTags) {
-      for (const { end, val } of cashFlowQuarters(pickUnit(facts, [concept], [currency]))) {
-        if (Number.isFinite(val) && !capex.has(end)) capex.set(end, Math.abs(val));
+      const points = pickUnit(facts, [concept], [currency]);
+      const quarters = new Map(cashFlowQuarters(points).map(({ end, val }) => [end, Math.abs(val)]));
+      // Recover one missing quarter only from the same concept and fiscal year.
+      const years = new Map<string, FactPoint>();
+      for (const point of points) {
+        const days = daysBetween(point.start, point.end);
+        if (days == null || days < 345 || days > 380 || !Number.isFinite(point.val)) continue;
+        if ((years.get(point.end)?.filed ?? "") <= (point.filed ?? "")) years.set(point.end, point);
+      }
+      for (const year of years.values()) {
+        const dates = revenue.ends.filter(date => date >= year.start! && date <= year.end);
+        if (dates.length !== 4 || dates[3] !== year.end || !dates.every((date, i) =>
+          isFiscalQuarterGap(daysBetween(i ? dates[i - 1] : year.start, date) ?? 0))) continue;
+        const missing = dates.filter(date => !quarters.has(date));
+        if (missing.length !== 1) continue;
+        const remainder = Math.abs(year.val) - dates.reduce((sum, date) => sum + (quarters.get(date) ?? 0), 0);
+        if (remainder >= 0) quarters.set(missing[0]!, remainder);
+      }
+      for (const [end, amount] of quarters) {
+        if (Number.isFinite(amount) && !capex.has(end)) capex.set(end, amount);
       }
     }
   }
@@ -2338,3 +2367,7 @@ export async function loadDisruptionQuarters(ticker: string): Promise<import("@/
       fcf: cfo.has(end) && capex.has(end) ? cfo.get(end)! - Math.abs(capex.get(end)!) : undefined,
     }));
 }
+
+
+
+
