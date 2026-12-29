@@ -102,10 +102,12 @@ export function riskFactorAvailability(tag: MuseTag | null | undefined): RiskFac
   };
 }
 
-export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel = false, onRiskLevel, onRiskFactors, fallback = null }: {
+export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel = false, infoTrigger = false, onRiskLevel, onRiskFactors, fallback = null }: {
   ticker: string;
   watchlist?: boolean;
   showRiskLabel?: boolean;
+  /** Plain risk text with a separate info button. Holdings keeps the clickable pill. */
+  infoTrigger?: boolean;
   fallback?: ReactNode;
   onRiskLevel?: (ticker: string, level: MuseTag["exposure"] | null) => void;
   onRiskFactors?: (ticker: string, factors: RiskFactorAvailability | null) => void;
@@ -169,11 +171,11 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
   const expandedNotes = overview.filter(item => item.summary !== item.full);
   const cycleEvidence = tag.cyclicality_evidence;
   return <>
-    {showRiskLabel && <span className="context-risk-label" data-risk={riskLevel} style={{ color: "var(--risk)" }}>{buttonLabel}</span>}
-    <button type="button" className={showRiskLabel ? "signal-history-toggle" : "context-trigger"} data-risk={riskLevel} aria-haspopup="dialog"
-      data-tooltip={showRiskLabel ? undefined : panelTitle + " · " + riskTitle + ": " + risk}
+    {infoTrigger && <span className="context-risk-label" data-risk={riskLevel} style={{ color: "var(--risk)" }}>{buttonLabel}</span>}
+    <button type="button" className={infoTrigger ? "signal-history-toggle" : "context-trigger"} data-risk={riskLevel} aria-haspopup="dialog"
+      data-tooltip={infoTrigger ? undefined : panelTitle + " · " + riskTitle + ": " + risk}
       aria-label={showRiskLabel ? `${ticker} ${buttonLabel}. Open Risk Outlook` : watchlist ? `${ticker} ${riskTitle}: ${risk}. Open Risk Outlook` : `${panelTitle}, ${riskTitle}: ${risk}`}
-      onClick={() => dialog.current?.showModal()}>{showRiskLabel ? <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 1 0 0 13 M8 7v4 M8 4.6v.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg> : buttonLabel}</button>
+      onClick={() => dialog.current?.showModal()}>{infoTrigger ? <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 1 0 0 13 M8 7v4 M8 4.6v.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg> : buttonLabel}</button>
     {createPortal(<dialog ref={dialog} className="cmp stock-context" aria-labelledby={heading}
       data-risk={riskLevel} data-closing={closing}
       onCancel={event => { event.preventDefault(); close(); }}

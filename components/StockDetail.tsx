@@ -1162,7 +1162,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
           {!isFund && <div className="stock-risk-outlook">
             <dt>Risk Outlook</dt>
             <dd className="stock-trend-row">
-              <MuseDisruptionContext ticker={ticker} showRiskLabel onRiskFactors={onRiskFactors}
+              <MuseDisruptionContext ticker={ticker} showRiskLabel infoTrigger onRiskFactors={onRiskFactors}
                 fallback={<span className="stock-stat-unavailable">Data unavailable</span>} />
             </dd>
           </div>}

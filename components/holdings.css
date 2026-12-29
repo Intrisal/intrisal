@@ -315,6 +315,7 @@ body:has(#holdings-view) { overflow-x: clip; }
   gap: 12px;
 }
 .hold-position { padding: 14px 0; border-top: 1px solid var(--line); }
+.hold-position:where(:has(.hold-company-risk > *)) { padding-block: 9px; }
 .hold-position .hold-position-actions-cell {
   justify-self: end;
   width: 100%;
@@ -356,21 +357,25 @@ body:has(#holdings-view) { overflow-x: clip; }
 .hold-position b { font-size: 14px; }
 .hold-position .hold-company { display: flex; align-items: center; gap: 10px; text-align: left; padding: 0; border: 0; background: transparent; }
 .hold-position div.hold-company {
+  --hold-logo: 44px;
+  --hold-risk-height: 20px;
   position: relative;
   display: block;
   min-width: 0;
 }
 .hold-position .hold-company .watch-card-logo { flex-shrink: 0; }
 .hold-company-link { min-width: 0; }
+/* The risk pill sits under the company name. It stays outside the company button, which reserves its space. */
 .hold-company-risk {
   position: absolute;
-  top: 6px;
-  right: 0;
+  bottom: 5px;
+  left: calc(var(--hold-logo) + 11px);
   z-index: 1;
   display: flex;
   align-items: center;
 }
-.hold-company:has(.hold-company-risk) .hold-company-ticker { padding-inline-end: 78px; }
+.hold-company-risk:empty { display: none; }
+.hold-company:has(.hold-company-risk > *) .hold-company-label { padding-bottom: calc(var(--hold-risk-height) + 6px); }
 .hold-company-label small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .holdings-panel .hold-company-link {
   display: flex;
@@ -388,7 +393,7 @@ body:has(#holdings-view) { overflow-x: clip; }
 .holdings-panel .hold-company-link:hover:not(:disabled) { border-color: transparent; }
 .hold-company-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .hold-company-label { display: grid; min-width: 0; gap: 2px; }
-.hold-company-ticker { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px 8px; min-width: 0; }
+.hold-company-ticker { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; }
 .hold-company-ticker b { white-space: nowrap; }
 .hold-simple-signal { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 650; line-height: 1; white-space: nowrap; }
 .hold-simple-signal .stock-signal-warning svg { width: 12px; height: 12px; }
@@ -399,6 +404,12 @@ body:has(#holdings-view) { overflow-x: clip; }
   max-width: 100%;
   padding: 2px 6px;
   white-space: nowrap;
+}
+.hold-company-risk button.context-trigger {
+  box-sizing: border-box;
+  height: var(--hold-risk-height);
+  padding: 0 8px;
+  font-size: 10.5px;
 }
 .hold-company .hold-cash-icon { display: grid; place-items: center; color: #9fe0c7; background: #213632; font-weight: 700; }
 [data-theme="light"] .hold-company .hold-cash-icon {
@@ -770,10 +781,10 @@ body:has(#holdings-view) { overflow-x: clip; }
     padding-inline-end: 70px;
   }
   .hold-company .watch-card-logo { flex: 0 0 34px; width: 34px; height: 34px; }
-  .hold-company-risk { top: 7px; right: 70px; bottom: auto; }
-  .hold-company:has(.hold-company-risk) .hold-company-ticker { padding-inline-end: 78px; }
-  .hold-company:has(.hold-company-risk) .hold-company-label small { padding-inline-end: 0; }
-  .hold-company-risk button.context-trigger { min-height: 18px; height: 18px; padding: 0 6px; font-size: 10px; }
+  .hold-position div.hold-company { --hold-logo: 34px; --hold-risk-height: 24px; }
+  .hold-company-risk button.context-trigger { position: relative; padding: 0 10px; font-size: 11px; }
+  /* A larger touch area than the pill itself. */
+  .hold-company-risk button.context-trigger::after { content: ""; position: absolute; inset: -6px -6px -10px; }
   .hold-position-actions-cell { grid-area: 1 / 2; align-self: start; z-index: 2; }
   .hold-position-value { overflow-wrap: anywhere; }
   .hold-position-gain { text-align: start; overflow-wrap: anywhere; }
@@ -784,8 +795,6 @@ body:has(#holdings-view) { overflow-x: clip; }
     border-top: 1px solid var(--line);
   }
   .hold-position .hold-company { padding-inline-end: 86px; }
-  .hold-company-risk { right: 86px; }
-  .hold-company-risk button.context-trigger { min-height: 32px; height: 32px; padding: 0 8px; font-size: 11px; }
   .hold-position .hold-position-actions-cell { max-width: 76px; }
   .holdings-panel .hold-position-actions-cell > .hold-control {
     height: 44px;
