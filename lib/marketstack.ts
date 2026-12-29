@@ -1,4 +1,4 @@
-import { annualRange } from "./annualRange";
+import { annualRange } from "@/lib/annualRange";
 import { isCanadianFund, normalizeTicker } from "@/lib/market";
 
 // Marketstack is called by the scheduled price worker.

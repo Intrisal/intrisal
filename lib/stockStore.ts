@@ -1,4 +1,4 @@
-import { annualRange } from "./annualRange";
+import { annualRange } from "@/lib/annualRange";
 import { normalizedRate } from "@/lib/capitalReturns";
 import { restoreDebt } from "@/lib/secDebt";
 import { supplementalCharts, supplementalPe } from "@/lib/secSupplement";

@@ -1,4 +1,4 @@
-import { annualRange } from "./annualRange";
+import { annualRange } from "@/lib/annualRange";
 import type { ValuationOverallSide } from "@/lib/valuationSignal";
 
 export type StockSignal = "Sell" | "Hold" | "Buy" | "Strong Buy";
