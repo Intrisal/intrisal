@@ -1347,7 +1347,12 @@ export function Dashboard() {
   }, [kpiTicker, advancedOpen]);
   const advancedMetrics = walkthrough.open && selected === "NVDA"
     ? DEMO_NVDA_FALLBACK_KPIS : kpis;
-  const showAdvanced = isFund || (advancedMetrics ? advancedMetrics.some(m => !isHiddenAdvancedMetric(m.label)) : Boolean(selectedSnapshot?.hasAdvancedKpis));
+  const [previousAdvanced, setPreviousAdvanced] = useState(false);
+  const checkingTabs = !isFund && selectedSnapshotLoading && !selectedSnapshot;
+  const showAdvanced = isFund || (checkingTabs ? previousAdvanced : (advancedMetrics ? advancedMetrics.some(m => !isHiddenAdvancedMetric(m.label)) : Boolean(selectedSnapshot?.hasAdvancedKpis)));
+  useEffect(() => {
+    if (!checkingTabs && !isFund) setPreviousAdvanced(showAdvanced);
+  }, [checkingTabs, isFund, showAdvanced]);
   const canUseCompanyAnalysis = !isFund && !analysisUnavailableReason;
   const mightHaveNoData = isStock && !isFund && !selectedSnapshotLoading &&
     selectedSnapshot?.sources?.fundamentals === "unavailable" &&
@@ -1778,6 +1783,7 @@ export function Dashboard() {
                   </div>}
                 </div>
                 <div className="stock-analysis-switch" role="group" aria-label="Stock analysis"
+                  aria-busy={checkingTabs}
                   data-analysis={stockAnalysis} data-advanced={showAdvanced} data-fund={isFund || undefined}>
                   <button type="button" aria-pressed={stockAnalysis === "graph"} onClick={() => selectAnalysis("graph")}>Graph Analysis</button>
                   {!isFund && <>
@@ -1794,7 +1800,7 @@ export function Dashboard() {
                       onFocus={canUseCompanyAnalysis ? () => prefetchFundamentalSnapshot(selected) : undefined}
                       onClick={canUseCompanyAnalysis ? () => selectAnalysis("fundamental") : undefined}>Fundamental</button>
                   </>}
-                  {showAdvanced && <button type="button" aria-pressed={stockAnalysis === "advanced"}
+                  {showAdvanced && <button type="button" disabled={checkingTabs} aria-pressed={stockAnalysis === "advanced"}
                     onPointerEnter={!isFund ? () => void import("@/components/AdvancedKpis").catch(() => {}) : undefined}
                     onClick={() => selectAnalysis("advanced")}>Advanced</button>}
                 </div>

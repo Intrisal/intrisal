@@ -2678,3 +2678,6 @@ body:has(.walkthrough-layer) .fundamental-dialog[open] .fundamental-plot {
     animation: watch-list-fade 320ms cubic-bezier(.22,1,.36,1);
   }
 }
+/* Reserve the guide and rating lines while the signal is loading. */
+.stock-detail .stock-snapshot .stock-signal-heading { min-height: 22px; }
+.stock-detail .stock-snapshot .stock-signal-row { min-height: max(1lh, 22px); }
