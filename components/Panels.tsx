@@ -1,8 +1,9 @@
 "use client";
 
+import type { DisplayHistory } from "@/lib/displayValuation";
 import type { ValuationHistories } from "@/lib/useValuationHistories";
 import type { FundamentalRatioState } from "@/lib/useFundamentalRatios";
-import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatedNumber, AnimatedPrice } from "@/components/AnimatedPrice";
 import { FundamentalLoading } from "@/components/FundamentalLoading";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -600,8 +601,26 @@ export function StockAnalysis({ mode, selected, snapshot, loading, showUsd, quar
         loading={loading || valuationHistories?.daily === undefined || valuationHistories?.adjustedPe === undefined} />
       <ValuationHistory ticker={selected} snapshot={snapshot} loading={loading} paired dailyHistory={valuationHistories?.daily} onGapChange={onEvGap} />
       <ValuationHistory ticker={selected} snapshot={snapshot} loading={loading} paired adjustedPe peHistory={valuationHistories?.adjustedPe} onGapChange={onPeGap} />
+      <DisplayValuations key={selected} ticker={selected} />
     </section>
   );
+}
+
+function DisplayValuations({ ticker }: { ticker: string }) {
+  const [history, setHistory] = useState<DisplayHistory | null>();
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/stock/" + encodeURIComponent(ticker) + "/valuation?display=true", {
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(25000)]),
+    }).then(response => response.ok ? response.json() : null)
+      .then(data => { if (!controller.signal.aborted) setHistory(data); })
+      .catch(() => { if (!controller.signal.aborted) setHistory(null); });
+    return () => controller.abort();
+  }, [ticker]);
+  return <>{(["fcfYield", "evGrossProfit"] as const).map(key =>
+    <ValuationHistory key={key} ticker={ticker} snapshot={null} paired loading={history === undefined}
+      displayMetric={key} displayDays={history?.[key]} />
+  )}</>;
 }
 
 export function Panels({

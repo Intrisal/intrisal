@@ -966,7 +966,7 @@ function revenueSeries(facts: CompanyFacts, currency: ReportingCurrency, ticker:
   return seriesFromQuarterMap(quarters);
 }
 
-const CAPEX_CONCEPTS = [
+export const CAPEX_CONCEPTS = [
   "PaymentsToAcquirePropertyPlantAndEquipment",
   "PaymentsToAcquireProductiveAssets",
   "PaymentsToAcquirePropertyAndEquipment",

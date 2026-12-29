@@ -695,7 +695,6 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
 
   const [showEarnings, setShowEarnings] = useState(false);
   const [totalReturnTicker, setTotalReturnTicker] = useState<string | null>(null);
-  const showTotalReturn = totalReturnTicker === ticker;
   const [selection, setSelection] = useState<{ range: ChartRange; ticker: string } | null>(null);
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
   const [showShortSma, setShowShortSma] = useState(true);
@@ -932,6 +931,8 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   useEffect(() => {
     setScrubIndex(null);
   }, [ticker, range]);
+  const paysDividend = dividendYieldPercent != null && dividendYieldPercent > 0;
+  const showTotalReturn = paysDividend && totalReturnTicker === ticker;
   const priceOnlyChart = useMemo(() => {
     const raw = history?.rawCloses;
     if (!history || !raw || raw.length !== chart.closes.length ||
@@ -1006,7 +1007,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
 
   return (
     <section className="panel stock-detail" data-fund={isFund || undefined} aria-label={ticker + (isFund ? " ETF details" : " stock details")}>
-      <article className="stock-chart-panel">
+      <article className="stock-chart-panel" data-total-return={showTotalReturn || undefined}>
         <header className="analysis-quote">
           <div>
             <h2 className="analysis-eyebrow">{ticker} / Closing price</h2>
@@ -1020,12 +1021,12 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
           <div className="stock-chart-menu">
             {range && <div className="stock-chart-controls">
               <div className="stock-chart-filters">
-                <button type="button" className="stock-earnings-filter" aria-pressed={showTotalReturn}
+                {paysDividend && <button type="button" className="stock-earnings-filter stock-total-return" aria-pressed={showTotalReturn}
                   data-tooltip="Show the value of $100 with dividends reinvested, using adjusted closes"
                   onClick={() => {
                     setScrubIndex(null);
                     setTotalReturnTicker(showTotalReturn ? null : ticker);
-                  }}>Total Return</button>
+                  }}>Total Return</button>}
                 {!isFund && canShowEarnings && <button type="button" className="stock-earnings-filter"
                   aria-label="Show earnings dates" aria-pressed={showEarnings && earningsInRange.length > 0}
                   disabled={earningsInRange.length === 0}

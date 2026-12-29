@@ -416,11 +416,24 @@ export function Dashboard() {
   }, [watchShortcutKey, watchShortcutHistory, viewedWatchTicker, walkthrough.open]);
 
   // The shortcut rail is recent-first without reordering the saved watchlist.
+  const [expanded, setExpanded] = useState(false);
+  const [desktopDock, setDesktopDock] = useState(false);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 901px)");
+    const syncDock = () => {
+      setDesktopDock(desktop.matches);
+      setExpanded(false);
+    };
+    syncDock();
+    desktop.addEventListener("change", syncDock);
+    return () => desktop.removeEventListener("change", syncDock);
+  }, []);
   const watchShortcuts = walkthrough.open ? watchlist.slice(0, 8) : [...new Set([
     viewedWatchTicker,
     ...recentWatchTickers,
     ...watchlist,
-  ])].filter(ticker => ticker && watchlist.includes(ticker)).slice(0, 8);
+  ])].filter(ticker => ticker && watchlist.includes(ticker));
+  const expandable = desktopDock && !isHomeHub && watchShortcuts.length > 8;
 
   const watchlistOwner = useRef<string | null>(null);
   const watchlistSaveTimer = useRef<number | null>(null);
@@ -1702,19 +1715,31 @@ export function Dashboard() {
               {watchlist.length > 0 ? (
                 <>
                   <div className="watch-strip" data-watch-motion="strip" role="group" aria-label="Stock shortcuts">
-                    <div className="watch-row" id="watchRow">
-                      {watchShortcuts.map((tk, index) => (
+                    <div className="watch-row" id="watchRow" data-expanded={(expandable && expanded) || undefined}>
+                      {watchShortcuts.slice(0, expandable ? 15 : 8).map((tk, index) => (
                         <div key={tk} data-watch-motion={tk} style={isHomeHub ? { "--watch-chip-index": index } as CSSProperties : undefined}
                           className={"watch-chip" + (tk === selected ? " selected" : "") + (index > 5 ? " mobile-watch-overflow" : "")}>
                           <span className="coin-wrap">
-                            <button type="button" className="coin" aria-label={"View " + tk + " (" + (watchlistNames[tk] ?? nameOf(tk)) + ")"} onClick={() => openStock(tk)}><BrandLogo tk={tk} /></button>
+                            <button type="button" className="coin" title={expandable ? watchlistNames[tk] ?? nameOf(tk) : undefined} aria-label={"View " + tk + " (" + (watchlistNames[tk] ?? nameOf(tk)) + ")"} onClick={() => openStock(tk)}><BrandLogo tk={tk} /></button>
                           </span>
-                          <span className="watch-tooltip" aria-hidden="true">{watchlistNames[tk] ?? nameOf(tk)}</span>
+                          {!expandable && <span className="watch-tooltip" aria-hidden="true">{watchlistNames[tk] ?? nameOf(tk)}</span>}
                           <div className="ticker">{tk}</div>
                         </div>
                       ))}
                     </div>
-                    <Link
+                    {expandable ? (
+                      <button type="button" className="list-tile" aria-label="Watchlist"
+                        aria-controls="watchRow" aria-expanded={expanded}
+                        onClick={() => {
+                          if (expanded) document.getElementById("watchRow")?.scrollTo({ top: 0 });
+                          setExpanded(open => !open);
+                        }}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="m6 9 6 6 6-6" />
+                        </svg>
+                      </button>
+                    ) : <Link
                       href="/mystocks/watchlist"
                       prefetch={false}
                       className="list-tile"
@@ -1723,7 +1748,7 @@ export function Dashboard() {
                         event.preventDefault();
                         goToSection(NAV_ITEMS.find((item) => item.id === "watchlist")!);
                       }}
-                    ><ListIcon /><span>Watchlist</span></Link>
+                    ><ListIcon /><span>Watchlist</span></Link>}
                   </div>
                 </>
               ) : null}

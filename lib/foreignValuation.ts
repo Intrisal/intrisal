@@ -281,7 +281,7 @@ export async function buildForeignValuationHistory(ticker: string, prices = read
   if (!usdPerLocal) return { daily: [], unavailable: { reason: "Exchange rates are unavailable for this company's reporting currency." } };
 
   const daily = foreignDailyHistory(inputs, history, usdPerLocal, { annual, splits: profile.splits, annualRates });
-  const result = continuousDailyHistory(daily, history.asOf, sessions.filter(date => date <= history.asOf), history.dates[0]);
+  const result = continuousDailyHistory(daily, history.asOf, sessions.filter(date => date <= history.asOf), history.dates[0], true);
   if (!result.daily.length) {
     // The shared explanation describes quarterly filers.
     return annual && result.unavailable?.reason.includes("four reported operating quarters")
@@ -295,4 +295,4 @@ export async function buildForeignValuationHistory(ticker: string, prices = read
       profile.caveat ?? "", "Not included in the stock's signal."].filter(Boolean).join(" ") } };
 }
 
-export const loadForeignValuationHistory = cacheStockValuation("foreign-valuation-v1", (ticker: string) => buildForeignValuationHistory(ticker));
+export const loadForeignValuationHistory = cacheStockValuation("foreign-valuation-v2", (ticker: string) => buildForeignValuationHistory(ticker));

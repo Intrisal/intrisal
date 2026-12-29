@@ -4604,6 +4604,16 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .valuation-history [data-side="below"] { --valuation-side: var(--valuation-below); }
       .valuation-history [data-side="above"] { --valuation-side: var(--valuation-above); }
       .valuation-history [data-side="fair"] { --valuation-side: var(--ink); }
+      .valuation-history h3 .yield-note {
+        display: inline-block;
+        margin-inline-start: 8px;
+        vertical-align: middle;
+        font-size: 11px;
+        font-weight: 500;
+        line-height: 1.2;
+        letter-spacing: normal;
+        text-transform: none;
+      }
       .valuation-history h3 {
         margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
         text-transform: uppercase; color: var(--ink-2);
@@ -4867,9 +4877,12 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         [data-paired="true"] > .valuation-overall {
           padding: 16px 22px 18px;
         }
-        [data-paired="true"] > .valuation-history + .valuation-history {
+        [data-paired="true"] > .valuation-history:nth-child(odd) {
           border-top: 0;
           border-left: 1px solid var(--line);
+        }
+        [data-paired="true"] > .valuation-history:nth-child(n+4) {
+          border-top: 1px solid var(--line);
         }
         [data-paired="true"] .valuation-history {
           padding: clamp(14px, 1.25vw, 20px);
@@ -6081,3 +6094,15 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
 
 
 
+@media (max-width: 480px) {
+  .valuation-history h3:has(.yield-note) {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  .valuation-history h3 .yield-note {
+    margin-inline-start: 4px;
+    font-size: 10px;
+  }
+}

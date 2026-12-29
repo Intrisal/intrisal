@@ -2751,3 +2751,71 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
 /* Reserve the guide and rating lines while the signal is loading. */
 .stock-detail .stock-snapshot .stock-signal-heading { min-height: 22px; }
 .stock-detail .stock-snapshot .stock-signal-row { min-height: max(1lh, 22px); }
+
+.stock-chart-panel {
+  --reinvested: #6944d6;
+}
+[data-theme="dark"] .stock-chart-panel {
+  --reinvested: #b59aff;
+}
+.stock-chart-panel[data-total-return] .stock-total-return[aria-pressed="true"] {
+  background: var(--reinvested);
+  border-color: var(--reinvested);
+  color: var(--panel);
+}
+.stock-chart-panel[data-total-return] .stock-chart .stock-close[data-side] {
+  stroke: var(--reinvested);
+  color: var(--reinvested);
+}
+.stock-chart-panel[data-total-return] .stock-chart .stock-chart-band[data-side] {
+  fill: color-mix(in srgb, var(--reinvested) 22%, transparent);
+}
+.stock-chart-panel[data-total-return] .stock-legend .stock-close::before {
+  background: var(--reinvested);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stock-chart-panel[data-total-return] .chart-reveal-window[data-quick] {
+    animation-duration: 680ms;
+    animation-timing-function: cubic-bezier(.22,.61,.36,1);
+  }
+}
+
+@media (min-width: 901px) {
+  .layout:not(.home) .watch-strip:has(button.list-tile) .watch-row {
+    --step: calc(var(--watch-button-size) + 6px);
+    max-height: min(calc(8 * var(--step) - 6px), calc(100dvh - 180px));
+    /* Reserve space inside the scrollport for the hover lift and focus ring. */
+    box-sizing: content-box;
+    padding: 4px 14px;
+    margin: -4px -14px;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+  }
+  .layout:not(.home) .watch-strip:has(button.list-tile) .watch-row[data-expanded] {
+    max-height: min(calc(15 * var(--step) - 6px), calc(100dvh - 180px));
+  }
+  .layout:not(.home) .watch-strip .watch-chip .coin {
+    box-shadow: none;
+  }
+  .layout:not(.home) .watch-strip .watch-chip:hover .coin-wrap::after {
+    box-shadow: 0 0 0 1px var(--focus);
+  }
+  .layout:not(.home) .watch-row .watch-chip {
+    flex: none;
+  }
+  .layout:not(.home) .watch-strip button.list-tile {
+    cursor: pointer;
+  }
+  .watch-strip .list-tile[aria-expanded="true"] svg {
+    rotate: 180deg;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .watch-strip .list-tile[aria-expanded] svg {
+      transition: rotate 320ms ease;
+    }
+    .layout:not(.home) .watch-strip .watch-row {
+      transition: max-height 520ms cubic-bezier(.22,.68,.25,1);
+    }
+  }
+}

@@ -31,7 +31,7 @@ const valuationBreakReasons: Record<string, string> = {
   "outdated financial filing": "The financial filing was too old to use for that trading date.",
 };
 
-export function continuousDailyHistory(daily: DailyValuation[], latest: string, marketDates: string[], firstPriceDate: string): DailyValuationHistory {
+export function continuousDailyHistory(daily: DailyValuation[], latest: string, marketDates: string[], firstPriceDate: string, chartOnly = false): DailyValuationHistory {
   const last = daily.at(-1);
   if (!last || last.date !== latest) {
     return { daily: [], unavailable: { reason: "No quarterly financial filing matches the available trading history." } };
@@ -70,6 +70,7 @@ export function continuousDailyHistory(daily: DailyValuation[], latest: string, 
     start--;
   }
 
+  if (chartOnly) return { daily: daily.slice(start) };
   // Measure five calendar years independent of the number of trading sessions.
   const fiveYearsBefore = new Date(latest + "T00:00:00Z");
   fiveYearsBefore.setUTCFullYear(fiveYearsBefore.getUTCFullYear() - 5);
@@ -81,7 +82,7 @@ export function continuousDailyHistory(daily: DailyValuation[], latest: string, 
 
 export async function buildDailyValuationHistory(
   ticker: string, prices?: ReturnType<typeof readCachedPrices>,
-  prior?: { asOf: string; daily: DailyValuationProjection },
+  prior?: { asOf: string; daily: DailyValuationProjection }, chartOnly = false,
 ): Promise<DailyValuationProjection> {
   const stored = await readTicker(ticker);
   const edgar = stored?.edgar_snapshot && recoverValuationInputs(ticker, stored.edgar_snapshot);
@@ -114,7 +115,7 @@ export async function buildDailyValuationHistory(
     && prior.daily.sessionHash === valuationInputHash(marketDates.filter(date => date <= prior.asOf));
   const tail = prepareValuationReview(ticker, edgar, history).dailyHistory(filings, true, canAppend ? prior.asOf : undefined);
   const daily = canAppend ? [...prior.daily.daily, ...tail] : tail;
-  return { ...continuousDailyHistory(daily, history.asOf, marketDates, history.dates[0]), filingHash, sessionHash };
+  return { ...continuousDailyHistory(daily, history.asOf, marketDates, history.dates[0], chartOnly), filingHash, sessionHash };
 }
 
 export const loadDailyValuationHistory = cacheStockValuation("daily-valuation-v7", buildDailyValuationHistory);
@@ -122,3 +123,6 @@ export const loadDailyValuationHistory = cacheStockValuation("daily-valuation-v7
 export async function loadDailyValuation(ticker: string, prices?: ReturnType<typeof readCachedPrices>) {
   return (await (prices ? buildDailyValuationHistory(ticker, prices) : loadDailyValuationHistory(ticker))).daily;
 }
+
+export const loadChartHistory = cacheStockValuation("valuation-chart-short-v1",
+  (ticker: string) => buildDailyValuationHistory(ticker, undefined, undefined, true));

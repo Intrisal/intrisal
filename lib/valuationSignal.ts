@@ -57,7 +57,7 @@ export function gapVsMedianWindow(
 
 export function valuationBenchmarkSample(
   series: { date: string; value: number | null | undefined }[],
-  asOf: string | undefined, years: number, inclusiveStart = true,
+  asOf: string | undefined, years: number, inclusiveStart = true, allowNonpositive = false,
 ) {
   const end = Date.parse(asOf ?? "");
   if (!Number.isFinite(end)) return [];
@@ -65,7 +65,7 @@ export function valuationBenchmarkSample(
   let earliest = Infinity;
   const sample = series.flatMap(({ date, value }) => {
     const time = Date.parse(date);
-    if (!Number.isFinite(time) || time >= end || value == null || !Number.isFinite(value) || value <= 0) return [];
+    if (!Number.isFinite(time) || time >= end || value == null || !Number.isFinite(value) || (!allowNonpositive && value <= 0)) return [];
     if (inclusiveStart ? time < start : time <= start) return [];
     earliest = Math.min(earliest, time);
     return [value];

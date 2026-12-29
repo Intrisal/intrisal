@@ -362,7 +362,7 @@ function MetricCard({ label, values, dates, unit, currency, sourceNote, shareBas
   const preliminary = Boolean(preliminaryEnd && activeDate === preliminaryEnd);
   const quarter = activeDate ? chartPeriodLabel(activeDate, annual) : null;
   const title = label.replace(/^TTM\s+/, "");
-  const releaseLabel = title === "Shares Outstanding" ? "Quarter average" : title === "Free Cash Flow Yield" ? "Est. · avg. shares" : "Preliminary";
+  const releaseLabel = title === "Shares Outstanding" ? "Quarter average" : "Preliminary";
   const isTtm = label !== title;
   const rangeLabel = unit === "percent" ? "Change in percentage points" : "Compound annual growth";
   const estimated = estimatedEnds?.includes(displayedDates[activeIndex]);
@@ -577,13 +577,6 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
     }
     if (preliminary && preliminary.currency === localCurrency && series && (series.ends.at(-1) ?? "") < preliminary.periodEnd) {
       if (key === "roic") next = preliminary.annualRoic;
-      if (key === "fcfYield" && preliminary.periodClose && preliminary.averageBasicShares && preliminary.averageBasicShares > 0) {
-        const cash = monetaryMetric(prefix + "Free Cash Flow", "fcf", snapshot?.fcfHistory ?? [], "billions");
-        const value = cash.values.at(-1);
-        if (cash.dates.at(-1) === preliminary.periodEnd && value != null) {
-          next = value * 1e9 / (preliminary.periodClose * preliminary.averageBasicShares) * 100;
-        }
-      }
     }
     const append = preliminary && series && next != null && Number.isFinite(next);
     return {
@@ -659,8 +652,6 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
     },
     ratioMetric(prefix + "Capex Intensity", "capexIntensity", "Capital expenditures ÷ revenue",
       "This chart needs at least two periods with both capital spending and revenue."),
-    ratioMetric(prefix + "Free Cash Flow Yield", "fcfYield", "Free cash flow divided by fiscal period-end market cap. Uses weighted average shares when period-end shares are unavailable.",
-      "This chart needs at least two periods with free cash flow and enough price and share data to calculate market cap."),
     ratioMetric(prefix + "Gross Margin", "grossMargin", ["CTSH", "DASH", "EFX", "GDDY", "IONQ", "IQV", "IRM", "LIN", "UBER"].includes(ticker)
       ? "Revenue minus cost of revenue, divided by revenue. Reported cost of revenue excludes depreciation and amortization."
       : "Gross profit divided by revenue",
