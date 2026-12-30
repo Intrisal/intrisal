@@ -2776,19 +2776,77 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
 }
 
 @media (min-width: 901px) {
+  body:has(.walkthrough-layer) .layout:not(.home) .watch-dock {
+    --watch-dock-offset: 64px;
+  }
+  .layout:not(.home) .watch-strip {
+    /* Space left for shortcuts after the list button, its gap, and the strip's padding and border. */
+    --watch-row-space: max(var(--watch-button-size), calc(var(--watch-dock-space) - var(--watch-button-size) - 24px));
+    --watch-row-fit: var(--watch-row-space);
+  }
+  @supports (height: round(down, 10px, 3px)) {
+    .layout:not(.home) .watch-dock {
+      --watch-button-size: round(down, clamp(24px, calc((var(--watch-dock-space) - 66px) / 9), 40px), 1px);
+    }
+    .layout:not(.home) .watch-strip {
+      /* Show only whole shortcuts. */
+      --watch-row-fit: calc(round(down, calc(var(--watch-row-space) + 6px), calc(var(--watch-button-size) + 6px)) - 6px);
+    }
+  }
+  .layout:not(.home) .watch-strip .list-tile {
+    flex: none;
+  }
   .layout:not(.home) .watch-strip:has(button.list-tile) .watch-row {
     --step: calc(var(--watch-button-size) + 6px);
-    max-height: min(calc(8 * var(--step) - 6px), calc(100dvh - 180px));
-    /* Reserve space inside the scrollport for the hover lift and focus ring. */
+    max-height: min(calc(8 * var(--step) - 6px), var(--watch-row-fit));
+    /* The 6px inset matches the gap between shortcuts, leaving room for hover without revealing a neighbor. */
     box-sizing: content-box;
-    padding: 4px 14px;
-    margin: -4px -14px;
+    padding: 6px 8px;
+    margin: -6px -8px;
     overflow: hidden auto;
     scrollbar-width: none;
     overscroll-behavior: contain;
+    scroll-snap-type: y mandatory;
+    scroll-padding-block: 6px;
   }
   .layout:not(.home) .watch-strip:has(button.list-tile) .watch-row[data-expanded] {
-    max-height: min(calc(15 * var(--step) - 6px), calc(100dvh - 180px));
+    max-height: min(calc(15 * var(--step) - 6px), var(--watch-row-fit));
+  }
+  .layout:not(.home) .watch-row .watch-chip {
+    scroll-snap-align: start;
+  }
+  .layout:not(.home) .watch-chip .coin:focus-visible {
+    outline-offset: 2px;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    /* Grow in place so a hovered shortcut stays inside the pill. */
+    .layout:not(.home) .watch-strip:has(button.list-tile) .watch-chip:hover .coin-wrap {
+      transform: scale(1.08);
+    }
+  }
+  /* Below this height even the smallest buttons need to scroll. */
+  @media (max-height: 446px) {
+    .layout:not(.home) .watch-strip .watch-row {
+      max-height: var(--watch-row-fit);
+      box-sizing: content-box;
+      padding: 6px 8px;
+      margin: -6px -8px;
+      overflow: hidden auto;
+      scrollbar-width: none;
+      overscroll-behavior: contain;
+      scroll-snap-type: y mandatory;
+      scroll-padding-block: 6px;
+    }
+    .layout:not(.home) .watch-tooltip { display: none; }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      .layout:not(.home) .watch-strip .watch-chip:hover .coin-wrap { transform: scale(1.08); }
+    }
+  }
+  @media (max-height: 574px) {
+    body:has(.walkthrough-layer) .layout:not(.home) .watch-strip .watch-row {
+      max-height: var(--watch-row-fit);
+      overflow: hidden;
+    }
   }
   .layout:not(.home) .watch-strip .watch-chip .coin {
     box-shadow: none;

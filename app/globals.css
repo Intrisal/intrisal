@@ -1030,7 +1030,11 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .watch-tooltip { display: none; }
       .layout:not(.home) .watch-dock {
         position: fixed; z-index: 29;
-        --watch-button-size: clamp(24px, calc((100dvh - 150px) / 10), 40px);
+        /* Keep the centered dock below the top bar buttons, with the same margin underneath. */
+        --watch-dock-clearance: calc(max(var(--chrome-top, 18px), env(safe-area-inset-top, 0px)) + 44px + 20px + var(--watch-dock-offset, 0px));
+        --watch-dock-space: calc(100dvh - 2 * var(--watch-dock-clearance));
+        /* Nine buttons (eight shortcuts and the list button) plus 66px of gaps, padding, and border. */
+        --watch-button-size: clamp(24px, calc((var(--watch-dock-space) - 66px) / 9), 40px);
       }
       .layout:not(.home) .watch-strip {
         margin: 0; padding: 8px; border: 1px solid var(--line);
