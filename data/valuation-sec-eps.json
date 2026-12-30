@@ -1,0 +1,562 @@
+[
+  {
+    "ticker": "AOS",
+    "quarter": "2024-12-31",
+    "accn": "0000091142-25-000036",
+    "filed": "2025-02-11",
+    "reported": 3.63,
+    "adjusted": 3.63
+  },
+  {
+    "ticker": "AOS",
+    "quarter": "2025-03-31",
+    "accn": "0000091142-25-000075",
+    "filed": "2025-04-29",
+    "reported": 3.58,
+    "adjusted": 3.58
+  },
+  {
+    "ticker": "AOS",
+    "quarter": "2025-06-30",
+    "accn": "0000091142-25-000100",
+    "filed": "2025-07-24",
+    "reported": 3.59,
+    "adjusted": 3.59
+  },
+  {
+    "ticker": "AOS",
+    "quarter": "2025-09-30",
+    "accn": "0000091142-25-000150",
+    "filed": "2025-10-28",
+    "reported": 3.71,
+    "adjusted": 3.71
+  },
+  {
+    "ticker": "FRT",
+    "quarter": "2022-03-31",
+    "accn": "0000034903-22-000043",
+    "filed": "2022-05-05",
+    "reported": 3.29,
+    "adjusted": 3.29
+  },
+  {
+    "ticker": "FRT",
+    "quarter": "2022-06-30",
+    "accn": "0000034903-22-000056",
+    "filed": "2022-08-04",
+    "reported": 3.47,
+    "adjusted": 3.47
+  },
+  {
+    "ticker": "FRT",
+    "quarter": "2022-09-30",
+    "accn": "0000034903-22-000068",
+    "filed": "2022-11-03",
+    "reported": 4.72,
+    "adjusted": 4.72
+  },
+  {
+    "ticker": "GD",
+    "quarter": "2022-04-03",
+    "accn": "0000040533-22-000013",
+    "filed": "2022-04-27",
+    "reported": 11.68,
+    "adjusted": 11.68
+  },
+  {
+    "ticker": "GD",
+    "quarter": "2022-07-03",
+    "accn": "0000040533-22-000039",
+    "filed": "2022-07-27",
+    "reported": 11.82,
+    "adjusted": 11.82
+  },
+  {
+    "ticker": "GD",
+    "quarter": "2022-10-02",
+    "accn": "0000040533-22-000048",
+    "filed": "2022-10-26",
+    "reported": 12.01,
+    "adjusted": 12.01
+  },
+  {
+    "ticker": "GD",
+    "quarter": "2023-04-02",
+    "accn": "0000040533-23-000027",
+    "filed": "2023-04-26",
+    "reported": 12.22,
+    "adjusted": 12.22
+  },
+  {
+    "ticker": "GD",
+    "quarter": "2023-07-02",
+    "accn": "0000040533-23-000060",
+    "filed": "2023-07-26",
+    "reported": 12.17,
+    "adjusted": 12.17
+  },
+  {
+    "ticker": "GD",
+    "quarter": "2023-10-01",
+    "accn": "0000040533-23-000070",
+    "filed": "2023-10-25",
+    "reported": 11.95,
+    "adjusted": 11.95
+  },
+  {
+    "ticker": "KIM",
+    "quarter": "2022-03-31",
+    "accn": "0001437749-22-010192",
+    "filed": "2022-04-29",
+    "reported": 1.67,
+    "adjusted": 1.67
+  },
+  {
+    "ticker": "KIM",
+    "quarter": "2022-06-30",
+    "accn": "0001437749-22-018149",
+    "filed": "2022-07-29",
+    "reported": 1.21,
+    "adjusted": 1.21
+  },
+  {
+    "ticker": "KIM",
+    "quarter": "2022-09-30",
+    "accn": "0001437749-22-025020",
+    "filed": "2022-10-28",
+    "reported": 0.38,
+    "adjusted": 0.38
+  },
+  {
+    "ticker": "KIM",
+    "quarter": "2022-12-31",
+    "accn": "0001437749-23-004541",
+    "filed": "2023-02-24",
+    "reported": 0.16,
+    "adjusted": 0.16
+  },
+  {
+    "ticker": "KIM",
+    "quarter": "2023-03-31",
+    "accn": "0001437749-23-011592",
+    "filed": "2023-04-28",
+    "reported": 0.25,
+    "adjusted": 0.25
+  },
+  {
+    "ticker": "KIM",
+    "quarter": "2023-06-30",
+    "accn": "0001437749-23-020998",
+    "filed": "2023-07-28",
+    "reported": 0.62,
+    "adjusted": 0.62
+  },
+  {
+    "ticker": "KIM",
+    "quarter": "2023-09-30",
+    "accn": "0001437749-23-029222",
+    "filed": "2023-10-27",
+    "reported": 0.72,
+    "adjusted": 0.72
+  },
+  {
+    "ticker": "LNT",
+    "quarter": "2022-03-31",
+    "accn": "0000352541-22-000058",
+    "filed": "2022-04-29",
+    "reported": 2.72,
+    "adjusted": 2.72
+  },
+  {
+    "ticker": "LNT",
+    "quarter": "2022-06-30",
+    "accn": "0000352541-22-000075",
+    "filed": "2022-08-05",
+    "reported": 2.78,
+    "adjusted": 2.78
+  },
+  {
+    "ticker": "LNT",
+    "quarter": "2022-09-30",
+    "accn": "0000352541-22-000082",
+    "filed": "2022-11-08",
+    "reported": 2.66,
+    "adjusted": 2.66
+  },
+  {
+    "ticker": "P",
+    "quarter": "2022-11-06",
+    "accn": "0001628280-22-031956",
+    "filed": "2022-12-15",
+    "reported": 0.05,
+    "adjusted": 0.05
+  },
+  {
+    "ticker": "PANW",
+    "quarter": "2023-01-31",
+    "accn": "0001327567-23-000006",
+    "filed": "2023-02-22",
+    "reported": 0.038333,
+    "adjusted": 0.038333
+  },
+  {
+    "ticker": "PANW",
+    "quarter": "2023-04-30",
+    "accn": "0001327567-23-000014",
+    "filed": "2023-05-24",
+    "reported": 0.316667,
+    "adjusted": 0.316667
+  },
+  {
+    "ticker": "PPL",
+    "quarter": "2022-03-31",
+    "accn": "0000922224-22-000024",
+    "filed": "2022-05-05",
+    "reported": 0.83,
+    "adjusted": 0.83
+  },
+  {
+    "ticker": "PPL",
+    "quarter": "2022-06-30",
+    "accn": "0000922224-22-000042",
+    "filed": "2022-08-03",
+    "reported": 0.96,
+    "adjusted": 0.96
+  },
+  {
+    "ticker": "PPL",
+    "quarter": "2022-09-30",
+    "accn": "0000922224-22-000049",
+    "filed": "2022-11-04",
+    "reported": 0.93,
+    "adjusted": 0.93
+  },
+  {
+    "ticker": "PPL",
+    "quarter": "2023-03-31",
+    "accn": "0000922224-23-000031",
+    "filed": "2023-05-04",
+    "reported": 1.04,
+    "adjusted": 1.04
+  },
+  {
+    "ticker": "PPL",
+    "quarter": "2023-06-30",
+    "accn": "0000922224-23-000045",
+    "filed": "2023-08-04",
+    "reported": 1.03,
+    "adjusted": 1.03
+  },
+  {
+    "ticker": "PPL",
+    "quarter": "2023-09-30",
+    "accn": "0000922224-23-000049",
+    "filed": "2023-11-02",
+    "reported": 1.1,
+    "adjusted": 1.1
+  },
+  {
+    "ticker": "REG",
+    "quarter": "2022-03-31",
+    "accn": "0000950170-22-008046",
+    "filed": "2022-05-06",
+    "reported": 2.79,
+    "adjusted": 2.79
+  },
+  {
+    "ticker": "REG",
+    "quarter": "2022-06-30",
+    "accn": "0000950170-22-015028",
+    "filed": "2022-08-05",
+    "reported": 2.84,
+    "adjusted": 2.84
+  },
+  {
+    "ticker": "REG",
+    "quarter": "2022-09-30",
+    "accn": "0000950170-22-022118",
+    "filed": "2022-11-04",
+    "reported": 2.66,
+    "adjusted": 2.66
+  },
+  {
+    "ticker": "REG",
+    "quarter": "2022-12-31",
+    "accn": "0000950170-23-003160",
+    "filed": "2023-02-17",
+    "reported": 2.81,
+    "adjusted": 2.81
+  },
+  {
+    "ticker": "REG",
+    "quarter": "2023-03-31",
+    "accn": "0000950170-23-018317",
+    "filed": "2023-05-05",
+    "reported": 2.24,
+    "adjusted": 2.24
+  },
+  {
+    "ticker": "REG",
+    "quarter": "2023-06-30",
+    "accn": "0000950170-23-038453",
+    "filed": "2023-08-04",
+    "reported": 2.14,
+    "adjusted": 2.14
+  },
+  {
+    "ticker": "REG",
+    "quarter": "2023-09-30",
+    "accn": "0000950170-23-059213",
+    "filed": "2023-11-06",
+    "reported": 2.13,
+    "adjusted": 2.13
+  },
+  {
+    "ticker": "ROL",
+    "quarter": "2022-03-31",
+    "accn": "0000084839-22-000033",
+    "filed": "2022-04-28",
+    "reported": 0.67,
+    "adjusted": 0.67
+  },
+  {
+    "ticker": "SCCO",
+    "quarter": "2022-03-31",
+    "accn": "0001558370-22-007434",
+    "filed": "2022-05-05",
+    "reported": 4.42,
+    "adjusted": 4.42
+  },
+  {
+    "ticker": "SCCO",
+    "quarter": "2022-06-30",
+    "accn": "0001558370-22-011154",
+    "filed": "2022-07-27",
+    "reported": 3.77,
+    "adjusted": 3.77
+  },
+  {
+    "ticker": "SCCO",
+    "quarter": "2022-09-30",
+    "accn": "0001558370-22-015661",
+    "filed": "2022-10-31",
+    "reported": 3.32,
+    "adjusted": 3.32
+  },
+  {
+    "ticker": "SPG",
+    "quarter": "2022-03-31",
+    "accn": "0001558370-22-007828",
+    "filed": "2022-05-09",
+    "reported": 6.78,
+    "adjusted": 6.78
+  },
+  {
+    "ticker": "SPGI",
+    "quarter": "2024-12-31",
+    "accn": "0000064040-25-000052",
+    "filed": "2025-02-11",
+    "reported": 12.35,
+    "adjusted": 12.35
+  },
+  {
+    "ticker": "SPGI",
+    "quarter": "2025-03-31",
+    "accn": "0000064040-25-000126",
+    "filed": "2025-04-29",
+    "reported": 12.73,
+    "adjusted": 12.73
+  },
+  {
+    "ticker": "SPGI",
+    "quarter": "2025-06-30",
+    "accn": "0000064040-25-000147",
+    "filed": "2025-08-01",
+    "reported": 13,
+    "adjusted": 13
+  },
+  {
+    "ticker": "SPGI",
+    "quarter": "2025-09-30",
+    "accn": "0000064040-25-000167",
+    "filed": "2025-10-30",
+    "reported": 13.75,
+    "adjusted": 13.75
+  },
+  {
+    "ticker": "TDG",
+    "quarter": "2022-01-01",
+    "accn": "0001260221-22-000013",
+    "filed": "2022-02-08",
+    "reported": 12.81,
+    "adjusted": 12.81
+  },
+  {
+    "ticker": "TPL",
+    "quarter": "2022-03-31",
+    "accn": "0001811074-22-000027",
+    "filed": "2022-05-04",
+    "reported": 4.557778,
+    "adjusted": 4.557778
+  },
+  {
+    "ticker": "TPL",
+    "quarter": "2022-06-30",
+    "accn": "0001811074-22-000052",
+    "filed": "2022-08-03",
+    "reported": 5.447778,
+    "adjusted": 5.447778
+  },
+  {
+    "ticker": "TPL",
+    "quarter": "2022-09-30",
+    "accn": "0001811074-22-000071",
+    "filed": "2022-11-02",
+    "reported": 6.114444,
+    "adjusted": 6.114444
+  },
+  {
+    "ticker": "VRSN",
+    "quarter": "2022-03-31",
+    "accn": "0001014473-22-000016",
+    "filed": "2022-04-28",
+    "reported": 7.1,
+    "adjusted": 7.1
+  },
+  {
+    "ticker": "VRSN",
+    "quarter": "2022-06-30",
+    "accn": "0001014473-22-000023",
+    "filed": "2022-07-28",
+    "reported": 7.33,
+    "adjusted": 7.33
+  },
+  {
+    "ticker": "VRSN",
+    "quarter": "2022-09-30",
+    "accn": "0001014473-22-000027",
+    "filed": "2022-10-27",
+    "reported": 7.51,
+    "adjusted": 7.51
+  },
+  {
+    "ticker": "VRSN",
+    "quarter": "2023-03-31",
+    "accn": "0001014473-23-000019",
+    "filed": "2023-04-27",
+    "reported": 6.51,
+    "adjusted": 6.51
+  },
+  {
+    "ticker": "VRSN",
+    "quarter": "2023-06-30",
+    "accn": "0001014473-23-000033",
+    "filed": "2023-07-27",
+    "reported": 6.76,
+    "adjusted": 6.76
+  },
+  {
+    "ticker": "VRSN",
+    "quarter": "2023-09-30",
+    "accn": "0001014473-23-000038",
+    "filed": "2023-10-26",
+    "reported": 7.01,
+    "adjusted": 7.01
+  },
+  {
+    "ticker": "WEC",
+    "quarter": "2022-03-31",
+    "accn": "0000107815-22-000185",
+    "filed": "2022-05-05",
+    "reported": 4.29,
+    "adjusted": 4.29
+  },
+  {
+    "ticker": "WEC",
+    "quarter": "2022-06-30",
+    "accn": "0000107815-22-000269",
+    "filed": "2022-08-04",
+    "reported": 4.33,
+    "adjusted": 4.33
+  },
+  {
+    "ticker": "WEC",
+    "quarter": "2022-09-30",
+    "accn": "0000107815-22-000307",
+    "filed": "2022-11-03",
+    "reported": 4.37,
+    "adjusted": 4.37
+  },
+  {
+    "ticker": "WEC",
+    "quarter": "2023-03-31",
+    "accn": "0000107815-23-000148",
+    "filed": "2023-05-04",
+    "reported": 4.27,
+    "adjusted": 4.27
+  },
+  {
+    "ticker": "WEC",
+    "quarter": "2023-06-30",
+    "accn": "0000107815-23-000196",
+    "filed": "2023-08-03",
+    "reported": 4.28,
+    "adjusted": 4.28
+  },
+  {
+    "ticker": "WEC",
+    "quarter": "2023-09-30",
+    "accn": "0000107815-23-000226",
+    "filed": "2023-11-02",
+    "reported": 4.32,
+    "adjusted": 4.32
+  },
+  {
+    "ticker": "WY",
+    "quarter": "2022-03-31",
+    "accn": "0001564590-22-016824",
+    "filed": "2022-04-29",
+    "reported": 3.59,
+    "adjusted": 3.59
+  },
+  {
+    "ticker": "WY",
+    "quarter": "2022-06-30",
+    "accn": "0001564590-22-027102",
+    "filed": "2022-07-29",
+    "reported": 3.28,
+    "adjusted": 3.28
+  },
+  {
+    "ticker": "WY",
+    "quarter": "2022-09-30",
+    "accn": "0001564590-22-035696",
+    "filed": "2022-10-28",
+    "reported": 3.06,
+    "adjusted": 3.06
+  },
+  {
+    "ticker": "WY",
+    "quarter": "2023-03-31",
+    "accn": "0000950170-23-015874",
+    "filed": "2023-04-28",
+    "reported": 1.71,
+    "adjusted": 1.71
+  },
+  {
+    "ticker": "WY",
+    "quarter": "2023-06-30",
+    "accn": "0000950170-23-035534",
+    "filed": "2023-07-28",
+    "reported": 0.96,
+    "adjusted": 0.96
+  },
+  {
+    "ticker": "WY",
+    "quarter": "2023-09-30",
+    "accn": "0000950170-23-056022",
+    "filed": "2023-10-27",
+    "reported": 0.87,
+    "adjusted": 0.87
+  }
+]

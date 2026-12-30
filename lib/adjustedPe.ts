@@ -1,3 +1,4 @@
+import recoveredEps from "../data/valuation-sec-eps.json";
 import { cacheStockValuation } from "@/lib/valuationCache";
 import { refreshAsmlAdjustedEps } from "@/lib/asmlAdjustedEps";
 import { CONTINUING_EPS_TICKERS, EPS_SHARE_CLASSES, listFinancialFilings, loadCompanyFacts, loadRecentEarningsIndexes, secFetch, splitAdjustedEps, type CompanyFacts, type FactPoint, type FinancialFiling, type ReportingCurrency } from "@/lib/edgar";
@@ -380,6 +381,19 @@ export function verifiedAdjustment(adjusted: number | null, reported: number | n
   // by itself is valid when the reported and adjusted amounts agree.
   if (reported != null && Number.isFinite(reported) && Math.abs(adjusted - reported) > Math.max(50, 4 * Math.abs(reported))) return null;
   return adjusted;
+}
+
+// SEC backfill computed by buildAdjustedEps on the original filing basis.
+// Only repair blank observations in previously published chart projections.
+export function chartPeDays(ticker: string, days: AdjustedPeDay[]) {
+  const reports = recoveredEps.filter(row => row.ticker === ticker);
+  if (!reports.length) return days;
+  return days.map(point => {
+    const report = reports.find(row => row.quarter === point.quarter);
+    if (!report || point.reportedEps != null || point.adjustedEps != null || point.pe != null
+      || point.date <= report.filed || day(point.date) - day(point.quarter) > 225 || !(point.close > 0)) return point;
+    return { ...point, reportedEps: report.reported, adjustedEps: report.adjusted, pe: point.close / report.adjusted };
+  });
 }
 
 export async function buildAdjustedPeHistory(

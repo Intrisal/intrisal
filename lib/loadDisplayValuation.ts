@@ -1,7 +1,8 @@
 import { CAPEX_CONCEPTS, loadCompanyFacts } from "@/lib/edgar";
 import { readTicker, readCachedPrices, readIndexedFinancialFilings, readMarketSessions, isStoredFund } from "@/lib/stockStore";
-import { sharesOnPriceBasis } from "@/lib/valuationReview";
-import { supplementFilingDates, filingShares, displayValues, trailingFacts, type DisplayHistory } from "@/lib/displayValuation";
+import { recoverValuationInputs } from "@/lib/secSupplement";
+import { prepareValuationReview, sharesOnPriceBasis } from "@/lib/valuationReview";
+import { continuousDisplayDays, supplementFilingDates, filingShares, displayValues, trailingFacts, type DisplayHistory } from "@/lib/displayValuation";
 import { DAY_MS } from "@/lib/fiscalQuarter";
 
 export async function loadDisplayValuation(ticker: string): Promise<DisplayHistory> {
@@ -10,14 +11,26 @@ export async function loadDisplayValuation(ticker: string): Promise<DisplayHisto
   const company = row?.edgar_snapshot;
   if (!row || !company?.cik || isStoredFund(row) || company.periodFrequency === "annual"
     || (company.reportingCurrency ?? "USD") !== "USD" || ticker.endsWith(".TO")) return result;
-  const [prices, indexed, facts, sessions] = await Promise.all([
+  const [cachedPrices, indexed, facts, cachedSessions] = await Promise.all([
     readCachedPrices(ticker, true), readIndexedFinancialFilings(ticker), loadCompanyFacts(company.cik), readMarketSessions(),
   ]);
-  if (!prices?.rawCloses || prices.dates.at(-1) !== prices.asOf || prices.asOf < (sessions.at(-1) ?? "")) return result;
+  const latestSession = cachedSessions.at(-1);
+  const prices = latestSession && cachedPrices && cachedPrices.asOf < latestSession
+    ? await readCachedPrices(ticker, true, latestSession) : cachedPrices;
+  if (!prices?.rawCloses || prices.dates.at(-1) !== prices.asOf) return result;
+  // The daily calendar cache can lag the hourly quote cache after a close.
+  const sessions = prices.asOf > (cachedSessions.at(-1) ?? "")
+    ? await readMarketSessions(prices.asOf) : cachedSessions;
+  if (prices.asOf !== sessions.at(-1)) return result;
   const filings = supplementFilingDates(indexed, facts);
   // A missing filing index must never roll the current quote back to an older balance sheet.
   const latestQuarter = company.operatingIncome.ends.at(-1);
   if (!latestQuarter || !filings.some(f => f.date === latestQuarter && f.filed < prices.asOf)) return result;
+  // Use the same session, split basis and debt policy as EV/NOPAT.
+  // Keep independent inputs where nonpositive NOPAT prevents a multiple.
+  const review = prepareValuationReview(ticker, recoverValuationInputs(ticker, company), prices);
+  const dailyEV = new Map(review.dailyHistory(filings, true).flatMap(({ date, point }) =>
+    point ? [[date, point] as const] : []));
   const shareHistory: Record<string, [string, number][]> = require("../data/shares-outstanding.json");
   const observations = shareHistory[ticker] ?? [];
   const basis = sharesOnPriceBasis(company, prices);
@@ -31,7 +44,7 @@ export async function loadDisplayValuation(ticker: string): Promise<DisplayHisto
   const start = `${Number(prices.asOf.slice(0, 4)) - 11}-01-01`;
   const tradingDates = new Set(sessions);
   for (const [index, date] of prices.dates.entries()) {
-    if (date < start || (sessions.length && date >= sessions[0] && !tradingDates.has(date))) continue;
+    if (date < start || !tradingDates.has(date)) continue;
     while (timeline[next]?.filed < date) {
       const filing = timeline[next++];
       if (!period || filing.date > period.date) period = filing;
@@ -55,16 +68,19 @@ export async function loadDisplayValuation(ticker: string): Promise<DisplayHisto
     const fcf = ticker === "KDP" && quarter < "2019-09-30" ? null : amounts?.fcf ?? null;
     const grossProfit = amounts?.grossProfit ?? null;
     const values = displayValues(balance, marketCap, fcf, grossProfit);
-    // Preserve earlier observations across gaps, never fill missing sessions.
     if (fcf != null && values.fcfYield != null) {
       result.fcfYield.push({ date, quarter, value: values.fcfYield, amount: fcf });
     }
-    if (grossProfit != null && values.evGrossProfit != null) {
-      result.evGrossProfit.push({ date, quarter, value: values.evGrossProfit, amount: grossProfit });
+    const shared = dailyEV.get(date);
+    const multiple = shared?.quarter === quarter && grossProfit != null && grossProfit > 0
+      ? shared.ev / grossProfit : values.evGrossProfit;
+    if (grossProfit != null && multiple != null && Number.isFinite(multiple)) {
+      result.evGrossProfit.push({ date, quarter, value: multiple, amount: grossProfit,
+        ...(shared?.quarter === quarter && (shared.debtEstimate || shared.sharesEstimated) ? { estimatedEV: true } : {}) });
     }
   }
-  // Never present an earlier observation as the current multiple.
-  if (result.fcfYield.at(-1)?.date !== prices.asOf) result.fcfYield = [];
-  if (result.evGrossProfit.at(-1)?.date !== prices.asOf) result.evGrossProfit = [];
-  return result;
+  return {
+    fcfYield: continuousDisplayDays(result.fcfYield, sessions, prices.asOf),
+    evGrossProfit: continuousDisplayDays(result.evGrossProfit, sessions, prices.asOf),
+  };
 }

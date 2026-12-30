@@ -1,3 +1,4 @@
+import exDividends from "../data/ex-dividends.json";
 import { recordResponse } from "@/lib/workflowUsage";
 import { listFinancialFilings, secFetch, type FinancialFiling } from "@/lib/edgar";
 import { isKnownFund } from "@/lib/market";
@@ -9,7 +10,24 @@ export type DividendPayment = {
   amount: number;
   currency: string;
   source: string;
+  exDate?: boolean;
+  coverageThrough?: string;
 };
+
+// Ex-dividend dates identify distributions when payment dates are missing.
+// Never insert these into the payment ledger or combine the two calendars.
+export function chartDividends(ticker: string, payments: DividendPayment[]): DividendPayment[] {
+  const cutoff = new Date();
+  cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
+  if (payments.some(p => p.date > cutoff.toISOString().slice(0, 10))) return payments;
+  if (!Object.hasOwn(exDividends, ticker)) return payments;
+  const entry = exDividends[ticker as keyof typeof exDividends];
+  return Object.entries(entry.dates).reverse().map(([date, amount]) => ({
+    date, amount, currency: entry.currency, exDate: true, coverageThrough: entry.through,
+    source: "https://finance.yahoo.com/quote/" + entry.symbol + "/history/?filter=div",
+  }));
+}
+
 
 const LIMIT = 5;
 const SPDR_DISTRIBUTIONS = "https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx";

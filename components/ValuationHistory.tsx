@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { displayComparison, hasMedianCoverage, valuationColors, type DisplayDay, type DisplayMetric } from "@/lib/displayValuation";
+import { FAIR_VALUE_PERCENT, displayComparison, hasMedianCoverage, valuationColors, type DisplayDay, type DisplayMetric } from "@/lib/displayValuation";
 import { ChartReveal } from "@/components/ChartReveal";
 import { ChartRangeControl, monthsBefore, valuationRanges, type ChartRange } from "@/components/ChartRangeControl";
 import { fittedChartAxis } from "@/lib/chartAxis";
@@ -16,7 +16,7 @@ import { evNopatBenchmark, medianOf, valuationBenchmarkSample } from "@/lib/valu
 const VALUATION_MONTH_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 const VALUATION_DAY_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const VALUATION_CLOSE_FORMAT = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-const FAIR_VALUE_PERCENT = 10;
+
 const MEDIAN_WINDOWS = [5, 10] as const;
 type MedianYears = typeof MEDIAN_WINDOWS[number];
 const DEFAULT_CHART_RANGE: ChartRange = "5Y";
@@ -116,7 +116,7 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   const dailyAvailable = dailyPoints.filter(({ point }) => point !== null).length >= 2;
   const lastDailyIndex = dailyPoints.findLastIndex(({ point }) => point !== null);
   // Follow the latest run of usable values back to the first missing value or long trading gap.
-  const lastDailyBreak = dailyAvailable && !displayMetric ? dailyPoints.slice(0, lastDailyIndex).findLastIndex(({ date, point }, index) =>
+  const lastDailyBreak = dailyAvailable ? dailyPoints.slice(0, lastDailyIndex).findLastIndex(({ date, point }, index) =>
     !point || Date.parse(dailyPoints[index + 1].date) - Date.parse(date) > 7 * DAY_MS) : -1;
   const series = dailyAvailable ? dailyPoints.slice(lastDailyBreak + 1, lastDailyIndex + 1).flatMap(({ date, point }) =>
     point ? [{ ...point, date }] : []) : quarterly.map((point) => ({ ...point, value: point.ev_nopat, date: point.quarter }));
@@ -145,20 +145,17 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   }
   const fiveYearValues = windowValues(5);
   const tenYearValues = windowValues(10);
-  const tenYearMedianAvailable = tenYearValues.length > 0;
+  const seriesStart = Date.parse(series[0]?.date ?? "");
+  const fullWindow = seriesStart <= monthsBefore(new Date(benchmarkAsOf ?? ""), 60).getTime();
+  const tenYearMedianAvailable = tenYearValues.length > 0 && seriesStart <= monthsBefore(new Date(benchmarkAsOf ?? ""), 120).getTime();
   const medianYears = medianSelection.ticker === ticker && tenYearMedianAvailable ? medianSelection.years : 5;
 
   const benchmarkEnd = Date.parse(benchmarkAsOf ?? "");
   const benchmarkStart = monthsBefore(new Date(benchmarkEnd), medianYears * 12).getTime();
   const benchmarkSample = benchmarkPoints.filter(({ date }) =>
     adjustedPe || displayMetric ? Date.parse(date) >= benchmarkStart : Date.parse(date) > benchmarkStart);
-  const fullWindow = Date.parse(series[0]?.date ?? "") <= monthsBefore(new Date(benchmarkAsOf ?? ""), 60).getTime();
-  const useAvailable = medianYears === 5 && (!fullWindow || !fiveYearValues.length);
-  const medianLabel = useAvailable ? "MAX median" : `${medianYears}Y median`;
-  const benchmarkValues = useAvailable
-    ? benchmarkSample.flatMap(({ date, value }) => date < (benchmarkAsOf ?? "") && value != null && Number.isFinite(value)
-      && (yieldMetric || value > 0) ? [value] : [])
-    : medianYears === 10 ? tenYearValues : fiveYearValues;
+  const medianLabel = `${medianYears}Y median`;
+  const benchmarkValues = medianYears === 10 ? tenYearValues : fullWindow ? fiveYearValues : [];
   const median = medianOf(benchmarkValues);
   const review = !!displayMetric || adjustedPe || snapshot?.valuationReview === true;
   const currentUnavailable = snapshot?.currentValuationUnavailable;
@@ -254,12 +251,14 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   ].sort((a, b) => a.x - b.x);
   const y = (value: number) => bottom - ((value - min) / (max - min)) * (bottom - top);
   const baseline = median == null ? bottom : y(median);
+  const margin = displayMetric && median != null ? Math.max(0, median) * FAIR_VALUE_PERCENT / 100 : 0;
+  const upper = median == null ? baseline : y(median + margin);
+  const lower = median == null ? baseline : y(median - margin);
   const segments: { start: number; end: number; path: string }[] = [];
   for (const [index, value] of values.entries()) {
     const segment = segments.at(-1);
     const elapsedDays = index ? (dates[index] - dates[index - 1]) / DAY_MS : 0;
-    const startsNewSegment = displayMetric ? elapsedDays > 7
-      : !dailyAvailable && review && index > 0 && !isFiscalQuarterGap(elapsedDays);
+    const startsNewSegment = !dailyAvailable && review && index > 0 && !isFiscalQuarterGap(elapsedDays);
     if (!segment || startsNewSegment) {
       segments.push({ start: index, end: index, path: `M ${x(index)} ${y(value)}` });
     } else if (dailyAvailable) {
@@ -274,7 +273,8 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   const line = segments.map(({ path }) => path).join(" ");
   const fill = segments.map(({ start, end, path }) => `${path} L ${x(end)} ${baseline} H ${x(start)} Z`).join(" ");
   const firstBenchmarkPeDate = adjustedPe ? benchmarkSample.find(({ value }) => value != null && Number.isFinite(value))?.date : undefined;
-  const historyNotes = useAvailable ? [] : displayMetric ? [] : adjustedPe ? [
+  const historyNotes = displayMetric ? (displayDays?.some(day => day.estimatedEV)
+    ? ["Some historical enterprise values use estimated shares or debt."] : []) : adjustedPe ? [
     median != null && firstBenchmarkPeDate && Date.parse(firstBenchmarkPeDate) - benchmarkStart > 31 * DAY_MS &&
       `${medianLabel} uses data from ${VALUATION_MONTH_FORMAT.format(Date.parse(firstBenchmarkPeDate))}`,
   ].filter(Boolean) : [
@@ -316,19 +316,22 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
               <time dateTime={latest.quarter}>{VALUATION_CLOSE_FORMAT.format(Date.parse(latest.quarter))}</time>
             </p>
           ) : currentMultiple}
-          {(!useAvailable || tenYearMedianAvailable) && <div className="valuation-median">
+          <div className="valuation-median">
             <span>Median</span>
-            <div className="valuation-median-control" data-window={medianYears} role="group" aria-label={metric + " median window"}>
-              {MEDIAN_WINDOWS.map((years) => (
-                <button type="button" key={years} aria-pressed={medianYears === years}
-                  disabled={years === 10 && !tenYearMedianAvailable}
-                  data-tooltip={years === 10 && !tenYearMedianAvailable ? `10-year ${metric} median unavailable` : undefined}
-                  onClick={() => setMedianSelection({ ticker, years })}>
-                  {years}Y
-                </button>
-              ))}
+            <div className="valuation-median-control" data-window={median == null ? "none" : medianYears} role="group" aria-label={metric + " median window"}>
+              {MEDIAN_WINDOWS.map(years => {
+                const available = years === 5 ? fullWindow && fiveYearValues.length > 0 : tenYearMedianAvailable;
+                const hint = available ? undefined : `At least ${years} years of usable data are needed for this median.`;
+                return (
+                  <button type="button" key={years} aria-pressed={available && medianYears === years}
+                    aria-disabled={!available} aria-description={hint} data-tooltip={hint}
+                    onClick={() => available && setMedianSelection({ ticker, years })}>
+                    {years}Y
+                  </button>
+                );
+              })}
             </div>
-          </div>}
+          </div>
         </div>
       </div>
       {basis && <p className="valuation-caption">{basis.note}</p>}
@@ -340,15 +343,15 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
         className="valuation-plot"
         viewBox={`0 0 ${PLOT_WIDTH} ${height}`}
         role="img"
-        aria-label={`${ticker} ${metric} over ${count} ${dailyAvailable ? "trading days" : "quarters"}${median == null ? "" : ` with a dashed ${useAvailable ? "available-history" : medianYears + "-year"} ${medianFrequency} median`}`}
+        aria-label={`${ticker} ${metric} over ${count} ${dailyAvailable ? "trading days" : "quarters"}${median == null ? "" : ` with a dashed ${medianYears + "-year"} ${medianFrequency} median`}`}
         onPointerLeave={() => setHovered(null)}
       >
         <defs>
           <clipPath id={id + "-above"}>
-            <rect x={left} y={top} width={right - left} height={Math.max(0, baseline - top)} />
+            <rect x={left} y={top} width={right - left} height={Math.max(0, upper - top)} />
           </clipPath>
           <clipPath id={id + "-below"}>
-            <rect x={left} y={baseline} width={right - left} height={Math.max(0, bottom - baseline)} />
+            <rect x={left} y={lower} width={right - left} height={Math.max(0, bottom - lower)} />
           </clipPath>
         </defs>
         {yTicks.map(({ value, label }) => {
@@ -381,8 +384,8 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
         ))}
         {median != null && <line className="valuation-average" x1={left} x2={right} y1={baseline} y2={baseline} />}
         <ChartReveal key={range} quick={range !== "10Y"} left={left} right={right} top={top} bottom={bottom}>
-          {median != null && <path className="valuation-area" data-side={colors.above} d={fill} clipPath={`url(#${id}-above)`} />}
-          {median != null && <path className="valuation-area" data-side={colors.below} d={fill} clipPath={`url(#${id}-below)`} />}
+          {median != null && !(yieldMetric && median <= 0) && <path className="valuation-area" data-side={colors.above} d={fill} clipPath={`url(#${id}-above)`} />}
+          {median != null && !(yieldMetric && median <= 0) && <path className="valuation-area" data-side={colors.below} d={fill} clipPath={`url(#${id}-below)`} />}
           <path className="valuation-line" d={line} />
           {segments.filter(({ start, end }) => start === end).map(({ start }) => (
             <circle key={start} className="valuation-point" cx={x(start)} cy={y(values[start])} r={2.5} />
@@ -435,12 +438,12 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
 
       <div className="valuation-legend">
         <span>{metric} by {dailyAvailable ? "trading day" : "quarter"}</span>
-        {median != null && <span>{useAvailable ? "MAX" : medianYears + "Y"} {medianFrequency} median · {multiple(median)}</span>}
+        {median != null && <span>{medianYears + "Y"} {medianFrequency} median · {multiple(median)}</span>}
       </div>
       <div className="valuation-footer">
         <dl className="valuation-context">
           <div>
-            <dt>{medianLabel}</dt>
+            <dt>{median == null ? "5Y median" : medianLabel}</dt>
             <dd>{median == null ? "Unavailable" : multiple(median)}</dd>
           </div>
           <div>

@@ -1,0 +1,1927 @@
+[
+  {
+    "ticker": "AEE",
+    "accn": "0001002910-26-000032",
+    "url": "https://www.sec.gov/Archives/edgar/data/1002910/000100291026000032/aee-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-06",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 4089000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 2193000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 2882000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 7150000000
+      }
+    ]
+  },
+  {
+    "ticker": "AEP",
+    "accn": "0000004904-26-000059",
+    "url": "https://www.sec.gov/Archives/edgar/data/4904/000000490426000059/aep-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-30",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquireProductiveAssets",
+        "start": "2026-01-01",
+        "val": 1315000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 3421000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 5445000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 11465000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-04-01",
+        "val": 5461000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 11382000000
+      }
+    ]
+  },
+  {
+    "ticker": "AEP",
+    "accn": "0000004904-26-000072",
+    "url": "https://www.sec.gov/Archives/edgar/data/4904/000000490426000072/aep-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-28",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquireProductiveAssets",
+        "start": "2026-01-01",
+        "val": 2394000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 5767000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 6832000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 18297000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-07-01",
+        "val": 6793000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 18175000000
+      }
+    ]
+  },
+  {
+    "ticker": "ALNY",
+    "accn": "0001628280-26-028605",
+    "url": "https://www.sec.gov/Archives/edgar/data/1178670/000162828026028605/alny-20260331.htm",
+    "form": "10-Q",
+    "end": "2026-03-31",
+    "filed": "2026-04-30",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 21833000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 70504000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2026-01-01",
+        "val": 207520000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 1167175000
+      }
+    ]
+  },
+  {
+    "ticker": "AOS",
+    "accn": "0000091142-25-000036",
+    "url": "https://www.sec.gov/Archives/edgar/data/91142/000009114225000036/aos-20241231.htm",
+    "form": "10-K",
+    "end": "2024-12-31",
+    "filed": "2025-02-11",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquireProductiveAssets",
+        "start": "2024-01-01",
+        "val": 108000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2024-01-01",
+        "val": 581800000
+      },
+      {
+        "tag": "GrossProfit",
+        "start": "2024-01-01",
+        "val": 1456100000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2024-01-01",
+        "val": 2362000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2024-01-01",
+        "val": 3818100000
+      }
+    ]
+  },
+  {
+    "ticker": "C",
+    "accn": "0000831001-26-000019",
+    "url": "https://www.sec.gov/Archives/edgar/data/831001/000083100126000019/c-20260331.htm",
+    "form": "10-Q",
+    "end": "2026-03-31",
+    "filed": "2026-05-07",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 1415000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": -21873000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 24633000000
+      }
+    ]
+  },
+  {
+    "ticker": "C",
+    "accn": "0000831001-26-000045",
+    "url": "https://www.sec.gov/Archives/edgar/data/831001/000083100126000045/c-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-08-06",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 2966000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": -45952000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 24766000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 49399000000
+      }
+    ]
+  },
+  {
+    "ticker": "C",
+    "accn": "0000831001-26-000056",
+    "url": "https://www.sec.gov/Archives/edgar/data/831001/000083100126000056/c-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-05",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 4473000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": -22175000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 23845000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 73244000000
+      }
+    ]
+  },
+  {
+    "ticker": "CAH",
+    "accn": "0000721371-26-000018",
+    "url": "https://www.sec.gov/Archives/edgar/data/721371/000072137126000018/cah-20260331.htm",
+    "form": "10-Q",
+    "end": "2026-03-31",
+    "filed": "2026-04-30",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2025-07-01",
+        "val": 385000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2025-07-01",
+        "val": 3482000000
+      },
+      {
+        "tag": "GrossProfit",
+        "start": "2026-01-01",
+        "val": 2498000000
+      },
+      {
+        "tag": "GrossProfit",
+        "start": "2025-07-01",
+        "val": 7214000000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2026-01-01",
+        "val": 58442000000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2025-07-01",
+        "val": 183362000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 60940000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2025-07-01",
+        "val": 190576000000
+      }
+    ]
+  },
+  {
+    "ticker": "CEG",
+    "accn": "0001868275-26-000119",
+    "url": "https://www.sec.gov/Archives/edgar/data/1868275/000186827526000119/ceg-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-09",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 3461000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 4979000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 9550000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 28176000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-07-01",
+        "val": 6776000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 20160000000
+      }
+    ]
+  },
+  {
+    "ticker": "CMS",
+    "accn": "0000811156-26-000032",
+    "url": "https://www.sec.gov/Archives/edgar/data/811156/000081115626000032/cms-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-27",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 2945000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 1798000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 2183000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 6742000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-07-01",
+        "val": 2170000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 6653000000
+      }
+    ]
+  },
+  {
+    "ticker": "CNP",
+    "accn": "0001130310-26-000041",
+    "url": "https://www.sec.gov/Archives/edgar/data/1130310/000113031026000041/cnp-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-28",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 2568000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 1060000000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2026-01-01",
+        "val": 1000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 2152000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 5127000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-04-01",
+        "val": 2159000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 5134000000
+      }
+    ]
+  },
+  {
+    "ticker": "CNP",
+    "accn": "0001130310-26-000048",
+    "url": "https://www.sec.gov/Archives/edgar/data/1130310/000113031026000048/cnp-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-27",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 4170000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 2051000000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2026-07-01",
+        "val": 1000000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2026-01-01",
+        "val": 2000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 2191000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 7318000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-07-01",
+        "val": 2201000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 7335000000
+      }
+    ]
+  },
+  {
+    "ticker": "D",
+    "accn": "0001193125-26-327487",
+    "url": "https://www.sec.gov/Archives/edgar/data/715957/000119312526327487/d-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-31",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 2457000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 4480000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 9499000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-04-01",
+        "val": 4456000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 9547000000
+      }
+    ]
+  },
+  {
+    "ticker": "D",
+    "accn": "0001193125-26-440697",
+    "url": "https://www.sec.gov/Archives/edgar/data/715957/000119312526440697/d-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-30",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 4688000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 5617000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 15116000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-07-01",
+        "val": 5592000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 15139000000
+      }
+    ]
+  },
+  {
+    "ticker": "DLR",
+    "accn": "0001104659-26-089296",
+    "url": "https://www.sec.gov/Archives/edgar/data/1297996/000110465926089296/dlr-20260630x10q.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-31",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 1595227000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 1924040000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 3559213000
+      }
+    ]
+  },
+  {
+    "ticker": "DLR",
+    "accn": "0001104659-26-120710",
+    "url": "https://www.sec.gov/Archives/edgar/data/1297996/000110465926120710/dlr-20260930x10q.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-30",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquireProductiveAssets",
+        "start": "2026-07-01",
+        "val": 802800000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 1977486000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 1902418000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 5461631000
+      }
+    ]
+  },
+  {
+    "ticker": "DOW",
+    "accn": "0001751788-26-000147",
+    "url": "https://www.sec.gov/Archives/edgar/data/1751788/000175178826000147/dow-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-24",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 2455000000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2026-04-01",
+        "val": 9925000000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2026-01-01",
+        "val": 19079000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 12092000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 21886000000
+      }
+    ]
+  },
+  {
+    "ticker": "DTE",
+    "accn": "0000936340-26-000146",
+    "url": "https://www.sec.gov/Archives/edgar/data/936340/000093634026000146/dte-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-28",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 1679000000
+      }
+    ]
+  },
+  {
+    "ticker": "DTE",
+    "accn": "0000936340-26-000169",
+    "url": "https://www.sec.gov/Archives/edgar/data/936340/000093634026000169/dte-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-05",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 2447000000
+      }
+    ]
+  },
+  {
+    "ticker": "DUK",
+    "accn": "0001326160-26-000040",
+    "url": "https://www.sec.gov/Archives/edgar/data/1326160/000132616026000040/duk-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-08-04",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 8240000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 4272000000
+      }
+    ]
+  },
+  {
+    "ticker": "DUK",
+    "accn": "0001326160-26-000051",
+    "url": "https://www.sec.gov/Archives/edgar/data/1326160/000132616026000051/duk-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-05",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 12566000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 7889000000
+      }
+    ]
+  },
+  {
+    "ticker": "ED",
+    "accn": "0001047862-26-000142",
+    "url": "https://www.sec.gov/Archives/edgar/data/1047862/000104786226000142/ed-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-08-06",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 1971000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 4069000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 9164000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-04-01",
+        "val": 4167000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 9399000000
+      }
+    ]
+  },
+  {
+    "ticker": "EIX",
+    "accn": "0000827052-26-000059",
+    "url": "https://www.sec.gov/Archives/edgar/data/827052/000082705226000059/eix-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-30",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 3385000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 2697000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 4357000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 8460000000
+      }
+    ]
+  },
+  {
+    "ticker": "ES",
+    "accn": "0001628280-26-071541",
+    "url": "https://www.sec.gov/Archives/edgar/data/72741/000162828026071541/es-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-06",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 3052619000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 3068307000
+      }
+    ]
+  },
+  {
+    "ticker": "ESS",
+    "accn": "0000920522-26-000030",
+    "url": "https://www.sec.gov/Archives/edgar/data/920522/000092052226000030/ess-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-28",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 874605000
+      },
+      {
+        "tag": "GrossProfit",
+        "start": "2026-07-01",
+        "val": 340850000
+      },
+      {
+        "tag": "GrossProfit",
+        "start": "2026-01-01",
+        "val": 1027746000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 492690000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 1466495000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-07-01",
+        "val": 2344000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 6975000
+      }
+    ]
+  },
+  {
+    "ticker": "ETR",
+    "accn": "0000065984-26-000283",
+    "url": "https://www.sec.gov/Archives/edgar/data/65984/000006598426000283/etr-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-31",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 5030819000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 2721753000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 3523638000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 6711264000
+      }
+    ]
+  },
+  {
+    "ticker": "ETR",
+    "accn": "0000065984-26-000325",
+    "url": "https://www.sec.gov/Archives/edgar/data/65984/000006598426000325/etr-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-02",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 7743362000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 4956687000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 4365168000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 11076432000
+      }
+    ]
+  },
+  {
+    "ticker": "EVRG",
+    "accn": "0001711269-26-000100",
+    "url": "https://www.sec.gov/Archives/edgar/data/1711269/000171126926000100/evrg-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-08-06",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 1811800000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 711100000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 1500100000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 2943800000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-04-01",
+        "val": 1425700000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 2776200000
+      }
+    ]
+  },
+  {
+    "ticker": "EVRG",
+    "accn": "0001711269-26-000117",
+    "url": "https://www.sec.gov/Archives/edgar/data/1711269/000171126926000117/evrg-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-05",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 2714600000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 1699200000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 2096600000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 5040400000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-07-01",
+        "val": 2027000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 4803200000
+      }
+    ]
+  },
+  {
+    "ticker": "EXC",
+    "accn": "0001109357-26-000080",
+    "url": "https://www.sec.gov/Archives/edgar/data/1109357/000110935726000080/exc-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-30",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 4558000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 3669000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 5967000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 13209000000
+      }
+    ]
+  },
+  {
+    "ticker": "EXC",
+    "accn": "0001109357-26-000095",
+    "url": "https://www.sec.gov/Archives/edgar/data/1109357/000110935726000095/exc-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-30",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 6799000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 5404000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 7319000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 20528000000
+      }
+    ]
+  },
+  {
+    "ticker": "FE",
+    "accn": "0001031296-26-000123",
+    "url": "https://www.sec.gov/Archives/edgar/data/1031296/000103129626000123/fe-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-28",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquireProductiveAssets",
+        "start": "2026-01-01",
+        "val": 2600000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 1137000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 3678000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 7880000000
+      }
+    ]
+  },
+  {
+    "ticker": "FE",
+    "accn": "0001031296-26-000144",
+    "url": "https://www.sec.gov/Archives/edgar/data/1031296/000103129626000144/fe-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-28",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquireProductiveAssets",
+        "start": "2026-01-01",
+        "val": 4187000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 2058000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 4557000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 12437000000
+      }
+    ]
+  },
+  {
+    "ticker": "FRT",
+    "accn": "0000034903-26-000042",
+    "url": "https://www.sec.gov/Archives/edgar/data/34903/000003490326000042/frt-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-31",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 338331000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 335706000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 676790000
+      }
+    ]
+  },
+  {
+    "ticker": "FRT",
+    "accn": "0000034903-26-000056",
+    "url": "https://www.sec.gov/Archives/edgar/data/34903/000003490326000056/frt-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-30",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 507022000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 339024000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 1015814000
+      }
+    ]
+  },
+  {
+    "ticker": "KIM",
+    "accn": "0001193125-26-437341",
+    "url": "https://www.sec.gov/Archives/edgar/data/879101/000119312526437341/kim-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-29",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 35000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 977839000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 546147000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 1654964000
+      }
+    ]
+  },
+  {
+    "ticker": "LNT",
+    "accn": "0000352541-26-000043",
+    "url": "https://www.sec.gov/Archives/edgar/data/352541/000035254126000043/lnt-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-31",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 913000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 481000000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2026-04-01",
+        "val": 155000000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2026-01-01",
+        "val": 314000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 971000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 2155000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-04-01",
+        "val": 971000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 2155000000
+      }
+    ]
+  },
+  {
+    "ticker": "LNT",
+    "accn": "0000352541-26-000047",
+    "url": "https://www.sec.gov/Archives/edgar/data/352541/000035254126000047/lnt-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-30",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 1643000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 909000000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2026-07-01",
+        "val": 176000000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2026-01-01",
+        "val": 490000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 1285000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 3440000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-07-01",
+        "val": 1285000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 3440000000
+      }
+    ]
+  },
+  {
+    "ticker": "MAA",
+    "accn": "0001193125-26-326153",
+    "url": "https://www.sec.gov/Archives/edgar/data/912595/000119312526326153/maa-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-30",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 482549000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 555127000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 1108852000
+      }
+    ]
+  },
+  {
+    "ticker": "MAA",
+    "accn": "0001193125-26-437813",
+    "url": "https://www.sec.gov/Archives/edgar/data/912595/000119312526437813/maa-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-29",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 739635000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 560130000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 1668982000
+      }
+    ]
+  },
+  {
+    "ticker": "NEE",
+    "accn": "0000753308-26-000060",
+    "url": "https://www.sec.gov/Archives/edgar/data/753308/000075330826000060/nee-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-24",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 7276000000
+      }
+    ]
+  },
+  {
+    "ticker": "NEE",
+    "accn": "0000753308-26-000081",
+    "url": "https://www.sec.gov/Archives/edgar/data/753308/000075330826000081/nee-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-21",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 12322000000
+      }
+    ]
+  },
+  {
+    "ticker": "PCG",
+    "accn": "0001004980-26-000055",
+    "url": "https://www.sec.gov/Archives/edgar/data/1004980/000100498026000055/pcg-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-22",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 9621000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 5840000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 6188000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 18971000000
+      }
+    ]
+  },
+  {
+    "ticker": "PEG",
+    "accn": "0001193125-26-443789",
+    "url": "https://www.sec.gov/Archives/edgar/data/788784/000119312526443789/peg-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-02",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 2302000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 2537000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 3020000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 9422000000
+      }
+    ]
+  },
+  {
+    "ticker": "PLD",
+    "accn": "0001193125-26-323746",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045609/000119312526323746/pld-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-29",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 2635011000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 2425452000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 4723175000
+      }
+    ]
+  },
+  {
+    "ticker": "PLD",
+    "accn": "0001193125-26-436160",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045609/000119312526436160/pld-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-28",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 4392909000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 2387518000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 7110693000
+      }
+    ]
+  },
+  {
+    "ticker": "PPL",
+    "accn": "0000922224-26-000044",
+    "url": "https://www.sec.gov/Archives/edgar/data/922224/000092222426000044/ppl-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-08-07",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 2339000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 1140000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 2111000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 4885000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-04-01",
+        "val": 2138000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 4922000000
+      }
+    ]
+  },
+  {
+    "ticker": "PPL",
+    "accn": "0000922224-26-000052",
+    "url": "https://www.sec.gov/Archives/edgar/data/922224/000092222426000052/ppl-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-06",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 3530000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 2056000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 2497000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 7382000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-07-01",
+        "val": 2479000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 7401000000
+      }
+    ]
+  },
+  {
+    "ticker": "REG",
+    "accn": "0001193125-26-330021",
+    "url": "https://www.sec.gov/Archives/edgar/data/910606/000119312526330021/reg-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-08-03",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 434030000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 413510000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 825963000
+      }
+    ]
+  },
+  {
+    "ticker": "REG",
+    "accn": "0001193125-26-451423",
+    "url": "https://www.sec.gov/Archives/edgar/data/910606/000119312526451423/reg-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-06",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 654196000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 419058000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 1245021000
+      }
+    ]
+  },
+  {
+    "ticker": "ROST",
+    "accn": "0000745732-26-000050",
+    "url": "https://www.sec.gov/Archives/edgar/data/745732/000074573226000050/rost-20261031.htm",
+    "form": "10-Q",
+    "end": "2026-10-31",
+    "filed": "2026-12-07",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-02-01",
+        "val": 767649000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-02-01",
+        "val": 2382553000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2026-08-02",
+        "val": 4460469000
+      },
+      {
+        "tag": "CostOfGoodsAndServicesSold",
+        "start": "2026-02-01",
+        "val": 12836273000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-08-02",
+        "val": 6255954000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-02-01",
+        "val": 18531316000
+      }
+    ]
+  },
+  {
+    "ticker": "SO",
+    "accn": "0000092122-26-000054",
+    "url": "https://www.sec.gov/Archives/edgar/data/92122/000009212226000054/so-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-30",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 6639000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 4280000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 6977000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 15374000000
+      }
+    ]
+  },
+  {
+    "ticker": "SO",
+    "accn": "0000092122-26-000069",
+    "url": "https://www.sec.gov/Archives/edgar/data/92122/000009212226000069/so-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-05",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 10200000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 7880000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 8843000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 24218000000
+      }
+    ]
+  },
+  {
+    "ticker": "SPGI",
+    "accn": "0000064040-25-000052",
+    "url": "https://www.sec.gov/Archives/edgar/data/64040/000006404025000052/spgi-20241231.htm",
+    "form": "10-K",
+    "end": "2024-12-31",
+    "filed": "2025-02-11",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquireProductiveAssets",
+        "start": "2024-01-01",
+        "val": 124000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2024-01-01",
+        "val": 5689000000
+      },
+      {
+        "tag": "CostOfRevenue",
+        "start": "2024-01-01",
+        "val": 4391000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2024-01-01",
+        "val": 14208000000
+      }
+    ]
+  },
+  {
+    "ticker": "SRE",
+    "accn": "0001032208-26-000045",
+    "url": "https://www.sec.gov/Archives/edgar/data/1032208/000103220826000045/sre-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-08-06",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquireProductiveAssets",
+        "start": "2026-01-01",
+        "val": 4687000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 3117000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-04-01",
+        "val": 2799000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 6227000000
+      }
+    ]
+  },
+  {
+    "ticker": "SRE",
+    "accn": "0001032208-26-000054",
+    "url": "https://www.sec.gov/Archives/edgar/data/1032208/000103220826000054/sre-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-05",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquireProductiveAssets",
+        "start": "2026-01-01",
+        "val": 7327000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 4680000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-07-01",
+        "val": 3030000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 9257000000
+      }
+    ]
+  },
+  {
+    "ticker": "URI",
+    "accn": "0001067701-26-000026",
+    "url": "https://www.sec.gov/Archives/edgar/data/1067701/000106770126000026/uri-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-22",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 3305000000
+      },
+      {
+        "tag": "GrossProfit",
+        "start": "2026-04-01",
+        "val": 1732000000
+      },
+      {
+        "tag": "GrossProfit",
+        "start": "2026-01-01",
+        "val": 3201000000
+      },
+      {
+        "tag": "CostOfRevenue",
+        "start": "2026-04-01",
+        "val": 2678000000
+      },
+      {
+        "tag": "CostOfRevenue",
+        "start": "2026-01-01",
+        "val": 5194000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-04-01",
+        "val": 4410000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 8395000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-04-01",
+        "val": 994000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 1923000000
+      }
+    ]
+  },
+  {
+    "ticker": "VMRK",
+    "accn": "0001193125-26-453735",
+    "url": "https://www.sec.gov/Archives/edgar/data/906107/000119312526453735/vmrk-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-09",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 1041874000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 1195484000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 2743530000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-07-01",
+        "val": 1954000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 5568000
+      }
+    ]
+  },
+  {
+    "ticker": "WMB",
+    "accn": "0000107263-26-000036",
+    "url": "https://www.sec.gov/Archives/edgar/data/107263/000010726326000036/wmb-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-02",
+    "rows": [
+      {
+        "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
+        "start": "2026-01-01",
+        "val": 5682000000
+      },
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 4484000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-07-01",
+        "val": 3223000000
+      },
+      {
+        "tag": "Revenues",
+        "start": "2026-01-01",
+        "val": 9306000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-07-01",
+        "val": 4002000000
+      },
+      {
+        "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "start": "2026-01-01",
+        "val": 12099000000
+      }
+    ]
+  }
+]

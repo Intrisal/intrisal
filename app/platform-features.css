@@ -107,6 +107,7 @@
     --range-gap: 1px;
   }
   .stock-detail .stock-chart-menu .stock-ranges button {
+    white-space: nowrap;
     min-height: 30px;
     font-size: clamp(9px, 2.6vw, 11px);
   }
@@ -128,14 +129,8 @@
   .stock-detail-loading > span:nth-child(3) { animation-delay: 280ms; }
   @keyframes stock-detail-loading-wave { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
 }
-.stock-detail .stock-snapshot dl > div:nth-child(2) dt,
-.stock-detail .stock-snapshot dl > div:nth-child(3) dt,
-.stock-detail .stock-snapshot dl > div:nth-child(4) dt { font-size: .82rem; }
-.stock-detail .stock-snapshot dl > div:nth-child(2) dd,
-.stock-detail .stock-snapshot dl > div:nth-child(3) dd,
-.stock-detail .stock-snapshot dl > div:nth-child(4) dd { font-size: 1.18rem; }
-.stock-detail .stock-snapshot dl > div:nth-child(5) dt { font-size: .82rem; }
-.stock-detail .stock-snapshot dl > div:nth-child(5) dd { font-size: 1.18rem; }
+.stock-detail .stock-snapshot dl > div:nth-child(n + 2):not(:last-child) dt { font-size: .82rem; }
+.stock-detail .stock-snapshot dl > div:nth-child(n + 2):not(:last-child) dd { font-size: 1.18rem; }
 .stock-detail .stock-snapshot dl > div:not(:first-child) { box-sizing: border-box; height: 76px; min-height: 76px; padding: 0 .25rem; }
 .stock-detail .stock-snapshot dl > div:last-child { height: auto; min-height: 76px; padding-block: .75rem 0; }
 .stock-detail .stock-snapshot dl > div:not(:first-child) dt { margin: 0 0 .4rem; }

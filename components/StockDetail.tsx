@@ -8,7 +8,7 @@ import { MuseDisruptionContext, type RiskFactorAvailability } from "@/components
 import { SignalExplanation } from "@/components/SignalExplanation";
 import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { graphRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, STOCK_RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
-import { fmt } from "@/lib/market";
+import { fmt, isCanadianFund } from "@/lib/market";
 import { priceChartAxis } from "@/lib/chartAxis";
 import { baselineBands } from "@/lib/baselineBands";
 import type { GraphOverview } from "@/lib/companyData";
@@ -108,8 +108,16 @@ function useSignalHistoryPlacement(open: boolean) {
         ? Math.min(document.documentElement.clientWidth - 12, dockRect.left - 12)
         : document.documentElement.clientWidth - 12;
       const alignEnd = anchor.left + menu.offsetWidth > rightEdge;
-      const openAbove = anchor.bottom + 10 + menu.offsetHeight > window.innerHeight - 12
-        && anchor.top - 10 >= menu.offsetHeight + 12;
+      const bottom = dockRect && dockRect.width > dockRect.height && dockRect.top > 0
+        ? dockRect.top : window.innerHeight;
+      const below = bottom - anchor.bottom - 22;
+      const top = window.innerWidth <= 700 ? Math.max(0,
+        document.querySelector(".stock-analysis-switch")?.getBoundingClientRect().bottom ?? 0,
+        document.querySelector(".stock-holding-badge")?.getBoundingClientRect().bottom ?? 0,
+      ) : 0;
+      const above = anchor.top - top - 24;
+      const openAbove = menu.scrollHeight > below && above > below;
+      menu.style.maxHeight = Math.max(100, Math.min(440, openAbove ? above : below)) + "px";
       setPlacement(`${alignEnd ? "is-end" : ""} ${openAbove ? "is-above" : ""}`.trim());
     };
 
@@ -245,9 +253,14 @@ function TrendHistoryMenu({
   );
 }
 
-function DividendHistoryMenu({ ticker, isFund, allowDiscovery }: { ticker: string; isFund: boolean; allowDiscovery: boolean }) {
+function DividendHistoryMenu({ ticker, isFund, allowDiscovery, payments, onPayments }: {
+  ticker: string;
+  isFund: boolean;
+  allowDiscovery: boolean;
+  payments: DividendPayment[];
+  onPayments: (rows: DividendPayment[]) => void;
+}) {
   const [open, setOpen] = useState(false);
-  const [payments, setPayments] = useState<DividendPayment[]>([]);
   const [checking, setChecking] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -283,11 +296,11 @@ function DividendHistoryMenu({ ticker, isFund, allowDiscovery }: { ticker: strin
         if (!response.ok) throw new Error("Dividend history unavailable");
         return (await response.json() as { payments: DividendPayment[] }).payments;
       })
-      .then((rows) => { if (!controller.signal.aborted) setPayments(rows); })
+      .then((rows) => { if (!controller.signal.aborted) onPayments(rows); })
       .catch(() => undefined)
       .finally(() => { if (!controller.signal.aborted) setChecking(false); });
     return () => controller.abort();
-  }, [ticker, open]);
+  }, [ticker, open, onPayments]);
 
   if (!payments.length && !allowDiscovery) return null;
 
@@ -299,9 +312,9 @@ function DividendHistoryMenu({ ticker, isFund, allowDiscovery }: { ticker: strin
       </button>
       {open && (
         <div ref={menuRef} className={`signal-history-menu ${placement}`} id={menuId} role="region" aria-label={heading}>
-          <p className="signal-history-heading">{heading}</p>
+          <p className="signal-history-heading">{payments[0]?.exDate ? "Ex-dividend dates" : heading}</p>
           {payments.length ? <ul>
-            {payments.map(({ date, amount, currency }) => (
+            {payments.slice(0, 5).map(({ date, amount, currency }) => (
               <li key={`${date}-${amount}-${currency}`}>
                 <span className="signal-history-transition">
                   {new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 6 }).format(amount)}
@@ -803,7 +816,21 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const hasFilings = snapshot?.sources.fundamentals === "edgar";
   // Never substitute sample placeholders for filing-backed fields — show N/A instead of a fake number.
   const currentCap = hasFilings ? snapshot.marketCapBillions : null;
-  const dividendYieldPercent = hasFilings ? snapshot.dividendYieldPercent : null;
+  const [dividends, setDividends] = useState<{ ticker: string; rows: DividendPayment[] }>();
+  const onPayments = useCallback((rows: DividendPayment[]) => setDividends({ ticker, rows }), [ticker]);
+  const payments = dividends?.ticker === ticker ? dividends.rows : [];
+  const cutoff = priceDate ? monthsBefore(new Date(priceDate), 12).toISOString().slice(0, 10) : "";
+  const recent = payments.filter(p => p.date > cutoff && p.date <= (priceDate ?? "") && p.amount > 0);
+  const currency = (isCanadianFund(ticker) && !ticker.endsWith(".U")) || ticker.endsWith(".TO") ? "CAD" : "USD";
+  // A five-payment feed may cover only a few months. Require an older
+  // observation before summing the trailing year in the listing currency.
+  const currentCoverage = !payments[0]?.exDate || payments[0].coverageThrough === priceDate;
+  const fullYear = currentCoverage && payments.some(p => p.date <= cutoff) && recent.length > 0
+    && recent.every(p => p.currency === currency) && new Set(recent.map(p => p.date)).size === recent.length;
+  const cashYield = fullYear && price && price > 0 ? recent.reduce((total, p) => total + p.amount, 0) / price * 100 : null;
+  const filingYield = hasFilings ? snapshot.dividendYieldPercent : null;
+  const dividendYieldPercent = filingYield && filingYield > 0 ? filingYield : cashYield ?? (recent.length ? null : filingYield);
+  const latestLabel = recent[0]?.exDate ? "Latest dividend" : "Latest payment";
   const signal = snapshot?.signal ?? null;
   const signalLoading = snapshotLoading;
   const showSignalWarning = !isFund && signal !== null && snapshot?.signalCaution;
@@ -931,7 +958,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   useEffect(() => {
     setScrubIndex(null);
   }, [ticker, range]);
-  const paysDividend = dividendYieldPercent != null && dividendYieldPercent > 0;
+  const paysDividend = recent.length > 0 || (dividendYieldPercent != null && dividendYieldPercent > 0);
   const showTotalReturn = paysDividend && totalReturnTicker === ticker;
   const priceOnlyChart = useMemo(() => {
     const raw = history?.rawCloses;
@@ -1239,17 +1266,21 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
                     : "$" + fmt(marketCapBillions, 2) + "B"}</span>
               </dd>
             </div>
-            <div>
-              <dt>Dividend Yield</dt>
-              <dd className="stock-trend-row">
-                {dividendYieldPercent == null ? graphDataLoading ? loadingPlaceholder : <span className="stock-stat-unavailable">Data unavailable</span> : <span className={dividendYieldPercent > 2 ? "stock-positive" : undefined}>{fmt(dividendYieldPercent, 2)}%</span>}
-                {!snapshotLoading && (
-                  <DividendHistoryMenu key={ticker} ticker={ticker} isFund={snapshot?.isFund ?? false}
-                    allowDiscovery={dividendYieldPercent != null && dividendYieldPercent > 0} />
-                )}
-              </dd>
-            </div>
           </>}
+          <div>
+            <dt>{dividendYieldPercent == null && recent.length ? latestLabel : "Dividend Yield"}</dt>
+            <dd className="stock-trend-row">
+              {dividendYieldPercent != null ? (
+                <span className={dividendYieldPercent > 2 ? "stock-positive" : undefined}>{fmt(dividendYieldPercent, 2)}%</span>
+              ) : recent.length ? (
+                <span>{recent[0].currency} {fmt(recent[0].amount, 4)}</span>
+              ) : graphDataLoading ? loadingPlaceholder : <span className="stock-stat-unavailable">Data unavailable</span>}
+              {!snapshotLoading && (
+                <DividendHistoryMenu key={ticker} ticker={ticker} isFund={isFund}
+                  payments={payments} onPayments={onPayments} allowDiscovery={paysDividend} />
+              )}
+            </dd>
+          </div>
           <div>
             <dt className="stock-range-heading">
               <span>52-Week Range</span>

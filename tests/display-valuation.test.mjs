@@ -6,6 +6,9 @@ const { valuationBenchmarkSample, overallValuationGap, valuationDisplayStatus } 
 
 test("yield reverses the badge and both fills while keeping the gap signed", () => {
   // The existing chart palette maps below to green and above to red.
+  for (const value of [4.5, 4.99, 5, 5.01, 5.5]) {
+    for (const yieldMetric of [true, false]) assert.equal(displayComparison(value, 5, yieldMetric).side, "fair");
+  }
   const high = displayComparison(6.9, 5, true);
   assert.equal(high.difference.toFixed(1), "38.0");
   assert.equal(high.side, "below");
@@ -14,8 +17,8 @@ test("yield reverses the badge and both fills while keeping the gap signed", () 
   assert.equal(valuationColors(true).below, "above");
   assert.equal(displayComparison(6.9, 5, false).side, "above");
   assert.equal(displayComparison(4, 5, false).side, "below");
-  assert.deepEqual(displayComparison(-1, -3, true), { difference: 2, unit: " pp", side: "below" });
-  assert.equal(displayComparison(-1, 0, true).side, "above");
+  assert.deepEqual(displayComparison(-1, -3, true), { difference: 2, unit: " pp", side: "fair" });
+  assert.equal(displayComparison(-1, 0, true).side, "fair");
 });
 
 test("yield history accepts losses and zero, withholds a short median", () => {
@@ -115,4 +118,53 @@ test("source tables reproduce reported capex and combined product and service co
   const gross = trailingFacts({}, [], "TMO");
   assert.equal(gross("2026-09-26", "2026-12-28").grossProfit, 18.238 + 14.442 - 13.227);
   assert.equal(trailingFacts({}, [], "OTHER")("2026-09-26", "2026-12-28").grossProfit, null);
+});
+
+test("display histories stop at a single missing session and reject stale closes", () => {
+  const { continuousDisplayDays } = require("../lib/displayValuation.ts");
+  const sessions = ["2026-12-23", "2026-12-24", "2026-12-28", "2026-12-29"];
+  const days = sessions.map(date => ({ date }));
+  assert.deepEqual(continuousDisplayDays(days, sessions, sessions[3]), days);
+  assert.deepEqual(continuousDisplayDays([days[0], ...days.slice(2)], sessions, sessions[3]), days.slice(2));
+  assert.deepEqual(continuousDisplayDays(days.slice(0, 3), sessions, sessions[3]), []);
+});
+
+test("SPGI uses as-filed FY24 amounts only after the filing date", () => {
+  const read = trailingFacts({}, ["PaymentsToAcquireProductiveAssets"], "SPGI");
+  assert.deepEqual(read("2024-12-31", "2025-02-11"), { fcf: null, grossProfit: null });
+  assert.deepEqual(read("2024-12-31", "2025-02-12"), { fcf: 5.565, grossProfit: 9.817 });
+});
+
+test("split operating cash flows require matching reports and periods", () => {
+  const period = { start: "2025-01-01", end: "2025-12-31", filed: "2026-02-11", form: "10-K", accn: "same" };
+  const fact = (val, overrides) => ({ units: { USD: [{ ...period, val, ...overrides }] } });
+  function cash(overrides) {
+    const gaap = {
+      NetCashProvidedByUsedInOperatingActivitiesContinuingOperations: fact(4e9),
+      CashProvidedByUsedInOperatingActivitiesDiscontinuedOperations: fact(-1e9, overrides),
+      PaymentsToAcquireProductiveAssets: fact(1e9),
+    };
+    return trailingFacts({ facts: { "us-gaap": gaap } }, ["PaymentsToAcquireProductiveAssets"])(period.end, "2026-02-12").fcf;
+  }
+  assert.equal(cash({}), 2);
+  assert.equal(cash({ accn: "different" }), null);
+  assert.equal(cash({ start: "2025-07-01" }), null);
+});
+
+test("SEC backfill only restores blank P/E days after filing and preserves supplied data", () => {
+  const { chartPeDays } = require("../lib/adjustedPe.ts");
+  const point = { date: "2025-02-12", quarter: "2024-12-31", close: 247, reportedEps: null, adjustedEps: null, pe: null };
+  const days = [{ ...point, date: "2025-02-11" }, point, { ...point, pe: 18 }];
+  assert.deepEqual(chartPeDays("SPGI", days).map(day => day.pe), [null, 20, 18]);
+  assert.deepEqual(chartPeDays("OTHER", days), days);
+  assert.equal(point.pe, null);
+});
+
+test("ex-dividend dates stay separate from actual payment histories", () => {
+  const { chartDividends } = require("../lib/dividendHistory.ts");
+  const payments = [{ date: new Date().toISOString().slice(0, 10), amount: 1, currency: "CAD" }];
+  assert.deepEqual(chartDividends("XIC", payments), payments);
+  const exDates = chartDividends("XIC", []);
+  assert.ok(exDates.length && exDates.every(p => p.exDate && p.currency === "CAD"));
+  assert.deepEqual(chartDividends("UNKNOWN", []), []);
 });

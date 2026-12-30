@@ -4671,9 +4671,10 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         color: var(--ink-2); background: transparent; font: inherit; cursor: pointer;
         transition: color 0.2s ease;
       }
-      .valuation-median-control button:not([aria-pressed="true"]):enabled:hover { color: var(--ink); }
+      .valuation-median-control button[aria-disabled="false"]:not([aria-pressed="true"]):hover { color: var(--ink); }
       .valuation-median-control button[aria-pressed="true"] { color: var(--btn-ink); }
-      .valuation-median-control button:disabled { opacity: 0.45; cursor: default; }
+      .valuation-median-control[data-window="none"]::before { display: none; }
+      .valuation-median-control button[aria-disabled="true"] { opacity: 0.5; cursor: help; }
       @media (pointer: coarse) {
         .valuation-median-control button { min-height: 44px; min-width: 44px; }
       }

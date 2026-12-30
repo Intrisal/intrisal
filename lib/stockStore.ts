@@ -1184,11 +1184,11 @@ const cachedPrices = cacheAvailablePriceHistory("stock-price-history-v6",
 
 const pendingPrices = new Map<string, Promise<StockHistory | null>>();
 
-export function readCachedPrices(ticker: string, fullHistory = false): Promise<StockHistory | null> {
-  const key = `${ticker}:${fullHistory}`;
+export function readCachedPrices(ticker: string, fullHistory = false, closeVersion?: string): Promise<StockHistory | null> {
+  const key = `${ticker}:${fullHistory}:${closeVersion ?? ""}`;
   const current = pendingPrices.get(key);
   if (current) return current;
-  const request = cachedPrices(ticker, fullHistory).finally(() => pendingPrices.delete(key));
+  const request = cachedPrices(ticker, fullHistory, closeVersion).finally(() => pendingPrices.delete(key));
   pendingPrices.set(key, request);
   return request;
 }
@@ -1234,7 +1234,7 @@ export async function readLatestChartHistory(ticker: string, shortChart: boolean
   return history ? { ...history, allTimeClosingHigh } : null;
 }
 
-const cachedMarketSessions = unstable_cache(async () => {
+const cachedMarketSessions = unstable_cache(async (_closeVersion?: string) => {
   const dates: string[] = [];
   let before: string | undefined;
   for (;;) {
@@ -1250,7 +1250,8 @@ const cachedMarketSessions = unstable_cache(async () => {
 
 let pendingMarketSessions: ReturnType<typeof cachedMarketSessions> | undefined;
 
-export function readMarketSessions() {
+export function readMarketSessions(closeVersion?: string) {
+  if (closeVersion) return cachedMarketSessions(closeVersion);
   pendingMarketSessions ??= cachedMarketSessions().finally(() => { pendingMarketSessions = undefined; });
   return pendingMarketSessions;
 }

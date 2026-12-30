@@ -1,13 +1,28 @@
 import type { CompanyFacts, FactPoint, EdgarFundamentals } from "./edgar";
+import recoveredFilings from "../data/valuation-sec-filings.json";
 import filingLines from "../data/valuation-filing-lines.json";
 import { DAY_MS } from "./fiscalQuarter";
 
 export type DisplayMetric = "fcfYield" | "evGrossProfit";
-export type DisplayDay = { date: string; quarter: string; value: number; amount: number };
+export type DisplayDay = { date: string; quarter: string; value: number; amount: number; estimatedEV?: boolean };
 export type DisplayHistory = Record<DisplayMetric, DisplayDay[]>;
 
-// Allow isolated filing gaps while requiring at least 80% of the
-// roughly 250 trading closes per year and coverage in every quarter.
+// Keep only the run ending at the current close. Missing inputs and missing
+// prices both omit a session, independently for each metric.
+export function continuousDisplayDays(days: DisplayDay[], sessions: readonly string[], asOf: string) {
+  if (days.at(-1)?.date !== asOf || sessions.at(-1) !== asOf) return [];
+  let session = sessions.length - 1;
+  let start = days.length - 1;
+  while (start > 0 && session > 0) {
+    const prior = days[start - 1].date;
+    if (sessions[session - 1] !== prior) break;
+    if (Date.parse(days[start].date) - Date.parse(prior) > 7 * DAY_MS) break;
+    start--;
+    session--;
+  }
+  return days.slice(start);
+}
+
 export function hasMedianCoverage(days: readonly { date: string }[], years: number) {
   const end = Date.parse(days.at(-1)?.date ?? "");
   const quarters = new Set<number>();
@@ -25,11 +40,15 @@ export function valuationColors(yieldMetric: boolean) {
   return yieldMetric ? { above: "below", below: "above" } as const : { above: "above", below: "below" } as const;
 }
 
+export const FAIR_VALUE_PERCENT = 10;
+
 export function displayComparison(value: number, median: number, yieldMetric: boolean) {
   const usePoints = yieldMetric && median <= 0;
   const difference = usePoints ? value - median : (value / median - 1) * 100;
   const colors = valuationColors(yieldMetric);
-  return { difference, unit: usePoints ? " pp" : "%", side: difference > 0 ? colors.above : difference < 0 ? colors.below : "fair" };
+  const percent = usePoints ? 0 : Number(difference.toFixed(10));
+  const side = percent > FAIR_VALUE_PERCENT ? colors.above : percent < -FAIR_VALUE_PERCENT ? colors.below : "fair";
+  return { difference, unit: usePoints ? " pp" : "%", side };
 }
 
 export function displayValues(
@@ -55,10 +74,24 @@ export function displayValues(
 
 // Company Facts includes comparative columns. Use only the most recent
 // period in each original report, with a matching cash-flow statement.
+function splitOperatingCashFlows(facts: CompanyFacts) {
+  const gaap = facts.facts?.["us-gaap"];
+  const totals = gaap?.NetCashProvidedByUsedInOperatingActivities?.units?.USD ?? [];
+  const combined: FactPoint[] = [];
+  const discontinued = gaap?.CashProvidedByUsedInOperatingActivitiesDiscontinuedOperations?.units?.USD ?? [];
+  for (const row of gaap?.NetCashProvidedByUsedInOperatingActivitiesContinuingOperations?.units?.USD ?? []) {
+    const matches = (p: FactPoint) => p.accn === row.accn && p.start === row.start && p.end === row.end && p.filed === row.filed;
+    if (!row.accn || totals.some(matches)) continue;
+    const parts = discontinued.filter(matches);
+    if (parts.length === 1) combined.push({ ...row, val: row.val + parts[0].val });
+  }
+  return combined;
+}
+
 export function supplementFilingDates(indexed: { date: string; filed: string }[], facts: CompanyFacts) {
   const reports = new Map<string, { date: string; filed: string }>();
-  const gaap = facts.facts?.["us-gaap"];
-  for (const row of gaap?.NetCashProvidedByUsedInOperatingActivities?.units?.USD ?? []) {
+  const totals = facts.facts?.["us-gaap"]?.NetCashProvidedByUsedInOperatingActivities?.units?.USD ?? [];
+  for (const row of [...totals, ...splitOperatingCashFlows(facts)]) {
     if (!row.accn || !row.filed || !row.start || !["10-K", "10-Q"].includes(row.form ?? "")
       || row.end >= row.filed || Date.parse(row.filed) - Date.parse(row.end) > 100 * DAY_MS) continue;
     const prior = reports.get(row.accn);
@@ -87,7 +120,16 @@ export function trailingFacts(facts: CompanyFacts, capexTags: readonly string[],
   // Airbnb reconciles purchases of property and equipment to cash flow.
   // Thermo Fisher discloses separate product and service costs in XBRL dimensions.
   const statements = filingLines.filter(row => row.symbol === ticker);
+  // Backfill consolidated USD observations from the original inline XBRL
+  // filings. Prefer Company Facts if the SEC later restores a filing.
+  const recovered = recoveredFilings.filter(report => report.ticker === ticker);
   function concept(tag: string, extra: FactPoint[] = []) {
+    for (const { accn, end, filed, form, rows } of recovered) {
+      for (const row of rows) {
+        if (row.tag !== tag || gaap?.[tag]?.units?.USD?.some(p => p.accn === accn && p.start === row.start && p.end === end)) continue;
+        extra.push({ accn, end, filed, form, start: row.start, val: row.val });
+      }
+    }
     const observations = [...(gaap?.[tag]?.units?.USD ?? []), ...extra].filter(p =>
       p.start && p.filed && p.filed > p.end && Number.isFinite(p.val) && /^10-[QK](\/A)?$/.test(p.form ?? ""));
     const byEnd = new Map<string, FactPoint[]>();
@@ -141,19 +183,39 @@ export function trailingFacts(facts: CompanyFacts, capexTags: readonly string[],
       return days(cursor, end) >= 351 && days(cursor, end) <= 381 ? total : null;
     };
   }
-  const cash = concept("NetCashProvidedByUsedInOperatingActivities");
+  const cash = concept("NetCashProvidedByUsedInOperatingActivities", splitOperatingCashFlows(facts));
   const spending = capexTags.map(tag => concept(tag));
   const disclosedCapex = concept("FilingCapex", statements.flatMap(row =>
     row.capex == null ? [] : [{ ...row, val: row.capex }]));
   const disclosedGross = concept("FilingGross", statements.flatMap(row =>
     row.gross == null ? [] : [{ ...row, val: row.gross }]));
-  if (ticker === "ADP") spending.push(concept("PaymentsToAcquireOtherPropertyPlantAndEquipment"));
+  // Use alternate tags only where the cash-flow statement identifies
+  // the line as the issuer's complete capital spending.
+  if (["ADP", "LLY"].includes(ticker)) spending.push(concept("PaymentsToAcquireOtherPropertyPlantAndEquipment"));
+  if (["VZ", "ROP", "HOOD", "INCY"].includes(ticker)) spending.push(concept("PaymentsToAcquireOtherProductiveAssets"));
+  // These issuers changed tags between their annual and interim reports.
+  // Only bridge non-overlapping periods, after trying each tag on its own.
+  if (["TT", "SOFI", "MKC", "CRH", "BAX"].includes(ticker)) {
+    const alternate = ticker === "BAX" ? "PaymentsToAcquireOtherProductiveAssets" : "PaymentsToAcquirePropertyPlantAndEquipment";
+    const productive = gaap?.PaymentsToAcquireProductiveAssets?.units?.USD ?? [];
+    const additional = (gaap?.[alternate]?.units?.USD ?? []).filter(p =>
+      !productive.some(other => other.start === p.start && other.end === p.end && other.filed === p.filed));
+    spending.push(concept("PaymentsToAcquireProductiveAssets", additional));
+  }
   const gross = concept("GrossProfit");
-  const sales = ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet"].map(tag => concept(tag));
+  // SPGI switched revenue tags in Q2 2018. Both filings report the same
+  // comparative YTD revenue, so the original FY17 total is comparable.
+  const priorSales = ticker === "SPGI" ? gaap?.Revenues?.units?.USD?.filter(p => p.end === "2017-12-31") ?? [] : [];
+  const sales = [
+    concept("RevenueFromContractWithCustomerExcludingAssessedTax", priorSales),
+    concept("Revenues"),
+    concept("SalesRevenueNet"),
+  ];
   // These issuers present this line as their full cost of revenue,
   // with depreciation separately reported in operating expenses.
   const costs = ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfSales"].map(tag => concept(tag));
-  if (["CTSH", "DASH", "EFX", "GDDY", "IONQ", "IQV", "IRM", "LIN", "UBER"].includes(ticker)) {
+  if (["BALL", "CASY", "CTSH", "DASH", "EFX", "EXPE", "GDDY", "HWM", "IONQ",
+    "IQV", "IRM", "KMI", "KR", "LIN", "MSCI", "NEM", "UBER"].includes(ticker)) {
     costs.push(concept("CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization"));
   }
   const goods = concept("CostOfGoodsSold");

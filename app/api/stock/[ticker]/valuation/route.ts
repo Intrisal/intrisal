@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { isDisplayQuarantinedTicker, normalizeTicker } from "@/lib/market";
 import { loadStockValuation } from "@/lib/stockValuationProjection";
 import { loadChartHistory } from "@/lib/dailyValuation";
-import { loadAdjustedPeHistory } from "@/lib/adjustedPe";
+import { chartPeDays, loadAdjustedPeHistory } from "@/lib/adjustedPe";
 import { FOREIGN_VALUATIONS, loadForeignValuationHistory } from "@/lib/foreignValuation";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ ticker: string }> }) {
@@ -33,7 +33,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
       ? await loadChartHistory(ticker).catch(() => original) : original;
     return NextResponse.json({
       daily: { daily: daily.daily, unavailable: daily.unavailable, basis: daily.basis },
-      adjustedPe: { daily: adjustedPe.daily, latestUnavailable: adjustedPe.latestUnavailable },
+      adjustedPe: { daily: chartPeDays(ticker, adjustedPe.daily), latestUnavailable: adjustedPe.latestUnavailable },
     }, { headers: { "Cache-Control": "private, no-cache" } });
   } catch (error) {
     console.error("Could not load valuation for " + ticker, error);
@@ -42,7 +42,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
       loadAdjustedPeHistory(ticker).catch(() => null),
     ]);
     return daily || adjustedPe
-      ? NextResponse.json({ daily, adjustedPe }, { headers: { "Cache-Control": "private, no-store" } })
+      ? NextResponse.json({ daily, adjustedPe: adjustedPe && { ...adjustedPe, daily: chartPeDays(ticker, adjustedPe.daily) } }, { headers: { "Cache-Control": "private, no-store" } })
       : NextResponse.json({ error: "Valuation unavailable" }, { status: 503 });
   }
 }
