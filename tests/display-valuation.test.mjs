@@ -168,3 +168,21 @@ test("ex-dividend dates stay separate from actual payment histories", () => {
   assert.ok(exDates.length && exDates.every(p => p.exDate && p.currency === "CAD"));
   assert.deepEqual(chartDividends("UNKNOWN", []), []);
 });
+
+test("revenue tag changes require matching public comparatives before bridging", () => {
+  const row = (end, filed, val, start = "2017-01-01") => ({ start, end, filed, val: val * 1e6, form: end.endsWith("12-31") ? "10-K" : "10-Q" });
+  const unit = (...USD) => ({ units: { USD } });
+  const prior = row("2017-09-30", "2017-10-27", 117413);
+  const annual = row("2017-12-31", "2018-02-02", 177866);
+  const current = row("2018-09-30", "2018-10-26", 160504, "2018-01-01");
+  const facts = {
+    SalesRevenueNet: unit(prior, annual),
+    RevenueFromContractWithCustomerExcludingAssessedTax: unit(
+      { ...annual, filed: "2019-02-01" }, { ...prior, filed: current.filed }, current),
+    CostOfGoodsAndServicesSold: unit({ ...prior, val: 73439e6 }, { ...annual, val: 111934e6 }, { ...current, val: 94370e6 }),
+  };
+  const gross = () => trailingFacts({ facts: { "us-gaap": facts } }, [])(current.end, "2018-10-29").grossProfit;
+  assert.equal(gross(), 88.092);
+  prior.val++;
+  assert.equal(gross(), null);
+});

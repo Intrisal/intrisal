@@ -203,11 +203,23 @@ export function trailingFacts(facts: CompanyFacts, capexTags: readonly string[],
     spending.push(concept("PaymentsToAcquireProductiveAssets", additional));
   }
   const gross = concept("GrossProfit");
-  // SPGI switched revenue tags in Q2 2018. Both filings report the same
-  // comparative YTD revenue, so the original FY17 total is comparable.
-  const priorSales = ticker === "SPGI" ? gaap?.Revenues?.units?.USD?.filter(p => p.end === "2017-12-31") ?? [] : [];
+  // A revenue tag change can strand the prior annual total (AMZN Q3
+  // 2018). Bridge only when the comparative YTD agrees as of filing.
+  const contractTag = "RevenueFromContractWithCustomerExcludingAssessedTax";
+  const contracts = gaap?.[contractTag]?.units?.USD ?? [];
+  const priorSales: FactPoint[] = [];
+  for (const tag of ["SalesRevenueNet", "Revenues"]) {
+    const legacy = gaap?.[tag]?.units?.USD ?? [];
+    for (const year of legacy) {
+      if (!year.start || !year.filed || year.form !== "10-K" || year.end >= year.filed
+        || contracts.some(p => p.end === year.end && p.start === year.start && p.filed! <= year.filed!)) continue;
+      const match = contracts.filter(p => p.form === "10-Q").sort((a, b) => a.filed!.localeCompare(b.filed!)).find(p => p.start === year.start && p.end < year.end && p.filed! > year.filed!
+        && legacy.some(old => old.start === p.start && old.end === p.end && old.val === p.val && old.filed! <= p.filed!));
+      if (match) priorSales.push({ ...year, filed: match.filed });
+    }
+  }
   const sales = [
-    concept("RevenueFromContractWithCustomerExcludingAssessedTax", priorSales),
+    concept(contractTag, priorSales),
     concept("Revenues"),
     concept("SalesRevenueNet"),
   ];

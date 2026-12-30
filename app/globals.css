@@ -4235,7 +4235,13 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
           transform: translateY(-1px);
         }
       }
-      html:has(.sidenav), html:has(.platform-sky) { scrollbar-gutter: stable; }
+      html:has(.sidenav, .platform-sky, dialog[aria-labelledby="manager-title"]) {
+        scrollbar-gutter: stable;
+        scrollbar-color: #c99124 #fff6d9;
+      }
+      html[data-theme="dark"]:has(.sidenav, .platform-sky, dialog[aria-labelledby="manager-title"]) {
+        scrollbar-color: #f6b644 #29261f;
+      }
       /* Native dialogs and custom modals can overlap. Keep the page locked
          until the last active modal closes. */
       html:has(:is(dialog:modal, [aria-modal="true"]:not([hidden], [inert], [aria-hidden="true"]))) {
@@ -4243,6 +4249,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         overscroll-behavior: none;
         scrollbar-gutter: stable;
       }
+      html:has(.research-detail:modal) { background-color: #474a52; }
       :is(dialog:modal, [aria-modal="true"]) {
         overscroll-behavior: contain;
       }

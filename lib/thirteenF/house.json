@@ -1,0 +1,562 @@
+[
+  {
+    "person": "Nancy Pelosi",
+    "key": "house-pelosi",
+    "date": "2025-12-31",
+    "filed": "2026-05-15",
+    "url": "https://disclosures-clerk.house.gov/public_disc/financial-pdfs/2025/10075701.pdf",
+    "stocks": [
+      {
+        "ticker": "GOOGL",
+        "owner": "Spouse",
+        "low": 5000001,
+        "high": 25000000,
+        "prior": {
+          "low": 5000001,
+          "high": 25000000,
+          "price": 189.3,
+          "shareChange": -7704
+        }
+      },
+      {
+        "ticker": "AMZN",
+        "owner": "Spouse",
+        "low": 5000001,
+        "high": 25000000,
+        "prior": {
+          "low": 5000001,
+          "high": 25000000,
+          "price": 219.39,
+          "shareChange": -20000
+        }
+      },
+      {
+        "ticker": "AXP",
+        "owner": "Spouse",
+        "low": 1000001,
+        "high": 5000000,
+        "prior": {
+          "low": 1000001,
+          "high": 5000000,
+          "price": 296.79,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "AAPL",
+        "owner": "Spouse",
+        "low": 5000001,
+        "high": 25000000,
+        "prior": {
+          "low": 25000001,
+          "high": 50000000,
+          "price": 250.42,
+          "shareChange": -73582
+        }
+      },
+      {
+        "ticker": "T",
+        "owner": "Spouse",
+        "low": 100001,
+        "high": 250000,
+        "prior": {
+          "low": 100001,
+          "high": 250000,
+          "price": 22.77,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "XYZ",
+        "owner": "Spouse",
+        "low": 250001,
+        "high": 500000,
+        "prior": {
+          "low": 250001,
+          "high": 500000,
+          "price": 84.99,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "AVGO",
+        "owner": "Spouse",
+        "low": 5000001,
+        "high": 25000000,
+        "openingExerciseShares": 20000
+      },
+      {
+        "ticker": "CLNE",
+        "owner": "Spouse",
+        "low": 1001,
+        "high": 15000,
+        "prior": {
+          "low": 1001,
+          "high": 15000,
+          "price": 2.51,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "CMCSA",
+        "owner": "Spouse",
+        "low": 500001,
+        "high": 1000000,
+        "prior": {
+          "low": 500001,
+          "high": 1000000,
+          "price": 37.53,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "CRWD",
+        "owner": "Spouse",
+        "low": 1000001,
+        "high": 5000000,
+        "prior": {
+          "low": 1000001,
+          "high": 5000000,
+          "price": 85.54,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "DBX",
+        "owner": "Spouse",
+        "low": 250001,
+        "high": 500000,
+        "prior": {
+          "low": 250001,
+          "high": 500000,
+          "price": 30.04,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "IBKR",
+        "owner": "Spouse",
+        "low": 500001,
+        "high": 1000000,
+        "prior": {
+          "low": 250001,
+          "high": 500000,
+          "price": 44.1675,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "MSFT",
+        "owner": "Spouse",
+        "low": 5000001,
+        "high": 25000000,
+        "prior": {
+          "low": 5000001,
+          "high": 25000000,
+          "price": 421.5,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "MORN",
+        "owner": "Spouse",
+        "low": 100001,
+        "high": 250000,
+        "prior": {
+          "low": 250001,
+          "high": 500000,
+          "price": 336.76,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "NFLX",
+        "owner": "Spouse",
+        "low": 1000001,
+        "high": 5000000,
+        "prior": {
+          "low": 1000001,
+          "high": 5000000,
+          "price": 89.132,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "NVDA",
+        "owner": "Spouse",
+        "low": 5000001,
+        "high": 25000000,
+        "prior": {
+          "low": 5000001,
+          "high": 25000000,
+          "price": 134.29,
+          "shareChange": -20000
+        }
+      },
+      {
+        "ticker": "PANW",
+        "owner": "Spouse",
+        "low": 1000001,
+        "high": 5000000,
+        "prior": {
+          "low": 1000001,
+          "high": 5000000,
+          "price": 181.96,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "QCOM",
+        "owner": "Spouse",
+        "low": 15001,
+        "high": 50000,
+        "prior": {
+          "low": 15001,
+          "high": 50000,
+          "price": 153.62,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "RBLX",
+        "owner": "Spouse",
+        "low": 250001,
+        "high": 500000,
+        "prior": {
+          "low": 250001,
+          "high": 500000,
+          "price": 57.86,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "CRM",
+        "owner": "Spouse",
+        "low": 5000001,
+        "high": 25000000,
+        "prior": {
+          "low": 5000001,
+          "high": 25000000,
+          "price": 334.33,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "V",
+        "owner": "Spouse",
+        "low": 5000001,
+        "high": 25000000,
+        "prior": {
+          "low": 1000001,
+          "high": 5000000,
+          "price": 316.04,
+          "shareChange": 0
+        }
+      },
+      {
+        "ticker": "WBD",
+        "owner": "Spouse",
+        "low": 50001,
+        "high": 100000
+      }
+    ],
+    "trades": [
+      {
+        "asset": "WBD",
+        "owner": "Spouse",
+        "action": "Merger proceeds",
+        "kind": "Stock",
+        "date": "2026-10-07",
+        "filed": "2026-11-06",
+        "amount": "$50,001 \u2013 $100,000",
+        "id": "20035780",
+        "shares": null
+      },
+      {
+        "asset": "BE",
+        "owner": "Spouse",
+        "action": "Purchase",
+        "kind": "Stock",
+        "date": "2026-07-28",
+        "filed": "2026-08-21",
+        "amount": "$500,001 \u2013 $1,000,000",
+        "id": "20035143",
+        "shares": 5000
+      },
+      {
+        "asset": "BE",
+        "owner": "Spouse",
+        "action": "Purchase",
+        "kind": "Stock",
+        "date": "2026-07-24",
+        "filed": "2026-08-21",
+        "amount": "$1,000,001 \u2013 $5,000,000",
+        "id": "20035143",
+        "shares": 10000
+      },
+      {
+        "asset": "INTC",
+        "owner": "Spouse",
+        "action": "Purchase",
+        "kind": "Stock",
+        "date": "2026-07-24",
+        "filed": "2026-08-21",
+        "amount": "$500,001 \u2013 $1,000,000",
+        "id": "20035143",
+        "shares": 10000
+      },
+      {
+        "asset": "GOOGL",
+        "owner": "Spouse",
+        "action": "Exercise",
+        "kind": "Stock",
+        "date": "2026-01-16",
+        "filed": "2026-01-23",
+        "amount": "$500,001 \u2013 $1,000,000",
+        "id": "20033725",
+        "shares": 5000
+      },
+      {
+        "asset": "AMZN",
+        "owner": "Spouse",
+        "action": "Exercise",
+        "kind": "Stock",
+        "date": "2026-01-16",
+        "filed": "2026-01-23",
+        "amount": "$500,001 \u2013 $1,000,000",
+        "id": "20033725",
+        "shares": 5000
+      },
+      {
+        "asset": "NVDA",
+        "owner": "Spouse",
+        "action": "Exercise",
+        "kind": "Stock",
+        "date": "2026-01-16",
+        "filed": "2026-01-23",
+        "amount": "$250,001 \u2013 $500,000",
+        "id": "20033725",
+        "shares": 5000
+      },
+      {
+        "asset": "TEM",
+        "owner": "Spouse",
+        "action": "Exercise",
+        "kind": "Stock",
+        "date": "2026-01-16",
+        "filed": "2026-01-23",
+        "amount": "$50,001 \u2013 $100,000",
+        "id": "20033725",
+        "shares": 5000
+      },
+      {
+        "asset": "VST",
+        "owner": "Spouse",
+        "action": "Exercise",
+        "kind": "Stock",
+        "date": "2026-01-16",
+        "filed": "2026-01-23",
+        "amount": "$100,001 \u2013 $250,000",
+        "id": "20033725",
+        "shares": 5000
+      },
+      {
+        "asset": "VSNT",
+        "owner": "Spouse",
+        "action": "Exchange",
+        "kind": "Stock",
+        "date": "2026-01-02",
+        "filed": "2026-01-23",
+        "amount": "$15.00",
+        "id": "20033725",
+        "shares": 776
+      },
+      {
+        "asset": "GOOGL",
+        "owner": "Spouse",
+        "action": "Donation",
+        "kind": "Stock",
+        "date": "2025-12-30",
+        "filed": "2026-01-23",
+        "amount": "$1,000,001 \u2013 $5,000,000",
+        "id": "20033725",
+        "shares": null
+      },
+      {
+        "asset": "AAPL",
+        "owner": "Spouse",
+        "action": "Donation",
+        "kind": "Stock",
+        "date": "2025-12-30",
+        "filed": "2026-01-23",
+        "amount": "$5,000,001 \u2013 $25,000,000",
+        "id": "20033725",
+        "shares": null
+      },
+      {
+        "asset": "PYPL",
+        "owner": "Spouse",
+        "action": "Sale",
+        "kind": "Stock",
+        "date": "2025-12-30",
+        "filed": "2026-01-23",
+        "amount": "$250,001 \u2013 $500,000",
+        "id": "20033725",
+        "shares": null
+      },
+      {
+        "asset": "DIS",
+        "owner": "Spouse",
+        "action": "Sale",
+        "kind": "Stock",
+        "date": "2025-12-30",
+        "filed": "2026-01-23",
+        "amount": "$1,000,001 \u2013 $5,000,000",
+        "id": "20033725",
+        "shares": null
+      },
+      {
+        "asset": "AMZN",
+        "owner": "Spouse",
+        "action": "Partial sale",
+        "kind": "Stock",
+        "date": "2025-12-24",
+        "filed": "2026-01-23",
+        "amount": "$1,000,001 \u2013 $5,000,000",
+        "id": "20033725",
+        "shares": null
+      },
+      {
+        "asset": "AAPL",
+        "owner": "Spouse",
+        "action": "Partial sale",
+        "kind": "Stock",
+        "date": "2025-12-24",
+        "filed": "2026-01-23",
+        "amount": "$5,000,001 \u2013 $25,000,000",
+        "id": "20033725",
+        "shares": null
+      },
+      {
+        "asset": "NVDA",
+        "owner": "Spouse",
+        "action": "Partial sale",
+        "kind": "Stock",
+        "date": "2025-12-24",
+        "filed": "2026-01-23",
+        "amount": "$1,000,001 \u2013 $5,000,000",
+        "id": "20033725",
+        "shares": null
+      }
+    ],
+    "priceDate": "2026-12-29",
+    "priceSource": "https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?range=1y&interval=1d&events=splits",
+    "prices": {
+      "AAPL": {
+        "base": 271.86,
+        "close": 343.4
+      },
+      "AMZN": {
+        "base": 230.82,
+        "close": 273.99
+      },
+      "AVGO": {
+        "base": 346.1,
+        "close": 397.98
+      },
+      "AXP": {
+        "base": 369.95,
+        "close": 305.86
+      },
+      "BE": {
+        "base": 86.89,
+        "close": 208.51
+      },
+      "CLNE": {
+        "base": 2.1,
+        "close": 1.35
+      },
+      "CMCSA": {
+        "base": 29.89,
+        "close": 27.51
+      },
+      "CRM": {
+        "base": 264.91,
+        "close": 156.29
+      },
+      "CRWD": {
+        "base": 117.19,
+        "close": 263.13
+      },
+      "DBX": {
+        "base": 27.8,
+        "close": 35.72
+      },
+      "GOOGL": {
+        "base": 313.0,
+        "close": 285.55
+      },
+      "IBKR": {
+        "base": 64.31,
+        "close": 81.66
+      },
+      "INTC": {
+        "base": 36.9,
+        "close": 57.5
+      },
+      "MORN": {
+        "base": 217.31,
+        "close": 225.01
+      },
+      "MSFT": {
+        "base": 483.62,
+        "close": 461.84
+      },
+      "NFLX": {
+        "base": 93.76,
+        "close": 63.03
+      },
+      "NVDA": {
+        "base": 186.5,
+        "close": 140.11
+      },
+      "PANW": {
+        "base": 184.2,
+        "close": 507.71
+      },
+      "QCOM": {
+        "base": 171.05,
+        "close": 163.08
+      },
+      "RBLX": {
+        "base": 81.03,
+        "close": 78.98
+      },
+      "T": {
+        "base": 24.84,
+        "close": 24.41
+      },
+      "TEM": {
+        "base": 59.05,
+        "close": 64.84
+      },
+      "V": {
+        "base": 350.71,
+        "close": 446.89
+      },
+      "VSNT": {
+        "base": 45.0,
+        "close": 41.99
+      },
+      "VST": {
+        "base": 161.33,
+        "close": 146.81
+      },
+      "XYZ": {
+        "base": 65.09,
+        "close": 72.64
+      }
+    },
+    "priorUrl": "https://disclosures-clerk.house.gov/public_disc/financial-pdfs/2024/10066169.pdf"
+  }
+]

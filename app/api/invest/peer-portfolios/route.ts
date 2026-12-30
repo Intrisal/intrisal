@@ -6,6 +6,9 @@ import { consumeProductBudget } from "@/lib/productRequestBudget";
 import { readSessionAccount } from "@/lib/sessionAccount";
 import { peerPortfolios } from "@/lib/thirteenF/catalog";
 
+import history from "@/lib/thirteenF/history.json";
+import house from "@/lib/thirteenF/house.json";
+
 export const dynamic = "force-dynamic";
 
 const json = (body: object, status = 200, extra: Record<string, string> = {}) =>
@@ -28,5 +31,8 @@ export async function GET(request: Request) {
     query: { select: "snapshot", snapshot: "not.is.null" },
   }).catch(() => []);
   const managers = peerPortfolios(rows.map(row => row.snapshot));
-  return managers.length ? json({ managers }) : json({ managers: [], error: "No recent verified holdings" }, 503);
+  const disclosures = new URL(request.url).searchParams.has("disclosures")
+    ? { history, house: process.env.NODE_ENV === "development" ? house : [] }
+    : undefined;
+  return managers.length ? json({ managers, disclosures }) : json({ managers: [], error: "No recent verified holdings" }, 503);
 }

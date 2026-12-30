@@ -1,0 +1,1166 @@
+{
+  "1649339": [
+    {
+      "date": "2025-09-30",
+      "filed": "2025-11-03",
+      "url": "https://www.sec.gov/Archives/edgar/data/1649339/000164933925000007/0001649339-25-000007-index.html",
+      "positions": [
+        {
+          "code": "69608A108",
+          "ticker": "PLTR",
+          "name": "Palantir Technologies Inc",
+          "shares": 5000000,
+          "value": 912100000,
+          "option": "Put"
+        },
+        {
+          "code": "67066G104",
+          "ticker": "NVDA",
+          "name": "Nvidia Corporation",
+          "shares": 1000000,
+          "value": 186580000,
+          "option": "Put"
+        },
+        {
+          "code": "717081103",
+          "ticker": "PFE",
+          "name": "Pfizer Inc",
+          "shares": 6000000,
+          "value": 152880000,
+          "option": "Call"
+        },
+        {
+          "code": "406216101",
+          "ticker": "HAL",
+          "name": "Halliburton Co",
+          "shares": 2500000,
+          "value": 61500000,
+          "option": "Call"
+        },
+        {
+          "code": "60855R100",
+          "ticker": "MOH",
+          "name": "Molina Healthcare Inc",
+          "shares": 125000,
+          "value": 23920000,
+          "option": ""
+        },
+        {
+          "code": "550021109",
+          "ticker": "LULU",
+          "name": "Lululemon Athletica Inc",
+          "shares": 100000,
+          "value": 17793000,
+          "option": ""
+        },
+        {
+          "code": "78442P106",
+          "ticker": "SLM",
+          "name": "SLM",
+          "shares": 480054,
+          "value": 13287895,
+          "option": ""
+        },
+        {
+          "code": "116794207",
+          "ticker": "BRKR Series A",
+          "name": "Bruker preferred",
+          "shares": 48334,
+          "value": 13137181,
+          "option": ""
+        }
+      ]
+    },
+    {
+      "date": "2025-06-30",
+      "filed": "2025-08-14",
+      "url": "https://www.sec.gov/Archives/edgar/data/1649339/000187920225000038/0001879202-25-000038-index.html",
+      "positions": [
+        {
+          "code": "91324P102",
+          "ticker": "UNH",
+          "name": "Unitedhealth Group Inc",
+          "shares": 350000,
+          "value": 109189500,
+          "option": "Call"
+        },
+        {
+          "code": "75886F107",
+          "ticker": "REGN",
+          "name": "Regeneron Pharmaceuticals",
+          "shares": 200000,
+          "value": 105000000,
+          "option": "Call"
+        },
+        {
+          "code": "550021109",
+          "ticker": "LULU",
+          "name": "Lululemon Athletica Inc",
+          "shares": 400000,
+          "value": 95032000,
+          "option": "Call"
+        },
+        {
+          "code": "30303M102",
+          "ticker": "META",
+          "name": "Meta Platforms Inc",
+          "shares": 100000,
+          "value": 73809000,
+          "option": "Call"
+        },
+        {
+          "code": "518439104",
+          "ticker": "EL",
+          "name": "Lauder Estee Cos Inc",
+          "shares": 500000,
+          "value": 40400000,
+          "option": "Call"
+        },
+        {
+          "code": "47215P106",
+          "ticker": "JD",
+          "name": "Jd.Com Inc",
+          "shares": 1000000,
+          "value": 32640000,
+          "option": "Call"
+        },
+        {
+          "code": "01609W102",
+          "ticker": "BABA",
+          "name": "Alibaba Group Hldg Ltd",
+          "shares": 250000,
+          "value": 28352500,
+          "option": "Call"
+        },
+        {
+          "code": "N07059210",
+          "ticker": "ASML",
+          "name": "Asml Holding N V",
+          "shares": 25000,
+          "value": 20034750,
+          "option": "Call"
+        },
+        {
+          "code": "918204108",
+          "ticker": "VFC",
+          "name": "V F Corp",
+          "shares": 1500000,
+          "value": 17625000,
+          "option": "Call"
+        },
+        {
+          "code": "518439104",
+          "ticker": "EL",
+          "name": "Lauder Estee Cos Inc",
+          "shares": 150000,
+          "value": 12120000,
+          "option": ""
+        },
+        {
+          "code": "550021109",
+          "ticker": "LULU",
+          "name": "Lululemon Athletica Inc",
+          "shares": 50000,
+          "value": 11879000,
+          "option": ""
+        },
+        {
+          "code": "116794108",
+          "ticker": "BRKR",
+          "name": "Bruker Corp",
+          "shares": 250000,
+          "value": 10300000,
+          "option": ""
+        },
+        {
+          "code": "75886F107",
+          "ticker": "REGN",
+          "name": "Regeneron Pharmaceuticals",
+          "shares": 15000,
+          "value": 7875000,
+          "option": ""
+        },
+        {
+          "code": "58733R102",
+          "ticker": "MELI",
+          "name": "Mercadolibre Inc",
+          "shares": 3000,
+          "value": 7840890,
+          "option": ""
+        },
+        {
+          "code": "91324P102",
+          "ticker": "UNH",
+          "name": "Unitedhealth Group Inc",
+          "shares": 20000,
+          "value": 6239400,
+          "option": ""
+        }
+      ]
+    },
+    {
+      "date": "2025-03-31",
+      "filed": "2025-05-15",
+      "url": "https://www.sec.gov/Archives/edgar/data/1649339/000187920225000025/0001879202-25-000025-index.html",
+      "positions": [
+        {
+          "code": "67066G104",
+          "ticker": "NVDA",
+          "name": "Nvidia Corporation",
+          "shares": 900000,
+          "value": 97542000,
+          "option": "Put"
+        },
+        {
+          "code": "01609W102",
+          "ticker": "BABA",
+          "name": "Alibaba Group Hldg Ltd",
+          "shares": 200000,
+          "value": 26446000,
+          "option": "Put"
+        },
+        {
+          "code": "722304102",
+          "ticker": "PDD",
+          "name": "Pdd Holdings Inc",
+          "shares": 200000,
+          "value": 23670000,
+          "option": "Put"
+        },
+        {
+          "code": "47215P106",
+          "ticker": "JD",
+          "name": "Jd.Com Inc",
+          "shares": 400000,
+          "value": 16448000,
+          "option": "Put"
+        },
+        {
+          "code": "518439104",
+          "ticker": "EL",
+          "name": "Lauder Estee Cos Inc",
+          "shares": 200000,
+          "value": 13200000,
+          "option": ""
+        },
+        {
+          "code": "89677Q107",
+          "ticker": "TCOM",
+          "name": "Trip Com Group Ltd",
+          "shares": 200000,
+          "value": 12716000,
+          "option": "Put"
+        },
+        {
+          "code": "056752108",
+          "ticker": "BIDU",
+          "name": "Baidu Inc",
+          "shares": 100000,
+          "value": 9203000,
+          "option": "Put"
+        }
+      ]
+    },
+    {
+      "date": "2024-12-31",
+      "filed": "2025-02-14",
+      "url": "https://www.sec.gov/Archives/edgar/data/1649339/000187920225000012/0001879202-25-000012-index.html",
+      "positions": [
+        {
+          "code": "01609W102",
+          "ticker": "BABA",
+          "name": "Alibaba Group Hldg Ltd",
+          "shares": 150000,
+          "value": 12718500,
+          "option": ""
+        },
+        {
+          "code": "056752108",
+          "ticker": "BIDU",
+          "name": "Baidu Inc",
+          "shares": 125000,
+          "value": 10538750,
+          "option": ""
+        },
+        {
+          "code": "47215P106",
+          "ticker": "JD",
+          "name": "Jd.Com Inc",
+          "shares": 300000,
+          "value": 10401000,
+          "option": ""
+        },
+        {
+          "code": "518439104",
+          "ticker": "EL",
+          "name": "Lauder Estee Cos Inc",
+          "shares": 100000,
+          "value": 7498000,
+          "option": ""
+        },
+        {
+          "code": "60855R100",
+          "ticker": "MOH",
+          "name": "Molina Healthcare Inc",
+          "shares": 25000,
+          "value": 7276250,
+          "option": ""
+        },
+        {
+          "code": "722304102",
+          "ticker": "PDD",
+          "name": "Pdd Holdings Inc",
+          "shares": 75000,
+          "value": 7274250,
+          "option": ""
+        },
+        {
+          "code": "40412C101",
+          "ticker": "HCA",
+          "name": "Hca Healthcare Inc",
+          "shares": 15000,
+          "value": 4502250,
+          "option": ""
+        },
+        {
+          "code": "116794108",
+          "ticker": "BRKR",
+          "name": "Bruker Corp",
+          "shares": 75000,
+          "value": 4396500,
+          "option": ""
+        },
+        {
+          "code": "918204108",
+          "ticker": "VFC",
+          "name": "V F Corp",
+          "shares": 200000,
+          "value": 4292000,
+          "option": ""
+        },
+        {
+          "code": "55939A107",
+          "ticker": "MAGN",
+          "name": "Magnera Corp",
+          "shares": 200000,
+          "value": 3634000,
+          "option": ""
+        },
+        {
+          "code": "687793109",
+          "ticker": "OSCR",
+          "name": "Oscar Health Inc",
+          "shares": 200000,
+          "value": 2688000,
+          "option": ""
+        },
+        {
+          "code": "910710102",
+          "ticker": "ACIC",
+          "name": "American Coastal Ins Corp",
+          "shares": 146100,
+          "value": 1966506,
+          "option": ""
+        },
+        {
+          "code": "135086106",
+          "ticker": "GOOS",
+          "name": "Canada Goose Hldgs Inc",
+          "shares": 24838,
+          "value": 249125,
+          "option": ""
+        }
+      ]
+    },
+    {
+      "date": "2024-09-30",
+      "filed": "2024-11-14",
+      "url": "https://www.sec.gov/Archives/edgar/data/1649339/000090514824003106/0000905148-24-003106-index.html",
+      "positions": [
+        {
+          "code": "01609W102",
+          "ticker": "BABA",
+          "name": "Alibaba Group Hldg Ltd",
+          "shares": 200000,
+          "value": 21224000,
+          "option": ""
+        },
+        {
+          "code": "47215P106",
+          "ticker": "JD",
+          "name": "Jd.Com Inc",
+          "shares": 500000,
+          "value": 20000000,
+          "option": ""
+        },
+        {
+          "code": "47215P106",
+          "ticker": "JD",
+          "name": "Jd.Com Inc",
+          "shares": 500000,
+          "value": 20000000,
+          "option": "Put"
+        },
+        {
+          "code": "01609W102",
+          "ticker": "BABA",
+          "name": "Alibaba Group Hldg Ltd",
+          "shares": 168900,
+          "value": 17923668,
+          "option": "Put"
+        },
+        {
+          "code": "82452J109",
+          "ticker": "FOUR",
+          "name": "Shift4 Pmts Inc",
+          "shares": 150000,
+          "value": 13290000,
+          "option": ""
+        },
+        {
+          "code": "056752108",
+          "ticker": "BIDU",
+          "name": "Baidu Inc",
+          "shares": 125000,
+          "value": 13161250,
+          "option": ""
+        },
+        {
+          "code": "60855R100",
+          "ticker": "MOH",
+          "name": "Molina Healthcare Inc",
+          "shares": 30000,
+          "value": 10336800,
+          "option": ""
+        },
+        {
+          "code": "056752108",
+          "ticker": "BIDU",
+          "name": "Baidu Inc",
+          "shares": 83300,
+          "value": 8770657,
+          "option": "Put"
+        },
+        {
+          "code": "679369108",
+          "ticker": "OLPX",
+          "name": "Olaplex Hldgs Inc",
+          "shares": 1000000,
+          "value": 2350000,
+          "option": ""
+        },
+        {
+          "code": "88339P101",
+          "ticker": "REAL",
+          "name": "The Realreal Inc",
+          "shares": 500000,
+          "value": 1570000,
+          "option": ""
+        },
+        {
+          "code": "910710102",
+          "ticker": "ACIC",
+          "name": "American Coastal Ins Corp",
+          "shares": 100000,
+          "value": 1127000,
+          "option": ""
+        }
+      ]
+    },
+    {
+      "date": "2024-06-30",
+      "filed": "2024-08-14",
+      "url": "https://www.sec.gov/Archives/edgar/data/1649339/000090514824002196/0000905148-24-002196-index.html",
+      "positions": [
+        {
+          "code": "01609W102",
+          "ticker": "BABA",
+          "name": "Alibaba Group Hldg Ltd",
+          "shares": 155000,
+          "value": 11160000,
+          "option": ""
+        },
+        {
+          "code": "82452J109",
+          "ticker": "FOUR",
+          "name": "Shift4 Pmts Inc",
+          "shares": 100000,
+          "value": 7335000,
+          "option": ""
+        },
+        {
+          "code": "60855R100",
+          "ticker": "MOH",
+          "name": "Molina Healthcare Inc",
+          "shares": 24530,
+          "value": 7292769,
+          "option": ""
+        },
+        {
+          "code": "056752108",
+          "ticker": "BIDU",
+          "name": "Baidu Inc",
+          "shares": 75000,
+          "value": 6486000,
+          "option": ""
+        },
+        {
+          "code": "47215P106",
+          "ticker": "JD",
+          "name": "Jd.Com Inc",
+          "shares": 250000,
+          "value": 6460000,
+          "option": ""
+        },
+        {
+          "code": "444097109",
+          "ticker": "HPP",
+          "name": "Hudson Pac Pptys Inc",
+          "shares": 1144435,
+          "value": 5504732,
+          "option": ""
+        },
+        {
+          "code": "88339P101",
+          "ticker": "REAL",
+          "name": "The Realreal Inc",
+          "shares": 1000000,
+          "value": 3190000,
+          "option": ""
+        },
+        {
+          "code": "910710102",
+          "ticker": "ACIC",
+          "name": "American Coastal Ins Corp",
+          "shares": 251892,
+          "value": 2657461,
+          "option": ""
+        },
+        {
+          "code": "679369108",
+          "ticker": "OLPX",
+          "name": "Olaplex Hldgs Inc",
+          "shares": 995250,
+          "value": 1532685,
+          "option": ""
+        },
+        {
+          "code": "09077B104",
+          "ticker": "BCAB",
+          "name": "Bioatla Inc",
+          "shares": 633959,
+          "value": 868524,
+          "option": ""
+        }
+      ]
+    },
+    {
+      "date": "2024-03-31",
+      "filed": "2024-05-15",
+      "url": "https://www.sec.gov/Archives/edgar/data/1649339/000090514824001390/0000905148-24-001390-index.html",
+      "positions": [
+        {
+          "code": "47215P106",
+          "ticker": "JD",
+          "name": "Jd.Com Inc",
+          "shares": 360000,
+          "value": 9860400,
+          "option": ""
+        },
+        {
+          "code": "01609W102",
+          "ticker": "BABA",
+          "name": "Alibaba Group Hldg Ltd",
+          "shares": 125000,
+          "value": 9045000,
+          "option": ""
+        },
+        {
+          "code": "40412C101",
+          "ticker": "HCA",
+          "name": "Hca Healthcare Inc",
+          "shares": 25000,
+          "value": 8338250,
+          "option": ""
+        },
+        {
+          "code": "172967424",
+          "ticker": "C",
+          "name": "Citigroup Inc",
+          "shares": 125000,
+          "value": 7905000,
+          "option": ""
+        },
+        {
+          "code": "85207H104",
+          "ticker": "PHYS",
+          "name": "Sprott Physical Gold Tr",
+          "shares": 440729,
+          "value": 7624612,
+          "option": ""
+        },
+        {
+          "code": "852234103",
+          "ticker": "XYZ",
+          "name": "Block Inc",
+          "shares": 90000,
+          "value": 7612200,
+          "option": ""
+        },
+        {
+          "code": "125523100",
+          "ticker": "CI",
+          "name": "The Cigna Group",
+          "shares": 20000,
+          "value": 7263800,
+          "option": ""
+        },
+        {
+          "code": "00751Y106",
+          "ticker": "AAP",
+          "name": "Advance Auto Parts Inc",
+          "shares": 85000,
+          "value": 7232650,
+          "option": ""
+        },
+        {
+          "code": "055622104",
+          "ticker": "BP",
+          "name": "Bp Plc",
+          "shares": 175000,
+          "value": 6594000,
+          "option": ""
+        },
+        {
+          "code": "516806205",
+          "ticker": "VTLE",
+          "name": "Vital Energy Inc",
+          "shares": 125000,
+          "value": 6567500,
+          "option": ""
+        },
+        {
+          "code": "Y8162K204",
+          "ticker": "SBLK",
+          "name": "Star Bulk Carriers Corp.",
+          "shares": 250000,
+          "value": 5967500,
+          "option": ""
+        },
+        {
+          "code": "88339P101",
+          "ticker": "REAL",
+          "name": "The Realreal Inc",
+          "shares": 1412692,
+          "value": 5523626,
+          "option": ""
+        },
+        {
+          "code": "336433107",
+          "ticker": "FSLR",
+          "name": "First Solar Inc",
+          "shares": 30000,
+          "value": 5064000,
+          "option": ""
+        },
+        {
+          "code": "056752108",
+          "ticker": "BIDU",
+          "name": "Baidu Inc",
+          "shares": 40000,
+          "value": 4211200,
+          "option": ""
+        },
+        {
+          "code": "910710102",
+          "ticker": "ACIC",
+          "name": "American Coastal Ins Corp",
+          "shares": 251892,
+          "value": 2692725,
+          "option": ""
+        },
+        {
+          "code": "Y7388L103",
+          "ticker": "SB",
+          "name": "Safe Bulkers Inc",
+          "shares": 400000,
+          "value": 1984000,
+          "option": ""
+        }
+      ]
+    },
+    {
+      "date": "2023-12-31",
+      "filed": "2024-02-16",
+      "url": "https://www.sec.gov/Archives/edgar/data/1649339/000090514824000751/0000905148-24-000751-index.html",
+      "positions": [
+        {
+          "code": "01609W102",
+          "ticker": "BABA",
+          "name": "Alibaba Group Hldg Ltd",
+          "shares": 75000,
+          "value": 5813250,
+          "option": ""
+        },
+        {
+          "code": "47215P106",
+          "ticker": "JD",
+          "name": "Jd.Com Inc",
+          "shares": 200000,
+          "value": 5778000,
+          "option": ""
+        },
+        {
+          "code": "40412C101",
+          "ticker": "HCA",
+          "name": "Hca Healthcare Inc",
+          "shares": 20000,
+          "value": 5413600,
+          "option": ""
+        },
+        {
+          "code": "68389X105",
+          "ticker": "ORCL",
+          "name": "Oracle Corp",
+          "shares": 50000,
+          "value": 5271500,
+          "option": ""
+        },
+        {
+          "code": "172967424",
+          "ticker": "C",
+          "name": "Citigroup Inc",
+          "shares": 100000,
+          "value": 5144000,
+          "option": ""
+        },
+        {
+          "code": "126650100",
+          "ticker": "CVS",
+          "name": "Cvs Health Corp",
+          "shares": 65000,
+          "value": 5132400,
+          "option": ""
+        },
+        {
+          "code": "65336K103",
+          "ticker": "NXST",
+          "name": "Nexstar Media Group Inc",
+          "shares": 32500,
+          "value": 5094375,
+          "option": ""
+        },
+        {
+          "code": "02079K305",
+          "ticker": "GOOGL",
+          "name": "Alphabet Inc",
+          "shares": 35000,
+          "value": 4889150,
+          "option": ""
+        },
+        {
+          "code": "Y8162K204",
+          "ticker": "SBLK",
+          "name": "Star Bulk Carriers Corp.",
+          "shares": 220208,
+          "value": 4681622,
+          "option": ""
+        },
+        {
+          "code": "023135106",
+          "ticker": "AMZN",
+          "name": "Amazon Com Inc",
+          "shares": 30000,
+          "value": 4558200,
+          "option": ""
+        },
+        {
+          "code": "552953101",
+          "ticker": "MGM",
+          "name": "Mgm Resorts International",
+          "shares": 100000,
+          "value": 4468000,
+          "option": ""
+        },
+        {
+          "code": "09857L108",
+          "ticker": "BKNG",
+          "name": "Booking Holdings Inc",
+          "shares": 1250,
+          "value": 4434025,
+          "option": ""
+        },
+        {
+          "code": "00751Y106",
+          "ticker": "AAP",
+          "name": "Advance Auto Parts Inc",
+          "shares": 70000,
+          "value": 4272100,
+          "option": ""
+        },
+        {
+          "code": "934423104",
+          "ticker": "WBD",
+          "name": "Warner Bros Discovery Inc",
+          "shares": 375000,
+          "value": 4267500,
+          "option": ""
+        },
+        {
+          "code": "516806205",
+          "ticker": "VTLE",
+          "name": "Vital Energy Inc",
+          "shares": 87500,
+          "value": 3980375,
+          "option": ""
+        },
+        {
+          "code": "852234103",
+          "ticker": "XYZ",
+          "name": "Block Inc",
+          "shares": 50000,
+          "value": 3867500,
+          "option": ""
+        },
+        {
+          "code": "116794108",
+          "ticker": "BRKR",
+          "name": "Bruker Corp",
+          "shares": 50000,
+          "value": 3674000,
+          "option": ""
+        },
+        {
+          "code": "888787108",
+          "ticker": "TOST",
+          "name": "Toast Inc",
+          "shares": 200000,
+          "value": 3652000,
+          "option": ""
+        },
+        {
+          "code": "592688105",
+          "ticker": "MTD",
+          "name": "Mettler Toledo International",
+          "shares": 2000,
+          "value": 2425920,
+          "option": ""
+        },
+        {
+          "code": "910710102",
+          "ticker": "ACIC",
+          "name": "American Coastal Ins Corp",
+          "shares": 210368,
+          "value": 1990081,
+          "option": ""
+        },
+        {
+          "code": "089302103",
+          "ticker": "BIG",
+          "name": "Big Lots Inc",
+          "shares": 225000,
+          "value": 1752750,
+          "option": ""
+        },
+        {
+          "code": "88339P101",
+          "ticker": "REAL",
+          "name": "The Realreal Inc",
+          "shares": 654806,
+          "value": 1316160,
+          "option": ""
+        },
+        {
+          "code": "36870C104",
+          "ticker": "GENK",
+          "name": "Gen Restaurent Group",
+          "shares": 154142,
+          "value": 1206932,
+          "option": ""
+        },
+        {
+          "code": "Y7388L103",
+          "ticker": "SB",
+          "name": "Safe Bulkers Inc",
+          "shares": 250000,
+          "value": 982500,
+          "option": ""
+        },
+        {
+          "code": "74915M100",
+          "ticker": "QRTEA",
+          "name": "Qurate Retail Inc",
+          "shares": 600000,
+          "value": 525300,
+          "option": ""
+        }
+      ]
+    }
+  ],
+  "2026053": [
+    {
+      "date": "2026-09-30",
+      "filed": "2026-11-16",
+      "url": "https://www.sec.gov/Archives/edgar/data/2026053/000117266126005427/0001172661-26-005427-index.html",
+      "positions": [
+        {
+          "code": "71531U102",
+          "ticker": "PS",
+          "name": "Pershing Square Inc",
+          "shares": 184289699,
+          "value": 10309165762,
+          "option": ""
+        },
+        {
+          "code": "90353T100",
+          "ticker": "UBER",
+          "name": "Uber Technologies Inc",
+          "shares": 34268279,
+          "value": 2347719794,
+          "option": ""
+        },
+        {
+          "code": "023135106",
+          "ticker": "AMZN",
+          "name": "Amazon Com Inc",
+          "shares": 8505779,
+          "value": 2119214838,
+          "option": ""
+        },
+        {
+          "code": "594918104",
+          "ticker": "MSFT",
+          "name": "Microsoft Corp",
+          "shares": 4064779,
+          "value": 2084825149,
+          "option": ""
+        },
+        {
+          "code": "30303M102",
+          "ticker": "META",
+          "name": "Meta Platforms Inc",
+          "shares": 2833299,
+          "value": 2054651769,
+          "option": ""
+        },
+        {
+          "code": "44267T102",
+          "ticker": "HHH",
+          "name": "Howard Hughes Holdings Inc",
+          "shares": 27852064,
+          "value": 2050468952,
+          "option": ""
+        },
+        {
+          "code": "11271J107",
+          "ticker": "BN",
+          "name": "Brookfield Corp",
+          "shares": 51331099,
+          "value": 1871531870,
+          "option": ""
+        },
+        {
+          "code": "76131D103",
+          "ticker": "QSR",
+          "name": "Restaurant Brands Intl Inc",
+          "shares": 22007079,
+          "value": 1564263175,
+          "option": ""
+        },
+        {
+          "code": "64110L106",
+          "ticker": "NFLX",
+          "name": "Netflix Inc.",
+          "shares": 15412744,
+          "value": 1072418728,
+          "option": ""
+        },
+        {
+          "code": "57636Q104",
+          "ticker": "MA",
+          "name": "Mastercard Incorporated",
+          "shares": 1888419,
+          "value": 1041406426,
+          "option": ""
+        },
+        {
+          "code": "92826C839",
+          "ticker": "V",
+          "name": "Visa Inc",
+          "shares": 2870720,
+          "value": 1031535818,
+          "option": ""
+        },
+        {
+          "code": "78409V104",
+          "ticker": "SPGI",
+          "name": "S&P Global Inc",
+          "shares": 2593155,
+          "value": 1022921853,
+          "option": ""
+        },
+        {
+          "code": "45866F104",
+          "ticker": "ICE",
+          "name": "Intercontinental Exchange In",
+          "shares": 6635899,
+          "value": 1008855725,
+          "option": ""
+        },
+        {
+          "code": "H01301128",
+          "ticker": "ALC",
+          "name": "Alcon Ag",
+          "shares": 14736308,
+          "value": 954175943,
+          "option": ""
+        },
+        {
+          "code": "71531T105",
+          "ticker": "PSUS",
+          "name": "Pershing Square Usa Ltd",
+          "shares": 4000000,
+          "value": 148400000,
+          "option": ""
+        },
+        {
+          "code": "812215200",
+          "ticker": "SEG",
+          "name": "Seaport Entmt Group Inc",
+          "shares": 5023780,
+          "value": 114994324,
+          "option": ""
+        }
+      ]
+    },
+    {
+      "date": "2026-06-30",
+      "filed": "2026-08-14",
+      "url": "https://www.sec.gov/Archives/edgar/data/2026053/000117266126003790/0001172661-26-003790-index.html",
+      "amendment": "https://www.sec.gov/Archives/edgar/data/2026053/000117266126005426/0001172661-26-005426-index.html",
+      "amended": "2026-11-16",
+      "positions": [
+        {
+          "code": "71531U102",
+          "ticker": "PS",
+          "name": "Pershing Square Inc.",
+          "shares": 184289699,
+          "value": 6055759509,
+          "option": ""
+        },
+        {
+          "code": "90353T100",
+          "ticker": "UBER",
+          "name": "Uber Technologies Inc",
+          "shares": 34326200,
+          "value": 2476978592,
+          "option": ""
+        },
+        {
+          "code": "11271J107",
+          "ticker": "BN",
+          "name": "Brookfield Corp",
+          "shares": 57481047,
+          "value": 2448117792,
+          "option": ""
+        },
+        {
+          "code": "594918104",
+          "ticker": "MSFT",
+          "name": "Microsoft Corp",
+          "shares": 6206730,
+          "value": 2315234425,
+          "option": ""
+        },
+        {
+          "code": "023135106",
+          "ticker": "AMZN",
+          "name": "Amazon Com Inc",
+          "shares": 8563857,
+          "value": 2041109677,
+          "option": ""
+        },
+        {
+          "code": "44267T102",
+          "ticker": "HHH",
+          "name": "Howard Hughes Holdings Inc",
+          "shares": 27852064,
+          "value": 1991144055,
+          "option": ""
+        },
+        {
+          "code": "76131D103",
+          "ticker": "QSR",
+          "name": "Restaurant Brands Intl Inc",
+          "shares": 25821284,
+          "value": 1872301303,
+          "option": ""
+        },
+        {
+          "code": "30303M102",
+          "ticker": "META",
+          "name": "Meta Platforms Inc",
+          "shares": 3196062,
+          "value": 1800309764,
+          "option": ""
+        },
+        {
+          "code": "92826C839",
+          "ticker": "V",
+          "name": "Visa Inc",
+          "shares": 3270470,
+          "value": 1122065552,
+          "option": ""
+        },
+        {
+          "code": "57636Q104",
+          "ticker": "MA",
+          "name": "Mastercard Incorporated",
+          "shares": 2124646,
+          "value": 1091218186,
+          "option": ""
+        },
+        {
+          "code": "78409V104",
+          "ticker": "SPGI",
+          "name": "S&P Global Inc",
+          "shares": 2593155,
+          "value": 1056088305,
+          "option": ""
+        },
+        {
+          "code": "64110L106",
+          "ticker": "NFLX",
+          "name": "Netflix Inc.",
+          "shares": 13081465,
+          "value": 934016601,
+          "option": ""
+        },
+        {
+          "code": "71531T105",
+          "ticker": "PSUS",
+          "name": "Pershing Square Usa Ltd",
+          "shares": 4000000,
+          "value": 149520000,
+          "option": ""
+        },
+        {
+          "code": "812215200",
+          "ticker": "SEG",
+          "name": "Seaport Entmt Group Inc",
+          "shares": 5023780,
+          "value": 133632548,
+          "option": ""
+        },
+        {
+          "code": "42806J700",
+          "ticker": "HTZ",
+          "name": "Hertz Global Hldgs Inc",
+          "shares": 14991599,
+          "value": 33955972,
+          "option": ""
+        }
+      ]
+    }
+  ]
+}

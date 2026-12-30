@@ -251,9 +251,6 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
   ].sort((a, b) => a.x - b.x);
   const y = (value: number) => bottom - ((value - min) / (max - min)) * (bottom - top);
   const baseline = median == null ? bottom : y(median);
-  const margin = displayMetric && median != null ? Math.max(0, median) * FAIR_VALUE_PERCENT / 100 : 0;
-  const upper = median == null ? baseline : y(median + margin);
-  const lower = median == null ? baseline : y(median - margin);
   const segments: { start: number; end: number; path: string }[] = [];
   for (const [index, value] of values.entries()) {
     const segment = segments.at(-1);
@@ -271,7 +268,41 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
     }
   }
   const line = segments.map(({ path }) => path).join(" ");
-  const fill = segments.map(({ start, end, path }) => `${path} L ${x(end)} ${baseline} H ${x(start)} Z`).join(" ");
+  // Close each excursion at its own threshold, interpolating crossings
+  // so narrow peaks survive SVG rasterization on long daily series.
+  function areaPaths(edge: number, above: boolean) {
+    const paths: string[] = [];
+    let parts: string[] = [];
+    for (const { start, end } of segments) {
+      let origin: number | undefined;
+      for (let i = start; i <= end; i++) {
+        const px = x(i);
+        const py = y(values[i]);
+        const inside = above ? py < edge : py > edge;
+        if (inside !== (origin != null)) {
+          const prior = Math.max(start, i - 1);
+          const lastY = y(values[prior]);
+          const crossing = i === start ? px : x(prior) + (px - x(prior)) * (edge - lastY) / (py - lastY);
+          if (inside) {
+            origin = crossing;
+            parts.push(`M ${crossing} ${edge}`);
+          } else {
+            parts.push(`L ${crossing} ${edge} Z`);
+            paths.push(parts.join(" "));
+            parts = [];
+            origin = undefined;
+          }
+        }
+        if (inside) parts.push(`L ${px.toFixed(2)} ${py.toFixed(2)}`);
+      }
+      if (origin != null) {
+        parts.push(`L ${x(end)} ${edge} Z`);
+        paths.push(parts.join(" "));
+        parts = [];
+      }
+    }
+    return paths;
+  }
   const firstBenchmarkPeDate = adjustedPe ? benchmarkSample.find(({ value }) => value != null && Number.isFinite(value))?.date : undefined;
   const historyNotes = displayMetric ? (displayDays?.some(day => day.estimatedEV)
     ? ["Some historical enterprise values use estimated shares or debt."] : []) : adjustedPe ? [
@@ -346,14 +377,6 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
         aria-label={`${ticker} ${metric} over ${count} ${dailyAvailable ? "trading days" : "quarters"}${median == null ? "" : ` with a dashed ${medianYears + "-year"} ${medianFrequency} median`}`}
         onPointerLeave={() => setHovered(null)}
       >
-        <defs>
-          <clipPath id={id + "-above"}>
-            <rect x={left} y={top} width={right - left} height={Math.max(0, upper - top)} />
-          </clipPath>
-          <clipPath id={id + "-below"}>
-            <rect x={left} y={lower} width={right - left} height={Math.max(0, bottom - lower)} />
-          </clipPath>
-        </defs>
         {yTicks.map(({ value, label }) => {
           return (
             <g key={value}>
@@ -384,8 +407,8 @@ export function ValuationHistory({ ticker, snapshot, loading, adjustedPe = false
         ))}
         {median != null && <line className="valuation-average" x1={left} x2={right} y1={baseline} y2={baseline} />}
         <ChartReveal key={range} quick={range !== "10Y"} left={left} right={right} top={top} bottom={bottom}>
-          {median != null && !(yieldMetric && median <= 0) && <path className="valuation-area" data-side={colors.above} d={fill} clipPath={`url(#${id}-above)`} />}
-          {median != null && !(yieldMetric && median <= 0) && <path className="valuation-area" data-side={colors.below} d={fill} clipPath={`url(#${id}-below)`} />}
+          {median != null && !(yieldMetric && median <= 0) && areaPaths(baseline, true).map((path, index) => <path key={`above-${index}`} data-side={colors.above} className="valuation-area" d={path} />)}
+          {median != null && !(yieldMetric && median <= 0) && areaPaths(baseline, false).map((path, index) => <path key={`below-${index}`} data-side={colors.below} className="valuation-area" d={path} />)}
           <path className="valuation-line" d={line} />
           {segments.filter(({ start, end }) => start === end).map(({ start }) => (
             <circle key={start} className="valuation-point" cx={x(start)} cy={y(values[start])} r={2.5} />

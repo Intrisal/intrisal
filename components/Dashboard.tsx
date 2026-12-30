@@ -153,11 +153,11 @@ const NAV_ITEMS: NavItem[] = [
   { id: "learn", href: "/learn", label: "Learn", icon: <LearnIcon /> },
 ];
 
-function openPlatformPath(href: string, replace = false) {
+function openPlatformPath(href: string, replace = false, state: object | null = null) {
   if (window.location.pathname === href) return;
   // Section pages are URL anchors. Dashboard stays mounted, so the view can change immediately.
   if (replace) window.history.replaceState(null, "", href);
-  else window.history.pushState(null, "", href);
+  else window.history.pushState(state, "", href);
 }
 
 function sectionFromPath(pathname: string | null): PlatformSection {
@@ -919,6 +919,7 @@ export function Dashboard() {
     openPlatformPath("/mystocks/holdings");
   }
 
+  const portfolioReturn = useRef<object | null>(null);
   function showStock(tk: string) {
     // Remember the section we left so stock Back restores it (Simulation portfolio, etc.).
     if (!(routeSection === "home" && stockOpen)) {
@@ -928,6 +929,8 @@ export function Dashboard() {
       } else {
         stockReturnScroll.current = null;
       }
+      portfolioReturn.current = pathname === RESEARCH_PATH && window.history.state?.portfolioReturn
+        ? { portfolioReturn: window.history.state.portfolioReturn } : null;
       setStockReturnPath(
         routeSection === "home"
           ? "/home"
@@ -954,7 +957,7 @@ export function Dashboard() {
       return;
     }
     // Keep stockOpen until route leaves /home so we don't flash the home hub.
-    if (pathname !== target) openPlatformPath(target);
+    if (pathname !== target) openPlatformPath(target, false, portfolioReturn.current);
   }
 
   function selectAnalysis(view: StockView) {
