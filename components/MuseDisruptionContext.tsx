@@ -26,11 +26,12 @@ const cycle = {
 
 type ContextResponse = { sensitivityData?: { beta: number | null; benchmark: string }; tag: MuseTag | null; rubricVersion: string | null };
 const panelTitle = "Risk Outlook";
-const disruptionCache = new Map<string, ContextResponse>();
+const disruptionCache = new Map<string, ContextResponse & { expires: number }>();
 const disruptionRequests = new Map<string, Promise<ContextResponse>>();
 
 function readDisruption(ticker: string) {
-  return disruptionCache.get(ticker);
+  const entry = disruptionCache.get(ticker);
+  return entry && entry.expires > Date.now() ? entry : undefined;
 }
 
 export function prefetchDisruption(ticker: string) {
@@ -38,7 +39,7 @@ export function prefetchDisruption(ticker: string) {
 }
 
 function loadDisruption(ticker: string) {
-  const cached = disruptionCache.get(ticker);
+  const cached = readDisruption(ticker);
   if (cached) return Promise.resolve(cached);
   const pending = disruptionRequests.get(ticker);
   if (pending) return pending;
@@ -46,7 +47,7 @@ function loadDisruption(ticker: string) {
     .then(response => response.ok ? response.json() as Promise<ContextResponse> : { tag: null, rubricVersion: null })
     .catch(() => ({ tag: null, rubricVersion: null }))
     .then(context => {
-      disruptionCache.set(ticker, context);
+      if (context.tag) disruptionCache.set(ticker, { ...context, expires: Date.now() + 60_000 });
       return context;
     })
     .finally(() => {
@@ -223,7 +224,7 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
           </div>
         {beta !== undefined && sensitivity && <div title="Weekly returns over three years">
             <small>Market Sensitivity</small>
-            <b className="context-cycle-level" data-risk={sensitivity}>{sensitivityLevels[sensitivity]}</b>
+            <b className="context-cycle-level" data-risk={sensitivity}>{sensitivity === "med" ? "Average" : sensitivityLevels[sensitivity]}</b>
             <span className="context-score context-cycle-scale" data-risk={sensitivity}>
               <span className="context-score-caption"><span>Beta vs {result.sensitivityData?.benchmark}</span><strong>{beta.toFixed(2)}</strong></span>
               <span className="context-score-track" aria-hidden="true">
