@@ -713,12 +713,35 @@ body:has(#holdings-view) { overflow-x: clip; }
   from { transform: none; }
   to { transform: translateY(-5px) rotate(-24deg); }
 }
+.hold-position .hold-position-weight,
+.hold-position .hold-position-pe,
+.hold-position .hold-position-target {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  justify-items: start;
+}
 .hold-weight-drift {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 11px;
   font-weight: 650;
   line-height: 1.2;
+  letter-spacing: .01em;
+  white-space: nowrap;
 }
-.hold-weight-drift[data-status="Over"] { color: var(--stock-red, #ff8f82); }
-.hold-weight-drift[data-status="Under"] { color: var(--stock-amber, #f3bb62); }
+.hold-weight-drift[data-status="Over"] {
+  color: var(--stock-red, #ff8f82);
+  background: color-mix(in srgb, var(--stock-red, #ff8f82) 14%, transparent);
+}
+.hold-weight-drift[data-status="Under"] {
+  color: var(--stock-amber, #f3bb62);
+  background: color-mix(in srgb, var(--stock-amber, #f3bb62) 14%, transparent);
+}
 @media (prefers-reduced-motion: reduce) {
   .hold-editor-motion { transition: none; }
 }
@@ -847,7 +870,7 @@ body:has(#holdings-view) { overflow-x: clip; }
   }
   .hold-position :is(.hold-position-weight, .hold-position-pe, .hold-position-target) {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: baseline;
     gap: 4px 6px;
     padding: 0;

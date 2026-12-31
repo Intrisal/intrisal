@@ -496,7 +496,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const columns = sandbox ? demoColumns : savedColumns;
   const shown = holdingColumnBits.map(bit => !!(columns & bit));
   const [showSignals, showBusinessRisk] = holdingBadgeBits.map(bit => !!(columns & bit));
-  const columnTracks = ["minmax(85px, 1.15fr)", "minmax(72px, 1fr)", "minmax(85px, 1fr)", "minmax(82px, .85fr)", "minmax(48px, .65fr)"];
+  const columnTracks = ["minmax(85px, 1.15fr)", "minmax(72px, 1fr)", "minmax(92px, .95fr)", "minmax(82px, .85fr)", "minmax(48px, .65fr)"];
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const addOptionsId = useId();
@@ -1401,7 +1401,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         {shown[2] && <div className="hold-position-weight" aria-label="Weight">
           <small className="hold-mobile-label">Weight</small>
           {displayedWeight === null ? <small>—</small> : <b>{percent(displayedWeight)}%</b>}
-          {targetGap && <small className="hold-weight-drift" data-status={targetGap}>{targetGap} target</small>}
+          {targetGap ? <small className="hold-weight-drift" data-status={targetGap} aria-label={`${targetGap}weight`}>{targetGap}weight</small> : null}
         </div>}
         {shown[3] && <div className="hold-position-pe">
           <small className="hold-mobile-label">Adj. P/E</small>

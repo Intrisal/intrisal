@@ -84,7 +84,7 @@ async function run(request: Request) {
         const unsubToken = createDigestUnsubscribeToken(user.id);
         const content = watchlistSignalEmail({
           name: user.name || "there",
-          watchlistUrl: `${origin}/mystocks/watchlist`,
+          watchlistUrl: `${origin}/watchlist`,
           unsubscribeUrl: `${origin}/api/digest/unsubscribe?token=${encodeURIComponent(unsubToken)}`,
           stocks,
         });

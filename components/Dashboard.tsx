@@ -148,8 +148,8 @@ const RESEARCH_PATH = "/research";
 
 const NAV_ITEMS: NavItem[] = [
   { id: "home", href: "/home", label: "Home", icon: <HomeIcon /> },
-  { id: "holdings", href: "/mystocks/holdings", label: "Holdings", icon: <HoldingsIcon /> },
-  { id: "watchlist", href: "/mystocks/watchlist", label: "Watchlist", icon: <WatchlistIcon /> },
+  { id: "holdings", href: "/holdings", label: "Holdings", icon: <HoldingsIcon /> },
+  { id: "watchlist", href: "/watchlist", label: "Watchlist", icon: <WatchlistIcon /> },
   { id: "strong-buys", href: RESEARCH_PATH, label: "Research", icon: <ResearchIcon /> },
   { id: "simulation", href: "/simulation", label: "Simulation", icon: <SimulationIcon /> },
   { id: "learn", href: "/learn", label: "Learn", icon: <LearnIcon /> },
@@ -165,8 +165,8 @@ function openPlatformPath(href: string, replace = false, state: object | null = 
 function sectionFromPath(pathname: string | null): PlatformSection {
   if (pathname === "/learn" || pathname?.startsWith("/learn/")) return "learn";
   if (pathname === "/simulation" || pathname?.startsWith("/simulation/")) return "simulation";
-  if (pathname === "/mystocks/holdings") return "holdings";
-  if (pathname === "/mystocks/watchlist") return "watchlist";
+  if (pathname === "/holdings") return "holdings";
+  if (pathname === "/watchlist") return "watchlist";
   if (pathname === RESEARCH_PATH) return "strong-buys";
   return "home";
 }
@@ -969,7 +969,7 @@ export function Dashboard() {
   function createWatchlist() {
     captureSectionMotion("watchlist");
     setStockOpen(false);
-    if (pathname !== "/mystocks/watchlist") openPlatformPath("/mystocks/watchlist");
+    if (pathname !== "/watchlist") openPlatformPath("/watchlist");
     window.requestAnimationFrame(() => inputRef.current?.focus());
   }
 
@@ -980,7 +980,7 @@ export function Dashboard() {
     setStockOpen(false);
     setResultsOpen(false);
     setQuery("");
-    openPlatformPath("/mystocks/holdings");
+    openPlatformPath("/holdings");
   }
 
   const portfolioReturn = useRef<object | null>(null);
@@ -1241,7 +1241,7 @@ export function Dashboard() {
       setResultsOpen(false);
       setActiveIdx(-1);
       setQuery("");
-      const target = tab === "holdings" ? "/mystocks/holdings" : "/mystocks/watchlist";
+      const target = tab === "holdings" ? "/holdings" : "/watchlist";
       if (pathname !== target) openPlatformPath(target);
     },
     openStock: (tk, view = "graph") => {
@@ -1552,8 +1552,8 @@ export function Dashboard() {
                     ? "Back to Simulation"
                     : stockReturnPath === RESEARCH_PATH
                       ? "Back to Research"
-                      : stockReturnPath?.includes("watchlist") || stockReturnPath?.includes("mystocks")
-                        ? (stockReturnPath.endsWith("/holdings") ? "Back to Holdings" : "Back to Watchlist")
+                      : stockReturnPath === "/watchlist" || stockReturnPath === "/holdings"
+                        ? (stockReturnPath === "/holdings" ? "Back to Holdings" : "Back to Watchlist")
                         : stockReturnPath === "/learn"
                           ? "Back to Learn"
                           : "Back"
@@ -1776,7 +1776,7 @@ export function Dashboard() {
             <div className="watch-dock" ref={watchDockRef}>
               {(watchlistReady || walkthrough.open) && watchlist.length === 0 && isHomeHub ? (
                 <button type="button" className="watch-create" onClick={createWatchlist}>
-                  <WatchlistIcon />
+                  <span aria-hidden="true"><WatchlistIcon /></span>
                   <span>Create watchlist</span>
                 </button>
               ) : null}
@@ -1808,7 +1808,7 @@ export function Dashboard() {
                         </svg>
                       </button>
                     ) : <Link
-                      href="/mystocks/watchlist"
+                      href="/watchlist"
                       prefetch={false}
                       className="list-tile"
                       aria-label="Watchlist"
