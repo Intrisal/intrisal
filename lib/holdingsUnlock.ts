@@ -1,6 +1,5 @@
-import { createHoldingsKey, decryptHoldings, encryptHoldings, unlockLegacyHoldingsKey } from "@/lib/holdingsCrypto";
-import type { HoldingsEnvelope, HoldingsVault } from "@/lib/holdingsEnvelope";
-import { serializePortfolio } from "@/lib/holdingsPortfolio";
+import { decryptHoldings, unlockLegacyHoldingsKey } from "@/lib/holdingsCrypto";
+import type { HoldingsVault } from "@/lib/holdingsEnvelope";
 import { holdingsStorageKey, readLocalHoldings, readPositions } from "@/lib/holdingsWeights";
 import type { HoldingPosition } from "@/components/HoldingsSession";
 
@@ -9,13 +8,18 @@ const STORE = "keys";
 
 export type RestoredHoldings = {
   ownerId: string;
-  key: CryptoKey;
   vault: HoldingsVault;
   positions: HoldingPosition[];
   saving: false;
 };
 
 export type OpenedHoldings = RestoredHoldings | "unavailable" | "legacy";
+
+type AccountVaultResponse = {
+  vault?: HoldingsVault | null;
+  positions?: HoldingPosition[];
+  error?: string;
+};
 
 function openDb() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -44,21 +48,32 @@ async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStor
   }
 }
 
-/** Keep the per-user holdings key in this browser so signed-in visits reopen holdings automatically. */
-export async function rememberHoldingsUnlock(ownerId: string, key: CryptoKey) {
+type StoredHoldingsKey = CryptoKey | JsonWebKey;
+
+function isHoldingsJwk(value: unknown): value is JsonWebKey {
+  return !!value && typeof value === "object" && (value as JsonWebKey).kty === "oct" && typeof (value as JsonWebKey).k === "string";
+}
+
+async function importStoredHoldingsKey(value: StoredHoldingsKey) {
+  if (value instanceof CryptoKey) return value;
+  if (!isHoldingsJwk(value)) return null;
+  return crypto.subtle.importKey("jwk", value, "AES-GCM", true, ["encrypt", "decrypt"]);
+}
+
+async function readHoldingsUnlock(ownerId: string) {
   try {
-    await withStore("readwrite", store => store.put(key, ownerId));
+    const stored = await withStore<StoredHoldingsKey | undefined>("readonly", store => store.get(ownerId));
+    return stored ? await importStoredHoldingsKey(stored) : null;
   } catch {
-    /* The in-memory key still works for this page. */
+    return null;
   }
 }
 
-export async function readHoldingsUnlock(ownerId: string) {
+async function forgetHoldingsUnlock(ownerId: string) {
   try {
-    const key = await withStore("readonly", store => store.get(ownerId));
-    return key instanceof CryptoKey ? key : null;
+    await withStore("readwrite", store => store.delete(ownerId));
   } catch {
-    return null;
+    /* The account vault no longer needs the old browser key. */
   }
 }
 
@@ -66,26 +81,21 @@ async function readVault(signal?: AbortSignal) {
   const response = await fetch("/api/holdings/vault", { cache: "no-store", signal });
   if (response.status === 401) return null;
   if (!response.ok) throw new Error("Could not load holdings.");
-  const body = await response.json() as { vault?: HoldingsVault | null };
-  return body.vault ?? null;
+  return await response.json() as AccountVaultResponse;
 }
 
-async function writeVault(revision: string | null, envelope: HoldingsEnvelope, signal?: AbortSignal) {
+async function writeVault(revision: string | null, positions: HoldingPosition[], signal?: AbortSignal) {
   const response = await fetch("/api/holdings/vault", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ revision, envelope }),
+    body: JSON.stringify({ revision, positions }),
     cache: "no-store",
     signal,
   });
-  const result = await response.json() as { vault?: HoldingsVault | null; error?: string };
+  const result = await response.json() as AccountVaultResponse & { vault?: HoldingsVault | null };
   if (response.status === 409) return null;
-  if (!response.ok || !result.vault) throw new Error(result.error ?? "Could not save holdings.");
-  return result.vault;
-}
-
-async function decryptVault(ownerId: string, key: CryptoKey, vault: HoldingsVault) {
-  return readPositions(await decryptHoldings(key, ownerId, vault.envelope));
+  if (!response.ok || !result.vault || !result.positions) throw new Error(result.error ?? "Could not save holdings.");
+  return { vault: result.vault, positions: result.positions };
 }
 
 function clearLocalHoldings(storageKey: string, expected: HoldingPosition[]) {
@@ -98,52 +108,57 @@ function clearLocalHoldings(storageKey: string, expected: HoldingPosition[]) {
   }
 }
 
+function opened(ownerId: string, vault: HoldingsVault, positions: HoldingPosition[]): RestoredHoldings {
+  return { ownerId, vault, positions, saving: false };
+}
+
+async function migrateBrowserVault(ownerId: string, vault: HoldingsVault, signal?: AbortSignal) {
+  const savedKey = await readHoldingsUnlock(ownerId);
+  if (!savedKey || vault.envelope.version !== 2) return null;
+  try {
+    const positions = readPositions(await decryptHoldings(savedKey, ownerId, vault.envelope));
+    const saved = await writeVault(vault.revision, positions, signal);
+    if (!saved) return null;
+    await forgetHoldingsUnlock(ownerId);
+    return opened(ownerId, saved.vault, saved.positions);
+  } catch {
+    return null;
+  }
+}
+
 async function openUnlocked(ownerId: string, signal?: AbortSignal): Promise<OpenedHoldings | null> {
   const storageKey = holdingsStorageKey(ownerId);
-  const vault = await readVault(signal);
-  if (signal?.aborted) return null;
-  const savedKey = await readHoldingsUnlock(ownerId);
+  const loaded = await readVault(signal);
+  if (signal?.aborted || !loaded) return null;
+  const vault = loaded.vault ?? null;
+  if (vault && loaded.positions) {
+    await forgetHoldingsUnlock(ownerId);
+    return opened(ownerId, vault, loaded.positions);
+  }
   if (vault) {
-    if (savedKey) {
-      try {
-        const positions = await decryptVault(ownerId, savedKey, vault);
-        return { ownerId, key: savedKey, vault, positions, saving: false };
-      } catch {
-        /* A leftover key cannot open this vault. */
-      }
-    }
-    return vault.envelope.version === 1 ? "legacy" : "unavailable";
+    if (vault.envelope.version === 1) return "legacy";
+    return await migrateBrowserVault(ownerId, vault, signal) ?? "unavailable";
   }
 
   const local = readLocalHoldings(storageKey);
-  const key = savedKey ?? await createHoldingsKey();
-  await rememberHoldingsUnlock(ownerId, key);
-  const envelope: HoldingsEnvelope = {
-    version: 2,
-    portfolio: await encryptHoldings(key, ownerId, serializePortfolio(local)),
-  };
-  const created = await writeVault(null, envelope, signal);
+  const created = await writeVault(null, local, signal);
   if (signal?.aborted) return null;
   if (created) {
     if (local.length) clearLocalHoldings(storageKey, local);
     else {
       try { localStorage.setItem(storageKey + ".mode", "encrypted"); } catch { /* The vault is saved. */ }
     }
-    return { ownerId, key, vault: created, positions: local, saving: false };
+    return opened(ownerId, created.vault, created.positions);
   }
 
   const latest = await readVault(signal);
-  const latestKey = await readHoldingsUnlock(ownerId);
-  if (!latest || !latestKey) return "unavailable";
-  try {
-    const positions = await decryptVault(ownerId, latestKey, latest);
-    return { ownerId, key: latestKey, vault: latest, positions, saving: false };
-  } catch {
-    return "unavailable";
-  }
+  if (!latest?.vault) return "unavailable";
+  if (latest.positions) return opened(ownerId, latest.vault, latest.positions);
+  if (latest.vault.envelope.version === 1) return "legacy";
+  return await migrateBrowserVault(ownerId, latest.vault, signal) ?? "unavailable";
 }
 
-/** Open this account's holdings with the browser-held key. Create the vault on first use. */
+/** Open this account's holdings. Create the vault on first use. */
 export async function openHoldingsPortfolio(ownerId: string, signal?: AbortSignal): Promise<OpenedHoldings | null> {
   const run = () => openUnlocked(ownerId, signal);
   if (typeof navigator !== "undefined" && navigator.locks?.request) {
@@ -152,64 +167,33 @@ export async function openHoldingsPortfolio(ownerId: string, signal?: AbortSigna
   return run();
 }
 
-/** Save an opened holdings portfolio with the browser-held key. */
-export async function saveOpenedHoldings(opened: RestoredHoldings, positions: HoldingPosition[]): Promise<RestoredHoldings> {
-  const envelope: HoldingsEnvelope = {
-    version: 2,
-    portfolio: await encryptHoldings(opened.key, opened.ownerId, serializePortfolio(positions)),
-  };
-  const vault = await writeVault(opened.vault.revision, envelope);
-  if (!vault) throw new Error("Holdings changed on another device. Reload and try again.");
-  return { ...opened, vault, positions, saving: false };
+/** Save an opened holdings portfolio to the account vault. */
+export async function saveOpenedHoldings(openedHoldings: Pick<RestoredHoldings, "ownerId" | "vault" | "positions">, positions: HoldingPosition[]): Promise<RestoredHoldings> {
+  const saved = await writeVault(openedHoldings.vault.revision, positions);
+  if (!saved) throw new Error("Holdings changed on another device. Reload and try again.");
+  return { ...openedHoldings, vault: saved.vault, positions: saved.positions, saving: false };
 }
 
-/** Replace a browser-only key with a new key another approved browser can receive. */
-export async function rotateHoldingsKey(opened: RestoredHoldings): Promise<{ opened: RestoredHoldings; raw: Uint8Array }> {
-  const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
-  const envelope: HoldingsEnvelope = {
-    version: 2,
-    portfolio: await encryptHoldings(key, opened.ownerId, serializePortfolio(opened.positions)),
-  };
-  const vault = await writeVault(opened.vault.revision, envelope);
-  if (!vault) throw new Error("Holdings changed on another device. Reload to see the latest version.");
-  const raw = new Uint8Array(await crypto.subtle.exportKey("raw", key));
-  const stored = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
-  await rememberHoldingsUnlock(opened.ownerId, stored);
-  return { opened: { ownerId: opened.ownerId, key: stored, vault, positions: opened.positions, saving: false }, raw };
-}
-
-/** Open holdings with a key another browser approved for this device. */
-export async function unlockHoldingsWithRawKey(ownerId: string, raw: Uint8Array): Promise<RestoredHoldings> {
-  const vault = await readVault();
-  if (!vault || vault.envelope.version !== 2) throw new Error("Could not open holdings.");
-  const key = await crypto.subtle.importKey("raw", raw.slice(), "AES-GCM", false, ["encrypt", "decrypt"]);
-  const positions = await decryptVault(ownerId, key, vault);
-  await rememberHoldingsUnlock(ownerId, key);
-  return { ownerId, key, vault, positions, saving: false };
-}
-
-/** Reopen holdings from the saved browser key when this account is signed in. */
+/** Reopen holdings when this account is signed in. */
 export async function restoreHoldingsUnlock(ownerId: string, signal?: AbortSignal): Promise<RestoredHoldings | null> {
-  const opened = await openHoldingsPortfolio(ownerId, signal);
-  return opened && opened !== "unavailable" && opened !== "legacy" ? opened : null;
+  const openedHoldings = await openHoldingsPortfolio(ownerId, signal);
+  return openedHoldings && openedHoldings !== "unavailable" && openedHoldings !== "legacy" ? openedHoldings : null;
 }
 
-/** Open a vault saved with the previous password, then keep that key in this browser. */
+/** Open a vault saved with the previous password, then store it on the account. */
 export async function migrateLegacyHoldings(ownerId: string, secret: string, recovery: boolean): Promise<RestoredHoldings> {
-  const vault = await readVault();
+  const loaded = await readVault();
+  const vault = loaded?.vault;
   if (!vault || vault.envelope.version !== 1) throw new Error("These holdings do not need the previous password.");
   const key = await unlockLegacyHoldingsKey(vault.envelope, secret, recovery, ownerId);
-  const positions = await decryptVault(ownerId, key, vault);
-  await rememberHoldingsUnlock(ownerId, key);
-  const envelope: HoldingsEnvelope = {
-    version: 2,
-    portfolio: await encryptHoldings(key, ownerId, serializePortfolio(positions)),
-  };
-  const saved = await writeVault(vault.revision, envelope);
-  return { ownerId, key, vault: saved ?? vault, positions, saving: false };
+  const positions = readPositions(await decryptHoldings(key, ownerId, vault.envelope));
+  const saved = await writeVault(vault.revision, positions);
+  if (!saved) throw new Error("Holdings changed on another device. Reload and try again.");
+  await forgetHoldingsUnlock(ownerId);
+  return opened(ownerId, saved.vault, saved.positions);
 }
 
-/** Return the signed-in account id. Holdings keys stay in this browser after sign-out. */
+/** Return the signed-in account id. */
 export async function signedInHoldingsOwner() {
   try {
     const response = await fetch("/api/auth/me", { cache: "no-store" });

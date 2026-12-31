@@ -13,7 +13,7 @@ export function requestBudget(path: string, method: string, query: URLSearchPara
   if (method === "GET" && (
     path === "/api/auth/me" || path === "/api/billing/status" ||
     path === "/api/watchlist" || path === "/api/watchlist/sort" ||
-    path === "/api/holdings/vault" || path === "/api/holdings/display-currency" || path === "/api/holdings/device"
+    path === "/api/holdings/vault" || path === "/api/holdings/display-currency"
   )) {
     return { group: "search", limit: 240, weight: 1 };
   }

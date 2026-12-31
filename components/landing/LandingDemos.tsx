@@ -580,7 +580,7 @@ function EncryptedHoldings() {
     <section className="market-feature vault">
       <div className="feature-copy">
         <p className="vault-note">
-          Your device encrypts holdings before syncing. They open when you sign in, and Intrisal cannot read what you hold.
+          Holdings are encrypted on your account. They open when you sign in.
         </p>
       </div>
       <div className="feature-panel" data-nosnippet="">

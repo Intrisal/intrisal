@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { allHoldingColumns, defaultHoldingColumns, holdingBadgeBits, holdingBadges, holdingColumnBits, holdingColumns, readHoldingColumns, saveHoldingColumns, subscribeHoldingsView } from "@/lib/holdingsView";
 import { BrandLogo } from "./BrandLogo";
 import { MuseDisruptionContext } from "@/components/MuseDisruptionContext";
@@ -10,16 +10,13 @@ import { HoldingsActionPlanModal } from "./HoldingsActionPlan";
 import { computeDepositPlan, depositSnapshot, type InvestDraft } from "@/lib/holdingsActionPlan";
 import { useHoldingsSession, type HoldingPosition as Position } from "./HoldingsSession";
 import { cashCurrency, cashId, holdingsStorageKey, holdingTargetIsSet, holdingValuation, listingCurrency, roundWeight, targetsFromCurrentWeights, type Currency } from "@/lib/holdingsWeights";
-import { DEFAULT_ACCOUNT, mergeHoldingsByKey, positionAccount, positionKey, serializePortfolio } from "@/lib/holdingsPortfolio";
+import { DEFAULT_ACCOUNT, mergeHoldingsByKey, positionAccount, positionKey } from "@/lib/holdingsPortfolio";
 import { headline, sans } from "./landing/publicFonts";
 import { HoldingsSetup } from "./HoldingsSetup";
 import { HoldingsImportDialog } from "./HoldingsImport";
 import { displayCompanyName, isKnownFund, normalizeTicker } from "@/lib/market";
 import { rankStockSearch, useStockSearchDirectory } from "@/lib/useStockSearchDirectory";
-import { encryptHoldings } from "@/lib/holdingsCrypto";
-import { migrateLegacyHoldings, openHoldingsPortfolio, type RestoredHoldings } from "@/lib/holdingsUnlock";
-import { HoldingsDeviceApprove, HoldingsDeviceWait } from "./HoldingsDeviceAccess";
-import type { HoldingsEnvelope, HoldingsVault } from "@/lib/holdingsEnvelope";
+import { migrateLegacyHoldings, openHoldingsPortfolio, saveOpenedHoldings } from "@/lib/holdingsUnlock";
 import { stockSignalClass } from "@/lib/stockSignal";
 import {
   holdingsQuotesReady, loadHoldingsFx, loadHoldingsQuotes, peekHoldingsFx, peekHoldingsQuotes,
@@ -55,16 +52,6 @@ const holdingViewOptions = [
   ...holdingBadges.map((label, index) => ({ label, bit: holdingBadgeBits[index] })),
 ];
 
-async function requestVault(write?: { revision: string | null; envelope: HoldingsEnvelope }, signal?: AbortSignal): Promise<HoldingsVault | null> {
-  const response = await fetch("/api/holdings/vault", {
-    ...(write && { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(write) }),
-    cache: "no-store",
-    signal,
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error ?? "Could not save holdings.");
-  return result.vault;
-}
 const tickerPattern = /^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/;
 const newCash = "cash";
 const money = (value: number, currency: Currency, currencyDisplay: "symbol" | "narrowSymbol" = "symbol") =>
@@ -561,8 +548,8 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const [ready, setReady] = useState(sandbox || !!unlocked);
   const [vaultCheck, setVaultCheck] = useState(0);
   const [loadError, setLoadError] = useState("");
-  const [deviceBlocked, setDeviceBlocked] = useState(false);
   const [legacyHoldings, setLegacyHoldings] = useState(false);
+  const [browserLocked, setBrowserLocked] = useState(false);
   const [legacySecret, setLegacySecret] = useState("");
   const [legacyRecovery, setLegacyRecovery] = useState(false);
   const [legacyBusy, setLegacyBusy] = useState(false);
@@ -650,7 +637,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       const openedAt = generation.current;
       setReady(false);
       setLoadError("");
-      setDeviceBlocked(false);
+      setBrowserLocked(false);
       setLegacyHoldings(false);
       try {
         const opened = await openHoldingsPortfolio(ownerId, controller.signal);
@@ -661,7 +648,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
           return;
         }
         if (opened === "unavailable") {
-          setDeviceBlocked(true);
+          setBrowserLocked(true);
           setReady(true);
           return;
         }
@@ -843,13 +830,10 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
     }
     if (!active || saveInFlight.current || active.saving) return false;
     saveInFlight.current = true;
-    setPortfolio(current => current?.key === active.key ? { ...current, saving: true } : current);
+    setPortfolio(current => current?.ownerId === active.ownerId ? { ...current, saving: true } : current);
     try {
-      const envelope: HoldingsEnvelope = { version: 2,
-        portfolio: await encryptHoldings(active.key, ownerId, serializePortfolio(next)) };
-      const vault = await requestVault({ revision: active.vault.revision, envelope });
-      if (!vault) throw new Error("Holdings could not be saved.");
-      setPortfolio(current => current?.key === active.key ? { ...current, vault, positions: next, saving: false } : current);
+      const saved = await saveOpenedHoldings(active, next);
+      setPortfolio(current => current?.ownerId === active.ownerId ? { ...saved, saving: false } : current);
       closeEditor();
       setMessage(successMessage);
       return true;
@@ -858,7 +842,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       return false;
     } finally {
       saveInFlight.current = false;
-      setPortfolio(current => current?.key === active.key && current.saving ? { ...current, saving: false } : current);
+      setPortfolio(current => current?.ownerId === active.ownerId && current.saving ? { ...current, saving: false } : current);
     }
   }
   const deployCashPosition = deployCash ? positions.find(position => position.ticker === cashId(deployCash.currency)) : undefined;
@@ -1129,13 +1113,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   const deposit = pendingDraft && ready && !loadError && !legacyHoldings && (sandbox || !!unlocked)
     ? depositSnapshot(pendingDraft, visiblePositions, quotes, names, fx?.cadPerUsd)
     : null;
-  const showEntry = !sandbox && (!ready || marketPending || !!loadError || legacyHoldings || empty || deviceBlocked);
-  const openFromDevice = useCallback((opened: RestoredHoldings) => {
-    setPortfolio(opened);
-    setLocalPositions([]);
-    setDeviceBlocked(false);
-    setReady(true);
-  }, [setPortfolio]);
+  const showEntry = !sandbox && (!ready || marketPending || !!loadError || legacyHoldings || empty || browserLocked);
   const entryClass = showEntry ? "hold-entry" : "panel holdings-panel";
   if (sandbox && marketPending) {
     return <article className="hold-entry" data-loading="" role="status">Loading holdings…</article>;
@@ -1144,7 +1122,11 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
   <article className={entryClass} data-loading={(!ready || marketPending) && !loadError || undefined}
     data-setup-complete={addedDuringSetup.current && positions.length > 0 || undefined}>
     {showEntry ? <>
-      {deviceBlocked ? <HoldingsDeviceWait ownerId={ownerId} onOpened={openFromDevice} />
+      {browserLocked ? <div className="hold-device-wait" role="status">
+        <strong>Holdings</strong>
+        <h2>Open holdings once on a device that already shows them</h2>
+        <p>These holdings were saved with the previous browser lock. Open Holdings once on that computer or phone. After that, they stay encrypted on your account and open whenever you sign in.</p>
+      </div>
         : !ready || marketPending || loadError ? <div role="status">{loadError || "Loading holdings…"}
         {loadError && <button onClick={() => setVaultCheck(n => n + 1)}>Retry</button>}</div>
         : legacyHoldings ? <form className="portfolio-start hold-legacy-open" onSubmit={event => {
@@ -1186,7 +1168,6 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
       {message && <p role="status">{message}</p>}
     </> : <>
 
-    {unlocked && <HoldingsDeviceApprove portfolio={unlocked} onRotated={opened => setPortfolio(opened)} />}
     <header className="hold-head hold-main-head">
       <div className="hold-title-group">
         <h2 className="watch-table-title">Holdings</h2>
@@ -1328,7 +1309,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         )}
         <button type="button" className="hold-control hold-remove-all" disabled={!canEdit || !positions.length}
           onClick={() => removeAllDialog.current?.showModal()}>Remove all holdings</button>
-        <button className="hold-control" disabled={!canEdit} onClick={() => { setImportIntent(null); start("csv"); }}>Import holdings</button>
+        <button className="hold-control hold-import-trigger" disabled={!canEdit} onClick={() => { setImportIntent(null); start("csv"); }}>Import holdings</button>
         <div className="hold-add-picker" ref={addPicker}>
           <button type="button" className="hold-control hold-add-trigger" ref={addButton}
             disabled={!canEdit} aria-expanded={addOpen && canEdit} aria-controls={addOptionsId}

@@ -729,6 +729,9 @@ body:has(#holdings-view) { overflow-x: clip; }
   .hold-ring { width: min(85%, 220px); margin: 16px auto; }
 }
 @container (max-width: 675px) {
+  .panel.holdings-panel { padding: 16px 12px 18px; gap: 16px; }
+  .hold-main-head { align-items: flex-start; }
+  .hold-head-actions { margin-inline-start: auto; }
   .hold-overview:has(.hold-breakdown) { display: block; }
   .hold-summary strong { font-size: clamp(26px, 8cqi, 38px); }
   .hold-breakdown {
@@ -746,17 +749,37 @@ body:has(#holdings-view) { overflow-x: clip; }
   .hold-breakdown ul { gap: 6px; }
   .hold-breakdown li { gap: 5px; font-size: 11px; }
   .hold-breakdown li i { flex: 0 0 7px; height: 7px; }
-  .hold-positions-head { align-items: stretch; flex-direction: column; }
-  .hold-view-heading { justify-content: space-between; }
-  .hold-columns .hold-columns-picker { inset-inline: auto 0; transform-origin: top right; }
+  .hold-positions-head { align-items: stretch; flex-direction: column; gap: 10px; }
+  .hold-view-heading { justify-content: space-between; width: 100%; }
+  .hold-columns .hold-columns-picker {
+    inset-inline: auto 0;
+    transform-origin: top right;
+    width: min(280px, calc(100cqi - 8px));
+    max-height: min(62dvh, 420px);
+    overflow: auto;
+  }
   .hold-position-actions {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
     margin-inline-start: 0;
   }
+  .hold-add-picker { grid-column: 1 / -1; }
   .holdings-panel .hold-position-actions > button,
   .holdings-panel .hold-position-actions .hold-add-trigger,
-  .holdings-panel .hold-columns-toggle { min-height: 44px; padding-inline: 6px; }
+  .holdings-panel .hold-columns-toggle {
+    min-height: 44px;
+    height: auto;
+    padding: 8px 10px;
+    white-space: normal;
+    line-height: 1.2;
+  }
+  .hold-add-options {
+    inset-inline: 0;
+    min-width: 0;
+    width: 100%;
+    z-index: 20;
+  }
   .holdings-panel .hold-add-options button { min-height: 44px; }
   .hold-position-actions > .stock-watchlist-button { width: 100%; }
   .hold-position-group {
@@ -770,22 +793,30 @@ body:has(#holdings-view) { overflow-x: clip; }
   .hold-mobile-label { display: block; }
   .hold-position {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 10px 12px;
     padding: 12px 0;
     border: 0;
   }
   .hold-position .hold-company {
-    grid-area: 1 / 1 / 2 / 3;
+    grid-column: 1 / -1;
     min-width: 0;
     min-height: 44px;
-    padding-inline-end: 70px;
+    padding-inline-end: 0;
   }
   .hold-company .watch-card-logo { flex: 0 0 34px; width: 34px; height: 34px; }
   .hold-position div.hold-company { --hold-logo: 34px; --hold-risk-height: 24px; }
   .hold-company-risk button.context-trigger { position: relative; padding: 0 10px; font-size: 11px; }
   /* A larger touch area than the pill itself. */
   .hold-company-risk button.context-trigger::after { content: ""; position: absolute; inset: -6px -6px -10px; }
-  .hold-position-actions-cell { grid-area: 1 / 2; align-self: start; z-index: 2; }
+  .hold-position-actions-cell {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    max-width: none;
+    z-index: 2;
+  }
   .hold-position-value { overflow-wrap: anywhere; }
   .hold-position-gain { text-align: start; overflow-wrap: anywhere; }
   .hold-position :is(.hold-position-weight, .hold-position-pe, .hold-position-target) {
@@ -794,12 +825,12 @@ body:has(#holdings-view) { overflow-x: clip; }
     padding-top: 8px;
     border-top: 1px solid var(--line);
   }
-  .hold-position .hold-company { padding-inline-end: 86px; }
-  .hold-position .hold-position-actions-cell { max-width: 76px; }
   .holdings-panel .hold-position-actions-cell > .hold-control {
+    width: auto;
+    min-width: 72px;
     height: 44px;
     min-height: 44px;
-    padding: 0 8px;
+    padding: 0 14px;
     font-size: 13px;
   }
   .holdings-panel .hold-currency-trigger,
@@ -1418,6 +1449,10 @@ body:has(#holdings-view) { overflow-x: clip; }
   .hold-plan-foot-actions .sim-receipt-btn {
     width: 100%;
   }
+  .hold-plan-head .sim-receipt-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
   .hold-deposit-row {
     padding: 10px;
   }
@@ -1436,42 +1471,26 @@ body:has(#holdings-view) { overflow-x: clip; }
   }
 }
 
-.hold-device-wait, .hold-device-approve {
+.hold-device-wait {
   display: grid;
   gap: 10px;
   text-align: left;
   font-family: var(--font-display), system-ui, sans-serif;
+  justify-items: start;
 }
-.hold-device-wait { justify-items: start; }
-.hold-device-wait h2, .hold-device-approve strong { font-size: 18px; }
-.hold-device-wait p, .hold-device-approve p { color: var(--ink-2); font-size: 14px; line-height: 1.45; }
-.hold-device-code {
-  margin: 0;
-  color: var(--ink);
-  font: 700 28px/1 var(--font-display), system-ui, sans-serif;
-  letter-spacing: 0.16em;
-}
-.hold-device-approve {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--panel);
-}
-.hold-device-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.holdings-panel .hold-device-actions button,
-.hold-device-wait button { min-height: 44px; }
-.holdings-panel .hold-device-allow { background: #376dd0; color: white; border-color: transparent; }
-@media (max-width: 640px) {
-  .hold-device-approve { grid-template-columns: 1fr; }
-  .hold-device-actions button { flex: 1 1 140px; }
-}
+.hold-device-wait h2 { font-size: 18px; text-wrap: balance; }
+.hold-device-wait p { color: var(--ink-2); font-size: 14px; line-height: 1.45; }
 .hold-entry {
   width: min(100%, 570px);
   margin: clamp(16px, 7vh, 90px) auto;
   text-align: center;
+}
+@media (max-width: 640px) {
+  .hold-entry {
+    width: 100%;
+    margin: 12px auto 24px;
+    padding-inline: 2px;
+  }
 }
 .hold-entry[data-loading] {
   min-height: 180px;
@@ -1585,6 +1604,11 @@ body:has(#holdings-view) { overflow-x: clip; }
 .holdings-panel .hold-form-footer button[type=submit] { background: var(--hold-form-primary); color: var(--hold-form-primary-ink, white); border-color: transparent; }
 .holdings-panel .hold-form-footer button[type=submit]:hover:enabled { background: var(--hold-form-primary-hover); border-color: transparent; }
 .holdings-panel .hold-form-footer .hold-remove { color: var(--stock-red); background: transparent; border-color: transparent; }
+@container (max-width: 675px) {
+  .holdings-panel .hold-form-footer button { min-height: 44px; }
+  .hold-form-footer > div { width: 100%; }
+  .holdings-panel .hold-form-footer > div button { flex: 1 1 120px; }
+}
 .hold-form-message { color: var(--stock-red); margin: 0; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) {
   .hold-form-currency label span, .holdings-panel .hold-form-footer button { transition: none; }
@@ -2463,23 +2487,3 @@ dialog.hold-storage-design::backdrop { background: radial-gradient(ellipse at 50
 .hold-device-wait > strong { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
 .hold-device-wait :is(h2,p) { margin: 0; }
 .hold-device-wait h2 { font-size: 24px; letter-spacing: -.03em; }
-.hold-device-wait p.hold-device-code {
-  font-size: 30px;
-  color: var(--ink);
-  background: var(--panel-2);
-  text-align: center;
-  justify-self: stretch;
-  padding: 14px;
-  border-radius: 12px;
-}
-.hold-device-wait p[role=alert] { border-left: 3px solid #dc9744; padding-left: 12px; }
-.hold-device-wait.hold-device-wait button {
-  background: #295dc6;
-  color: white;
-  border: none;
-  border-radius: 10px;
-  padding: 10px 20px;
-  font: 600 14px var(--font-display), system-ui, sans-serif;
-  cursor: pointer;
-  margin-top: 6px;
-}

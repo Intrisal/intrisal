@@ -1096,7 +1096,7 @@ export function Dashboard() {
         setSetupPositions([]);
         setSetupHoldingsNote(opened === "legacy"
           ? "Open Holdings once to finish the previous holdings password, or skip for now."
-          : "This browser cannot open your holdings yet. Skip for now, then approve this browser from Holdings.");
+          : "Open Holdings once on a device that already shows them. After that, they open whenever you sign in.");
         return;
       }
       setupHoldings.current = opened;

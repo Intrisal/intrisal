@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPageShell title="Privacy Policy" updated="December 26, 2026">
+    <LegalPageShell title="Privacy Policy" updated="December 31, 2026">
       <p>
         This Privacy Policy explains how Intrisal (“Intrisal,” “we,” “us,” or “our”) collects, uses,
         discloses, and protects information when you visit{" "}
@@ -80,8 +80,8 @@ export default function PrivacyPage() {
         <li>
           Encrypted holdings data and metadata used to sync your holdings. The encrypted
           contents can include positions, quantities, cost basis, cash, and allocation targets.
-          We also store your holdings display-currency preference separately. Your browser
-          encrypts and decrypts holdings with a key that stays on your device.
+          We also store your holdings display-currency preference separately. Holdings are
+          encrypted on your account and open when you sign in.
         </li>
         <li>
           Holdings import records, if you import holdings: the source type, any broker label you
@@ -107,15 +107,11 @@ export default function PrivacyPage() {
         may remain in browser storage until they are moved into your encrypted holdings.
       </p>
       <p>
-        We save a holdings key in this browser so Holdings can open while you are signed in,
-        without a separate holdings password. The key stays in browsers you approve. A new
-        phone or browser can open the same holdings after a browser that already opened them
-        allows it and both screens show the same code. Intrisal stores the encrypted holdings
-        and that approval message, and cannot read the holdings from the stored data. Anyone
-        who can use an approved browser profile while signed in to your account can view your
-        holdings. You can clear the site’s data from your browser settings. Holdings saved with
-        the previous portfolio password may ask for that password or recovery key once, so this
-        browser can keep the key and open them afterward without it.
+        Holdings open when you are signed in, without a separate holdings password. The same
+        holdings are available on each signed-in phone or browser. Anyone who can use a signed-in
+        browser profile can view your holdings. You can clear the site’s data from your browser
+        settings. Holdings saved with the previous portfolio password may ask for that password
+        or recovery key once. After that, they open when you are signed in.
       </p>
 
       <h3>2.6 Simulations and exports</h3>
@@ -232,10 +228,9 @@ export default function PrivacyPage() {
       <p>
         We use administrative, technical, and organizational measures designed to protect personal
         information, including hashed passwords, HTTPS encrypted transport in production, access
-        controls, and session integrity checks. Synced holdings are encrypted in your browser
-        before upload. Intrisal does not receive the browser key used to decrypt them, so we
-        cannot read what you hold. Anyone with access to this signed-in browser can view your
-        holdings. Keep shared copies secure. No method of transmission or storage can
+        controls, and session integrity checks. Synced holdings are encrypted on your account
+        and open for the signed-in owner. Anyone with access to this signed-in browser can view
+        your holdings. Keep shared copies secure. No method of transmission or storage can
         guarantee absolute security.
       </p>
 

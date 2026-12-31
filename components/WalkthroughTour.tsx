@@ -1473,7 +1473,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Holdings",
       scopes: ["full", "holdings"],
       title: "Your holdings stay private",
-      body: "Holdings are encrypted and open when you sign in, with no separate password. On a new browser, select Request code in Holdings, then choose Allow on a browser that already has access if the codes match.",
+      body: "Holdings are encrypted on your account and open when you sign in, with no separate password.",
       targets: ".hold-main-head",
       run: async (driver, cursor) => {
         await showHoldings(driver, cursor);

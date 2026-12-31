@@ -21,7 +21,6 @@ export type HoldingPosition = {
 };
 type UnlockedPortfolio = {
   ownerId: string;
-  key: CryptoKey;
   vault: HoldingsVault;
   positions: HoldingPosition[];
   saving: boolean;

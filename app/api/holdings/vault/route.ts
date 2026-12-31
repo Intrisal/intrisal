@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { parseHoldingsEnvelope, vaultBodyLimit, type HoldingsEnvelope } from "@/lib/holdingsEnvelope";
+import { decryptAccountHoldings, encryptAccountHoldings } from "@/lib/holdingsAccountCrypto";
+import { parseHoldingsEnvelope, vaultBodyLimit, type HoldingsEnvelope, type HoldingsVault } from "@/lib/holdingsEnvelope";
+import { parsePortfolio, serializePortfolio } from "@/lib/holdingsPortfolio";
+import type { HoldingPosition } from "@/components/HoldingsSession";
 
 export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "private, no-store" };
@@ -34,11 +37,31 @@ async function vaultRequest(userId: string, write?: { revision: string | null; e
   return (await response.json())[0] ?? null;
 }
 
+function openedVault(userId: string, vault: HoldingsVault | null) {
+  if (!vault) return { vault: null };
+  const envelope = parseHoldingsEnvelope(vault.envelope);
+  if (!envelope) throw new Error("Invalid holdings vault");
+  if (envelope.version !== 3) return { vault: { revision: vault.revision, envelope } };
+  return {
+    vault: { revision: vault.revision, envelope },
+    positions: parsePortfolio(decryptAccountHoldings(userId, envelope)),
+  };
+}
+
+function readPositionsBody(value: unknown): HoldingPosition[] | null {
+  if (!Array.isArray(value)) return null;
+  try {
+    return parsePortfolio(JSON.stringify({ portfolioVersion: 2, positions: value }));
+  } catch {
+    return null;
+  }
+}
+
 export async function GET() {
   const session = await getSession();
   if (!session) return json({ error: "Sign in required." }, 401);
   try {
-    return json({ vault: await vaultRequest(session.sub) });
+    return json(openedVault(session.sub, await vaultRequest(session.sub)));
   } catch {
     return json({ error: "Holdings are unavailable. Try again shortly." }, 503);
   }
@@ -53,7 +76,7 @@ export async function PUT(request: Request) {
   }
   try {
     const reader = request.body?.getReader();
-    if (!reader) return json({ error: "Missing encrypted portfolio." }, 400);
+    if (!reader) return json({ error: "Missing holdings." }, 400);
     const decoder = new TextDecoder();
     let length = 0;
     let raw = "";
@@ -63,21 +86,22 @@ export async function PUT(request: Request) {
       length += value.byteLength;
       if (length > vaultBodyLimit) {
         await reader.cancel();
-        return json({ error: "The encrypted portfolio is too large." }, 413);
+        return json({ error: "The holdings portfolio is too large." }, 413);
       }
       raw += decoder.decode(value, { stream: true });
     }
     const body = JSON.parse(raw + decoder.decode());
     const revision = body?.revision;
-    const envelope = parseHoldingsEnvelope(body?.envelope);
-    if (!envelope || (revision !== null &&
+    const positions = readPositionsBody(body?.positions);
+    if (!positions || (revision !== null &&
         (typeof revision !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(revision)))) {
-      return json({ error: "Invalid encrypted portfolio." }, 400);
+      return json({ error: "Invalid holdings portfolio." }, 400);
     }
+    const envelope = encryptAccountHoldings(session.sub, serializePortfolio(positions));
     const vault = await vaultRequest(session.sub, { revision, envelope });
-    return vault ? json({ vault }) : json({ error: "Holdings changed on another device. Reload to see the latest version." }, 409);
+    return vault ? json({ vault, positions }) : json({ error: "Holdings changed on another device. Reload to see the latest version." }, 409);
   } catch (error) {
-    if (error instanceof SyntaxError) return json({ error: "Invalid encrypted portfolio." }, 400);
+    if (error instanceof SyntaxError) return json({ error: "Invalid holdings portfolio." }, 400);
     return json({ error: "Holdings are unavailable. Try again shortly." }, 503);
   }
 }
