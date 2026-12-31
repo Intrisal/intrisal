@@ -1,3 +1,5 @@
+import { verifyAccountCode } from "@/lib/accountCodes";
+import { adminData } from "@/lib/adminData";
 import { readBoundedJson, RequestBodyError } from "@/lib/requestGuards";
 import { NextResponse } from "next/server";
 import {
@@ -29,7 +31,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = (await readBoundedJson(request)) as { email?: string; password?: string };
+    const body = (await readBoundedJson(request)) as { email?: string; password?: string; code?: string };
     if (typeof body?.email !== "string" || body.email.length > 254 ||
       typeof body.password !== "string" || body.password.length > 1024) {
       return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
@@ -48,6 +50,16 @@ export async function POST(request: Request) {
     }
 
     const user = await authenticateUser(body.email ?? "", body.password ?? "");
+    const [settings] = await adminData<{ email_verification_enabled?: boolean }[]>("app_users", {
+      query: { id: "eq." + user.id, select: "email_verification_enabled" },
+    });
+    if (!settings) throw new Error("Account unavailable");
+    if (settings.email_verification_enabled) {
+      const result = await verifyAccountCode(user.id, user.sessionVersion, user.email, "sign-in", body.code);
+      if (result === "sent") return NextResponse.json({ requiresCode: true });
+      if (result !== "verified") return NextResponse.json({ error: result === "limited"
+        ? "Try again in 15 minutes." : "Invalid or expired code." }, { status: 401 });
+    }
     const response = NextResponse.json({ user: publicUser(user) });
     response.cookies.set(
       SESSION_COOKIE,

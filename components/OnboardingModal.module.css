@@ -183,8 +183,8 @@ dialog.setup {
   color: var(--ink);
   border-radius: 18px;
 }
-.themes svg { width: 100%; border-radius: 10px; --chart: #226553; color: #21221f; background: #f6f1e5; }
-.themes [data-mode="dark"] svg { --chart: #f6be4c; color: white; background: #050914; }
+.themes svg { width: 100%; border-radius: 10px; color: #21221f; background: #f6f1e5; }
+.themes [data-mode="dark"] svg { color: white; background: #050914; }
 .themes strong { display: flex; justify-content: center; align-items: center; gap: 8px; font-weight: 600; }
 .themes strong::before {
   content: "";

@@ -6,7 +6,7 @@
 import { recordResponse } from "@/lib/workflowUsage";
 import { randomBytes, scrypt, timingSafeEqual } from "crypto";
 import { promisify } from "node:util";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { formatSignupErrors, validateSignupFields, type HearAbout } from "@/lib/authOptions";
 import {
   createSessionToken,
@@ -16,7 +16,7 @@ import {
   type SessionPayload,
 } from "@/lib/authSession";
 import { readSessionAccount } from "@/lib/sessionAccount";
-import { isMissingSessionVersion } from "@/lib/adminData";
+import { adminData, isMissingSessionVersion } from "@/lib/adminData";
 import type { GoogleProfile } from "@/lib/googleOAuth";
 import { TERMS_VERSION } from "@/lib/legal";
 import { authSecretOrEmpty } from "@/lib/authSecret";
@@ -150,7 +150,20 @@ export async function verifyPassword(password: string, stored: string | null | u
 }
 
 export async function createSessionValue(user: Pick<AppUser, "id" | "email" | "name" | "sessionVersion">, onboardingPending = false) {
-  return createSessionToken(user, onboardingPending);
+  const token = await createSessionToken(user, onboardingPending);
+  try {
+    const session = await verifySessionToken(token);
+    const agent = (await headers()).get("user-agent") ?? "";
+    const device = agent.match(/Edg|Firefox|Chrome|Safari/)?.[0] ?? "Browser";
+    const platform = agent.match(/Windows|Android|iPhone|iPad|Mac OS|Linux/)?.[0] ?? "device";
+    if (session?.sid) await adminData("account_sessions", { body: {
+      id: session.sid, user_id: user.id, session_version: user.sessionVersion,
+      device: device + " on " + platform, expires_at: new Date(session.exp * 1000).toISOString(),
+    } });
+  } catch {
+    console.warn("Session history unavailable");
+  }
+  return token;
 }
 
 export async function readOnboardingProgress(userId: string): Promise<{ available: boolean; progress: OnboardingProgress | null }> {

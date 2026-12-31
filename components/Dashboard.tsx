@@ -1,5 +1,7 @@
 "use client";
 
+import { STOCK_RANGE_OPTIONS } from "@/lib/chartRanges";
+import type { ProfileSettings } from "@/lib/settings";
 import { advancedMetricOptions, isHiddenAdvancedMetric } from "@/lib/companyKpiMetrics";
 import { StockHoldingBadge } from "@/components/StockHoldingBadge";
 import { InvestLauncher, type InvestDraft } from "@/components/InvestLauncher";
@@ -238,11 +240,32 @@ function PendingFiling({ ticker, company, period, filed }: {
   </div>;
 }
 
+const accountPaths = {
+  settings: "M10 2h4l.7 2.7 2 .9 2.5-1.1 2 3.5-2 2v4l2 2-2 3.5-2.5-1.1-2 .9L14 22h-4l-.7-2.7-2-.9-2.5 1.1-2-3.5 2-2v-4l-2-2 2-3.5 2.5 1.1 2-.9Z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0",
+  referrals: "M3 8h18v4H3z M5 12v9h14v-9M12 8v13M12 8C1 8 5-3 12 8c7-11 11 0 0 0",
+  home: "M3 10 12 3l9 7v11h-6v-7H9v7H3Z",
+  terms: "M5 2h10l4 4v16H5ZM9 10h6m-6 4h6m-6 4h4",
+  privacy: "M12 2 3 6c0 9 3 13 9 16 6-3 9-7 9-16ZM8 12l3 3 5-6",
+  logout: "M10 3H4v18h6M9 12h12m-5-5 5 5-5 5",
+};
+
+function AccountIcon({ name }: { name: keyof typeof accountPaths }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={accountPaths[name]} />
+    </svg>
+  );
+}
+
 export function Dashboard() {
   const pathname = usePathname();
   const router = useRouter();
   const routeSection = sectionFromPath(pathname);
   const SectionPanels = Panels;
+  const [account, setAccount] = useState<ProfileSettings | null>(null);
+  const [systemTheme, setSystemTheme] = useState(false);
+  const [display, setDisplay] = useState({ chart: "Classic", size: "Standard", reduced: false, range: "1Y" });
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>("dark");
   const [themeReady, setThemeReady] = useState(false);
   const [primaryList, setPrimaryList] = useState<string[]>([]);
@@ -288,7 +311,7 @@ export function Dashboard() {
   const [billingStatus, setBillingStatus] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [billingRetry, setBillingRetry] = useState(0);
   const [earnings, setEarnings] = useState<(EarningsInfo & { ticker: string }) | null>(null);
-  const [billingModalOpen, setBillingModalOpen] = useState(false);
+  const [accountPanel, setAccountPanel] = useState<"settings" | "referrals" | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const onboardingCheckedOwner = useRef<string | null>(null);
   const pendingWelcomeRef = useRef(false);
@@ -347,6 +370,17 @@ export function Dashboard() {
     if (!activeList) return setPrimaryList(update);
     storeLists({...lists, items:lists.items.map(item => item === activeList ? {...item,stocks:update(item.stocks)} : item)});
   }
+  useEffect(() => {
+    setAccount(null);
+    if (!user?.id) return;
+    const controller = new AbortController();
+    fetch("/api/account", { signal: controller.signal, cache: "no-store" })
+      .then(res => res.ok ? res.json() : null)
+      .then(value => { if (!controller.signal.aborted) setAccount(value); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [user?.id]);
+
   const signalAlerts = useSignalAlerts(user?.id);
   const searchHistoryKey = sessionLoading ? null : "intrisal-recent-searches:" + (user?.id ?? "guest");
   const recentSearches = searchHistory && searchHistory.key === searchHistoryKey ? searchHistory.rows : [];
@@ -706,6 +740,11 @@ export function Dashboard() {
 
   useLayoutEffect(() => {
     const choice = readThemeChoice();
+    try {
+      setSystemTheme(localStorage.getItem("intrisal-theme-choice") === "system");
+      const saved = JSON.parse(localStorage.getItem("intrisal-display") || "{}");
+      setDisplay(previous => ({ ...previous, ...saved }));
+    } catch {}
     setThemeChoice(choice);
     setThemeReady(true);
     document.documentElement.setAttribute("data-theme", choice);
@@ -785,12 +824,33 @@ export function Dashboard() {
     setNotice({ message, visible: true });
   }
 
-  function chooseTheme(choice: ThemeChoice) {
+  useEffect(() => {
+    if (!systemTheme) return;
+    const match = matchMedia("(prefers-color-scheme: dark)");
+    const update = () => setThemeChoice(match.matches ? "dark" : "light");
+    update();
+    match.addEventListener("change", update);
+    return () => match.removeEventListener("change", update);
+  }, [systemTheme]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.chart = display.chart;
+    root.dataset.textSize = display.size;
+    root.dataset.reduced = String(display.reduced);
+    return () => {
+      delete root.dataset.chart;
+      delete root.dataset.textSize;
+      delete root.dataset.reduced;
+    };
+  }, [display]);
+
+  function chooseTheme(choice: ThemeChoice | "system") {
+    setSystemTheme(choice === "system");
+    try { localStorage.setItem("intrisal-theme-choice", choice); } catch {}
+    if (choice === "system") return;
     setThemeChoice(choice);
     setThemeReady(true);
-    try {
-      localStorage.setItem("intrisal-theme-choice", choice);
-    } catch {}
   }
 
   function chooseFundamentalsCurrency(usd: boolean) {
@@ -1113,12 +1173,16 @@ export function Dashboard() {
     rememberOnboarding("choose");
   }
 
-  function handleSelectExperience(value: InvestorExperience) {
+  function saveExperience(value: InvestorExperience) {
     if (setupDemo) setSetupDemo({ ...setupDemo, experience: value });
     else if (user?.id) {
       setInvestorExperience({ ownerId: user.id, value });
       try { localStorage.setItem("intrisal-investor-experience:" + user.id, value); } catch { /* Session only. */ }
     }
+  }
+
+  function handleSelectExperience(value: InvestorExperience) {
+    saveExperience(value);
     setOnboardingPhase("help");
     rememberOnboarding("help");
   }
@@ -1523,28 +1587,44 @@ export function Dashboard() {
             >
               {user ? (
                 <>
-                  <p className="profile-user-name">{user.name}</p>
-                  <p className="profile-user-email">{user.email}</p>
+                  <div className="profile-identity">
+                    <span aria-hidden="true">{account?.avatar
+                      ? <img src={account.avatar} alt="" width="40" height="40" />
+                      : (account?.name || user.name).trim().slice(0, 1).toUpperCase()}</span>
+                    <div>
+                      <p className="profile-user-name">{account?.name || user.name}</p>
+                      <p className="profile-user-email">{user.email}</p>
+                    </div>
+                  </div>
                 </>
               ) : (
                 <h3>Profile</h3>
               )}
-              <div className="profile-appearance" role="group" aria-label="Appearance" data-theme-choice={themeChoice}>
-                {(["light", "dark"] as const).map(choice => (
-                  <button key={choice} type="button" role="menuitemradio" aria-checked={themeChoice === choice}
-                    onClick={() => chooseTheme(choice)}>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      {choice === "light" ? <>
-                        <circle cx="12" cy="12" r="4" />
-                        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5" />
-                      </> : <path d="M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z" />}
-                    </svg>
-                    {choice === "light" ? "Light" : "Dark"}
-                  </button>
-                ))}
-              </div>
               <div className="profile-menu-list">
+                {(["settings", "referrals"] as const).map(panel => (
+                  panel === "referrals" && !billing ? null : (
+                    <button key={panel} type="button" className="menu-link" role="menuitem"
+                      aria-haspopup="dialog" onClick={() => {
+                        setMenu(null);
+                        setAccountPanel(panel);
+                      }}>
+                      <AccountIcon name={panel} />
+                      {panel === "settings" ? "Settings" : "Referrals"}
+                      {panel === "referrals" && billing && billing.referralMonthsEarned < billing.referralLimit && (
+                        <span className="referral-badge">
+                          {billing.referralLimit === 12 ? "Up to a year free" : `Up to ${billing.referralLimit} months free`}
+                        </span>
+                      )}
+                      {panel === "settings" && billing?.reason === "trial" && (
+                        <small>{billing.trialDaysLeft}d left</small>
+                      )}
+                    </button>
+                  )
+                ))}
+                <Link href="/terms" className="menu-link" role="menuitem" onClick={() => setMenu(null)}><AccountIcon name="terms" /> Terms of Service</Link>
+                <Link href="/privacy" className="menu-link" role="menuitem" onClick={() => setMenu(null)}><AccountIcon name="privacy" /> Privacy Policy</Link>
+              </div>
+              <div className="menu-signout-block">
                 <button
                   type="button"
                   className="menu-link"
@@ -1554,42 +1634,24 @@ export function Dashboard() {
                     void navigateWithCurtain("/", "to-landing");
                   }}
                 >
-                  Back to Home
+                  <AccountIcon name="home" /> Exit platform
                 </button>
-                {user && billing ? (
-                  <button
-                    type="button"
-                    className="menu-link"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenu(null);
-                      setBillingModalOpen(true);
-                    }}
-                  >
-                    {billing.reason === "trial"
-                      ? `Billing & Referrals · ${billing.trialDaysLeft}d left`
-                      : "Billing & Referrals"}
-                  </button>
-                ) : null}
-                <Link href="/terms" className="menu-link" role="menuitem" onClick={() => setMenu(null)}>Terms of Service</Link>
-                <Link href="/privacy" className="menu-link" role="menuitem" onClick={() => setMenu(null)}>Privacy Policy</Link>
-              </div>
-              {user ? (
-                <div className="menu-signout-block">
+                {user && (
                   <button
                     type="button"
                     className="menu-link menu-signout"
                     role="menuitem"
                     onClick={() => void signOutAndReload()}
                   >
-                    Sign out
+                    <AccountIcon name="logout" /> Sign out
                   </button>
-                </div>
-              ) : null}
+                )}
+              </div>
             </div>
           </div>{compactSectionHeader && wordmark}<div className="right">
             {user?.id && (
               <NotificationBell
+                account={account}
                 alerts={signalAlerts}
                 open={notifOpen}
                 onToggle={() => {
@@ -1901,7 +1963,7 @@ export function Dashboard() {
                     {compareTicker === selected && <StockComparison key={`${selected}:${isFund}`} ticker={selected} name={selectedCompanyName} isFund={isFund}
                       history={graphHistory} valuation={valuationHistories} metrics={advancedMetrics}
                       graphOnly={GRAPH_ONLY_COMPANIES} recent={recentSearches} onClose={() => setCompareTicker("")} />}
-                    <StockDetail ticker={selected} isFund={isFund} etfOverview={etfOverview} snapshot={selectedSnapshot} snapshotLoading={selectedSnapshotLoading}
+                    <StockDetail key={display.range} defaultRange={STOCK_RANGE_OPTIONS.find(range => range === display.range)} ticker={selected} isFund={isFund} etfOverview={etfOverview} snapshot={selectedSnapshot} snapshotLoading={selectedSnapshotLoading}
                       priceHistory={graphHistory} valuationHistories={valuationHistories} onRequestValuation={() => setValuationIntent(selected)} earnings={earnings?.ticker === selected ? earnings : undefined} />
                     {!isFund && (selectedSnapshot?.isFund === false || exchangeOf(selected) !== undefined) &&
                       <EdgarFilings key={selected} ticker={selected} onEarnings={setEarnings} />}
@@ -1989,10 +2051,31 @@ export function Dashboard() {
       {billing && !billing.hasAccess ? (
         <PaywallGate billing={billing} userEmail={user?.email} />
       ) : null}
-      {billingModalOpen && billing ? (
+      {accountPanel ? (
         <BillingModal
           billing={billing}
-          onClose={() => setBillingModalOpen(false)}
+          panel={accountPanel}
+          account={account}
+          onAccount={setAccount}
+          display={display}
+          systemTheme={systemTheme}
+          onDisplay={next => {
+            setDisplay(next);
+            try { localStorage.setItem("intrisal-display", JSON.stringify(next)); } catch {}
+          }}
+          experience={experience}
+          onExperience={saveExperience}
+          onRestart={mode => {
+            setAccountPanel(null);
+            if (mode === "setup") resumeOnboarding("appearance");
+            else startWalkthrough(mode);
+          }}
+          theme={themeChoice}
+          onThemeChange={chooseTheme}
+          onClose={() => {
+            setAccountPanel(null);
+            document.getElementById("profileBtn")?.focus();
+          }}
           onBillingChange={setBilling}
         />
       ) : null}

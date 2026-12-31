@@ -4,7 +4,7 @@ import { adminData } from "@/lib/adminData";
 export type RequestBudget = { group: "search" | "research" | "bulk" | "mutations" | "checkout"; limit: number; weight: number };
 
 export function requestBudget(path: string, method: string, query: URLSearchParams): RequestBudget | null {
-  if (path === "/api/billing/checkout" || path === "/api/billing/start-trial" || path === "/api/billing/portal") {
+  if (path === "/api/billing/checkout" || path === "/api/billing/start-trial" || path === "/api/billing/portal" || path === "/api/billing/period") {
     return method === "POST" ? { group: "checkout", limit: 12, weight: 1 } : null;
   }
   if (method !== "GET" && /^\/api\/(?:watchlist|holdings|alerts|digest\/preferences|auth\/onboarding)(?:\/|$)/.test(path)) {

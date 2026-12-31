@@ -1,3 +1,4 @@
+import { adminData } from "@/lib/adminData";
 import { NextResponse } from "next/server";
 import {
   createSessionValue,
@@ -31,6 +32,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Enter a valid reset link and password" }, { status: 400 });
     }
     const user = await resetPasswordWithToken(body.token, body.password);
+    const [account] = await adminData<{ email_verification_enabled: boolean }[]>("app_users", {
+      query: { id: "eq." + user.id, select: "email_verification_enabled" },
+    }).catch(() => []);
+    if (!account || account.email_verification_enabled) return NextResponse.json({ requiresLogin: true });
     const response = NextResponse.json({ user: publicUser(user) });
     response.cookies.set(
       SESSION_COOKIE,

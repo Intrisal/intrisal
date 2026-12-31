@@ -7,6 +7,7 @@ import { GoogleAuthButton } from "@/components/landing/GoogleAuthButton";
 /** Sign-in form on /login. Sets the session cookie, then opens home or pricing. */
 export function LoginForm() {
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -23,16 +24,31 @@ export function LoginForm() {
 
   async function onSubmit(ev: FormEvent<HTMLFormElement>) {
     ev.preventDefault();
+    await signIn(code);
+  }
+
+  async function signIn(code: string | null) {
+    setNotice(null);
     setError(null);
+    if (code !== null && !/^[0-9]{6}$/.test(code)) {
+      setError("Enter the six-digit code.");
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, code }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || res.statusText);
+      if (body.requiresCode) {
+        setCode("");
+        setBusy(false);
+        setNotice("Enter the six-digit code sent to your email.");
+        return;
+      }
       const statusRes = await fetch("/api/billing/status", { cache: "no-store" });
       const status = statusRes.ok ? await statusRes.json().catch(() => null) : null;
       window.location.assign(status?.hasAccess ? "/home" : "/pricing");
@@ -54,7 +70,7 @@ export function LoginForm() {
             inputMode="email"
             placeholder="Your email"
             value={email}
-            onChange={(ev) => setEmail(ev.target.value)}
+            onChange={(ev) => { setEmail(ev.target.value); setCode(null); setNotice(null); }}
             required
           />
         </label>
@@ -77,6 +93,13 @@ export function LoginForm() {
           />
         </label>
 
+        {code !== null && (
+          <label className="landing-auth-row">Verification code
+            <input autoFocus autoComplete="one-time-code" inputMode="numeric" maxLength={6}
+              value={code} onChange={event => setCode(event.target.value)} />
+          </label>
+        )}
+        {code !== null && <button type="button" className="landing-auth-forgot" disabled={busy} onClick={() => signIn(null)}>Request another code</button>}
         {notice ? <p className="landing-auth-notice">{notice}</p> : null}
         {error ? (
           <p className="landing-auth-error" role="alert">

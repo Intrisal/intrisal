@@ -1,3 +1,4 @@
+import { deliverNotices } from "@/lib/watchlistNotices";
 import { NextResponse } from "next/server";
 import {
   evaluateAccess,
@@ -60,16 +61,20 @@ async function run(request: Request) {
           skipped += 1;
           continue;
         }
-        if (user.digest_email_opt_in === false) {
-          skipped += 1;
-          continue;
-        }
         const access = evaluateAccess(user);
         if (!access.hasAccess) {
           skipped += 1;
           continue;
         }
 
+        await deliverNotices(user, row.tickers, reportDate, origin).catch(() => {
+          failed += 1;
+          console.error("Watchlist notification delivery failed");
+        });
+        if (user.digest_email_opt_in === false) {
+          skipped += 1;
+          continue;
+        }
         const stocks = await stocksWithSignalChangesOn(row.tickers, reportDate);
         if (!stocks.length) {
           skipped += 1;

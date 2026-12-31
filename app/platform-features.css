@@ -1019,33 +1019,6 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
 .billing-legal-note {
   margin-top: 14px;
 }
-.billing-digest-toggle {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-  cursor: pointer;
-  font-size: 13.5px;
-  line-height: 1.4;
-  color: var(--ink);
-}
-.billing-digest-toggle input {
-  margin-top: 3px;
-  flex: none;
-  width: 16px;
-  height: 16px;
-}
-.billing-digest-toggle span {
-  display: grid;
-  gap: 2px;
-}
-.billing-digest-toggle small {
-  color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 500;
-}
 .home-invest-actions {
   grid-row: 2;
   display: flex;
@@ -1447,19 +1420,6 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
 }
 
 /* Billing & Referrals modal */
-.billing-modal-card {
-  width: min(560px, 100%);
-}
-.billing-modal-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-.billing-modal-head .onboarding-title {
-  margin-bottom: 0;
-}
 .billing-modal-close {
   flex: none;
   width: 32px;
@@ -1477,48 +1437,6 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
 .billing-modal-close:hover {
   color: var(--ink);
   background: color-mix(in srgb, var(--ink) 6%, transparent);
-}
-.billing-section {
-  padding: 16px;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--ink) 2.5%, transparent);
-}
-.billing-section + .billing-section {
-  margin-top: 14px;
-}
-.billing-section-label {
-  display: block;
-  font-size: 11px;
-  font-weight: 740;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  margin-bottom: 4px;
-}
-.billing-status-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.billing-status-value {
-  font-size: 15px;
-  font-weight: 680;
-  color: var(--ink);
-}
-.billing-secondary-btn {
-  min-height: 34px;
-  padding: 0 13px;
-  border-radius: 999px;
-  border: 1px solid var(--line-strong);
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 640;
-  cursor: pointer;
 }
 .billing-upgrade-row {
   display: grid;
@@ -1538,37 +1456,12 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
   font: inherit;
   cursor: pointer;
 }
-.billing-plan-btn.is-featured {
-  border-color: color-mix(in srgb, #f6b644 55%, var(--line-strong));
-  background: color-mix(in srgb, #f6b644 7%, transparent);
-}
 .billing-plan-btn strong {
   font-size: 13.5px;
   font-weight: 700;
 }
 .billing-plan-btn span {
   font-size: 12.5px;
-  color: var(--ink-2);
-}
-.billing-ref-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.billing-ref-count {
-  font-size: 12.5px;
-  font-weight: 680;
-  color: #65d29f;
-}
-[data-theme="light"] .billing-ref-count {
-  color: #08754f;
-}
-.billing-ref-copy {
-  margin: 6px 0 12px;
-  font-size: 13px;
-  line-height: 1.48;
   color: var(--ink-2);
 }
 .billing-ref-box {
@@ -1585,24 +1478,6 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
   color: var(--ink);
   font: inherit;
   font-size: 12.5px;
-}
-.billing-copy-btn {
-  min-height: 38px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--ink);
-  color: var(--bg);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 660;
-  cursor: pointer;
-}
-.billing-ref-muted,
-.billing-ref-pending {
-  margin: 8px 0 0;
-  font-size: 12.5px;
-  color: var(--ink-2);
 }
 @media (max-width: 640px) {
   .paywall-plans,

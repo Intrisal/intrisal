@@ -139,7 +139,6 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
 
   const openPlatform = billing?.hasAccess === true || billing === undefined;
   const pricingLabel = billing && !billing.trialUsed ? "Start free trial" : "View pricing";
-  const showPricing = !user || (billing?.hasAccess && billing.reason === "trial");
 
   return (
     <header className="market-nav-wrap">
@@ -272,11 +271,9 @@ export function LandingTopbar({ user, billing, publicPage }: Props) {
                   </ul>
                 </div>
               </div>
-              {showPricing ? (
-                <Link prefetch={false} href="/pricing" className="nav-pricing">
-                  Pricing
-                </Link>
-              ) : null}
+              <Link prefetch={false} href="/pricing" className="nav-pricing">
+                Pricing
+              </Link>
               {user ? (
                 openPlatform ? (
                   <button

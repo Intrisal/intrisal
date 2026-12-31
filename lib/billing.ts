@@ -37,11 +37,14 @@ export type BillingUserRecord = {
   referral_months_earned: number;
   bonus_access_until: string | null;
   billing_exempt: boolean;
+  notification_channels?: import("./settings").Channels;
   digest_email_opt_in?: boolean | null;
   digest_email_last_sent_at?: string | null;
 };
 
 export type BillingAccessStatus = {
+  accountCreatedAt?: string;
+  trialStartedAt?: string | null;
   hasAccess: boolean;
   reason: "subscribed" | "trial" | "bonus" | "exempt" | "expired" | "pending" | "unconfigured";
   trialEndsAt: string | null;
@@ -81,6 +84,7 @@ const BILLING_USER_SELECT = [
   "referral_months_earned",
   "bonus_access_until",
   "billing_exempt",
+  "notification_channels",
   "digest_email_opt_in",
   "digest_email_last_sent_at",
 ].join(",");
@@ -194,6 +198,8 @@ export function evaluateAccess(
 
   return {
     hasAccess,
+    accountCreatedAt: user.created_at,
+    trialStartedAt: trialEndsAt ? new Date(trialEndMs - trialTotalDays * DAY_MS).toISOString() : null,
     reason,
     trialEndsAt,
     trialDaysLeft,

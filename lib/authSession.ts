@@ -6,6 +6,7 @@ import { resolveAuthSecret } from "@/lib/authSecret";
 
 export type SessionPayload = {
   sub: string;
+  sid?: string;
   email: string;
   name: string;
   exp: number;
@@ -69,6 +70,7 @@ export async function createSessionToken(
 ) {
   const payload: SessionPayload = {
     sub: user.id,
+    sid: crypto.randomUUID(),
     email: user.email,
     name: user.name,
     version: user.sessionVersion,

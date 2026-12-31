@@ -696,7 +696,8 @@ function PriceChart({
   );
 }
 
-export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, earnings, valuationHistories, onRequestValuation, isFund, etfOverview }: {
+export function StockDetail({ defaultRange = "1Y", ticker, snapshot, snapshotLoading, priceHistory, earnings, valuationHistories, onRequestValuation, isFund, etfOverview }: {
+  defaultRange?: ChartRange;
   ticker: string;
   etfOverview: Partial<EtfOverview> | null;
   isFund: boolean; snapshot: Omit<GraphOverview, "view" | "format"> | null; snapshotLoading: boolean;
@@ -934,8 +935,14 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
 
   const { ranges, options: rangeOptions } = graphRanges(chart.dates, STOCK_RANGE_OPTIONS, !isFund,
     history?.hasOlder ? history.earliestDate : undefined);
-  const preferredRange = selection?.ticker === ticker ? selection.range : "1Y";
+  const preferredRange = selection?.ticker === ticker ? selection.range : defaultRange;
   const pendingRange = history?.hasOlder && (preferredRange === "5Y" || preferredRange === "10Y" || preferredRange === "MAX");
+  const requestedHistory = useRef("");
+  useEffect(() => {
+    if (!pendingRange || loadingOlder || error || requestedHistory.current === ticker) return;
+    requestedHistory.current = ticker;
+    loadOlder();
+  }, [pendingRange, loadingOlder, error, loadOlder, ticker]);
   const visibleRange = ranges.find(({ range }) => range === (pendingRange ? "1Y" : preferredRange)) ?? ranges.at(-1);
   const range = visibleRange?.range;
   const rangeStart = visibleRange?.start ?? 0;

@@ -114,6 +114,12 @@ export async function createStripeCustomer(input: {
   }, "intrisal-customer:" + input.userId);
 }
 
+export function setStripeCancellation(id: string, cancel: boolean) {
+  return stripeRequest<Record<string, unknown>>("/subscriptions/" + encodeURIComponent(id), "POST", {
+    cancel_at_period_end: cancel,
+  });
+}
+
 export function retrieveStripeSubscription(id: string) {
   return stripeRequest<Record<string, unknown>>("/subscriptions/" + encodeURIComponent(id), "GET");
 }
@@ -163,13 +169,43 @@ export async function createCheckoutSession(input: {
   }, `intrisal-checkout:${input.customerId}:${input.idempotencyWindow}`);
 }
 
+export async function customerStatement(customerId: string, subscriptionId?: string | null) {
+  const customer = encodeURIComponent(customerId);
+  type Method = { card?: { brand: string; last4: string; exp_month: number; exp_year: number } };
+  type Invoice = { id: string; created: number; currency: string; amount_paid: number; invoice_pdf: string | null; status: string };
+  const [details, history, subscription] = await Promise.all([
+    stripeRequest<{ invoice_settings?: { default_payment_method?: Method }; balance: number }>(
+      "/customers/" + customer + "?expand[]=invoice_settings.default_payment_method", "GET"),
+    stripeRequest<{ data: Invoice[] }>("/invoices?customer=" + customer + "&limit=24", "GET"),
+    subscriptionId ? stripeRequest<{ customer: string; default_payment_method?: Method }>(
+      "/subscriptions/" + encodeURIComponent(subscriptionId) + "?expand[]=default_payment_method", "GET") : null,
+  ]);
+  const method = (subscription?.customer === customerId && subscription.default_payment_method) || details.invoice_settings?.default_payment_method;
+  const card = method?.card;
+  return {
+    card: card ? { brand: card.brand, last4: card.last4, expires: card.exp_month + "/" + card.exp_year } : null,
+    credit: Math.max(0, -details.balance),
+    invoices: history.data.filter(row => row.status !== "draft").map(row => ({
+      id: row.id, date: new Date(row.created * 1000).toISOString(), status: row.status,
+      amount: row.amount_paid, currency: row.currency, pdf: row.invoice_pdf,
+    })),
+  };
+}
+
 export async function createBillingPortalSession(input: {
   customerId: string;
   returnUrl: string;
+  change?: { subscription: string; item: string; plan: BillingPlan };
 }) {
   return stripeRequest<{ id: string; url: string }>("/billing_portal/sessions", "POST", {
     customer: input.customerId,
     return_url: input.returnUrl,
+    ...(input.change ? {
+      "flow_data[type]": "subscription_update_confirm",
+      "flow_data[subscription_update_confirm][subscription]": input.change.subscription,
+      "flow_data[subscription_update_confirm][items][0][id]": input.change.item,
+      "flow_data[subscription_update_confirm][items][0][price]": priceIdForPlan(input.change.plan),
+    } : {}),
   });
 }
 

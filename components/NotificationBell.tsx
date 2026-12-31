@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { ProfileSettings } from "@/lib/settings";
 import { BrandLogo } from "@/components/BrandLogo";
 import { BellIcon } from "@/components/Icons";
 import { stockSignalClass } from "@/lib/stockSignal";
@@ -18,12 +19,14 @@ function formatShortDate(iso: string, historical = false) {
 }
 
 export function NotificationBell({
+  account,
   alerts,
   open,
   onToggle,
   onClose,
   onOpenTicker,
 }: {
+  account: ProfileSettings | null;
   alerts: SignalAlertsApi;
   open: boolean;
   onToggle: () => void;
@@ -34,7 +37,11 @@ export function NotificationBell({
   const rootRef = useRef<HTMLDivElement>(null);
   const viewedFeed = useRef(false);
   const { mounted, closing } = usePresence(open, 170);
-  const { notifications, rules, unreadCount, markAllRead, setRule } = alerts;
+  const { rules, markAllRead, setRule } = alerts;
+  const notifications = account?.channels.signals.app === false
+    ? alerts.notifications.filter(item => item.kind === "rule") : alerts.notifications;
+  const unreadCount = notifications.filter(item => item.unread).length;
+  const notices = account?.notices ?? [];
 
   useEffect(() => {
     if (open) {
@@ -122,8 +129,14 @@ export function NotificationBell({
           </header>
 
           <div className="notif-body" key={tab}>
+            {tab === "feed" && notices.map(notice => (
+              <div className="account-notice" key={notice.created_at + notice.message}>
+                {notice.message}
+                <small>{formatShortDate(notice.created_at)}</small>
+              </div>
+            ))}
             {tab === "feed" ? (
-              notifications.length === 0 ? (
+              notifications.length === 0 ? notices.length ? null : (
                 <div className="notif-empty">
                   <strong>All caught up</strong>
                   <p>

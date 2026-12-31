@@ -1,3 +1,4 @@
+import { adminData } from "@/lib/adminData";
 import exDividends from "../data/ex-dividends.json";
 import { recordResponse } from "@/lib/workflowUsage";
 import { listFinancialFilings, secFetch, type FinancialFiling } from "@/lib/edgar";
@@ -362,6 +363,12 @@ async function dividendRequest<T>(path: string, body?: object): Promise<T> {
 
 async function storeDividendPayments(ticker: string, payments: DividendPayment[], checkedAt: Date,
   cadence: number, replaceSince: string | null, upcoming?: string) {
+  if (upcoming) {
+    await adminData("dividend_announcements", {
+      body: { ticker, payment_date: upcoming },
+      prefer: "resolution=ignore-duplicates,return=minimal",
+    });
+  }
   const nextCheck = checkedAt.getTime() + cadence * DAY_MS;
   // Recheck known declarations once their payable date arrives.
   const due = upcoming ? Date.parse(upcoming + "T12:00:00Z") : null;

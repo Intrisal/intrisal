@@ -296,6 +296,7 @@ html:has(.intrisal-home)::-webkit-scrollbar-thumb:hover { background-color: #675
   text-wrap: balance;
 }
 .market-actions {
+  display: flex;
   justify-content: center;
   align-items: flex-start;
   min-height: 74px;

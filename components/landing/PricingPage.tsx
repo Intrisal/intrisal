@@ -1,8 +1,10 @@
 "use client";
 
+import Lenis from "lenis";
+import "lenis/dist/lenis.css";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { PricingChart, FeaturePreviews } from "./PricingArtwork";
+import { useEffect, useRef, useState } from "react";
 import { PublicPageShell } from "./PublicPageShell";
 import type { BillingAccessStatus } from "@/lib/billing";
 import type { BillingPlan } from "@/lib/stripe";
@@ -10,22 +12,58 @@ import { ResearchDisclaimer } from "@/components/ResearchDisclaimer";
 import { useSessionUser } from "@/lib/useSessionUser";
 import "@/components/landing/pricing.css";
 
-const PLAN_FEATURES = [
-  "Rule-based Buy, Hold, Strong Buy, and Sell research signals across tracked stocks",
-  "5-year EV/NOPAT and Adjusted TTM P/E valuation history",
-  "Available quarterly & TTM fundamentals and segment KPIs (coverage varies by issuer)",
-  "Recent SEC EDGAR filing summaries and dividend history",
-  "Portfolio Simulation, Watchlist, and private Holdings",
-  "Interactive visual investing lessons in Learn",
-];
-
 export function PricingPage() {
-  const router = useRouter();
+  const features = useRef<HTMLElement>(null);
+  const [plan, setPlan] = useState<BillingPlan>("yearly");
   const { user, loading: userLoading } = useSessionUser();
   const [billing, setBilling] = useState<BillingAccessStatus | null>(null);
   const [billingLoading, setBillingLoading] = useState(false);
   const [busyPlan, setBusyPlan] = useState<BillingPlan | "portal" | "trial" | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const section = features.current;
+    if (!section) return;
+    const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+    const wide = matchMedia("(min-width: 801px) and (min-height: 700px)");
+    const cards = section.querySelectorAll("article");
+    let lenis: Lenis | undefined;
+
+    const updateCards = () => {
+      const height = window.innerHeight;
+      const clamp = (value: number) => Math.min(1, Math.max(0, value));
+      if (wide.matches) {
+        // Start unfolding on approach, then finish while the group is sticky.
+        const top = section.getBoundingClientRect().top;
+        const progress = clamp((height * .55 - top) / (height * .92));
+        section.style.setProperty("--spread", String(progress));
+      } else {
+        cards.forEach(card => {
+          const top = card.getBoundingClientRect().top;
+          card.style.setProperty("--arrival", String(clamp((height - top) / (height * .68))));
+        });
+      }
+    };
+
+    const syncMotion = () => {
+      lenis?.destroy();
+      lenis = undefined;
+      section.toggleAttribute("data-motion", motion.matches);
+      if (!motion.matches) return;
+      lenis = new Lenis({ autoRaf: true, stopInertiaOnNavigate: true });
+      lenis.on("scroll", updateCards);
+      updateCards();
+    };
+
+    syncMotion();
+    motion.addEventListener("change", syncMotion);
+    window.addEventListener("resize", updateCards);
+    return () => {
+      motion.removeEventListener("change", syncMotion);
+      window.removeEventListener("resize", updateCards);
+      lenis?.destroy();
+    };
+  }, []);
 
   useEffect(() => {
     if (!user?.id) {
@@ -40,15 +78,7 @@ export function PricingPage() {
       .then((data: BillingAccessStatus | null) => {
         if (cancelled) return;
         setBilling(data);
-        // Keep mid-trial users on pricing so they can schedule a subscription.
-        // Fully paid / bonus / exempt users already have access elsewhere.
-        if (
-          data?.hasAccess &&
-          data.reason !== "trial" &&
-          data.reason !== "pending"
-        ) {
-          router.replace("/home");
-        }
+        if (data?.subscriptionPlan) setPlan(data.subscriptionPlan);
       })
       .catch(() => {
         if (!cancelled) setBilling(null);
@@ -59,7 +89,7 @@ export function PricingPage() {
     return () => {
       cancelled = true;
     };
-  }, [user?.id, router]);
+  }, [user?.id]);
 
   async function startTrial() {
     setError(null);
@@ -125,67 +155,24 @@ export function PricingPage() {
   const daysLeft = billing?.trialDaysLeft ?? 0;
   const daysLeftLabel = `${daysLeft} day${daysLeft === 1 ? "" : "s"}`;
 
-  function planCta(plan: BillingPlan, variant: "primary" | "secondary") {
-    const className = variant === "primary" ? "pricing-cta pricing-cta-primary" : "pricing-cta pricing-cta-secondary";
+  const yearly = plan === "yearly";
+  const trialOffer = !user || canStartTrial;
+
+  function planCta() {
     if (userLoading || (user && billingLoading && !billing)) {
       return <div className="pricing-cta-skeleton" aria-hidden="true" />;
     }
     if (!user) {
-      return (
-        <Link prefetch={false} href="/signup" className={className}>
-          Create account to start
-        </Link>
-      );
+      return <Link prefetch={false} href="/signup" className="pricing-cta">Start {trialLabel}</Link>;
     }
-    if (canStartTrial) {
-      return (
-        <button type="button" className={className} disabled>
-          Available after you start your trial
-        </button>
-      );
+    if (!canStartTrial && !hasScheduledSub && !canSubscribeNow) {
+      return <Link prefetch={false} href="/home" className="pricing-cta">Open platform</Link>;
     }
-    if (hasScheduledSub && billing?.subscriptionPlan === plan) {
-      return (
-        <button
-          type="button"
-          className={className}
-          disabled={busyPlan !== null}
-          onClick={() => void openPortal()}
-        >
-          {busyPlan === "portal" ? "Opening portal…" : "Manage scheduled plan"}
-        </button>
-      );
-    }
-    if (hasScheduledSub) {
-      return (
-        <button type="button" className={className} disabled>
-          Plan already scheduled
-        </button>
-      );
-    }
-    if (!canSubscribeNow) {
-      return (
-        <Link prefetch={false} href="/home" className={className}>
-          Open platform
-        </Link>
-      );
-    }
+    const action = canStartTrial ? startTrial : hasScheduledSub ? openPortal : () => startCheckout(plan);
+    const label = canStartTrial ? `Start ${trialLabel}` : hasScheduledSub ? "Manage scheduled plan" : `Subscribe ${plan}`;
     return (
-      <button
-        type="button"
-        className={className}
-        disabled={busyPlan !== null}
-        onClick={() => void startCheckout(plan)}
-      >
-        {busyPlan === plan
-          ? "Redirecting to Stripe…"
-          : onTrial
-            ? plan === "yearly"
-              ? "Subscribe Yearly · billed when trial ends"
-              : "Subscribe Monthly · billed when trial ends"
-            : plan === "yearly"
-              ? "Choose Yearly · Save 30%"
-              : "Choose Monthly"}
+      <button type="button" className="pricing-cta" disabled={busyPlan !== null} onClick={action}>
+        {busyPlan === "trial" ? "Starting trial…" : busyPlan ? "Opening Stripe…" : label}
       </button>
     );
   }
@@ -194,150 +181,63 @@ export function PricingPage() {
     <PublicPageShell className="pricing-page">
       <main className="pricing-inner">
         <header className="pricing-hero">
-          <p className="pricing-kicker">Simple, transparent pricing</p>
-          <h1 className="public-title">Full access to Intrisal. <em>One plan, two ways to pay.</em></h1>
-          <p className="pricing-sub">
-            {canStartTrial ? (
-              <>
-                Your account is ready. Start your <strong>{trialLabel}</strong> with no credit card. Paid plans unlock after your trial begins.
-              </>
-            ) : onTrial && hasScheduledSub ? (
-              <>
-                You are subscribed. You still have <strong>{daysLeftLabel}</strong> left in your free trial. Billing starts when the trial ends.
-              </>
-            ) : onTrial ? (
-              <>
-                You have <strong>{daysLeftLabel}</strong> left in your free trial. Subscribe now and your card is charged when the trial ends.
-              </>
-            ) : (
-              <>
-                Start with a <strong>7-day free trial</strong> with no credit card required. Upgrade anytime to keep uninterrupted access.
-              </>
-            )}
-          </p>
+          <h1 className="public-title">One plan. <em>Full access.</em></h1>
+          <p>Research stocks, test portfolios and learn at your own pace.</p>
         </header>
 
-        {error ? (
-          <p className="pricing-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-
-        {canStartTrial ? (
-          <div className="pricing-trial-banner">
-            <div>
-              <p className="pricing-perk-kicker">No card required</p>
-              <h2>Start your {trialLabel}</h2>
-              <p>Try the full platform first. You can subscribe during the trial; the charge waits until the trial ends.</p>
+        <section className="pricing-panel" aria-label="Intrisal pricing">
+          <PricingChart />
+          <div className="pricing-controls">
+            <div className="pricing-switch" role="group" aria-label="Billing frequency" data-yearly={yearly}>
+              {(["monthly", "yearly"] as const).map(interval => (
+                <button key={interval} type="button" aria-pressed={plan === interval}
+                  disabled={busyPlan !== null} onClick={() => setPlan(interval)}>
+                  {interval === "monthly" ? "Monthly" : <>Yearly <span>Save 30%</span></>}
+                </button>
+              ))}
             </div>
-            <button
-              type="button"
-              className="pricing-cta pricing-cta-primary"
-              disabled={busyPlan !== null}
-              onClick={() => void startTrial()}
-            >
-              {busyPlan === "trial" ? "Starting trial…" : `Start ${trialLabel}`}
-            </button>
+            <div aria-live="polite">
+              <div className="pricing-rate"><strong key={plan}>{yearly ? "$4.17" : "$5.99"}</strong> USD / month</div>
+              <p>{yearly ? "Billed $49.99 yearly · Save $21.89 a year" : "Billed $5.99 every month"}</p>
+            </div>
+            {planCta()}
+            <small>
+              {trialOffer ? "No credit card required" : onTrial ? (
+                <>{daysLeftLabel} left in your trial. {hasScheduledSub ? `Your ${billing?.subscriptionPlan ?? ""} plan starts at trial end.` : "Pay when your trial ends."}</>
+              ) : billing?.hasAccess ? "You already have full access." : "Cancel anytime through Stripe."}
+            </small>
           </div>
-        ) : null}
+        </section>
+        {error && <p className="pricing-error" role="alert">{error}</p>}
+        <p className="pricing-terms">Paid plans renew automatically until canceled. Cancel anytime in Stripe.</p>
 
-        {onTrial && hasScheduledSub ? (
-          <div className="pricing-trial-banner">
-            <div>
-              <p className="pricing-perk-kicker">Subscription scheduled</p>
-              <h2>
-                {daysLeftLabel} left in your free trial
-              </h2>
-              <p>
-                Your {billing?.subscriptionPlan === "yearly" ? "yearly" : "monthly"} plan is set. The first charge happens when the trial ends.
-              </p>
-            </div>
-            <Link prefetch={false} href="/home" className="pricing-cta pricing-cta-primary">
-              Back to platform
-            </Link>
+        <section ref={features} className="pricing-included">
+          <div className="pricing-stage">
+            <h2>Inside Intrisal</h2>
+            <FeaturePreviews />
           </div>
-        ) : null}
-
-        <section className="pricing-grid" aria-label="Subscription plans">
-          <article className="pricing-card">
-            <div className="pricing-card-head">
-              <h2>Monthly</h2>
-              <span className="pricing-tag">Flexible</span>
-            </div>
-            <div className="pricing-price-row">
-              <span className="pricing-currency">$</span>
-              <span className="pricing-amount">5.99</span>
-              <span className="pricing-period">USD / month</span>
-            </div>
-            <p className="pricing-card-note">
-              Platform access billed monthly. Subscriptions renew automatically until canceled in the Stripe billing portal. Fees are generally non-refundable except where law requires.
-            </p>
-            {planCta("monthly", "secondary")}
-          </article>
-
-          <article className="pricing-card is-featured">
-            <div className="pricing-card-head">
-              <h2>Yearly</h2>
-              <span className="pricing-discount-pill">30% less than monthly</span>
-            </div>
-            <div className="pricing-price-row">
-              <span className="pricing-currency">$</span>
-              <span className="pricing-amount">4.17</span>
-              <span className="pricing-period">USD / month equivalent</span>
-              <span className="pricing-billing">Billed $49.99 USD yearly</span>
-            </div>
-            <p className="pricing-card-note">
-              <span className="pricing-compare">
-                Save $21.89 USD a year compared to monthly billing
-              </span>
-              . Renews automatically until canceled.
-            </p>
-            {planCta("yearly", "primary")}
-          </article>
         </section>
 
+        <section className="pricing-faq">
+          <h2>Common questions</h2>
+          <details>
+            <summary>How does the free trial work?</summary>
+            <p>Create an account, then start your {trialLabel} here. You get full access once per account, with no card required. You can choose a paid plan once the trial starts.</p>
+          </details>
+          <details>
+            <summary>When will I be charged?</summary>
+            <p>If you subscribe during your trial, Stripe shows the first charge date before you confirm. Billing starts when the trial ends. Cancel before then to avoid a charge. Without a subscription, access ends automatically.</p>
+          </details>
+          <details>
+            <summary>Can I cancel anytime?</summary>
+            <p>Yes. Cancel through the Stripe billing portal before your next renewal. Fees are generally non-refundable except where required by law.</p>
+          </details>
+          <details>
+            <summary>How do referrals work?</summary>
+            <p>Share your referral link from your account. Your friend gets a 30-day trial. If they subscribe, you may earn a month of subscription credit, up to 12 months. Disclose this incentive when promoting your link publicly. Rewards apply only to subscriptions.</p>
+          </details>
+        </section>
         <ResearchDisclaimer className="pricing-legal-note" />
-
-        <section className="pricing-included" aria-label="Included in both plans">
-          <div className="pricing-included-head">
-            <p className="pricing-perk-kicker">Same full access on both plans</p>
-            <h2>Everything included with Intrisal</h2>
-          </div>
-          <ul className="pricing-features">
-            {PLAN_FEATURES.map((item) => (
-              <li key={item}>
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="m3.5 8.2 3 3 6-6.2" />
-                </svg>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="pricing-perks" aria-label="Trial and referral details">
-          <div className="pricing-perk">
-            <p className="pricing-perk-kicker">No card up front</p>
-            <h3>Free trial starts when you choose it</h3>
-            <p>
-              Create an account, then start your free trial from this page. One free trial per account, no payment details required to begin. Paid plans become available after the trial starts.
-            </p>
-          </div>
-          <div className="pricing-perk">
-            <p className="pricing-perk-kicker">Subscribe during the trial</p>
-            <h3>Add a card now, first charge at trial end</h3>
-            <p>
-              Mid-trial, you can pick Monthly or Yearly. Stripe collects your payment method at checkout and shows the first-charge timing before you confirm. The paid subscription period starts when that charge occurs. Cancel before then to avoid being billed.
-            </p>
-          </div>
-          <div className="pricing-perk">
-            <p className="pricing-perk-kicker">Referral program</p>
-            <h3>Give a month free, get a month free</h3>
-            <p>
-              Share your personal referral link from your account. Your friend gets a 30-day free trial. If they later become a paying Intrisal subscriber, you may receive a subscription credit (up to 12). Disclose that incentive if you promote your link publicly. Rewards relate only to Intrisal subscriptions, not securities trades.
-            </p>
-          </div>
-        </section>
       </main>
     </PublicPageShell>
   );

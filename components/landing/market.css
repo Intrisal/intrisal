@@ -42,7 +42,7 @@
   letter-spacing: -.065em;
   color: var(--accent);
 }
-.market-nav, .market-footer, .nav-links, .market-footer nav, .market-actions,
+.market-nav, .market-footer, .nav-links, .market-footer nav,
 .market-page .market-brand, .market-page .market-button, .quote-head, .price-row,
 .watch-title, .plot-legend, .stock-pickers, .screen-line strong {
   display: flex;
@@ -345,7 +345,7 @@
   .market-page .market-nav .nav-content { gap: 6px; }
   .market-page .market-nav .nav-links { gap: 3px; font-size: 14px; }
   .market-page .market-nav :is(.nav-features, .nav-pricing) { padding-inline: 6px; gap: 6px; }
-  .market-page .market-nav-wrap:has(.account-menu) .nav-pricing { display: none; }
+  .market-page .market-nav-wrap:has(.account-menu) .nav-wordmark { display: none; }
 }
 @media (max-width: 370px) {
   .market-page .market-nav .nav-content { padding-inline: 9px 5px; }

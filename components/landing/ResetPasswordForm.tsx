@@ -43,7 +43,7 @@ export function ResetPasswordForm() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || res.statusText);
-      window.location.assign("/home");
+      window.location.assign(body.requiresLogin ? "/login" : "/home");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
       setBusy(false);

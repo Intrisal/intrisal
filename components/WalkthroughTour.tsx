@@ -482,7 +482,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Home",
       scopes: ["full", "home"],
       title: "Catch up with the Weekly Digest",
-      body: "See which watchlist signals changed this week and why. Watchlist signal emails arrive on days a watched stock’s signal changes. Manage them in Profile → Billing & Referrals.",
+      body: "See which watchlist signals changed this week and why. Watchlist signal emails arrive on days a watched stock’s signal changes. Manage them in Profile → Settings → Notifications.",
       targets: either(digestOverlay, ".watchlist-digest-launch"),
       run: async (driver, cursor) => {
         driver.setSearch("", false);
@@ -897,7 +897,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Profile",
       scopes: ["full", "home"],
       title: "Appearance, billing, and referrals",
-      body: "Open Profile to switch between Light and Dark. Billing & Referrals holds your plan, referral options, and the Watchlist signal emails setting.",
+      body: "Open Profile → Settings to manage your plan, appearance and watchlist emails. Choose Referrals to share your link.",
       targets: either("#profileMenu.open", "#profileBtn"),
       run: async (driver, cursor) => {
         driver.goHome();
