@@ -32,6 +32,36 @@ export function riskRuleAsOf(changes: readonly BusinessRiskChange[] | undefined,
   if (change?.cycleCap) return "cap-at-buy";
 }
 
+/** Keep newly published transitions ahead of the reconstructed daily history.
+ * Trigger rows have raw ratings. Replayed rows already include risk decisions.
+ */
+export function latestSignalHistory(
+  replay: SignalChange[], saved: SignalChange[], risk: BusinessRiskChange[], limit = 5,
+) {
+  const recent: SignalChange[] = [];
+  const head = replay[0];
+  for (const entry of saved) {
+    if (head && entry.date < head.date) break;
+    const rule = entry.reasons?.length ? undefined : riskRuleAsOf(risk, entry.date);
+    const from = signalWithRiskOutlook(entry.from, rule);
+    const to = signalWithRiskOutlook(entry.to, rule);
+    if (from === to) continue;
+    if (head && entry.date === head.date && from === head.from && to === head.to) break;
+    const last = recent.at(-1);
+    if (last && (last.from !== to || last.date < entry.date)) break;
+    recent.push({ ...entry, from, to });
+    if (recent.length === limit) return recent;
+  }
+  if (!recent.length) return replay.slice(0, limit);
+  // Several publications on one date can replace the single net daily move.
+  const oldest = recent.at(-1)!;
+  if (head && oldest.from !== head.to) {
+    if (oldest.date !== head.date || oldest.from !== head.from) return replay.slice(0, limit);
+    return [...recent, ...replay.slice(1)].slice(0, limit);
+  }
+  return [...recent, ...replay].slice(0, limit);
+}
+
 export function explainSignalChange(before: SignalInputs, after: SignalInputs, isFund = false) {
   const score = (values: SignalInputs) => isFund
     ? (values[2] ? "Strong Buy" : values[1] ? "Buy" : "Hold")

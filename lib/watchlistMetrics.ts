@@ -3,6 +3,7 @@
  * Avoids full company snapshots / daily valuation rebuilds on each open.
  */
 
+import { asmlSignalRoic } from "@/lib/asmlFundamentals";
 import { EPS_SPLIT_BASIS_VERSION, hasTrailingFilingSeries, loadSignalRoic, SecRequestError, type EdgarFundamentals, type QuarterlySeries } from "@/lib/edgar";
 import { DAY_MS, isFiscalQuarterGap, trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isKnownFund, normalizeTicker } from "@/lib/market";
@@ -14,6 +15,7 @@ import {
   isStoredFund,
   publishCurrentStockRating,
   readAdjustedEps,
+  readPrices,
   readCurrentStockRatings,
   readCurrentFilingRoic,
   readRecentPriceRows,
@@ -253,11 +255,15 @@ export async function loadCurrentStockRatings(symbols: string[], refresh = false
   if (!tickers.length || !hasStockStore()) return {};
   const rows = await readCurrentStockRatings(tickers);
   return Object.fromEntries(await Promise.all(rows.map(async (row) => {
-    if (!refresh || !row.dirty_at || (row.retry_after && Date.parse(row.retry_after) > Date.now())) {
+    const publish = refresh && row.dirty_at && !(row.retry_after && Date.parse(row.retry_after) > Date.now());
+    // A clean legacy rating can predate the discrete quarters. Rebuild it for
+    // this read without writing through the background worker's lease.
+    const needsBackfill = row.ticker === "ASML" && row.rating?.filingBasis !== "asml-quarters-v1";
+    if (!publish && !needsBackfill) {
       return [row.ticker, row.rating] as const;
     }
     const { ticker, revision } = row;
-    const key = `${ticker}:${revision}`;
+    const key = `${ticker}:${revision}:${publish ? "publish" : "read"}`;
     let pending = pendingRatings.get(key);
     if (!pending) {
       pending = (async () => {
@@ -265,6 +271,7 @@ export async function loadCurrentStockRatings(symbols: string[], refresh = false
           const snapshot = (await buildWatchlistSnapshots([ticker]))[ticker];
           if (!snapshot) throw new Error("Missing inputs for stock rating");
           const rating: CurrentStockRating = {
+            ...(ticker === "ASML" && { filingBasis: "asml-quarters-v1" as const }),
             signal: snapshot.signal ?? null,
             caution: snapshot.signalCaution ?? false,
             overallValuation: snapshot.overallValuation ?? null,
@@ -274,6 +281,7 @@ export async function loadCurrentStockRatings(symbols: string[], refresh = false
             signalAveragesAvailable: snapshot.signalAveragesAvailable,
             recentSignalChanges: row.rating?.recentSignalChanges,
           };
+          if (!publish) return rating;
           const previous = row.rating;
           if (previous?.signal && rating.signal && previous.signal !== rating.signal &&
               rating.priceAsOf && previous.signalInputs && rating.signalInputs) {
@@ -288,6 +296,7 @@ export async function loadCurrentStockRatings(symbols: string[], refresh = false
           return (await readCurrentStockRatings([ticker]))[0]?.rating ?? null;
         } catch (error) {
           console.error("Current stock rating refresh failed for " + ticker, error);
+          if (!publish) return row.rating;
           await publishCurrentStockRating(row, null).catch((error) => {
             console.error("Could not record rating retry for " + ticker, error);
           });
@@ -407,7 +416,8 @@ async function buildWatchlistSnapshots(
         : rollingTtm(epsSeries, requireConsecutive))
       : { ends: [] as string[], values: [] as number[] };
 
-    const review = reviews[ticker] ?? { points: [] as ValuationPoint[], current: null as CurrentValuation | null };
+    const asml = ticker === "ASML" ? prepareValuationReview(ticker, edgar, await readPrices(ticker, Infinity)) : null;
+    const review = asml ? { points: asml.history(), current: asml.atLatestClose() } : reviews[ticker] ?? { points: [] as ValuationPoint[], current: null as CurrentValuation | null };
     const valuation = valuationFields(ticker, edgar, review.points, review.current, price);
     let rating = saved;
     if (!ratings) {
@@ -416,7 +426,7 @@ async function buildWatchlistSnapshots(
       const factsNotBefore = stored?.edgar_fetched_at ? Date.parse(stored.edgar_fetched_at) - 60_000 : 0;
       const [projection, roicHistory] = await Promise.all([
         loadRatingValuation(ticker),
-        loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual", factsNotBefore, edgar.cik)
+        ticker === "ASML" ? asmlSignalRoic(edgar) : loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual", factsNotBefore, edgar.cik)
           .catch(missingSecHistory),
       ]);
       const peDays = projection.pe;
@@ -425,7 +435,7 @@ async function buildWatchlistSnapshots(
       const end = edgar.revenue.ends.at(-1);
       // The matching projection uses reviewed sales and balances. Historical
       // signals still require independently dated filing evidence.
-      const roic = (end && edgar.filingAccession ? await readCurrentFilingRoic(ticker, edgar.filingAccession, end) : null)
+      const roic = (ticker !== "ASML" && end && edgar.filingAccession ? await readCurrentFilingRoic(ticker, edgar.filingAccession, end) : null)
         ?? roicHistory.findLast(point => point.end === end)?.value;
       const signalInputs = stockSignalInputs(
         revenueGrowth,

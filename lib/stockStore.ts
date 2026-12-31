@@ -1,4 +1,6 @@
+import { isForeignIssuer } from "@/lib/foreignQuarter";
 import { annualRange } from "@/lib/annualRange";
+import { asmlHistory, asmlRatios } from "@/lib/asmlFundamentals";
 import { normalizedRate } from "@/lib/capitalReturns";
 import { restoreDebt } from "@/lib/secDebt";
 import { supplementalCharts, supplementalPe } from "@/lib/secSupplement";
@@ -124,6 +126,7 @@ export function hasStockStore() {
 }
 
 export type CurrentStockRating = {
+  filingBasis?: "asml-quarters-v1";
   signal: import("@/lib/stockSignal").StockSignal | null;
   caution: boolean;
   overallValuation: ReturnType<typeof import("@/lib/valuationSignal").currentOverallValuation>;
@@ -213,6 +216,7 @@ export async function readStockValuationVersion(ticker: string) {
 }
 
 export async function readStockValuationPart<K extends "daily" | "adjustedPe">(ticker: string, part: K) {
+  if (ticker === "ASML" && part === "daily") return null;
   const separate = await readSeparateValuation(ticker, part);
   if (separate) return separate.revision === separate.valuation_revision ? separate.valuation_projection : null;
   const [row] = await rest<{
@@ -556,6 +560,17 @@ export async function readFundamentalProjection(
 ) {
   const [row] = await rest<(Partial<FundamentalProjection> & {metrics?: import("./capitalReturns").CapitalMetrics})[]>("fundamental_projections",
     { ticker: "eq." + ticker, select, limit: "1" });
+  if (ticker === "ASML") {
+    const [stored, prices] = await Promise.all([readTicker(ticker), readCachedPrices(ticker, true)]);
+    const company = stored?.edgar_snapshot;
+    if (company) {
+      const projection: typeof row = {
+        ...row, latest_period: company.lastReportEnd, quarterly_currency: "USD",
+        charts: asmlRatios(company, prices, false), quarterly_charts: asmlRatios(company, prices, true),
+      };
+      return projection;
+    }
+  }
   if (row?.charts) row.charts = supplementalCharts(ticker, row.charts, false);
   if (row?.quarterly_charts) row.quarterly_charts = supplementalCharts(ticker, row.quarterly_charts, true);
   return row ?? null;
@@ -664,6 +679,12 @@ export async function readAdjustedEpsAccessionsSince(since: string) {
 }
 
 function withReviewedDebt(row: StoredTicker) {
+  if (row.ticker === "PDD" && row.edgar_snapshot?.pddQuarterly) {
+    return { ...row, edgar_snapshot: row.edgar_snapshot.pddQuarterly };
+  }
+  if (row.ticker === "ASML" && row.edgar_snapshot && (!row.edgar_snapshot.periodFrequency || row.edgar_snapshot.asmlQuarters)) {
+    return { ...row, edgar_snapshot: asmlHistory(row.edgar_snapshot).asmlSnapshot(row.edgar_snapshot) };
+  }
   return row.edgar_snapshot ? { ...row, edgar_snapshot: restoreDebt(row.ticker, row.edgar_snapshot) } : row;
 }
 
@@ -833,6 +854,7 @@ export async function readStoredTickerDirectory(fundsOnly = false): Promise<[str
 
 export async function readQuarterlyFundamentals(ticker: StoredTicker, currency: ReportingCurrency): Promise<EdgarFundamentals | null> {
   if (ticker.cik == null) return null;
+  if (ticker.ticker === "PDD" && ticker.edgar_snapshot?.reportingCurrency === currency) return ticker.edgar_snapshot;
   const rows = await rest<{
     quarter: string; reporting_currency: ReportingCurrency;
     revenue: number | null; operating_income: number | null; diluted_eps: number | null;
@@ -856,6 +878,8 @@ export async function readQuarterlyFundamentals(ticker: StoredTicker, currency: 
     return points;
   };
   return {
+    exhibitFilings: ticker.edgar_snapshot?.exhibitFilings,
+    filingAccession: ticker.edgar_snapshot?.filingAccession,
     ticker: ticker.ticker, cik: ticker.cik, entityName: ticker.name ?? ticker.ticker,
     asOf: ticker.edgar_fetched_at ?? last.quarter, reportingCurrency: last.reporting_currency,
     // The exhibit backfill verifies its split-adjusted EPS before writing quarterly rows.
@@ -894,6 +918,8 @@ export function finishEdgarRefreshJobs(lease: string, done: string[], retry: str
 }
 
 export async function readIndexedFinancialFilings(ticker: string) {
+  const snapshot = isForeignIssuer(ticker) ? (await readTicker(ticker))?.edgar_snapshot : null;
+  if (ticker === "ASML") return asmlHistory(snapshot ?? undefined).asmlFilings;
   const issuerTickers = [
     ["GOOG", "GOOGL"], ["BRK.A", "BRK.B"], ["FOX", "FOXA"], ["NWS", "NWSA"], ["PBR", "PBR.A"],
   ].find(group => group.includes(ticker));
@@ -901,7 +927,8 @@ export async function readIndexedFinancialFilings(ticker: string) {
     select: "report_date,filing_date", ticker: issuerTickers ? "in.(" + issuerTickers.join(",") + ")" : "eq." + ticker,
     report_date: "not.is.null", form: "in.(10-Q,10-K,20-F,40-F)", order: "filing_date.desc", limit: "1000",
   });
-  return rows.map(row => ({ date: row.report_date, filed: row.filing_date }));
+  const filings = rows.map(row => ({ date: row.report_date, filed: row.filing_date }));
+  return snapshot?.exhibitFilings ? [...filings, ...snapshot.exhibitFilings] : filings;
 }
 
 export async function saveIndexedFinancialFilings(ticker: string, cik: number, filings: readonly FinancialFiling[]) {
@@ -1294,6 +1321,34 @@ function valuesByDate(series: QuarterlySeries) {
   return new Map(series.ends.map((date, index) => [date, series.values[index]]));
 }
 
+// The database's existing snapshot triggers sync quarterly rows and preserve
+// manual overrides. Do not upsert a new issuer or replace a concurrent refresh.
+export async function saveForeignSnapshot(row: StoredTicker, next: EdgarFundamentals) {
+  const query = {
+    ticker: "eq." + row.ticker, cik: "eq." + row.cik,
+    edgar_fetched_at: row.edgar_fetched_at ? "eq." + row.edgar_fetched_at : "is.null",
+    select: "edgar_snapshot",
+  };
+  let snapshot = next;
+  if (row.ticker === "PDD" || row.ticker === "ASML") {
+    const [raw] = await rest<StoredTicker[]>("tickers", query);
+    const legacy = raw?.edgar_snapshot;
+    if (!legacy || (legacy.reportingCurrency ?? "USD") !== "USD" || legacy.periodFrequency)
+      throw new Error(row.ticker + " legacy baseline changed");
+    // The original rows are trailing USD, never send a discrete series into
+    // the automatic merge trigger for those periods.
+    snapshot = row.ticker === "PDD" ? { ...legacy, pddQuarterly: next }
+      : { ...legacy, asmlQuarters: next.asmlQuarters };
+  }
+  const [saved] = await rest<StoredTicker[]>("tickers", query, {
+    edgar_snapshot: snapshot, edgar_fetched_at: new Date().toISOString(),
+  }, "PATCH", "return=representation");
+  const stored = saved && withReviewedDebt({ ...saved, ticker: row.ticker }).edgar_snapshot;
+  if (!stored || stored.filingAccession !== next.filingAccession ||
+    stored.revenue.ends.at(-1) !== next.lastReportEnd || stored.dilutedEps.ends.at(-1) !== next.lastReportEnd)
+    throw new Error("Could not verify quarterly update for " + row.ticker);
+}
+
 export async function saveFundamentals(ticker: string, edgar: EdgarFundamentals) {
   // Database triggers merge with the existing snapshot and update quarterly rows together.
   const [stored] = await rest<Pick<StoredTicker, "edgar_snapshot">[]>(
@@ -1410,12 +1465,16 @@ export async function readSignalHistoryRows(tickers: string[]) {
   );
 }
 
-export function saveSignalHistory(ticker: string, changes: StoredSignalHistory["changes"]) {
-  return upsert("signal_history", "ticker", [{
-    ticker,
-    changes: changes.slice(0, 5),
-    computed_at: new Date().toISOString(),
-  }]);
+// A rating publication can race a slow replay. Only replace the version we read.
+export async function saveSignalHistory(ticker: string, changes: StoredSignalHistory["changes"], previous: StoredSignalHistory | undefined) {
+  const row = { ticker, changes: changes.slice(0, 5), computed_at: new Date().toISOString() };
+  const written = previous?.computed_at
+    ? await rest<StoredSignalHistory[]>("signal_history", {
+        ticker: "eq." + ticker, computed_at: "eq." + previous.computed_at,
+      }, row, "PATCH", "return=representation")
+    : await rest<StoredSignalHistory[]>("signal_history", { on_conflict: "ticker" },
+        row, "POST", "resolution=ignore-duplicates,return=representation");
+  return written[0]?.changes ?? readSignalHistory(ticker);
 }
 
 /** All listed tickers for signal-history backfill (skips TEST). */

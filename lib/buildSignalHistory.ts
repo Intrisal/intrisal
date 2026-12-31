@@ -3,10 +3,11 @@
  * Used by the rebuild script and by the API after the table is warm.
  */
 
+import { asmlSignalRoic } from "@/lib/asmlFundamentals";
 import { DAY_MS, filingAvailability, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
 import { verifiedAdjustment } from "@/lib/adjustedPe";
 import { isKnownFund } from "@/lib/market";
-import { recentSignalChanges, type BusinessRiskChange, type SignalChange } from "@/lib/signalHistory";
+import { latestSignalHistory, recentSignalChanges, type BusinessRiskChange, type SignalChange } from "@/lib/signalHistory";
 import { readBusinessRiskHistory } from "@/lib/businessRiskHistory";
 import { sanitizeHistory } from "@/lib/stockSignal";
 import {
@@ -14,6 +15,9 @@ import {
   readAdjustedEps,
   readIndexedFinancialFilings,
   readPrices,
+  readCurrentStockRatings,
+  readSignalHistoryRows,
+  readStoredStockKind,
   readTicker,
   readValuationReview,
   saveSignalHistory,
@@ -177,10 +181,11 @@ export async function computeSignalHistory(ticker: string, limit = 5, businessRi
       ? edgar.revenue : rollingTtm(edgar.revenue, requireConsecutive);
     revenueValues = revenue.values;
     revenueEnds = revenue.ends;
+    const asml = ticker === "ASML" ? prepareValuationReview(ticker, edgar, historyRaw) : null;
     const [indexed, roic, review, pe] = await Promise.all([
       readIndexedFinancialFilings(ticker).catch(() => []),
-      loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual", 0, edgar.cik).catch(() => []),
-      readValuationReview(ticker),
+      ticker === "ASML" ? asmlSignalRoic(edgar) : loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual", 0, edgar.cik).catch(() => []),
+      asml ? { points: asml.history(), current: asml.atLatestClose() } : readValuationReview(ticker),
       adjustedPeDays(ticker, historyRaw),
     ]);
     const cik = edgar.cik ?? stored?.cik;
@@ -218,9 +223,24 @@ export async function computeSignalHistory(ticker: string, limit = 5, businessRi
   }, limit);
 }
 
-/** Compute and upsert signal history for one ticker. */
+export async function loadLatestSignalHistory(ticker: string, limit: number,
+  cachedReplay?: (ticker: string, risk: BusinessRiskChange[], revision: number, publication: string) => Promise<SignalChange[]>,
+) {
+  const [isFund, [previous], [current]] = await Promise.all([
+    isKnownFund(ticker) || readStoredStockKind(ticker).then(kind => kind === "fund"),
+    readSignalHistoryRows([ticker]),
+    readCurrentStockRatings([ticker]),
+  ]);
+  const risk = isFund ? [] : await readBusinessRiskHistory(ticker);
+  const rating = current?.rating;
+  const replay = cachedReplay && current
+    ? await cachedReplay(ticker, risk, current.revision, JSON.stringify([current.dirty_at, rating?.priceAsOf, rating?.signal]))
+    : await computeSignalHistory(ticker, limit, risk);
+  const saved = ticker === "ASML" && rating?.filingBasis !== "asml-quarters-v1" ? [] : previous?.changes ?? [];
+  return { previous, changes: latestSignalHistory(replay, saved, risk, limit) };
+}
+
 export async function rebuildSignalHistory(ticker: string, limit = 5) {
-  const changes = await computeSignalHistory(ticker, limit);
-  await saveSignalHistory(ticker, changes);
-  return changes;
+  const { changes, previous } = await loadLatestSignalHistory(ticker, limit);
+  return saveSignalHistory(ticker, changes, previous);
 }

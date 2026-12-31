@@ -6,6 +6,7 @@ import { isStoredFund, readCachedPrices, readMarketSessions, readTicker } from "
 import { cacheStockValuation, valuationFilingsTag } from "@/lib/valuationCache";
 import { valuationInputHash } from "@/lib/valuationAppend";
 import { canReviewValuation, prepareValuationReview, type DailyValuation } from "@/lib/valuationReview";
+import { asmlHistory } from "@/lib/asmlFundamentals";
 
 export type DailyValuationHistory = {
   daily: DailyValuation[];
@@ -105,10 +106,11 @@ export async function buildDailyValuationHistory(
   const readFilings = unstable_cache(listFinancialFilings, ["daily-valuation-sec-filings-v3", ticker, edgar.filingAccession ?? ""], {
     revalidate: 3600, tags: [valuationFilingsTag(ticker)],
   });
-  const filings = await readFilings(cik, start, false, {
+  const reports = ticker === "ASML" ? asmlHistory(edgar).asmlFilings : await readFilings(cik, start, false, {
     includeForeignAnnual: true,
     includeSixK: true,
   });
+  const filings = [...reports, ...(edgar.exhibitFilings ?? [])];
   const filingHash = valuationInputHash(["normalized-tax-v1", edgar, filings]);
   const sessionHash = valuationInputHash(marketDates.filter(date => date <= history.asOf));
   const canAppend = prior && prior.daily.daily.length > 0 && prior.daily.filingHash === filingHash
@@ -118,7 +120,7 @@ export async function buildDailyValuationHistory(
   return { ...continuousDailyHistory(daily, history.asOf, marketDates, history.dates[0], chartOnly), filingHash, sessionHash };
 }
 
-export const loadDailyValuationHistory = cacheStockValuation("daily-valuation-v7", buildDailyValuationHistory);
+export const loadDailyValuationHistory = cacheStockValuation("daily-valuation-v8", buildDailyValuationHistory);
 
 export async function loadDailyValuation(ticker: string, prices?: ReturnType<typeof readCachedPrices>) {
   return (await (prices ? buildDailyValuationHistory(ticker, prices) : loadDailyValuationHistory(ticker))).daily;

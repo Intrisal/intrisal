@@ -48,7 +48,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     const closes = history ? sanitizeHistory(history).closes : [];
     return { signal: fundSignalAt(closes), signalFactors: { averages: closes.length >= 50 } };
   };
-  const savedOverview = overview && hasStockStore() ? await readGraphOverview(ticker).catch(() => null) : null;
+  // Legacy ASML projections lack the 6-K share count and filing-dated ROIC.
+  const savedOverview = overview && ticker !== "ASML" && hasStockStore() ? await readGraphOverview(ticker).catch(() => null) : null;
   if (savedOverview?.overview_projection?.format === 3 &&
       (savedOverview.dirty_at || savedOverview.revision === savedOverview.overview_revision)) {
     const projection = savedOverview.overview_projection;

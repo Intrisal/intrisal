@@ -55,6 +55,9 @@ export type QuarterlySeries = {
 export type DebtStatus = "reported" | "confirmed_zero" | "unknown";
 
 export type EdgarFundamentals = {
+  pddQuarterly?: EdgarFundamentals;
+  exhibitFilings?: { date: string; filed: string; accession: string }[];
+  asmlQuarters?: import("./asmlFundamentals").AsmlQuarter[];
   ticker: string;
   cik: number;
   entityName: string;
@@ -321,7 +324,7 @@ export const ASML_CIK = 937966;
 export function hasTrailingFilingSeries(ticker: string, filing: EdgarFundamentals) {
   // The legacy ASML backfill contains trailing values, including records that
   // predate the source field. Current quarterly imports identify their source.
-  return ticker === "ASML" && (!filing.source || filing.source === "edgar-6k");
+  return ticker === "ASML" && filing.periodFrequency !== "quarterly" && (!filing.source || filing.source === "edgar-6k");
 }
 const DAILY_INDEX_ROOT = "https://www.sec.gov/Archives/edgar/daily-index/";
 const dailyIndexQuarter = (date: string) => date.slice(0, 4) + "/QTR" + Math.ceil(Number(date.slice(5, 7)) / 3);

@@ -1,15 +1,14 @@
 import { NextResponse } from "next/server";
-import { isKnownFund, normalizeTicker } from "@/lib/market";
-import { hasStockStore, readStoredStockKind } from "@/lib/stockStore";
+import { normalizeTicker } from "@/lib/market";
+import { hasStockStore } from "@/lib/stockStore";
 
 import { unstable_cache } from "next/cache";
-import { computeSignalHistory } from "@/lib/buildSignalHistory";
-import { readBusinessRiskHistory } from "@/lib/businessRiskHistory";
+import { computeSignalHistory, loadLatestSignalHistory } from "@/lib/buildSignalHistory";
 import type { BusinessRiskChange } from "@/lib/signalHistory";
 
 const readGraphSignalHistory = unstable_cache(
-  (ticker: string, risk: BusinessRiskChange[]) => computeSignalHistory(ticker, 5, risk),
-  ["graph-signal-history-v9"], {
+  (ticker: string, risk: BusinessRiskChange[], _revision: number, _publication: string) => computeSignalHistory(ticker, 5, risk),
+  ["graph-signal-history-v12"], {
   revalidate: 3600, tags: ["fundamental-ratios", "stock-prices"],
 });
 
@@ -22,11 +21,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tic
     return NextResponse.json({ changes: [] });
   }
   try {
-    const isFund = isKnownFund(ticker) || await readStoredStockKind(ticker) === "fund";
-    const risk = isFund ? [] : await readBusinessRiskHistory(ticker);
-    const changes = await readGraphSignalHistory(ticker, risk);
+    const { changes } = await loadLatestSignalHistory(ticker, 5, readGraphSignalHistory);
     return NextResponse.json({ changes }, {
-      headers: { "Cache-Control": "private, no-cache" },
+      headers: { "Cache-Control": "private, no-store" },
     });
   } catch (error) {
     console.error("Could not load signal history for " + ticker, error);

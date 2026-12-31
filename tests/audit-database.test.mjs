@@ -6,6 +6,19 @@ test("migrations rebuild and enforce audit guarantees in Postgres", async t => {
   const db = await scratchDatabase();
   t.after(() => db.close());
   const call = async (query, args = []) => (await db.query(query, args)).rows;
+  await t.test("each stock retains its own five latest published changes", async () => {
+    await call("insert into public.tickers(ticker) values ('HISTA'),('HISTB')");
+    const publish = (ticker, day, signal) => call(
+      "update public.current_stock_ratings set rating=$2::jsonb where ticker=$1",
+      [ticker, JSON.stringify({ signal, priceAsOf: "2026-12-0" + day })]);
+    for (const ticker of ["HISTA", "HISTB"]) await publish(ticker, 1, "Hold");
+    await publish("HISTB", 2, "Sell");
+    for (let day = 2; day <= 7; day++) await publish("HISTA", day, day % 2 ? "Hold" : "Buy");
+    await publish("HISTA", 8, "Hold");
+    const rows = await call("select changes from public.signal_history where ticker in ('HISTA','HISTB') order by ticker");
+    assert.deepEqual(rows[0].changes.map(c => c.date), [7,6,5,4,3].map(day => "2026-12-0" + day));
+    assert.deepEqual(rows[1].changes, [{ date: "2026-12-02", from: "Hold", to: "Sell" }]);
+  });
   await t.test("Muse publishes complete snapshots and preserves active data on rejection", async () => {
     await call("insert into public.tickers(ticker,name) select 'MUSE'||i,'Muse test' from generate_series(1,500) i");
     const publish = async (id, date, kind, tags) => (await call(

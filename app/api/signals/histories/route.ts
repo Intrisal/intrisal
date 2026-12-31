@@ -35,7 +35,7 @@ export async function GET(request: Request) {
         computedAt: row?.computed_at ?? null,
       }];
     }));
-    return NextResponse.json({ histories }, { headers: { "Cache-Control": "private, max-age=60" } });
+    return NextResponse.json({ histories }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("Batch signal history read failed", error);
     return NextResponse.json({ error: "Signal history unavailable" }, { status: 503 });

@@ -1,3 +1,4 @@
+import { asmlSignalRoic } from "@/lib/asmlFundamentals";
 import { recoverValuationInputs, supplementalEps, supplementTrailingEps } from "@/lib/secSupplement";
 import type { PreliminaryEarnings } from "@/lib/preliminaryEarningsTypes";
 import { readNewEarnings } from "@/lib/preliminaryEarnings";
@@ -438,7 +439,7 @@ async function buildFromEdgar(
     : compatiblePriceCurrency && price != null && price > 0 && dividendPerShare != null ? (dividendPerShare / price) * 100 : null;
   const [converted, signalRoicHistory, indexedFilings] = await Promise.all([
     reportedPeriods || asmlEpsIsTtm ? null : translateFundamentalsToUsd(edgar, fundamentalEpsRaw, false),
-    (edgar.filingAccession ? snapshotRoic(ticker, reportingCurrency, annual, edgar.filingAccession, edgar.cik)
+    ticker === "ASML" ? asmlSignalRoic(edgar) : (edgar.filingAccession ? snapshotRoic(ticker, reportingCurrency, annual, edgar.filingAccession, edgar.cik)
       : loadSignalRoic(ticker, reportingCurrency, annual, 0, edgar.cik)).catch(() => []),
     readIndexedFinancialFilings(ticker).catch(() => []),
   ]);
@@ -612,7 +613,9 @@ async function loadSnapshot(id: string, knownFund: boolean): Promise<CompanySnap
   }
 
   const valuationReview = edgar?.periodFrequency !== "annual" && process.env.INTRISAL_VALUATION_VERSION !== "legacy" && canReviewValuation(id, edgar);
-  const revised = valuationReview
+  const asmlReview = id === "ASML" && valuationReview && edgar && !useStage
+    ? prepareValuationReview(id, edgar, await readPrices(id, Infinity)) : null;
+  const revised = asmlReview ? { points: asmlReview.history(), current: asmlReview.atLatestClose() } : valuationReview
     ? useStage ? { points: stage?.points ?? [], current: stage?.current ?? null }
       : refreshedValuation ?? await readValuationReview(id).catch(() => null)
     : null;

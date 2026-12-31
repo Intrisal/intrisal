@@ -1,0 +1,42 @@
+[
+  {
+    "end": "2025-12-31",
+    "filed": "2026-03-26",
+    "accession": "0001104659-26-034813",
+    "revenue": 123.912194,
+    "operatingIncome": 27.719675,
+    "dilutedEps": 16.51,
+    "pretax": 32.827514,
+    "tax": 8.446316
+  },
+  {
+    "end": "2026-03-31",
+    "filed": "2026-05-28",
+    "accession": "0001104659-26-067186",
+    "revenue": 106.229,
+    "operatingIncome": 19.566,
+    "dilutedEps": 8.48,
+    "pretax": 16.758,
+    "tax": 4.115
+  },
+  {
+    "end": "2026-06-30",
+    "filed": "2026-08-25",
+    "accession": "0001104659-26-100534",
+    "revenue": 112.358,
+    "operatingIncome": 27.764,
+    "dilutedEps": 18.45,
+    "pretax": 33.312,
+    "tax": 6.092
+  },
+  {
+    "end": "2026-09-30",
+    "filed": "2026-11-19",
+    "accession": "0001104659-26-130116",
+    "revenue": 108.341,
+    "operatingIncome": 31.164,
+    "dilutedEps": 20.04,
+    "pretax": 36.075,
+    "tax": 6.57
+  }
+]

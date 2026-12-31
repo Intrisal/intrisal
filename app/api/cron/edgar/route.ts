@@ -1,3 +1,5 @@
+import { foreignIssuers, isForeignIssuer } from "@/lib/foreignQuarter";
+import { refreshForeignIssuer } from "@/lib/foreignRefresh";
 import { randomUUID } from "node:crypto";
 import { after, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
@@ -51,7 +53,9 @@ async function run(request: Request) {
     }),
   ]);
   const lease = randomUUID();
-  const jobs = await claimEdgarRefreshJobs(priority ?? [], rotation ?? [], lease, BATCH_LIMIT).catch((error) => {
+  const jobs = await claimEdgarRefreshJobs(
+    [...Object.keys(foreignIssuers), ...(priority ?? [])], rotation ?? [], lease, BATCH_LIMIT,
+  ).catch((error) => {
     console.error("Cron could not claim EDGAR jobs", error);
     return null;
   });
@@ -64,7 +68,8 @@ async function run(request: Request) {
   for (const { ticker, priority } of jobs) {
     if (Date.now() - startedAt > TIME_BUDGET_MS) break;
     try {
-      results.push({ ticker, status: await refreshCompanyFilings(ticker), priority });
+      const status = isForeignIssuer(ticker) ? await refreshForeignIssuer(ticker) : await refreshCompanyFilings(ticker);
+      results.push({ ticker, status, priority });
     } catch (error) {
       console.error("Cron filing refresh failed for " + ticker, error);
       results.push({ ticker, status: "error", priority });
@@ -112,7 +117,7 @@ async function run(request: Request) {
     updated: results.filter((r) => r.status === "updated").length,
     errors: errors + Number(priority === null) + Number(rotation === null) + Number(!queueSaved),
     deferred: jobs.length - results.length,
-    priorityCandidates: priority?.length ?? 0,
+    priorityCandidates: Object.keys(foreignIssuers).length + (priority?.length ?? 0),
     priorityAttempted: results.filter((r) => r.priority).length,
     priorityUpdated: results.filter((r) => r.priority && r.status === "updated").length,
   };

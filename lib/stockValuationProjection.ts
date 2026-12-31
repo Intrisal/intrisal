@@ -1,7 +1,7 @@
 import { needsOperatingReview } from "@/lib/secSupplement";
 import { cachedMarketData, rememberMarketData } from "@/lib/marketReadCache";
 import { unstable_cache } from "next/cache";
-import { buildAdjustedPeHistory } from "@/lib/adjustedPe";
+import { buildAdjustedPeHistory, loadAdjustedPeHistory } from "@/lib/adjustedPe";
 import { buildDailyValuationHistory, loadDailyValuationHistory } from "@/lib/dailyValuation";
 import { SecRequestError } from "@/lib/edgar";
 import { readPrices, readRatingSeries, readStockValuationProjection, readStockValuationVersion, saveStockValuationProjection, type StockValuationProjection } from "@/lib/stockStore";
@@ -9,7 +9,7 @@ import { canAppendValuation, pricePrefixHash } from "@/lib/valuationAppend";
 import { valuationCacheTag } from "@/lib/valuationCache";
 
 export async function loadRatingValuation(ticker: string) {
-  const version = await readStockValuationVersion(ticker);
+  const version = ticker === "ASML" ? undefined : await readStockValuationVersion(ticker);
   if (version && version.valuation_revision === version.revision) {
     const series = await readRatingSeries(ticker, version.revision);
     if (series) return series;
@@ -28,6 +28,11 @@ const readPublishedProjection = unstable_cache(async (ticker: string, revision: 
 }, ["published-stock-valuation-v3"], { revalidate: 3600 });
 
 export async function loadStockValuation(ticker: string, refreshInputs = false, checkedVersion?: Awaited<ReturnType<typeof readStockValuationVersion>>): Promise<StockValuationProjection> {
+  // Published ASML projections predate the discrete 6-K series.
+  if (ticker === "ASML") {
+    const [daily, adjustedPe] = await Promise.all([loadDailyValuationHistory(ticker), loadAdjustedPeHistory(ticker)]);
+    return { daily, adjustedPe };
+  }
   // Check the small revision before reading a potentially multi-year chart payload.
   const version = checkedVersion ?? await (refreshInputs ? readStockValuationVersion : unstable_cache(readStockValuationVersion, ["stock-valuation-version-v2"], {
     revalidate: 15, tags: ["stock-valuations", valuationCacheTag(ticker)],

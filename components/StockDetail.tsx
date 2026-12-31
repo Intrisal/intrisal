@@ -13,7 +13,7 @@ import { priceChartAxis } from "@/lib/chartAxis";
 import { baselineBands } from "@/lib/baselineBands";
 import type { GraphOverview } from "@/lib/companyData";
 import { DAY_MS } from "@/lib/fiscalQuarter";
-import { movingAverageSeries, stockSignalClass, type SignalFactorAvailability, type StockSignal } from "@/lib/stockSignal";
+import { movingAverageSeries, stockSignalClass, type SignalFactorAvailability } from "@/lib/stockSignal";
 import { rsi14 } from "@/lib/rsi";
 import { graphHoverSignal, recentSignalChanges, type SignalChange } from "@/lib/signalHistory";
 import { recentTrendChanges, trendClass, type TrendChange } from "@/lib/trendHistory";
@@ -714,12 +714,13 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const [showLongSma, setShowLongSma] = useState(true);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [trendHistoryOpen, setTrendHistoryOpen] = useState(false);
-  const [signalHistoryByTicker, setSignalHistoryByTicker] = useState<Record<string, SignalChange[]>>({});
+  const [timeline, setTimeline] = useState<{ ticker: string; snapshot: typeof snapshot; changes: SignalChange[] } | null>(null);
+  const activeHistory = timeline?.ticker === ticker && timeline.snapshot === snapshot ? timeline.changes : undefined;
+  const pendingHistory = useRef<{ ticker: string; snapshot: typeof snapshot; request: Promise<SignalChange[] | null> } | null>(null);
   const [signalHistoryLoading, setSignalHistoryLoading] = useState(false);
   const [riskFactors, setRiskFactors] = useState<RiskFactorAvailability | null>(null);
   const signalHistoryRef = useRef<HTMLDivElement | null>(null);
   const trendHistoryRef = useRef<HTMLDivElement | null>(null);
-  const settledSignalRef = useRef<{ ticker: string; signal: StockSignal | null; riskOverride?: true }>({ ticker: "", signal: null });
   const { history, loading, error, loadOlder, loadingOlder } = priceHistory;
 
   useEffect(() => {
@@ -834,10 +835,10 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
   const signal = snapshot?.signal ?? null;
   const signalLoading = snapshotLoading;
   const showSignalWarning = !isFund && signal !== null && snapshot?.signalCaution;
-  // First open for a ticker: prefer the stored backfill, else compute once and keep it.
+  // A refreshed snapshot can include a round trip back to the same rating.
   useEffect(() => {
     if (!historyOpen) return;
-    if (signalHistoryByTicker[ticker]) {
+    if (activeHistory) {
       setSignalHistoryLoading(false);
       return;
     }
@@ -845,26 +846,27 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     setSignalHistoryLoading(true);
 
     async function loadHistory() {
-      try {
-        const response = await fetch(
-          `/api/stock/${encodeURIComponent(ticker)}/signal-history`,
-          { cache: "no-cache" },
-        );
-        if (cancelled) return;
-        if (response.ok) {
-          const { changes } = await response.json() as { changes?: SignalChange[] };
-          if (Array.isArray(changes)) {
-            setSignalHistoryByTicker((map) => (
-              map[ticker] ? map : { ...map, [ticker]: changes.slice(0, 5) }
-            ));
-            setSignalHistoryLoading(false);
-            return;
-          }
-        }
-      } catch {
-        // Fall through to a local walk when the cache is empty or unavailable.
+      // Price and valuation requests can finish while the menu is open.
+      // Share one history read across those renders.
+      if (pendingHistory.current?.ticker !== ticker || pendingHistory.current.snapshot !== snapshot) {
+        const request = fetch(`/api/stock/${encodeURIComponent(ticker)}/signal-history`, { cache: "no-cache" })
+          .then(async response => {
+            if (!response.ok) return null;
+            const body = await response.json() as { changes?: SignalChange[] };
+            return Array.isArray(body.changes) ? body.changes : null;
+          }).catch(() => null);
+        pendingHistory.current = { ticker, snapshot, request };
       }
+      const saved = await pendingHistory.current.request;
       if (cancelled) return;
+      pendingHistory.current = null;
+      // A timeline ending on an older rating must not contradict the card.
+      // Use the existing local replay when the server has stale inputs.
+      if (saved && (!saved.length || !signal || saved[0].to === signal)) {
+        setTimeline({ ticker, snapshot, changes: saved.slice(0, 5) });
+        setSignalHistoryLoading(false);
+        return;
+      }
       if (!history || history.closes.length < 2 || !valuationReady || (history.hasOlder && !error)) {
         setSignalHistoryLoading(true);
         return;
@@ -893,9 +895,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
         })),
       }, 5);
       if (cancelled) return;
-      setSignalHistoryByTicker((map) => (
-        map[ticker] ? map : { ...map, [ticker]: changes }
-      ));
+      setTimeline({ ticker, snapshot, changes });
       setSignalHistoryLoading(false);
     }
 
@@ -903,23 +903,7 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
     return () => {
       cancelled = true;
     };
-  }, [historyOpen, history, snapshot, ticker, isFund, valuationReady, daily, adjustedPe, signalHistoryByTicker, error]);
-
-  // Refresh the dated history when a new live rating or risk assessment arrives.
-  useEffect(() => {
-    if (signalLoading) return;
-    const previous = settledSignalRef.current;
-    const riskOverride = snapshot?.signalRiskOverride;
-    settledSignalRef.current = { ticker, signal, riskOverride };
-    if (previous.ticker === ticker && (previous.riskOverride !== riskOverride || previous.signal !== signal)) {
-      setSignalHistoryByTicker((map) => {
-        if (!map[ticker]) return map;
-        const next = { ...map };
-        delete next[ticker];
-        return next;
-      });
-    }
-  }, [ticker, signal, signalLoading, snapshot?.signalRiskOverride]);
+  }, [historyOpen, history, snapshot, ticker, signal, isFund, valuationReady, daily, adjustedPe, activeHistory, error]);
 
   const graphDataLoading = loading || snapshotLoading;
   const etfAssets = etfOverview?.facts?.assets;
@@ -1171,12 +1155,12 @@ export function StockDetail({ ticker, snapshot, snapshotLoading, priceHistory, e
               {!signalLoading && showSignalWarning && <SignalDataWarning />}
               {!signalLoading && history && history.closes.length > 1 && (
                 <SignalHistoryMenu
-                  changes={signalHistoryByTicker[ticker] ?? []}
+                  changes={activeHistory ?? []}
                   open={historyOpen}
-                  loading={historyOpen && !signalHistoryByTicker[ticker] && signalHistoryLoading}
+                  loading={historyOpen && !activeHistory && signalHistoryLoading}
                   onToggle={() => {
                     setTrendHistoryOpen(false);
-                    if (!historyOpen && !signalHistoryByTicker[ticker]) {
+                    if (!historyOpen && !activeHistory) {
                       if (!isFund && !valuationReady) onRequestValuation?.();
                       loadOlder();
                     }

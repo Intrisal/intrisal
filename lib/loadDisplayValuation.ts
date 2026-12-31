@@ -4,6 +4,7 @@ import { recoverValuationInputs } from "@/lib/secSupplement";
 import { prepareValuationReview, sharesOnPriceBasis } from "@/lib/valuationReview";
 import { continuousDisplayDays, supplementFilingDates, filingShares, displayValues, trailingFacts, type DisplayHistory } from "@/lib/displayValuation";
 import { DAY_MS } from "@/lib/fiscalQuarter";
+import { asmlHistory } from "@/lib/asmlFundamentals";
 
 export async function loadDisplayValuation(ticker: string): Promise<DisplayHistory> {
   const result: DisplayHistory = { fcfYield: [], evGrossProfit: [] };
@@ -12,7 +13,7 @@ export async function loadDisplayValuation(ticker: string): Promise<DisplayHisto
   if (!row || !company?.cik || isStoredFund(row) || company.periodFrequency === "annual"
     || (company.reportingCurrency ?? "USD") !== "USD" || ticker.endsWith(".TO")) return result;
   const [cachedPrices, indexed, facts, cachedSessions] = await Promise.all([
-    readCachedPrices(ticker, true), readIndexedFinancialFilings(ticker), loadCompanyFacts(company.cik), readMarketSessions(),
+    readCachedPrices(ticker, true), readIndexedFinancialFilings(ticker), ticker === "ASML" ? null : loadCompanyFacts(company.cik), readMarketSessions(),
   ]);
   const latestSession = cachedSessions.at(-1);
   const prices = latestSession && cachedPrices && cachedPrices.asOf < latestSession
@@ -22,7 +23,7 @@ export async function loadDisplayValuation(ticker: string): Promise<DisplayHisto
   const sessions = prices.asOf > (cachedSessions.at(-1) ?? "")
     ? await readMarketSessions(prices.asOf) : cachedSessions;
   if (prices.asOf !== sessions.at(-1)) return result;
-  const filings = supplementFilingDates(indexed, facts);
+  const filings = facts ? supplementFilingDates(indexed, facts) : indexed;
   // A missing filing index must never roll the current quote back to an older balance sheet.
   const latestQuarter = company.operatingIncome.ends.at(-1);
   if (!latestQuarter || !filings.some(f => f.date === latestQuarter && f.filed < prices.asOf)) return result;
@@ -34,7 +35,7 @@ export async function loadDisplayValuation(ticker: string): Promise<DisplayHisto
   const shareHistory: Record<string, [string, number][]> = require("../data/shares-outstanding.json");
   const observations = shareHistory[ticker] ?? [];
   const basis = sharesOnPriceBasis(company, prices);
-  const trailing = trailingFacts(facts, CAPEX_CONCEPTS, ticker);
+  const trailing = facts ? trailingFacts(facts, CAPEX_CONCEPTS, ticker) : asmlHistory(company).asmlTrailing;
   const timeline = filings.filter(f => f.date < f.filed && Number.isFinite(Date.parse(f.filed))).sort((a, b) => a.filed.localeCompare(b.filed));
   let next = 0;
   let period: typeof timeline[number] | undefined;

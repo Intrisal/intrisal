@@ -67,12 +67,12 @@ function parseQuarters(html: string, filedOn: string) {
         equityGains, taxRate: Number.isFinite(taxRate) ? taxRate : null, dilutedShares };
     });
     if (quarters.slice(1).some((quarter) => !quarter)) continue;
-    return { previousEnd: dates[0], quarters: quarters.slice(1).filter((quarter) => quarter !== null) };
+    return { table: text.slice(header.index), dates, previousEnd: dates[0], quarters: quarters.slice(1).filter((quarter) => quarter !== null) };
   }
   return null;
 }
 
-export async function buildAsmlAdjustedEps(filing: FinancialFiling): Promise<AdjustedEpsRecord | null> {
+export async function* asmlExhibits(filing: FinancialFiling) {
   if (!filing.filed || !/^\d{10}-\d{2}-\d{6}$/.test(filing.accession)) return null;
   const directory = `/Archives/edgar/data/${ASML_CIK}/${filing.accession.replaceAll("-", "")}/`;
   const index = await (await secFetch(SEC_ORIGIN + directory + filing.accession + "-index.html")).text();
@@ -85,7 +85,14 @@ export async function buildAsmlAdjustedEps(filing: FinancialFiling): Promise<Adj
 
   for (const exhibit of exhibits) {
     const source = SEC_ORIGIN + exhibit;
-    const parsed = parseQuarters(await (await secFetch(source)).text(), filing.filed);
+    yield { source, html: await (await secFetch(source)).text() };
+  }
+}
+
+export async function buildAsmlAdjustedEps(filing: FinancialFiling): Promise<AdjustedEpsRecord | null> {
+  if (!filing.filed) return null;
+  for await (const { source, html } of asmlExhibits(filing)) {
+    const parsed = parseQuarters(html, filing.filed);
     if (!parsed) continue;
     const { quarters, previousEnd } = parsed;
     const dates = quarters.map(({ date }) => date);
@@ -128,4 +135,54 @@ export async function refreshAsmlAdjustedEps(accessions: Set<string>, since: str
     rows += await insertAdjustedEps([record]);
   }
   return { ticker: "ASML", status: rows ? "updated" : waiting ? "awaiting-exhibit" : "unchanged", rows };
+}
+export function parseAsmlStatement(html: string, filed: string) {
+  const parsed = parseQuarters(html, filed);
+  if (!parsed || !/US GAAP/i.test(html)) return null;
+  const { table, dates, quarters } = parsed;
+  const latest = quarters.at(-1)!;
+  const end = latest.date;
+  const header = table.slice(0, table.toLowerCase().indexOf("net system sales"));
+  if (!/in millions/i.test(header)) return null;
+  // The operations, assets, liabilities and cash flow panels must all
+  // describe the same five quarters in the same order.
+  const datePattern = header.replace(/^three months ended,? /i, "").split("(")[0].trim();
+  const panels = table.split(datePattern);
+  if (panels.length < 5) return null;
+  const panel = (label: RegExp) => panels.slice(1).find(part => label.test(part)) ?? "";
+  const operations = panels[1];
+  const assets = panel(/assets cash and cash equivalents/i);
+  const liabilities = panel(/total liabilities and shareholders/i);
+  const flows = panel(/cash flows from investing activities/i);
+  const closingPanel = panel(/cash and cash equivalents at end of the period/i);
+  for (const block of [operations, assets, liabilities, flows, closingPanel]) {
+    const heading = block.slice(0, 145);
+    if (!heading.includes(dates.map(date => date.slice(0, 4)).join(" ")) ||
+      !/in millions/i.test(heading) || !/€|EUR/i.test(heading)) return null;
+  }
+  function amount(block: string, label: RegExp) {
+    const values = rowNumbers(block, label);
+    return values.length === 5 ? values[4] : NaN;
+  }
+  const sales = amount(operations, /total net sales/i);
+  const gross = amount(operations, /gross profit/i);
+  const cost = amount(operations, /total cost of sales/i);
+  const op = amount(operations, /income from operations/i);
+  const pretax = amount(operations, /income before income taxes/i);
+  const tax = amount(operations, /(?:income tax (?:expense|benefit)|(?:benefit from \(provision for\)|provision for) income taxes)/i);
+  const net = amount(operations, /\bnet income (?=[(\d—–-])/i);
+  const cash = amount(assets, /cash and cash equivalents/i);
+  const sti = amount(assets, /short-term investments/i);
+  const total = amount(assets, /total assets/i);
+  const debt = amount(liabilities, /long-term debt/i);
+  const equity = amount(liabilities, /total shareholders(?:&#8217;|['’])? equity/i);
+  const owed = amount(liabilities, /total liabilities/i);
+  const cfo = amount(flows, /net cash (?:provided by \(used in\)|used in \(provided by\)) operating activities/i);
+  const capex = amount(flows, /purchase of property, plant and equipment/i);
+  const closing = amount(closingPanel, /cash and cash equivalents at end of the period/i);
+  if (![sales, gross, cost, op, pretax, tax, net, cash, sti, total, debt, equity, owed, cfo, capex, closing].every(Number.isFinite)
+    || sales <= 0 || cash <= 0 || debt < 0 || sti < 0 || capex > 0 || closing !== cash
+    || Math.abs(total - owed - equity) > 0.25 || Math.abs(sales + cost - gross) > 0.25) return null;
+  return { end, filed, sales, gross, op, pretax, tax, net, cash, sti, debt, equity, cfo, capex,
+    eps: latest.reported, shares: latest.dilutedShares };
 }
