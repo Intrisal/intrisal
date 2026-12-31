@@ -1,11 +1,15 @@
-export function SignalDataWarning({ focusable = true }: { focusable?: boolean }) {
+export function SignalDataWarning({
+  focusable = true,
+  label = "Signal data warning",
+  message = "Some inputs were unavailable for this signal. See the Signal Guide for details.",
+}: { focusable?: boolean; label?: string; message?: string }) {
   return (
     <span
       className="stock-signal-warning"
       tabIndex={focusable ? 0 : undefined}
       role="img"
-      aria-label="Signal data warning"
-      data-tooltip="Some inputs were unavailable for this signal. See the Signal Guide for details."
+      aria-label={label}
+      data-tooltip={message}
     >
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

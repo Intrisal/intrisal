@@ -4235,12 +4235,33 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
           transform: translateY(-1px);
         }
       }
-      html:has(.sidenav, .platform-sky, dialog[aria-labelledby="manager-title"]) {
-        scrollbar-gutter: stable;
-        scrollbar-color: #c99124 #fff6d9;
-      }
-      html[data-theme="dark"]:has(.sidenav, .platform-sky, dialog[aria-labelledby="manager-title"]) {
-        scrollbar-color: #f6b644 #29261f;
+      .page-scrollbar { display: none; }
+      @media screen and (forced-colors: none) {
+        html:has(.page-scrollbar), .research-detail .portfolio-scroll, .research-detail .portfolio-table .positions { scrollbar-width: none; }
+        html:has(.page-scrollbar)::-webkit-scrollbar,
+        .portfolio-scroll::-webkit-scrollbar, .portfolio-table .positions::-webkit-scrollbar { display: none; }
+        .page-scrollbar.nested:not([hidden]) { position: absolute; z-index: 4; }
+        .page-scrollbar:not([hidden]) {
+          display: block;
+          position: fixed;
+          inset: 0 0 auto auto;
+          z-index: 100;
+          width: 14px;
+          touch-action: none;
+          user-select: none;
+          color: #c99124;
+        }
+        [data-theme="dark"] .page-scrollbar { color: #748299; }
+        body:has(.public-page[data-theme="light"]) .page-scrollbar { color: #c99124; }
+        body:has(.intrisal-home[data-theme="dark"]) .page-scrollbar { color: #748299; }
+        .page-scrollbar::before {
+          content: "";
+          position: absolute;
+          inset: 0 4px;
+          background: currentColor;
+          border-radius: 8px;
+        }
+        .page-scrollbar:is(:hover, :active)::before { inset-inline: 2px; }
       }
       /* Native dialogs and custom modals can overlap. Keep the page locked
          until the last active modal closes. */
@@ -4248,8 +4269,12 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         overflow: hidden;
         overscroll-behavior: none;
         scrollbar-gutter: stable;
+        &:has(.page-scrollbar) { scrollbar-gutter: auto; }
+        /* Locking the root stops body overflow from propagating to the viewport.
+           Keep the body from becoming a second scroll container. */
+        & > body { overflow: visible; }
+        & .page-scrollbar:not(.nested) { pointer-events: none; }
       }
-      html:has(.research-detail:modal) { background-color: #474a52; }
       :is(dialog:modal, [aria-modal="true"]) {
         overscroll-behavior: contain;
       }

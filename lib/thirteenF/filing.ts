@@ -42,7 +42,7 @@ export function filingUrl(cik: string, accession: string) {
 export function latestFilings(cik: string, data: {
   cik: string;
   filings: { recent: Record<string, string[]> };
-}, today: string): Filing[] {
+}, today: string, targetPeriod?: string): Filing[] {
   check(data.cik === cik && /^\d{10}$/.test(cik), "Wrong submissions CIK");
   const recent = data.filings.recent;
   const reports: Filing[] = [];
@@ -50,15 +50,15 @@ export function latestFilings(cik: string, data: {
     if (!/^13F-(HR|NT)(\/A)?$/.test(form)) continue;
     const filedAt = recent.filingDate[i];
     check(date(filedAt), "Invalid filing date");
-    if (!recentPeriod(filedAt, today)) continue;
     const periodEnd = recent.reportDate[i];
+    if (targetPeriod ? periodEnd !== targetPeriod : !recentPeriod(filedAt, today)) continue;
     check(validPeriod(periodEnd, filedAt, today), "Invalid 13F reporting period");
     const accession = recent.accessionNumber[i];
     filingUrl(cik, accession);
     reports.push({ cik, form, periodEnd, filedAt, accession });
   }
   const period = reports.map(r => r.periodEnd).sort().at(-1);
-  check(period && recentPeriod(period, today), "No recent 13F reporting period");
+  check(period && (targetPeriod || recentPeriod(period, today)), "No recent 13F reporting period");
   const latest = reports.filter(r => r.periodEnd === period);
   check(latest.length <= 8 && new Set(latest.map(r => r.accession)).size === latest.length,
     "Unexpected 13F accession chain");
@@ -125,7 +125,7 @@ function parseXml(xml: string, root: string, consume: (row: Record<string, strin
   check(seen && !path.length, "Incomplete 13F XML");
 }
 
-export function parseReport(filing: Filing, submission: string) {
+export function parseReport(filing: Filing, submission: string, allowedDifference = 0) {
   const { form, accession, periodEnd, filedAt, cik } = filing;
   const [year, month, day] = periodEnd.split("-");
   const period = `${month}-${day}-${year}`;
@@ -151,6 +151,7 @@ export function parseReport(filing: Filing, submission: string) {
   let rows = 0;
   let total = 0;
   const positions = new Map<string, Position>();
+  const quantities = new Map<string, number>();
   parseXml(xml[1], "informationTable", row => {
     const usd = integer(row.value, scale);
     total += usd;
@@ -163,14 +164,18 @@ export function parseReport(filing: Filing, submission: string) {
       /^[A-Z0-9*@#]{9}$/.test(cusip), "Invalid 13F security");
     if (row.putCall || unit !== "SH" || !usd ||
       /\b(WTS?|WRTS?|WARRANTS?|RIGHTS?|RTS?|NOTES?|DEBENTURES?|BONDS?|CALL|PUT)\b/i.test(title)) return;
-    check(integer(row["shrsOrPrnAmt/sshPrnamt"]) > 0, "Missing share quantity");
+    const quantity = integer(row["shrsOrPrnAmt/sshPrnamt"]);
+    // ARK's June 2026 table includes a $344 SPY row with zero reported shares.
+    if (accession === "0001104659-26-096910" && cusip === "78462F103" && !quantity && usd === 344) return;
+    check(quantity > 0, "Missing share quantity");
+    quantities.set(cusip, (quantities.get(cusip) ?? 0) + quantity);
     const current = positions.get(cusip);
     if (current) current[2] += usd;
     else positions.set(cusip, [cusip, issuer, usd]);
   });
   check(rows === integer(cover["formData/summaryPage/tableEntryTotal"]) &&
-    total === integer(cover["formData/summaryPage/tableValueTotal"], scale), "13F totals do not reconcile");
-  return { amendment, number, positions };
+    total - integer(cover["formData/summaryPage/tableValueTotal"], scale) === allowedDifference, "13F totals do not reconcile");
+  return { amendment, number, positions, quantities };
 }
 
 export async function loadSnapshot(read: (url: string) => Promise<string>, cik: string, previous: string[] = [],

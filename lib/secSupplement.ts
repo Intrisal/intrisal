@@ -37,6 +37,15 @@ export function supplementalEps(ticker: string, filing: EdgarFundamentals, eps: 
 const reviewedRoic: Record<string, QuarterlySeries> = require("../data/sec-roic.json");
 
 export function supplementalCharts(ticker: string, charts: FundamentalCharts, quarterly: boolean) {
+  // ACN's December 3 cover lists 670,964,297 Class A and 300,673 Class X shares.
+  // https://www.sec.gov/Archives/edgar/data/1467373/000146737326000057/acn-20261130.htm
+  const counts = charts.sharesOutstanding;
+  if (ticker === "ACN" && counts?.ends.at(-1) === "2026-08-31" && counts.values.at(-1) === 0.669023487) {
+    charts = { ...charts, sharesOutstanding: {
+      ends: [...counts.ends, "2026-11-30"],
+      values: [...counts.values, 0.671264970],
+    } };
+  }
   // Existing projections predate these optional charts. The UI also checks
   // each series against the latest reported period before displaying it.
   if (!quarterly && !charts.capitalMetrics) {

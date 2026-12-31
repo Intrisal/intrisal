@@ -10,13 +10,13 @@ const readRatios = unstable_cache(async (ticker: string, currency: ReportingCurr
   const quoteCurrency = marketstackSymbol(ticker).endsWith(".TO") ? "CAD" : "USD";
   const history = await readCachedPrices(ticker, true).catch(() => null);
   return loadFundamentalRatios(ticker, currency, true, frequency === "annual", history, frequency === "quarterly", false, currency === quoteCurrency);
-}, ["fundamental-ratios-v18"], {
+}, ["fundamental-ratios-v19"], {
   revalidate: 86400, tags: ["fundamental-ratios", "stock-prices"],
 });
 
 function readStoredCharts(ticker: string, quarterly: boolean) {
   const select = quarterly ? "quarterly_charts,quarterly_currency,latest_period" : "charts,quarterly_charts,quarterly_currency,latest_period";
-  return unstable_cache(() => readFundamentalProjection(ticker, select), ["fundamental-charts-v9", ticker, select], {
+  return unstable_cache(() => readFundamentalProjection(ticker, select), ["fundamental-charts-v10", ticker, select], {
     revalidate: 300, tags: ["fundamental-projection:" + ticker],
   })();
 }

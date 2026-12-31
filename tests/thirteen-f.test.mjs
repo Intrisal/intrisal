@@ -24,6 +24,22 @@ function load(name, overrides = {}) {
 }
 
 const { latestFilings, loadSnapshot, parseReport } = load("lib/thirteenF/filing");
+
+test("each investor has consecutive quarterly holdings for Changes", () => {
+  const read = createRequire(import.meta.url);
+  const archive = read("../lib/thirteenF/history.json");
+  const comparisons = read("../lib/thirteenF/comparisons.json");
+  for (const cik of Object.keys(read("../lib/thirteenF/managers.json"))) {
+    const [current, prior] = comparisons[cik] ?? archive[Number(cik)];
+    const days = (Date.parse(current.date) - Date.parse(prior.date)) / 86400000;
+    assert.ok(days >= 89 && days <= 92, cik);
+    for (const report of [current, prior]) {
+      const rows = report.positions.filter(row => !row.option);
+      assert.ok(rows.length && rows.every(row => row.value > 0 && row.shares > 0), cik);
+      assert.equal(new Set(rows.map(row => row.code)).size, rows.length, cik);
+    }
+  }
+});
 const { peerPortfolios } = load("lib/thirteenF/catalog");
 const cik = "0001067983";
 const original = {

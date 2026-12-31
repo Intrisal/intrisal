@@ -7,7 +7,7 @@ import { readSessionAccount } from "@/lib/sessionAccount";
 import { peerPortfolios } from "@/lib/thirteenF/catalog";
 
 import history from "@/lib/thirteenF/history.json";
-import house from "@/lib/thirteenF/house.json";
+import comparisons from "@/lib/thirteenF/comparisons.json";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   }).catch(() => []);
   const managers = peerPortfolios(rows.map(row => row.snapshot));
   const disclosures = new URL(request.url).searchParams.has("disclosures")
-    ? { history, house: process.env.NODE_ENV === "development" ? house : [] }
+    ? { history: { ...comparisons, ...history } }
     : undefined;
   return managers.length ? json({ managers, disclosures }) : json({ managers: [], error: "No recent verified holdings" }, 503);
 }

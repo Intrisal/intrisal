@@ -317,8 +317,10 @@ export function StrongBuysPanel({
             </>}
           </p>}
         </div>
-        {portfolios && <button type="button" className="manager-link" onClick={() => switchView(false)}>
-          ← Back to stocks
+        {portfolios && <button type="button" className="manager-link" aria-label="Back to stocks" title="Back to stocks" onClick={() => switchView(false)}>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20 12H4m7-7-7 7 7 7" />
+          </svg>
         </button>}
         {!portfolios && <div className="signal-history-controls">
           <div className="signal-history-filter-wrap" ref={filtersRef}>

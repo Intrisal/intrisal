@@ -2799,7 +2799,8 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
   .layout:not(.home) .watch-strip:has(button.list-tile) .watch-row {
     --step: calc(var(--watch-button-size) + 6px);
     max-height: min(calc(8 * var(--step) - 6px), var(--watch-row-fit));
-    /* The 6px inset matches the gap between shortcuts, leaving room for hover without revealing a neighbor. */
+    /* Clip halfway through the gap so a scaled neighbor stays hidden at the snap point. */
+    clip-path: inset(3px 0);
     box-sizing: content-box;
     padding: 6px 8px;
     margin: -6px -8px;
@@ -2828,6 +2829,7 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
   @media (max-height: 446px) {
     .layout:not(.home) .watch-strip .watch-row {
       max-height: var(--watch-row-fit);
+      clip-path: inset(3px 0);
       box-sizing: content-box;
       padding: 6px 8px;
       margin: -6px -8px;

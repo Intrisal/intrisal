@@ -1430,7 +1430,9 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     const capex = roicOnly ? new Map<string, number>() : amounts(capexTags, true);
     const ttmCfo = !roicOnly && !annual ? trailingCashFlow(cfoTags) : null;
     const reportedShares = history ? new Map(reportedShareObservations(facts)) : new Map<string, number>();
-    const savedShares = (savedShareData?.default as Record<string, ShareObservation[]> | undefined)?.[ticker] ?? [];
+    // JSON is exposed directly by CommonJS builds and under default by ESM.
+    const savedCounts = (savedShareData?.default ?? savedShareData) as Record<string, ShareObservation[]> | null;
+    const savedShares = savedCounts?.[ticker] ?? [];
     const backedShareCounts = new Map(reportedShares);
     if (history && savedShares.length) {
       const referenceFor = shareCountReference(facts);

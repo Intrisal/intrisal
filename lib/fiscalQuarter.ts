@@ -92,3 +92,16 @@ export function currentFundamentalHistory(dates: string[], values: number[], lat
   if (start === end) return empty;
   return { dates: dates.slice(start, end + 1), values: values.slice(start, end + 1) };
 }
+
+// Share counts can be reported less often than revenue. Keep the actual filing
+// dates and stop at gaps instead of carrying a count into a later quarter.
+export function reportedShareHistory(dates: string[], values: number[], latest: string, annual: boolean) {
+  const current = currentFundamentalHistory(dates, values, latest, annual);
+  if (current.dates.length || !latest || dates.length !== values.length) return current;
+  for (let end = dates.findLastIndex(date => date <= latest); end >= 1; end--) {
+    const yearly = annual || isAnnualSeries(dates.slice(end - 1, end + 1));
+    const series = currentFundamentalHistory(dates, values, dates[end], yearly);
+    if (series.dates.length) return series;
+  }
+  return current;
+}

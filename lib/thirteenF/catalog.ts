@@ -46,7 +46,7 @@ export function peerPortfolios(live: unknown[], today = new Date().toISOString()
     const total = positions.reduce((sum, [, , usd]) => sum + usd, 0);
     const holdings = positions.map(([cusip, issuer, usd]) => {
       const ticker = byCusip.get(cusip) ?? null;
-      return { ticker, name: displayCompanyName(ticker ?? "", issuer), weight: (usd / total) * 100 };
+      return { ticker, name: displayCompanyName(ticker ?? "", issuer), value: usd, weight: (usd / total) * 100 };
     });
     return [{ cik, name, periodEnd, filedAt, url: filingUrl(cik, accessions.at(-1)!) + "-index.htm", holdings }];
   });

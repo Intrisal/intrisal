@@ -18,6 +18,10 @@ export function brandLogoUrl(ticker: string, size = 256): string | null {
   return `https://cdn.brandfetch.io/ticker/${encodeURIComponent(logoTicker)}/w/${size}/h/${size}/theme/light/icon.png/fallback/lettermark?c=${encodeURIComponent(CLIENT_ID)}`;
 }
 
+export function organizationLogoUrl(domain: string) {
+  return CLIENT_ID ? `https://cdn.brandfetch.io/${domain}/w/128/h/128/theme/light/icon.png/fallback/404?c=${encodeURIComponent(CLIENT_ID)}` : null;
+}
+
 export function hasBrandfetchClientId() {
   return Boolean(CLIENT_ID);
 }

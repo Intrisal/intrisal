@@ -880,6 +880,15 @@ test("quarterly segments must reconcile and share units can differ from dollars"
   assert.equal(parse(html.replace("Q4 26", "FY 26")).metrics["East Segment Revenue"], undefined);
 });
 
+test("share history preserves dated filings without filling missing quarters", () => {
+  const { reportedShareHistory } = load("fiscalQuarter");
+  const dates = ["2026-05-31", "2026-08-31"];
+  assert.deepEqual(reportedShareHistory([...dates, "2027-02-28"], [1, 2, 3], "2027-02-28", false).dates, dates);
+  assert.deepEqual(reportedShareHistory(dates, [0.667, 0.669], "2026-11-30", false).dates, dates);
+  assert.deepEqual(reportedShareHistory(dates, [0.667, 0.669], "2026-05-31", false).dates, []);
+  assert.deepEqual(reportedShareHistory(["2024-10-31", "2025-10-31"], [1, 2], "2026-01-31", false).values, [1, 2]);
+});
+
 test("Fundamental charts require a current uninterrupted suffix", () => {
   const { currentFundamentalHistory: history } = load("fiscalQuarter");
   const dates = ["2024-09-01", "2024-11-24", "2025-05-11", "2025-08-31", "2025-11-23"];

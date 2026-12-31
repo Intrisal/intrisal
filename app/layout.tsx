@@ -5,6 +5,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { HoldingsSessionProvider } from "@/components/HoldingsSession";
 import { PerformanceInsights } from "@/components/PerformanceInsights";
 import { SiteTooltip } from "@/components/SiteTooltip";
+import { PageScrollbar } from "@/components/PageScrollbar";
 import { ROUTE_BOOT_SCRIPT } from "@/lib/routeTransition";
 import "./globals.css";
 
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <Script id="route-boot" strategy="beforeInteractive">{ROUTE_BOOT_SCRIPT}</Script>
         <HoldingsSessionProvider>{children}</HoldingsSessionProvider>
+        <PageScrollbar />
         <SiteTooltip />
         <Analytics />
         {process.env.VERCEL_ENV === "production" && <PerformanceInsights />}

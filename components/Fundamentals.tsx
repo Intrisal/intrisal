@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { availableChartRanges } from "@/components/ChartRangeControl";
 import type { CompanySnapshot } from "@/lib/companyData";
 import type { loadFundamentalRatios, ReportingCurrency } from "@/lib/edgar";
-import { currentFundamentalHistory, DAY_MS, isAnnualSeries, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
+import { currentFundamentalHistory, DAY_MS, isAnnualSeries, isFiscalQuarterGap, reportedShareHistory } from "@/lib/fiscalQuarter";
 import { fmt } from "@/lib/market";
 import { useCompanySnapshot } from "@/lib/useCompanyData";
 
@@ -685,7 +685,10 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
     // Keep the last formal chart, with its actual date, until the filing arrives.
     const through = preliminary && latest === preliminary.periodEnd && !metric.dates.includes(latest)
       && formalEnd && formalEnd < latest ? formalEnd : latest;
-    const history = currentFundamentalHistory(metric.dates, metric.values, through, annual);
+    const isShares = metric.unit === "shareCount";
+    const history = isShares ? reportedShareHistory(metric.dates, metric.values, through, annual)
+      : currentFundamentalHistory(metric.dates, metric.values, through, annual);
+    const lastCount = isShares && history.dates.at(-1);
     if (showReport && !history.dates.length) return null;
     const reason = metric.dates.length && !history.dates.length
       ? metric.dates.includes(through)
@@ -694,7 +697,8 @@ export function Fundamentals({ ticker, snapshot, loading, showUsd = false, quart
       : undefined;
     return <MetricCard key={metric.label} {...metric} {...history}
       unavailableMessage={("unavailableMessage" in metric && metric.unavailableMessage) || reason}
-      frequency={quarterly ? "quarterly" : reportedPeriods} />;
+      shareBasis={lastCount && lastCount < through ? "split adjusted · chart through " + lastCount : "shareBasis" in metric ? metric.shareBasis : undefined}
+      frequency={isShares && isAnnualSeries(history.dates) ? "annual" : quarterly ? "quarterly" : reportedPeriods} />;
   });
   return (
     <>
