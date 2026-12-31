@@ -37,6 +37,7 @@ export type MuseTag = {
   ticker: string; exposure: typeof disruptionLevels[number]; reason: string; counterpoint: string; disruptor: string; evidence: string;
   escalation_trigger?: string;
   business_model_risk?: typeof disruptionLevels[number];
+  business_risk_score?: number;
   primary_risk_driver?: string;
   de_escalation_trigger?: string;
   rating_change_explanation?: string;
@@ -112,6 +113,8 @@ function parseCyclicalityEvidence(row: Record<string, unknown>, asOf: string): M
 
 function parseBusinessModelRisk(row: Record<string, unknown>, asOf: string): Partial<MuseTag> | null {
   const risk = row.business_model_risk;
+  const score = row.business_risk_score;
+  if (score != null && (typeof score !== "number" || businessRiskBand(score) !== risk)) return null;
   if (!inList(risk, disruptionLevels) || risk !== row.exposure ||
     !text(row.primary_risk_driver, 400) || !text(row.rating_change_explanation, 800)) return null;
   if (risk !== "insufficient-data" && (!text(row.escalation_trigger, 600) || !text(row.de_escalation_trigger, 600))) return null;
@@ -147,6 +150,7 @@ function parseBusinessModelRisk(row: Record<string, unknown>, asOf: string): Par
   }
   return {
     business_model_risk: risk,
+    ...(typeof score === "number" && { business_risk_score: score }),
     primary_risk_driver: row.primary_risk_driver,
     rating_change_explanation: row.rating_change_explanation,
     primary_sources: sources,
@@ -234,4 +238,8 @@ export function parseMuseDelivery(value: unknown, today = new Date().toISOString
   if (tags.length === 0) return null;
   tags.sort((a, b) => a.ticker.localeCompare(b.ticker));
   return { run_id: value.run_id, as_of: asOf, rubric_version: value.rubric_version, kind, tags };
+}
+export function businessRiskBand(score: number): MuseTag["exposure"] | null {
+  if (!Number.isInteger(score) || score < 1 || score > 10) return null;
+  return score <= 2 ? "very-low" : score <= 4 ? "low" : score <= 7 ? "med" : "high";
 }

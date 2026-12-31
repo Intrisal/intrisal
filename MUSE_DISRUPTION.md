@@ -28,6 +28,8 @@ A small pilot cannot replace the active full snapshot.
 
 ## Risk Outlook rubric v3
 
+For scored reviews, include an integer `business_risk_score` from 1 to 10. Set both `business_model_risk` and `exposure` from the score. Use 1–2 for `very-low`, 3–4 for `low`, 5–7 for `med`, and 8–10 for `high`. Omit the score for insufficient data. Review any change to High before publishing because it triggers the force-sell rule.
+
 Send the Muse v3 envelope with `run_id`, `as_of_date`, `rubric_version: "rubric-v3"`, `model`, `diff_summary`, and `updates`. Set `run_type` to `quarterly_snapshot` for a full snapshot or `interim_update` for whole records for the affected tickers. Publish the full v3 snapshot before sending v3 interim updates.
 
 Each row uses the v2 risk levels under `business_model_risk` and mirrors the same value in `exposure`. Include `primary_risk_driver`, `reason`, `counterpoint`, `escalation_trigger`, `de_escalation_trigger`, and `rating_change_explanation`. Sources have `title`, `date` (publication date), and an HTTPS `url`. Medium and High require a dated primary source. Watch applies to sourced High ratings.

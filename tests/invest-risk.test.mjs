@@ -22,6 +22,18 @@ function load(name, mocks = {}) {
 }
 
 const { quarterlyRisk, assessRisk, selectSuggestions } = load("@/lib/investRisk");
+
+test("risk bands and saved scores use the same cutoffs", () => {
+  const { businessRiskBand } = load("@/lib/museDisruption");
+  assert.deepEqual([0,1,2,3,4,5,6,7,8,9,10,11,5.5].map(businessRiskBand),
+    [null,"very-low","very-low","low","low","med","med","med","high","high","high",null,null]);
+  const { businessRiskScore } = load("@/lib/businessRiskScore", {
+    "@/data/business-risk-score-pilot.json": { default: { asOf: "2026-12-21", scores: { DOC: 5 } } },
+  });
+  assert.deepEqual(businessRiskScore("DOC", "very-low", "2026-12-15"), { value: 5, band: "med", mismatch: true });
+  assert.equal(businessRiskScore("DOC", "low", "2026-12-22"), null);
+  assert.equal(businessRiskScore("DOC", "high", "2026-12-22", 8).value, 8);
+});
 const now = Date.parse("2026-12-17T23:00:00Z");
 const dates = ["2026-09-30", "2026-06-30", "2026-03-31", "2025-12-31",
   "2025-09-30", "2025-06-30", "2025-03-31", "2024-12-31"];

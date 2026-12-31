@@ -140,7 +140,7 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
   const riskLevel = tag.business_model_risk ?? tag.exposure;
   const beta = result.sensitivityData?.beta ?? undefined;
   const sensitivity = beta === undefined ? null : beta < .85 ? "low" : beta <= 1.1 ? "med" : "high";
-  const score = isV3 ? businessRiskScore(ticker, riskLevel, tag.tagged_date) : null;
+  const score = isV3 ? businessRiskScore(ticker, riskLevel, tag.tagged_date, tag.business_risk_score) : null;
   const exposureAvailable = riskLevel !== "insufficient-data";
   const cycleAvailable = tag.cyclicality !== "insufficient-data";
   if (!exposureAvailable && !cycleAvailable) return watchlist ? <span aria-label="Business Model Risk unavailable">—</span> : fallback;
@@ -197,14 +197,14 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
             <small>{riskTitle}</small><b>{risk}</b>
             {score ? (
               <span className="context-score" role="meter" aria-label="Business Model Risk score"
-                aria-valuemin={1} aria-valuemax={10} aria-valuenow={score.value}
-                aria-valuetext={`${score.value} out of 10${score.estimated ? ", rating-based estimate" : ""}`}>
+                aria-valuemin={0} aria-valuemax={10} aria-valuenow={score.value}
+                aria-valuetext={`${score.value} out of 10, ${businessRiskLabels[score.band]}`}>
                 <span className="context-score-caption">
-                  <span>Risk score{score.estimated ? " (est.)" : ""}</span>
+                  <span>Risk score{score.mismatch && " · " + businessRiskLabels[score.band]}</span>
                   <strong>{score.value}/10</strong>
                 </span>
                 <span className="context-score-track" aria-hidden="true">
-                  <i style={{ left: ((score.value - 1) / 9) * 100 + "%" }} />
+                  <i style={{ left: score.value * 10 + "%" }} />
                 </span>
               </span>
             ) : isV3 && <small className="context-score">Score unavailable</small>}
