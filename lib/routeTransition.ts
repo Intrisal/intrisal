@@ -6,7 +6,7 @@ import { markComingFromAuth, resetLandingSkyDecision } from "@/components/landin
 
 export const ROUTE_FROM_LANDING_KEY = "intrisal-from-landing";
 
-/** Runs before first paint so a landing arrival never shows the finished home page. */
+/** Blocking inline boot: hide a landing arrival before the finished home page can paint. */
 export const ROUTE_BOOT_SCRIPT = `(function(){try{var r=window.matchMedia("(prefers-reduced-motion: reduce)").matches;if(!r&&sessionStorage.getItem("${ROUTE_FROM_LANDING_KEY}")==="1"){document.documentElement.classList.add("platform-arriving");}}catch(e){}})();`;
 
 export type RouteHop = "to-platform" | "to-landing";

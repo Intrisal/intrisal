@@ -6,37 +6,45 @@
 }
 
 /* Server HTML paints the shell before the arrival decision. Keep it hidden until that decision lands. */
-html.platform-arriving .shell:not(.platform-enter):not(.is-enter-ready) {
+html.platform-arriving .shell:not(.is-enter-ready),
+html.platform-arriving .platform-sky {
   opacity: 0;
-  transform: translate3d(28px, 10px, 0);
   pointer-events: none;
+}
+
+/* Arrival from the landing page: sky and UI fade in where they stay. */
+html.platform-arriving .platform-sky {
+  animation: platform-sky-fade-in 0.7s ease-out both;
 }
 
 .shell.platform-enter:not(.is-enter-ready) {
   opacity: 0;
-  transform: translate3d(28px, 10px, 0);
   pointer-events: none;
-  animation: platform-panel-pan-in 0.95s cubic-bezier(0.22, 0.82, 0.2, 1) 0.12s forwards;
+  animation: platform-ui-fade-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
 }
 
 .shell.is-enter-ready {
   opacity: 1;
-  transform: none;
   pointer-events: auto;
   animation: none;
 }
 
-@keyframes platform-panel-pan-in {
-  from { opacity: 0; transform: translate3d(36px, 12px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
+@keyframes platform-ui-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes platform-sky-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.platform-arriving .shell:not(.platform-enter):not(.is-enter-ready),
+  html.platform-arriving .shell:not(.is-enter-ready),
+  html.platform-arriving .platform-sky,
   .shell.platform-enter:not(.is-enter-ready),
   .shell.is-enter-ready {
     opacity: 1;
-    transform: none;
     pointer-events: auto;
     animation: none;
   }

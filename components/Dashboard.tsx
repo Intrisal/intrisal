@@ -714,7 +714,7 @@ export function Dashboard() {
     } catch {}
   }, []);
 
-  // Decide before paint — same timing model as AuthPageShell (sky pan + UI ride together).
+  // Decide before paint so a landing arrival can fade the sky and UI in place.
   useLayoutEffect(() => {
     const arrival = decidePlatformArrival();
     if (arrival !== "pan") document.documentElement.classList.remove("platform-arriving");
@@ -1465,7 +1465,6 @@ export function Dashboard() {
       <div
         className={
           "platform-sky" +
-          (enterFromLanding ? " is-sky-pan-right" : "") +
           (skyPhase !== "panning" ? " is-ready" : "")
         }
         aria-hidden="true"
