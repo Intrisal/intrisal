@@ -44,10 +44,10 @@ function loadDisruption(ticker: string) {
   const pending = disruptionRequests.get(ticker);
   if (pending) return pending;
   const request = fetch("/api/signals/disruption?muse=" + encodeURIComponent(ticker), { cache: "no-store" })
-    .then(response => response.ok ? response.json() as Promise<ContextResponse> : { tag: null, rubricVersion: null })
-    .catch(() => ({ tag: null, rubricVersion: null }))
+    .then(response => response.ok ? response.json() as Promise<ContextResponse> : { tag: null, rubricVersion: null, sensitivityData: undefined })
+    .catch(() => ({ tag: null, rubricVersion: null, sensitivityData: undefined }))
     .then(context => {
-      if (context.tag) disruptionCache.set(ticker, { ...context, expires: Date.now() + 60_000 });
+      if (context.tag || context.sensitivityData) disruptionCache.set(ticker, { ...context, expires: Date.now() + 60_000 });
       return context;
     })
     .finally(() => {
@@ -134,20 +134,23 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
   }, [ticker, onRiskLevel, onRiskFactors]);
 
   if (result?.ticker !== ticker && fallback) return <span className="stock-stat-unavailable" aria-label="Loading Risk Outlook">—</span>;
-  if (result?.ticker !== ticker || !result.tag) return watchlist ? <span aria-label="Business Model Risk unavailable">—</span> : fallback;
+  if (result?.ticker !== ticker) return watchlist ? <span aria-label="Business Model Risk unavailable">—</span> : fallback;
   const tag = result.tag;
   const isV3 = result.rubricVersion === businessModelRiskRubricVersion;
-  const riskTitle = isV3 ? "Business Model Risk" : result.rubricVersion === disruptionRiskRubricVersion ? "Disruption risk" : "Disruption exposure";
-  const riskLevel = tag.business_model_risk ?? tag.exposure;
-  const beta = result.sensitivityData?.beta ?? undefined;
-  const sensitivity = beta === undefined ? null : beta < .85 ? "low" : beta <= 1.1 ? "med" : "high";
-  const score = isV3 ? businessRiskScore(ticker, riskLevel, tag.tagged_date, tag.business_risk_score) : null;
-  const exposureAvailable = riskLevel !== "insufficient-data";
-  const cycleAvailable = tag.cyclicality !== "insufficient-data";
-  if (!exposureAvailable && !cycleAvailable) return watchlist ? <span aria-label="Business Model Risk unavailable">—</span> : fallback;
-  const earlyEvidence = tag.early_pressure_evidence;
-  const pressure = exposureAvailable && (isV3 ? !!earlyEvidence : tag.source?.event === "early_pressure");
-  const watch = riskLevel === "high" && tag.flag === "watch" && (isV3 ? !!tag.primary_sources?.length : !!tag.source);
+  const riskTitle = !result.rubricVersion || isV3 ? "Business Model Risk" : result.rubricVersion === disruptionRiskRubricVersion ? "Disruption risk" : "Disruption exposure";
+  const riskLevel = tag?.business_model_risk ?? tag?.exposure ?? "insufficient-data";
+  const beta = typeof result.sensitivityData?.beta === "number" ? result.sensitivityData.beta : null;
+  const sensitivity = beta === null ? null : beta < .85 ? "low" : beta <= 1.1 ? "med" : "high";
+  const score = isV3 && tag ? businessRiskScore(ticker, riskLevel, tag.tagged_date, tag.business_risk_score) : null;
+  const exposureAvailable = !!tag && riskLevel !== "insufficient-data";
+  const cycleAvailable = !!tag && tag.cyclicality !== "insufficient-data";
+  // Watchlist and Holdings keep the business-risk pill. The stock page still opens Market Sensitivity.
+  if (!exposureAvailable && !cycleAvailable && (watchlist || !infoTrigger)) {
+    return watchlist ? <span aria-label="Business Model Risk unavailable">—</span> : fallback;
+  }
+  const earlyEvidence = tag?.early_pressure_evidence;
+  const pressure = exposureAvailable && (isV3 ? !!earlyEvidence : tag?.source?.event === "early_pressure");
+  const watch = !!tag && riskLevel === "high" && tag.flag === "watch" && (isV3 ? !!tag.primary_sources?.length : !!tag.source);
   const status = pressure ? "Early Pressure" : watch ? (isV3 ? "Business Risk Watch" : "Disruption Watch") : null;
   function close() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) dialog.current?.close();
@@ -155,22 +158,23 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
   }
   const risk = businessRiskLabels[riskLevel];
   const buttonLabel = showRiskLabel ? (exposureAvailable ? `${risk} Risk` : "Risk unavailable") : watchlist ? risk : panelTitle;
-  const cyclePosition = tag.cyclicality === "med" || tag.cyclicality === "high" ? cycle[tag.cycle_position] : null;
-  const checks = tag.deterioration_count;
-  const showCycleExplanation = cycleAvailable || !!tag.overview?.cyclicality_reason;
-  const riskFields = (Object.keys(overviewHeadings) as ContextOverviewField[]).filter(field =>
+  const cycleLevel = tag?.cyclicality ?? "insufficient-data";
+  const cyclePosition = tag && (cycleLevel === "med" || cycleLevel === "high") ? cycle[tag.cycle_position] : null;
+  const checks = tag?.deterioration_count ?? null;
+  const showCycleExplanation = cycleAvailable || !!tag?.overview?.cyclicality_reason;
+  const riskFields = tag ? (Object.keys(overviewHeadings) as ContextOverviewField[]).filter(field =>
     !!tag[field] && (field === "cyclicality_reason" ? showCycleExplanation : exposureAvailable),
-  );
+  ) : [];
   const overview = riskFields.map(field => {
-    const full = tag[field] ?? "";
-    return { field, full, summary: overviewText(field, full, tag.overview?.[field]) };
+    const full = tag?.[field] ?? "";
+    return { field, full, summary: overviewText(field, full, tag?.overview?.[field]) };
   });
   const riskSummaries = overview.filter(item => item.field !== "cyclicality_reason" && item.summary !== null);
   const hasBothTriggers = riskSummaries.some(item => item.field === "escalation_trigger") &&
     riskSummaries.some(item => item.field === "de_escalation_trigger");
   const economicDriver = overview.find(item => item.field === "cyclicality_reason");
   const expandedNotes = overview.filter(item => item.summary !== item.full);
-  const cycleEvidence = tag.cyclicality_evidence;
+  const cycleEvidence = tag?.cyclicality_evidence;
   return <>
     {infoTrigger && <span className="context-risk-label" data-risk={riskLevel} style={{ color: "var(--risk)" }}>{buttonLabel}</span>}
     <button type="button" className={infoTrigger ? "signal-history-toggle" : "context-trigger"} data-risk={riskLevel} aria-haspopup="dialog"
@@ -193,7 +197,7 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
           </div>
           <button type="button" aria-label="Close Risk Outlook" onClick={close}>×</button>
         </header>
-        <div className="cmp-matchup" data-beta={sensitivity ? "true" : undefined}>
+        <div className="cmp-matchup" data-beta="true">
           <div>
             <small>{riskTitle}</small><b>{risk}</b>
             {score ? (
@@ -208,30 +212,33 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
                   <i style={{ left: score.value * 10 + "%" }} />
                 </span>
               </span>
-            ) : isV3 && <small className="context-score">Score unavailable</small>}
+            ) : isV3 && tag && <small className="context-score">Score unavailable</small>}
           </div>
           <div>
             <small>Cyclicality</small>
-            <b className="context-cycle-level" data-risk={tag.cyclicality}>{sensitivityLevels[tag.cyclicality]}</b>
+            <b className="context-cycle-level" data-risk={cycleLevel}>{sensitivityLevels[cycleLevel]}</b>
             {cycleAvailable && (
-              <span className="context-score context-cycle-scale" data-risk={tag.cyclicality} aria-hidden="true">
+              <span className="context-score context-cycle-scale" data-risk={cycleLevel} aria-hidden="true">
                 <span className="context-score-caption"><span>Low</span><span>Med</span><span>High</span></span>
                 <span className="context-score-track">
-                  <i style={{ left: tag.cyclicality === "high" ? "100%" : tag.cyclicality === "med" ? "50%" : "0%" }} />
+                  <i style={{ left: cycleLevel === "high" ? "100%" : cycleLevel === "med" ? "50%" : "0%" }} />
                 </span>
               </span>
             )}
           </div>
-        {beta !== undefined && sensitivity && <div title="Weekly returns over three years">
+          <div title="Weekly returns over three years">
             <small>Market Sensitivity</small>
-            <b className="context-cycle-level" data-risk={sensitivity}>{sensitivity === "med" ? "Average" : sensitivityLevels[sensitivity]}</b>
-            <span className="context-score context-cycle-scale" data-risk={sensitivity}>
-              <span className="context-score-caption"><span>Beta vs {result.sensitivityData?.benchmark}</span><strong>{beta.toFixed(2)}</strong></span>
-              <span className="context-score-track" aria-hidden="true">
-                <i style={{ left: sensitivity === "high" ? "100%" : sensitivity === "med" ? "50%" : "0%" }} />
+            <b className="context-cycle-level" data-risk={sensitivity ?? "insufficient-data"}>{sensitivity ? (sensitivity === "med" ? "Average" : sensitivityLevels[sensitivity]) : "Unavailable"}</b>
+            {sensitivity && beta !== null && (
+              <span className="context-score context-cycle-scale" data-risk={sensitivity}>
+                <span className="context-score-caption"><span>Beta vs {result.sensitivityData?.benchmark}</span><strong>{beta.toFixed(2)}</strong></span>
+                <span className="context-score-track" aria-hidden="true">
+                  <i style={{ left: sensitivity === "high" ? "100%" : sensitivity === "med" ? "50%" : "0%" }} />
+                </span>
               </span>
-            </span>
-          </div>}</div>
+            )}
+          </div>
+        </div>
         {riskSummaries.length > 0 && <section className="context-pair">
           {riskSummaries.map(({ field, summary }) => {
             const trigger = field === "escalation_trigger" || field === "de_escalation_trigger";
@@ -250,7 +257,7 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
           {economicDriver?.summary && <p>{economicDriver.summary}</p>}
           {cyclePosition && <p>{cyclePosition}</p>}
         </section>}
-        <section>
+        {tag && <section>
           <div className="context-row"><h3>Financial checks</h3>
             <strong>{checks === null ? "Unavailable" : checks + " of 4 flagged"}</strong>
           </div>
@@ -263,8 +270,8 @@ export function MuseDisruptionContext({ ticker, watchlist = false, showRiskLabel
             })}
           </div>}
           {tag.financial_period && <small>Recent quarter · <time dateTime={tag.financial_period}>{tag.financial_period}</time></small>}
-        </section>
-        {(exposureAvailable || cycleEvidence || expandedNotes.length > 0) && <details>
+        </section>}
+        {tag && (exposureAvailable || cycleEvidence || expandedNotes.length > 0) && <details>
           <summary>Full analysis and sources</summary>
           {expandedNotes.map(({ field, full }) => <p key={field}>
             <strong>{overviewHeadings[field]}</strong>{full}

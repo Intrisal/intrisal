@@ -27,8 +27,14 @@ export async function GET(request: Request) {
   const ticker = new URL(request.url).searchParams.get("muse");
   if (ticker !== null) {
     if (!/^[A-Z0-9][A-Z0-9.-]{0,14}$/.test(ticker)) return NextResponse.json({ error: "Invalid ticker" }, { status: 400 });
+    const stockSensitivity = !isKnownFund(ticker)
+      ? sensitivityData(ticker).catch(() => null)
+      : Promise.resolve(null);
     if (isMuseArchiveTicker(ticker)) {
-      return NextResponse.json({ tag: null, rubricVersion: null }, { headers: { "Cache-Control": "private, no-store" } });
+      return NextResponse.json(
+        { tag: null, rubricVersion: null, sensitivityData: await stockSensitivity },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
     }
     try {
       const previewFile = process.env.NODE_ENV === "development" ? process.env.MUSE_STOCK_CONTEXT_PREVIEW_FILE : undefined;
@@ -38,16 +44,18 @@ export async function GET(request: Request) {
           return NextResponse.json({ error: "Invalid Risk Outlook preview" }, { status: 503 });
         }
         return NextResponse.json(
-          { tag: delivery.tags.find(tag => tag.ticker === ticker) ?? null, rubricVersion: delivery.rubric_version, preview: true, sensitivityData: await sensitivityData(ticker).catch(() => null) },
+          { tag: delivery.tags.find(tag => tag.ticker === ticker) ?? null, rubricVersion: delivery.rubric_version, preview: true, sensitivityData: await stockSensitivity },
           { headers: { "Cache-Control": "private, no-store" } },
         );
       }
-      const snapshot = await adminData<{ tag: MuseTag; as_of: string; rubric_version: string } | null>(
-        "rpc/read_muse_disruption", { body: { p_ticker: ticker } },
-      );
+      const [snapshot, sensitivity] = await Promise.all([
+        adminData<{ tag: MuseTag; as_of: string; rubric_version: string } | null>(
+          "rpc/read_muse_disruption", { body: { p_ticker: ticker } },
+        ),
+        stockSensitivity,
+      ]);
       return NextResponse.json(
-        { tag: snapshot?.tag ?? null, rubricVersion: snapshot?.rubric_version ?? null,
-          sensitivityData: snapshot?.tag && !isKnownFund(ticker) ? await sensitivityData(ticker).catch(() => null) : null },
+        { tag: snapshot?.tag ?? null, rubricVersion: snapshot?.rubric_version ?? null, sensitivityData: sensitivity },
         { headers: { "Cache-Control": "private, no-store" } },
       );
     } catch {
