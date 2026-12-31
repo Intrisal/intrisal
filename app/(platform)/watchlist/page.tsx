@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-
+/** The platform Dashboard renders the Watchlist view for this route. */
 export default function WatchlistPage() {
-  redirect("/mystocks/watchlist");
+  return null;
 }

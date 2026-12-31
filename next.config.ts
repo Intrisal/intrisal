@@ -22,9 +22,14 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   async redirects() {
-    return ["/strong-buys", "/signalscreener"].map(source => ({
-      source, destination: "/research", permanent: true,
-    }));
+    return [
+      ...["/strong-buys", "/signalscreener"].map(source => ({
+        source, destination: "/research", permanent: true,
+      })),
+      { source: "/mystocks", destination: "/watchlist", permanent: true },
+      { source: "/mystocks/watchlist", destination: "/watchlist", permanent: true },
+      { source: "/mystocks/holdings", destination: "/holdings", permanent: true },
+    ];
   },
   async headers() {
     // Observe a proposed script policy before enabling it for authenticated pages.

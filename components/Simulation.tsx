@@ -1910,7 +1910,7 @@ export function SimulationPanels({
                         ? "Already added" : "Use saved target weights"}</small>
                     </button>
                   ) : (
-                    <Link href="/mystocks/holdings">Add Holdings<small>Open Holdings to add positions</small></Link>
+                    <Link href="/holdings">Add Holdings<small>Open Holdings to add positions</small></Link>
                   )}
                 </div>
               </div>
