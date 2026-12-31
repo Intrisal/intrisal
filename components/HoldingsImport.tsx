@@ -23,6 +23,7 @@ import {
   previewRowsToPositions,
   recognizeHoldingsScreenshot,
   reclassifyHoldingCoverage,
+  repairImportedShareDecimals,
   saveColumnMapping,
   screenshotBrokerLabel,
   setPlatformHoldingTickers,
@@ -41,6 +42,7 @@ import {
   type ParsedCsv,
 } from "@/lib/holdingsImport";
 import { displayCompanyName } from "@/lib/market";
+import { peekHoldingsQuotes } from "@/lib/holdingsMarket";
 
 let platformTickersReady: Promise<void> | null = null;
 
@@ -62,9 +64,18 @@ function loadPlatformHoldingTickers() {
   return platformTickersReady;
 }
 
-async function loadHedgeContext(rows: ImportPreviewRow[]) {
-  const symbols = [...new Set(rows.filter(row => row.currency === "CAD" && row.ticker).map(row => row.ticker))].slice(0, 60);
-  if (!symbols.length) return {};
+function quotesFromHoldingsCatalog() {
+  return Object.fromEntries(
+    Object.entries(peekHoldingsQuotes().quotes ?? {})
+      .map(([ticker, quote]) => [ticker, quote.price])
+      .filter((entry): entry is [string, number] => typeof entry[1] === "number" && entry[1] > 0),
+  );
+}
+
+async function loadHedgeContext(rows: ImportPreviewRow[], allTickers = false) {
+  const peeked = quotesFromHoldingsCatalog();
+  const symbols = [...new Set(rows.filter(row => row.ticker && (allTickers || row.currency === "CAD")).map(row => row.ticker))].slice(0, 60);
+  if (!symbols.length) return { quotes: peeked };
   try {
     const [quotesResponse, fxResponse] = await Promise.all([
       fetch(`/api/market/quotes?symbols=${encodeURIComponent(symbols.join(","))}`),
@@ -73,18 +84,26 @@ async function loadHedgeContext(rows: ImportPreviewRow[]) {
     const quotesBody = quotesResponse.ok
       ? await quotesResponse.json() as { quotes?: Record<string, { price?: number }> }
       : null;
+    const catalogBody = quotesResponse.ok
+      ? null
+      : await fetch("/api/market/holdings-quotes").then(async response => response.ok
+        ? await response.json() as { quotes?: Record<string, { price?: number }> }
+        : null).catch(() => null);
     const fxBody = fxResponse.ok ? await fxResponse.json() as { cadPerUsd?: number } : null;
-    const quotes = Object.fromEntries(
-      Object.entries(quotesBody?.quotes ?? {})
-        .map(([ticker, quote]) => [ticker, quote.price])
-        .filter((entry): entry is [string, number] => typeof entry[1] === "number" && entry[1] > 0),
-    );
+    const quotes = {
+      ...peeked,
+      ...Object.fromEntries(
+        Object.entries({ ...catalogBody?.quotes, ...quotesBody?.quotes })
+          .map(([ticker, quote]) => [ticker, quote.price])
+          .filter((entry): entry is [string, number] => typeof entry[1] === "number" && entry[1] > 0),
+      ),
+    };
     return {
       quotes,
       cadPerUsd: typeof fxBody?.cadPerUsd === "number" ? fxBody.cadPerUsd : null,
     };
   } catch {
-    return {};
+    return { quotes: peeked };
   }
 }
 
@@ -238,11 +257,11 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
   }
 
   function applyScreenshotRows(extracted: ImportPreviewRow[], brokerId?: string | null) {
-    hedgeContext.current = { broker: brokerId };
-    setRows(classifyImportRows(extracted, hedgeContext.current));
-    void Promise.all([loadPlatformHoldingTickers(), loadHedgeContext(extracted)]).then(([, hedge]) => {
+    hedgeContext.current = { ...hedgeContext.current, broker: brokerId };
+    setRows(classifyImportRows(repairImportedShareDecimals(extracted, hedgeContext.current.quotes ?? {}), hedgeContext.current));
+    void Promise.all([loadPlatformHoldingTickers(), loadHedgeContext(extracted, true)]).then(([, hedge]) => {
       hedgeContext.current = { ...hedge, broker: brokerId };
-      setRows(current => classifyImportRows(current, hedgeContext.current));
+      setRows(current => classifyImportRows(repairImportedShareDecimals(current, hedge.quotes ?? {}), hedgeContext.current));
     });
     setError("");
     setReviewed(false);
@@ -294,9 +313,12 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
       const preview = buildImportPreview(result.rows, existing, { broker: result.brokerId });
       setOcrStatus("Opening the review");
       setOcrProgress(1);
+      const hedge = await loadHedgeContext(preview.rows, true);
+      const repaired = repairImportedShareDecimals(preview.rows, hedge.quotes ?? {});
       const remain = 640 - (Date.now() - readStarted);
       if (remain > 0) await new Promise(resolve => window.setTimeout(resolve, remain));
-      applyScreenshotRows(preview.rows, result.brokerId);
+      hedgeContext.current = { ...hedge, broker: result.brokerId };
+      applyScreenshotRows(repaired, result.brokerId);
       setScreenshotBroker(result.brokerId);
       setOcrStatus("");
       setOcrProgress(0);
@@ -620,7 +642,7 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
                   <span role="columnheader">Keep</span>
                   <span role="columnheader">Holding</span>
                   <span role="columnheader">Shares</span>
-                  <span role="columnheader">Avg</span>
+                  <span role="columnheader">Avg price</span>
                   <span role="columnheader">CCY</span>
                 </div>
                 {reviewRows.map(row => {
@@ -673,56 +695,65 @@ export function HoldingsImportDialog({ existing, disabled, intent = null, onClos
                             )}
                           </div>
                         </div>
-                        <input
-                          className="hold-import-shares"
-                          type="text"
-                          inputMode="decimal"
-                          value={String(row.shares)}
-                          disabled={busy}
-                          aria-label="Shares"
-                          onChange={event => {
-                            const shares = Number(event.target.value);
-                            const nextShares = Number.isFinite(shares) ? shares : row.shares;
-                            updateRow(index, {
-                              shares: nextShares,
-                              ...coveragePatch(row, row.ticker, nextShares),
-                              confidence: "high",
-                            });
-                          }}
-                        />
-                        <input
-                          className="hold-import-avg"
-                          type="text"
-                          inputMode="decimal"
-                          value={row.avgCost ?? ""}
-                          placeholder="Optional"
-                          disabled={busy}
-                          aria-label="Average price"
-                          onChange={event => {
-                            const raw = event.target.value.trim();
-                            if (!raw) {
-                              updateRow(index, { avgCost: null });
-                              return;
-                            }
-                            const avgCost = Number(raw);
-                            updateRow(index, { avgCost: Number.isFinite(avgCost) ? avgCost : row.avgCost });
-                          }}
-                        />
-                        <select
-                          className="hold-import-ccy"
-                          value={row.currency ?? ""}
-                          disabled={busy}
-                          aria-label="Currency"
-                          onChange={event => updateRow(index, {
-                            currency: event.target.value === "USD" || event.target.value === "CAD"
-                              ? event.target.value
-                              : null,
-                          })}
-                        >
-                          <option value="">{EMPTY_OPTION}</option>
-                          <option value="USD">USD</option>
-                          <option value="CAD">CAD</option>
-                        </select>
+                        <label className="hold-import-metric hold-import-shares-field">
+                          <span>Shares</span>
+                          <input
+                            className="hold-import-shares"
+                            type="text"
+                            inputMode="decimal"
+                            value={String(row.shares)}
+                            disabled={busy}
+                            aria-label="Shares"
+                            onChange={event => {
+                              const shares = Number(event.target.value);
+                              const nextShares = Number.isFinite(shares) ? shares : row.shares;
+                              updateRow(index, {
+                                shares: nextShares,
+                                ...coveragePatch(row, row.ticker, nextShares),
+                                confidence: "high",
+                              });
+                            }}
+                          />
+                        </label>
+                        <label className="hold-import-metric hold-import-avg-field">
+                          <span>Avg price</span>
+                          <input
+                            className="hold-import-avg"
+                            type="text"
+                            inputMode="decimal"
+                            value={row.avgCost ?? ""}
+                            placeholder="Optional"
+                            disabled={busy}
+                            aria-label="Average price"
+                            onChange={event => {
+                              const raw = event.target.value.trim();
+                              if (!raw) {
+                                updateRow(index, { avgCost: null });
+                                return;
+                              }
+                              const avgCost = Number(raw);
+                              updateRow(index, { avgCost: Number.isFinite(avgCost) ? avgCost : row.avgCost });
+                            }}
+                          />
+                        </label>
+                        <label className="hold-import-metric hold-import-ccy-field">
+                          <span>Currency</span>
+                          <select
+                            className="hold-import-ccy"
+                            value={row.currency ?? ""}
+                            disabled={busy}
+                            aria-label="Currency"
+                            onChange={event => updateRow(index, {
+                              currency: event.target.value === "USD" || event.target.value === "CAD"
+                                ? event.target.value
+                                : null,
+                            })}
+                          >
+                            <option value="">{EMPTY_OPTION}</option>
+                            <option value="USD">USD</option>
+                            <option value="CAD">CAD</option>
+                          </select>
+                        </label>
                       </div>
                     </div>
                   );

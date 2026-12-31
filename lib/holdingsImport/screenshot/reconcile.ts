@@ -270,6 +270,68 @@ export function parseHoldingQuantity(raw: string): number | null {
   return value * scale;
 }
 
+/**
+ * Restore a labeled integer share count after OCR dropped the decimal.
+ * Mobile cards print market value, not a unit price, so a live quote is used when needed.
+ */
+export function recoverDroppedShareDecimal(
+  shares: number | null,
+  marketValue: number | null,
+  unitPrice: number | null,
+) {
+  if (!positive(shares) || !positive(marketValue) || !positive(unitPrice)) return shares && shares > 0 ? shares : null;
+  if (!Number.isInteger(shares) || shares < 100) return shares;
+  const currentGap = Math.abs(shares * unitPrice - marketValue) / marketValue;
+  if (currentGap <= 0.45) return shares;
+  if ((shares * unitPrice) / marketValue < 8) return shares;
+  const digits = String(Math.trunc(shares));
+  let best: number | null = null;
+  let bestGap = Infinity;
+  for (let places = 1; places < digits.length; places++) {
+    const candidate = Number(`${digits.slice(0, -places)}.${digits.slice(-places)}`);
+    if (!(candidate > 0) || candidate >= shares) continue;
+    const gap = Math.abs(candidate * unitPrice - marketValue) / marketValue;
+    if (gap < bestGap) {
+      best = candidate;
+      bestGap = gap;
+    }
+  }
+  // Quotes can be a few days stale, so keep a wide band as long as the repaired count is clearly closer.
+  if (best !== null && currentGap >= 0.8 && bestGap <= 0.55 && bestGap < currentGap / 3) return roundShares(best);
+  return shares;
+}
+
+/** Repair screenshot rows whose share counts lost a decimal, using stored quotes and market value. */
+export function repairImportedShareDecimals<T extends {
+  ticker: string;
+  shares: number;
+  avgCost: number | null;
+  marketPrice: number | null;
+  marketValue: number | null;
+  warnings: string[];
+}>(rows: T[], quotes: Record<string, number>): T[] {
+  return rows.map(row => {
+    const quote = quotes[row.ticker] ?? quotes[row.ticker.toUpperCase()];
+    const recovered = recoverDroppedShareDecimal(row.shares, row.marketValue, quote ?? null);
+    if (!recovered || recovered === row.shares || !(row.shares > 0)) return row;
+    const scale = row.shares / recovered;
+    const avgCost = row.avgCost !== null && row.avgCost > 0
+      ? roundMoney(row.avgCost * scale)
+      : row.avgCost;
+    const marketPrice = row.marketValue && recovered > 0
+      ? roundMoney(row.marketValue / recovered)
+      : row.marketPrice;
+    const warning = "Share count restored after OCR dropped a decimal";
+    return {
+      ...row,
+      shares: recovered,
+      avgCost,
+      marketPrice,
+      warnings: row.warnings.includes(warning) ? row.warnings : [...row.warnings, warning],
+    };
+  });
+}
+
 /** Restore a share count when OCR dropped the decimal, using price and total value. */
 export function recoverSharesFromPriceValue(shares: number | null, price: number | null, value: number | null) {
   if (!positive(price) || !positive(value)) return shares && shares > 0 ? shares : null;

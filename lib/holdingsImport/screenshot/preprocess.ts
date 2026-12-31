@@ -52,6 +52,10 @@ export async function preprocessScreenshot(file: Blob, options?: { minWidth?: nu
     let scale = bitmap.width < 1400 ? 2 : bitmap.width < 2200 ? 1.5 : 1;
     // A wide holdings table loses decimal points unless the quantity digits are enlarged.
     if (bitmap.width > bitmap.height * 1.8 && bitmap.width < 1800) scale = Math.max(scale, 2800 / bitmap.width);
+    // Phone holdings lists lose share decimals unless the small quantity text is enlarged.
+    if (bitmap.height > bitmap.width * 1.5 && bitmap.width < 900) {
+      scale = Math.max(scale, Math.min(3, 2800 / bitmap.width));
+    }
     if (options?.minWidth && bitmap.width < options.minWidth) scale = Math.max(scale, options.minWidth / bitmap.width);
     const cap = bitmap.width > bitmap.height * 1.8 ? 3600 : 3200;
     if (longest * scale > cap) scale = cap / longest;
@@ -81,7 +85,9 @@ export async function preprocessScreenshot(file: Blob, options?: { minWidth?: nu
 
     for (let i = 0, pixel = 0; i < data.length; i += 4, pixel++) {
       const stretched = ((grays[pixel] - low) / span) * 255;
-      const value = Math.max(0, Math.min(255, Math.round(stretched)));
+      let value = Math.max(0, Math.min(255, Math.round(stretched)));
+      // Gray share counts on dark broker screens lose decimal points unless midtones are darkened.
+      if (dark && value < 210) value = Math.round(value * 0.62);
       data[i] = data[i + 1] = data[i + 2] = value;
     }
     if (options?.sharpen !== false && bitmap.width > bitmap.height * 1.8) {

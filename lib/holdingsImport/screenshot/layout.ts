@@ -15,6 +15,7 @@ export type OcrWord = {
   y0: number;
   x1: number;
   y1: number;
+  symbols?: Array<{ text: string; x0: number; x1: number }>;
 };
 
 type ColumnRole =

@@ -1058,6 +1058,60 @@ test("mobile cards keep OPEN and restore dropped money decimals", () => {
   assert.equal(logoShares.find(row => row.ticker === "OPEN")?.shares, 0.6024);
   assert.equal(logoShares.find(row => row.ticker === "OPEN")?.unsupported, true);
 
+  const phoneCards = importLib.extractHoldingsFromOcrText([
+    "Holdings",
+    "Stocks        ETFs",
+    "a     AMZN                               $5,792.71USD",
+    "= 21149 shares                   +$399.82 (+ 7.41%)",
+    "(x)   GGLL                                    $98.31USD",
+    "1.4761 shares                      +$0.95 (+ 0.98%)",
+    "   META                              $10,199.57 USD",
+    "iin     13.8534 shares              +$1,680.62 (+19.73%)",
+    "sm MSFT                               $4,270.95 USD",
+    "\"8 91803 shares                   -$246.24 (-5.45%)",
+    "(x   MUU                                $5,038.19 USD",
+    "«a 376.2652 shares            -$3,297.96 (-39.56%)",
+    "a   NVDA                             $16,989.82 USD",
+    "120.6064 shares                -$811.37 (-4.56%)",
+  ].join("\n"));
+  assert.equal(phoneCards.find(row => row.ticker === "META")?.shares, 13.8534);
+  assert.equal(phoneCards.some(row => row.ticker === "LIN"), false);
+  assert.equal(phoneCards.find(row => row.ticker === "NVDA")?.shares, 120.6064);
+  assert.equal(phoneCards.find(row => row.ticker === "GGLL")?.shares, 1.4761);
+  assert.equal(phoneCards.find(row => row.ticker === "MUU")?.shares, 376.2652);
+  const repairedPhoneCards = importLib.repairImportedShareDecimals(phoneCards, {
+    AMZN: 273.9,
+    MSFT: 465.2,
+    META: 736.2,
+    NVDA: 140.9,
+  });
+  assert.equal(repairedPhoneCards.find(row => row.ticker === "AMZN")?.shares, 21.149);
+  assert.equal(repairedPhoneCards.find(row => row.ticker === "MSFT")?.shares, 9.1803);
+  assert.equal(repairedPhoneCards.find(row => row.ticker === "META")?.shares, 13.8534);
+  assert.equal(repairedPhoneCards.find(row => row.ticker === "NVDA")?.shares, 120.6064);
+  assert.equal(importLib.recoverDroppedShareDecimal(30, 5365.50, 178.85), 30);
+  assert.equal(importLib.recoverDroppedShareDecimal(21149, 5792.71, 273.9), 21.149);
+  assert.equal(importLib.recoverDroppedShareDecimal(91803, 4270.95, 465.2), 9.1803);
+  const restoredShareWords = importLib.restoreShareDecimalsFromOcrWords([
+    { text: "1.4761", confidence: 90, x0: 0, y0: 0, x1: 40, y1: 10, symbols: [
+      { text: "1", x0: 0, x1: 15 }, { text: ".", x0: 16, x1: 20 }, { text: "4", x0: 22, x1: 36 },
+    ] },
+    { text: "shares", confidence: 90, x0: 50, y0: 0, x1: 90, y1: 10 },
+    { text: "21149", confidence: 90, x0: 0, y0: 20, x1: 80, y1: 30, symbols: [
+      { text: "2", x0: 0, x1: 25 }, { text: "1", x0: 28, x1: 57 }, { text: "1", x1: 72, x0: 58 },
+      { text: "4", x0: 75, x1: 99 }, { text: "9", x0: 102, x1: 126 },
+    ] },
+    { text: "shares", confidence: 90, x0: 130, y0: 20, x1: 170, y1: 30 },
+  ]);
+  assert.equal(restoredShareWords.find(word => word.text.startsWith("21"))?.text, "21.149");
+  assert.equal(importLib.shareCountFromReread("21149", "21.149 shares"), 21.149);
+  assert.equal(importLib.shareCountFromReread("91803", "9.1803 shares"), 9.1803);
+  assert.equal(importLib.shareCountFromReread("21149", "21149 shares"), null);
+  assert.equal(importLib.shareCountFromReread("1000", "10.00 shares"), null);
+  const gluedCurrency = importLib.extractHoldingsFromOcrText("AMZN $5,792.71USD\n21.149 shares +$399.62 (+7.41%)");
+  assert.equal(gluedCurrency.find(row => row.ticker === "AMZN")?.currency, "USD");
+  assert.equal(gluedCurrency.find(row => row.ticker === "AMZN")?.shares, 21.149);
+
   const logoLayout = importLib.extractHoldingsFromOcrLayout([
     ocrWord("BW", 12, 40), ocrWord("UNH", 52, 40), ocrWord("$27.15", 180, 40), ocrWord("USD", 230, 40),
     ocrWord("BW", 12, 64), ocrWord("0.0991", 52, 64), ocrWord("shares", 100, 64),

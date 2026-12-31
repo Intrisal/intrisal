@@ -145,6 +145,9 @@ export function pickHoldingSymbol(tokens: string[], line: string): { match: Tick
     const token = tokens[index] ?? "";
     const match = matchCoveredTicker(token) ?? matchOcrHoldingSymbol(token, line);
     if (!match || match.ticker.length < 2) continue;
+    const letters = token.replace(/[^A-Za-z]/g, "");
+    // Lowercase logo OCR such as "iin" must not become LIN through a glyph swap.
+    if (letters.length <= 3 && letters === letters.toLowerCase() && !match.exact) continue;
     candidates.push({ match, index });
   }
   if (!candidates.length) return null;

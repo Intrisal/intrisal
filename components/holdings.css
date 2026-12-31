@@ -314,6 +314,7 @@ body:has(#holdings-view) { overflow-x: clip; }
   align-items: center;
   gap: 12px;
 }
+.hold-position > .hold-position-metrics { display: contents; }
 .hold-position { padding: 14px 0; border-top: 1px solid var(--line); }
 .hold-position:where(:has(.hold-company-risk > *)) { padding-block: 9px; }
 .hold-position .hold-position-actions-cell {
@@ -783,47 +784,81 @@ body:has(#holdings-view) { overflow-x: clip; }
   .holdings-panel .hold-add-options button { min-height: 44px; }
   .hold-position-actions > .stock-watchlist-button { width: 100%; }
   .hold-position-group {
-    padding: 0 12px;
+    padding: 12px 14px 12px;
     border: 1px solid var(--line);
-    border-radius: 12px;
-    background: color-mix(in srgb, var(--panel-2) 55%, var(--panel));
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--panel-2) 42%, var(--panel));
   }
-  .hold-position-group + .hold-position-group { margin-top: 8px; }
+  .hold-position-group + .hold-position-group { margin-top: 10px; }
   .hold-column-head { display: none; }
   .hold-mobile-label { display: block; }
   .hold-position {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 12px;
-    padding: 12px 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 2px 0 0;
     border: 0;
+    align-items: start;
   }
   .hold-position .hold-company {
-    grid-column: 1 / -1;
+    grid-column: 1;
     min-width: 0;
     min-height: 44px;
     padding-inline-end: 0;
   }
-  .hold-company .watch-card-logo { flex: 0 0 34px; width: 34px; height: 34px; }
-  .hold-position div.hold-company { --hold-logo: 34px; --hold-risk-height: 24px; }
+  .hold-company .watch-card-logo { flex: 0 0 36px; width: 36px; height: 36px; }
+  .hold-position div.hold-company { --hold-logo: 36px; --hold-risk-height: 24px; }
   .hold-company-risk button.context-trigger { position: relative; padding: 0 10px; font-size: 11px; }
   /* A larger touch area than the pill itself. */
   .hold-company-risk button.context-trigger::after { content: ""; position: absolute; inset: -6px -6px -10px; }
   .hold-position-actions-cell {
-    grid-column: 1 / -1;
-    justify-self: stretch;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
     display: flex;
     justify-content: flex-end;
     gap: 8px;
     max-width: none;
     z-index: 2;
+    padding-top: 4px;
+  }
+  .hold-position-value,
+  .hold-position-gain {
+    padding-top: 10px;
   }
   .hold-position-value { overflow-wrap: anywhere; }
-  .hold-position-gain { text-align: start; overflow-wrap: anywhere; }
-  .hold-position :is(.hold-position-weight, .hold-position-pe, .hold-position-target) {
-    align-self: stretch;
-    align-content: start;
-    padding-top: 8px;
+  .hold-position-value b { font-size: 17px; letter-spacing: -.03em; }
+  .hold-position-gain {
+    text-align: end;
+    justify-items: end;
+    overflow-wrap: anywhere;
+  }
+  .hold-position-gain b { font-size: 15px; letter-spacing: -.02em; }
+  .hold-position-value .hold-mobile-label,
+  .hold-position-gain .hold-mobile-label { display: none; }
+  .hold-position > .hold-position-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    grid-column: 1 / -1;
+    margin-top: 10px;
+    padding-top: 10px;
     border-top: 1px solid var(--line);
+  }
+  .hold-position :is(.hold-position-weight, .hold-position-pe, .hold-position-target) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 6px;
+    padding: 0;
+    border: 0;
+  }
+  .hold-position :is(.hold-position-weight, .hold-position-pe, .hold-position-target) .hold-mobile-label {
+    font-size: 11px;
+    color: var(--ink-2);
+  }
+  .hold-position :is(.hold-position-weight, .hold-position-pe, .hold-position-target) b {
+    font-size: 13px;
   }
   .holdings-panel .hold-position-actions-cell > .hold-control {
     width: auto;
@@ -2019,6 +2054,8 @@ dialog.hold-import-dialog::backdrop {
   place-items: center;
   margin: 0;
 }
+.hold-import-metric { display: contents; }
+.hold-import-metric > span { display: none; }
 .hold-import-holding {
   display: flex;
   align-items: center;
@@ -2209,12 +2246,27 @@ dialog.hold-import-dialog .hold-import-confirm:disabled { opacity: .55; }
       "keep shares avg"
       "keep ccy ccy";
     align-items: start;
+    row-gap: 10px;
   }
   .hold-import-keep { grid-area: keep; margin-top: 4px; }
   .hold-import-holding { grid-area: holding; }
-  .hold-import-shares { grid-area: shares; }
-  .hold-import-avg { grid-area: avg; }
-  .hold-import-ccy { grid-area: ccy; }
+  .hold-import-metric {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  .hold-import-metric > span {
+    display: block;
+    color: var(--ink-2);
+    font: 600 11px/1.2 var(--font-display), system-ui, sans-serif;
+    letter-spacing: .02em;
+  }
+  .hold-import-shares-field { grid-area: shares; }
+  .hold-import-avg-field { grid-area: avg; }
+  .hold-import-ccy-field { grid-area: ccy; }
+  .hold-import-shares,
+  .hold-import-avg,
+  .hold-import-ccy { width: 100%; }
   .hold-import-footer { flex-direction: column; align-items: stretch; }
   .hold-import-footer-actions { margin-inline-start: 0; }
   dialog.hold-import-dialog .hold-import-footer .hold-control { min-height: 44px; }

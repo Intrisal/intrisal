@@ -59,7 +59,12 @@ export function warmHoldingsOcr() {
 function collectWords(page: { blocks?: Array<{
   paragraphs?: Array<{
     lines?: Array<{
-      words?: Array<{ text: string; confidence: number; bbox: { x0: number; y0: number; x1: number; y1: number } }>;
+      words?: Array<{
+        text: string;
+        confidence: number;
+        bbox: { x0: number; y0: number; x1: number; y1: number };
+        symbols?: Array<{ text: string; bbox: { x0: number; x1: number } }>;
+      }>;
     }>;
   }>;
 }> | null }): OcrWord[] {
@@ -77,12 +82,52 @@ function collectWords(page: { blocks?: Array<{
             y0: word.bbox.y0,
             x1: word.bbox.x1,
             y1: word.bbox.y1,
+            symbols: word.symbols?.map(symbol => ({
+              text: symbol.text,
+              x0: symbol.bbox.x0,
+              x1: symbol.bbox.x1,
+            })),
           });
         }
       }
     }
   }
-  return words;
+  return restoreShareDecimalsFromOcrWords(words);
+}
+
+function median(values: number[]) {
+  if (!values.length) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)] ?? 0;
+}
+
+/** A decimal point is often swallowed by a narrow "1", turning 21.149 into 21149. */
+export function restoreShareDecimalsFromOcrWords(words: OcrWord[]): OcrWord[] {
+  const oneWidths = words.flatMap(word => (word.symbols ?? [])
+    .filter(symbol => symbol.text === "1")
+    .map(symbol => symbol.x1 - symbol.x0));
+  const typicalOne = median(oneWidths);
+  if (!(typicalOne > 0)) return words;
+  return words.map((word, index) => {
+    const next = words[index + 1]?.text ?? "";
+    if (!/^\d{4,6}$/.test(word.text) || !/^shares?$/i.test(next) || !word.symbols?.length) return word;
+    const wideOne = word.symbols.findIndex(symbol => symbol.text === "1" && (symbol.x1 - symbol.x0) >= typicalOne * 1.55);
+    if (wideOne < 0 || wideOne >= word.symbols.length - 1) return word;
+    const text = word.symbols.map((symbol, symbolIndex) => `${symbol.text}${symbolIndex === wideOne ? "." : ""}`).join("");
+    if (!/^\d+\.\d+$/.test(text)) return word;
+    return { ...word, text };
+  });
+}
+
+function repairShareDecimalsInText(text: string, words: OcrWord[]) {
+  let next = text;
+  for (const word of words) {
+    if (!word.text.includes(".")) continue;
+    const digits = word.text.replace(".", "");
+    if (!/^\d{4,6}$/.test(digits)) continue;
+    next = next.replace(new RegExp(`\\b${digits}\\b(?=\\s*shares?\\b)`, "i"), word.text);
+  }
+  return next;
 }
 
 function readRows(words: OcrWord[], text: string, defaultAccount?: string) {
@@ -498,11 +543,90 @@ function labeledShareCountsForTicker(ticker: string, text: string) {
   return counts;
 }
 
+function shareDigits(value: number) {
+  return String(value).replace(".", "");
+}
+
+function labeledShareWordCount(words: OcrWord[]) {
+  return words.filter((word, index) => /^\d[\d,.]*$/.test(word.text) && /^shares?$/i.test(words[index + 1]?.text ?? "")).length;
+}
+
 function preferredLabeledShares(counts: number[]) {
   if (!counts.length) return null;
+  const decimalTwins = counts.filter(count => !Number.isInteger(count)
+    && counts.some(other => Number.isInteger(other) && shareDigits(other) === shareDigits(count)));
+  const pool = decimalTwins.length ? decimalTwins : counts;
   const tally = new Map<number, number>();
-  for (const count of counts) tally.set(count, (tally.get(count) ?? 0) + 1);
+  for (const count of pool) tally.set(count, (tally.get(count) ?? 0) + 1);
   return [...tally.entries()].sort((left, right) => right[1] - left[1] || right[0] - left[0])[0][0];
+}
+
+/** Keep a cropped reread only when it restores the same digits with a fractional share count. */
+export function shareCountFromReread(original: string, reread: string) {
+  const digits = original.replace(/\D/g, "");
+  if (!/^\d{4,6}$/.test(digits)) return null;
+  const match = reread.replace(/,/g, "").match(/(\d+\.\d+)/);
+  if (!match) return null;
+  const printed = match[1];
+  if (printed.replace(".", "") !== digits) return null;
+  const fraction = printed.split(".")[1] ?? "";
+  if (fraction.length < 3 && !(fraction.length >= 2 && digits.length >= 5)) return null;
+  const value = Number(printed);
+  if (!(value > 0) || value >= Number(digits)) return null;
+  return value;
+}
+
+function cropShareCount(canvas: HTMLCanvasElement, word: OcrWord) {
+  const padX = 10;
+  const padY = 8;
+  const left = Math.max(0, Math.round(word.x0 - padX));
+  const top = Math.max(0, Math.round(word.y0 - padY));
+  const width = Math.max(1, Math.min(canvas.width - left, Math.round(word.x1 - word.x0 + padX * 2 + 96)));
+  const height = Math.max(1, Math.min(canvas.height - top, Math.round(word.y1 - word.y0 + padY * 2)));
+  const scale = height < 48 ? 3 : 2;
+  const crop = document.createElement("canvas");
+  crop.width = width * scale;
+  crop.height = height * scale;
+  const ctx = crop.getContext("2d");
+  if (!ctx) return crop;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, crop.width, crop.height);
+  ctx.drawImage(canvas, left, top, width, height, 0, 0, crop.width, crop.height);
+  return crop;
+}
+
+async function rereadDroppedShareDecimals(
+  worker: Worker,
+  canvas: HTMLCanvasElement,
+  words: OcrWord[],
+  text: string,
+) {
+  const replacements = new Map<string, string>();
+  const candidates = words.filter((word, index) => /^\d{4,6}$/.test(word.text) && /^shares?$/i.test(words[index + 1]?.text ?? ""));
+  try {
+    for (const word of candidates) {
+      await worker.setParameters({
+        tessedit_pageseg_mode: PSM.SINGLE_LINE,
+        tessedit_char_whitelist: "0123456789.shares ",
+        user_defined_dpi: "300",
+      });
+      const page = await worker.recognize(cropShareCount(canvas, word), undefined, { text: true });
+      const restored = shareCountFromReread(word.text, page.data.text);
+      if (restored === null) continue;
+      replacements.set(word.text, String(restored));
+    }
+  } finally {
+    await worker.setParameters({ tessedit_char_whitelist: "" });
+  }
+  if (!replacements.size) return { words, text, replacements };
+  const nextWords = words.map(word => replacements.has(word.text) ? { ...word, text: replacements.get(word.text)! } : word);
+  let nextText = text;
+  for (const [integer, decimal] of replacements) {
+    nextText = nextText.replace(new RegExp(`\\b${integer}\\b(?=\\s*shares?\\b)`, "gi"), decimal);
+  }
+  return { words: nextWords, text: nextText, replacements };
 }
 
 function sharesMatchLabeledText(row: OcrExtractedRow, text: string) {
@@ -523,6 +647,10 @@ function collapseSameValueLots(rows: OcrExtractedRow[]) {
       continue;
     }
     const current = kept[index];
+    if (shareDigits(current.shares) === shareDigits(row.shares) && current.shares !== row.shares) {
+      kept[index] = String(current.shares).includes(".") ? current : row;
+      continue;
+    }
     const fuller = String(Math.max(current.shares, row.shares)).endsWith(String(Math.min(current.shares, row.shares)))
       ? (current.shares >= row.shares ? current : row)
       : (current.avgCost !== null ? current : row);
@@ -596,11 +724,11 @@ async function recognizeCanvas(
       user_defined_dpi: "300",
     });
     const page = await worker.recognize(canvas, undefined, output);
-    const pageText = page.data.text.trim();
     const pageWords = collectWords(page.data);
+    const pageText = repairShareDecimalsInText(page.data.text.trim(), pageWords);
     const pageRows = readRows(pageWords, pageText, defaultAccount);
     text = [text, pageText].filter(Boolean).join("\n");
-    if (!words.length) words = pageWords;
+    if (!words.length || labeledShareWordCount(pageWords) >= labeledShareWordCount(words)) words = pageWords;
     rows = voteRows(rows, pageRows);
     shareMentions = Math.max(shareMentions, labeledShareMentions(pageText));
     onProgress?.({ status: "Reading holdings", progress: progressBase + index * 0.08 });
@@ -807,11 +935,12 @@ export async function recognizeHoldingsScreenshot(
         user_defined_dpi: "300",
       });
       const page = await worker.recognize(crop, undefined, output);
-      const pageText = page.data.text.trim();
+      const pageWords = collectWords(page.data);
+      const pageText = repairShareDecimalsInText(page.data.text.trim(), pageWords);
       if (!pageText) continue;
       text = [text, pageText].filter(Boolean).join("\n");
       const before = rows.map(row => `${row.ticker}:${row.shares}:${row.avgCost}`).join("|");
-      rows = voteRows(rows, readRows(collectWords(page.data), pageText, options?.defaultAccount));
+      rows = voteRows(rows, readRows(pageWords, pageText, options?.defaultAccount));
       shareMentions = Math.max(shareMentions, labeledShareMentions(pageText));
       const after = rows.map(row => `${row.ticker}:${row.shares}:${row.avgCost}`).join("|");
       if (after !== before || tickersMentioned(pageText).size > 0) break;
@@ -845,7 +974,21 @@ export async function recognizeHoldingsScreenshot(
     throw new Error("No holdings were found in that screenshot. Check the crop or use a CSV export.");
   }
 
-  text = repairHoldingsOcrText(text);
+  const restoredShares = await rereadDroppedShareDecimals(worker, canvas, words, text);
+  words = restoredShares.words;
+  text = repairHoldingsOcrText(restoredShares.text);
+  rows = rows.map(row => {
+    const restoredText = restoredShares.replacements.get(String(Math.trunc(row.shares)));
+    const restored = restoredText ? Number(restoredText) : null;
+    if (!Number.isInteger(row.shares) || restored === null || !(restored > 0)) return row;
+    const scale = row.shares / restored;
+    return {
+      ...row,
+      shares: restored,
+      avgCost: row.avgCost !== null && row.avgCost > 0 ? Math.round(row.avgCost * scale * 10000) / 10000 : row.avgCost,
+      marketPrice: row.marketValue && restored > 0 ? Math.round((row.marketValue / restored) * 10000) / 10000 : row.marketPrice,
+    };
+  });
   const recoveredRows = usableRows(rows).map(row => recoverHoldingTicker(row, text));
   const lossRows = await allTimeLossRows(file, recoveredRows, words, canvas);
   const corrected = recoveredRows.map(row => {
@@ -854,11 +997,10 @@ export async function recognizeHoldingsScreenshot(
     const labeledOnLine = matchedLine.replace(/(\d),\.(?=\d{3}(?:\D|$))/g, "$1,").match(/(\d[\d,]*(?:\.\d+)?)\s*shares?\b/i);
     const labeledShares = labeledOnLine ? Number(labeledOnLine[1].replace(/,/g, "")) : null;
     const nearbyLabeled = preferredLabeledShares(labeledShareCountsForTicker(row.ticker, text));
-    const fromText = labeledShares && labeledShares > 0
-      ? labeledShares
-      : nearbyLabeled && nearbyLabeled > 0
-        ? nearbyLabeled
-        : sharesFromScreenshotText(row.ticker, row.account, text, row.shares);
+    const preferredShares = nearbyLabeled && nearbyLabeled > 0 ? nearbyLabeled : labeledShares;
+    const fromText = preferredShares && preferredShares > 0
+      ? preferredShares
+      : sharesFromScreenshotText(row.ticker, row.account, text, row.shares);
     const shares = fromText && fromText > 0 ? fromText : row.shares;
     const lineValue = holdingLinesForReturn(row.ticker, row.account, shares, text, row.marketValue).map(marketValueBeforeAllTimeReturn).find(value => value && value > 0) ?? row.marketValue;
     const valueIsTotal = Boolean(row.marketPrice && lineValue && lineValue > row.marketPrice * 1.2);

@@ -1,7 +1,7 @@
 import { DEFAULT_ACCOUNT } from "@/lib/holdingsPortfolio";
 import { holdingSymbol, UNAVAILABLE_HOLDING, UNRECOGNIZABLE_HOLDING } from "../availability";
 import { isCoveredHoldingTicker, listingHintForTicker } from "../coveredTickers";
-import { matchHoldingSymbol, matchOcrHoldingSymbol, pickHoldingSymbol } from "./matchTicker";
+import { matchCoveredTicker, matchHoldingSymbol, matchOcrHoldingSymbol, pickHoldingSymbol } from "./matchTicker";
 import { matchCoveredCompanyName } from "./names";
 import { averageCostFromAllTimeReturn, holdingNumbersAgree, holdingsNumbersIn, inferSharesPriceValue, marketValueBeforeAllTimeReturn, parseHoldingQuantity, recoverSharesFromPriceValue, reconcileHoldingNumbers, restoreDroppedMoneyCents, screenshotShowsAllTimeReturn } from "./reconcile";
 import type { ImportCurrency, NormalizedImportRow } from "../types";
@@ -78,10 +78,20 @@ function holdingLineLooksComplete(line: string) {
   return numberCount(line) >= 4 || (numberCount(line) >= 3 && /\$\s*\d/.test(line));
 }
 
+function labeledShareLine(line: string) {
+  return /\b\d[\d,]*(?:\.\d+)?\s*(shares?|qty|quantity|units)\b|\b(shares?|qty|quantity|units)\s*[:\-]?\s*\d/i.test(line);
+}
+
+function lineHasExactCoveredTicker(line: string) {
+  return tokenize(line).some(token => matchCoveredTicker(token)?.exact);
+}
+
 function continuationLine(line: string) {
+  // "iin 13.8534 shares" is logo noise in front of the quantity for the ticker above.
+  if (labeledShareLine(line) && !lineHasExactCoveredTicker(line)) return true;
   if (lineTicker(line)) return false;
   // "1,363.5767 shares +$11,380.68 (+24.02%)" belongs to the ticker above it.
-  if (/\b\d[\d,]*(?:\.\d+)?\s*(shares?|qty|quantity|units)\b|\b(shares?|qty|quantity|units)\s*[:\-]?\s*\d/i.test(line)) return true;
+  if (labeledShareLine(line)) return true;
   if (/^\$\s*\d[\d,]*(?:\.\d+)?\s*(USD|CAD|US\$|C\$)?$/i.test(line)) return true;
   if (/^[+-]\s*\$?\s*\d/.test(line)) return true;
   const lead = line.split(/\s+/).find(token => /[A-Za-z]{2,}/.test(token)) ?? "";
@@ -117,7 +127,7 @@ export function joinBrokenHoldingLines(text: string) {
   return joined.join("\n");
 }
 
-const CURRENCY_RE = /\b(USD|CAD|US\$|C\$|CA\$)\b/i;
+const CURRENCY_RE = /(?<![A-Za-z])(USD|CAD|US\$|C\$|CA\$)(?![A-Za-z])/i;
 const NOISE_RE = /^(SYMBOL|TICKER|QTY|QUANTITY|SHARES|PRICE|VALUE|ACCOUNT|AVG|AVERAGE|MARKET|HOLDINGS|POSITIONS|DESCRIPTION|NAME|CLOSED|PORTFOLIO|TOTAL|BALANCE|DIREXION|VANGUARD|ISHARES|FIDELITY|SCHWAB|BLACKROCK|INVESCO)$/i;
 const OPTION_RE = /\b(CALL|PUT|OPTION)\b|\b\d{6}[CP]\d{8}\b|\b[CP]\d{1,5}\.\d{2,4}\b/i;
 const SHORT_RE = /\b(SHORT|SOLD SHORT)\b/i;

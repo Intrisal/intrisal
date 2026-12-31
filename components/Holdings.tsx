@@ -1397,6 +1397,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
             <small>{signedPercent(row.gain.amount / row.gain.cost * 100)} gain</small>
           </> : <small>{row.cash || row.shares === 0 ? "—" : row.averagePrice === undefined ? "No avg. price" : "Gain unavailable"}</small>}
         </div>}
+        {(shown[2] || shown[3] || shown[4]) && <div className="hold-position-metrics">
         {shown[2] && <div className="hold-position-weight" aria-label="Weight">
           <small className="hold-mobile-label">Weight</small>
           {displayedWeight === null ? <small>—</small> : <b>{percent(displayedWeight)}%</b>}
@@ -1409,6 +1410,7 @@ function Portfolio({ ownerId, currency, setCurrency, currencyPending, currencyEr
         {shown[4] && <div className="hold-position-target" aria-label="Target weight">
           <small className="hold-mobile-label">Target</small>
           {row.cash || (row.shares === 0 && row.target === 0) ? <small>—</small> : <b>{percent(row.target)}%</b>}
+        </div>}
         </div>}
         <div className="hold-position-actions-cell">
         {row.cash && row.shares > 0 && <button type="button" className="hold-control hold-position-deploy"
