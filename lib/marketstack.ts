@@ -41,9 +41,15 @@ function apiKey() {
   return process.env.MARKETSTACK_API_KEY?.trim() ?? "";
 }
 
-/** Marketstack refreshes run unless explicitly paused in the deployment environment. */
+/**
+ * Temporary quota pause. Flip to false to resume Marketstack.
+ * `MARKETSTACK_REQUESTS_PAUSED=true` still pauses refreshes after that.
+ */
+export const MARKETSTACK_PAUSE_ACTIVE = true;
+
+/** Marketstack stays paused while the temporary quota hold is active. */
 export function marketstackRequestsPaused() {
-  return process.env.MARKETSTACK_REQUESTS_PAUSED === "true";
+  return MARKETSTACK_PAUSE_ACTIVE || process.env.MARKETSTACK_REQUESTS_PAUSED === "true";
 }
 
 export function marketstackSymbol(ticker: string) {

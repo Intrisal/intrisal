@@ -82,14 +82,14 @@ async function run(request: Request) {
   if (backfillFrom !== null &&
     (!/^\d{4}-\d{2}-\d{2}$/.test(backfillFrom) || !Number.isFinite(Date.parse(backfillFrom)) ||
       new Date(backfillFrom).toISOString().slice(0, 10) !== backfillFrom ||
-      backfillFrom < daysAgoIso(now, 30) || backfillFrom > dateTo)) {
-    return NextResponse.json({ error: "Provide a valid start date within the last 30 days" }, { status: 400 });
+      backfillFrom < daysAgoIso(now, 366) || backfillFrom > dateTo)) {
+    return NextResponse.json({ error: "Provide a valid start date within the last 366 days" }, { status: 400 });
   }
 
   const allTickers = [...MARKETSTACK_PRICE_TICKERS];
   const latestDates = new Map<string, string>();
   const missingFrom = new Map<string, string>();
-  // Only the first run scans older gaps. Follow-ups spend quota on late closes only.
+  // Retries recover trailing closes. The nightly run also fills recent internal gaps.
   const retry = new URL(request.url).pathname.endsWith("/retry");
   const recoveryStart = daysAgoIso(new Date(dateTo), 29);
   const pricesPerTicker = retry ? 1 : 30;
@@ -100,11 +100,14 @@ async function run(request: Request) {
     const stored = await readRecentPriceRows(symbols, pricesPerTicker, true);
     for (const ticker of symbols) {
       const rows = stored.get(ticker) ?? [];
-      if (rows[0]) latestDates.set(ticker, rows[0].date);
-      if (retry) {
-        if ((rows[0]?.date ?? "") < expectedFor(ticker)) missingFrom.set(ticker, expectedFor(ticker));
+      const latest = rows[0]?.date;
+      if (latest) latestDates.set(ticker, latest);
+      // Recover every missed session after the last stored close, including a pause longer than 30 days.
+      if (!latest || latest < expectedFor(ticker)) {
+        missingFrom.set(ticker, latest ?? (retry ? expectedFor(ticker) : recoveryStart));
         continue;
       }
+      if (retry) continue;
       const start = rows.at(-1)?.date;
       const first = start && start > recoveryStart ? start : recoveryStart;
       const existing = new Set(rows.map(row => row.date));

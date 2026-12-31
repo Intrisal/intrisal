@@ -16,7 +16,8 @@ require.extensions[".ts"] = (module, filename) => module._compile(ts.transpileMo
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
 }).outputText, filename);
 
-const { fetchMarketstackDividendPayments, marketstackSymbol } = require("../lib/marketstack.ts");
+const { fetchMarketstackDividendPayments, marketstackRequestsPaused, marketstackSymbol } = require("../lib/marketstack.ts");
+if (marketstackRequestsPaused()) throw new Error("Marketstack requests are temporarily paused");
 const { seedDividendPayments } = require("../lib/dividendHistory.ts");
 const quotaFloor = Number(process.argv.find(arg => arg.startsWith("--reserve="))?.slice(10));
 const selected = new Set(process.argv.slice(2).filter(arg => !arg.startsWith("--")).map(ticker => ticker.toUpperCase()));

@@ -114,6 +114,62 @@ test("price retries fetch only stale symbols and verify the stored close before 
   assert.deepEqual(calls, [["VFV"], ["VFV"], []]);
 });
 
+test("paused price refresh skips Marketstack and missed daily closes recover from the last stored session", async () => {
+  const pausedCalls = [];
+  const paused = load("../app/api/cron/prices/route", {
+    "@/lib/marketstackUniverse.json": { default: { stocks: ["AAPL"], etfs: [], canadianEtfs: ["VFV"] } },
+    "@/lib/monitoredCron": { monitoredCron: (_, run) => run },
+    "next/cache": { revalidateTag() {} },
+    "@/lib/stockStore": {
+      hasStockStore: () => true,
+      readRecentPriceRows: async () => new Map(),
+      saveMissingBatchPrices: async () => {},
+      requestStrongBuysRefresh: async () => {},
+    },
+    "@/lib/marketstack": {
+      hasMarketstackKey: () => true, marketstackRequestsPaused: () => true,
+      marketstackSymbol: ticker => ticker === "VFV" ? "VFV.TO" : ticker,
+      MarketstackQuotaError: class extends Error {},
+      fetchBatchLatestEod: async (symbols) => {
+        pausedCalls.push(symbols);
+        return { barsByTicker: new Map() };
+      },
+    },
+  });
+  assert.deepEqual(await (await paused.GET(new Request("https://example.org/api/cron/prices"))).json(), {
+    paused: true, updated: 0, valuationsRefreshed: 0,
+  });
+  assert.deepEqual(pausedCalls, []);
+
+  const lastStored = new Date(Date.now() - 45 * 86_400_000).toISOString().slice(0, 10);
+  const recoveryCalls = [];
+  const saved = new Map([["AAPL", [{ date: lastStored }]], ["VFV", [{ date: lastStored }]]]);
+  const route = load("../app/api/cron/prices/route", {
+    "@/lib/marketstackUniverse.json": { default: { stocks: ["AAPL"], etfs: [], canadianEtfs: ["VFV"] } },
+    "@/lib/monitoredCron": { monitoredCron: (_, run) => run },
+    "next/cache": { revalidateTag() {} },
+    "@/lib/stockStore": {
+      hasStockStore: () => true,
+      readRecentPriceRows: async () => saved,
+      saveMissingBatchPrices: async () => {},
+      requestStrongBuysRefresh: async () => {},
+    },
+    "@/lib/marketstack": {
+      hasMarketstackKey: () => true, marketstackRequestsPaused: () => false,
+      marketstackSymbol: ticker => ticker === "VFV" ? "VFV.TO" : ticker,
+      MarketstackQuotaError: class extends Error {},
+      fetchBatchLatestEod: async (symbols, dateFrom, dateTo) => {
+        recoveryCalls.push({ symbols, dateFrom, dateTo });
+        return { barsByTicker: new Map() };
+      },
+    },
+  });
+  await route.GET(new Request("https://example.org/api/cron/prices"));
+  assert.equal(recoveryCalls.length, 1);
+  assert.deepEqual(recoveryCalls[0].symbols.sort(), ["AAPL", "VFV"]);
+  assert.equal(recoveryCalls[0].dateFrom, lastStored);
+});
+
 test("request guards enforce same origin and byte and media limits", async () => {
   const { isCrossOriginMutation, readBoundedJson } = load("requestGuards");
   const url = "https://app.example.invalid/api/watchlist";
