@@ -2859,6 +2859,9 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
   .layout:not(.home) .watch-row .watch-chip {
     flex: none;
   }
+  .layout:not(.home) .watch-row:not([data-expanded]) > .watch-chip:nth-child(n + 9) {
+    display: none;
+  }
   .layout:not(.home) .watch-strip button.list-tile {
     cursor: pointer;
   }
@@ -2870,7 +2873,12 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
       transition: rotate 320ms ease;
     }
     .layout:not(.home) .watch-strip .watch-row {
-      transition: max-height 520ms cubic-bezier(.22,.68,.25,1);
+      --watch-duration: 520ms;
+      transition: max-height var(--watch-duration) cubic-bezier(.22,.68,.25,1);
+    }
+    /* Keep the extra shortcuts in the layout until the rail finishes shrinking. */
+    .layout:not(.home) .watch-row > .watch-chip:nth-child(n + 9) {
+      transition: display var(--watch-duration) allow-discrete;
     }
   }
 }

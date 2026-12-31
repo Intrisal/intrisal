@@ -662,6 +662,8 @@ export function Dashboard() {
 
   useLayoutEffect(() => {
     const dock = watchDockRef.current;
+    // Reset before measuring the reordered shortcuts, including with reduced motion.
+    dock?.querySelector<HTMLElement>("#watchRow")?.scrollTo({ top: 0, behavior: "instant" });
     const start = watchDockStart.current;
     watchDockStart.current = null;
     if (!dock || !start || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -679,8 +681,10 @@ export function Dashboard() {
       const dx = before.left - after.left;
       const dy = before.top - after.top;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return [];
-      return [item.animate(
-        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+      // Keep the scroll snap target stationary while its icon moves.
+      const target = item.closest(".layout:not(.home)") ? item.querySelector(".coin-wrap") ?? item : item;
+      return [target.animate(
+        [{ translate: `${dx}px ${dy}px` }, { translate: "none" }],
         { duration: 460, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
       )];
     });
@@ -1734,7 +1738,7 @@ export function Dashboard() {
                       <button type="button" className="list-tile" aria-label="Watchlist"
                         aria-controls="watchRow" aria-expanded={expanded}
                         onClick={() => {
-                          if (expanded) document.getElementById("watchRow")?.scrollTo({ top: 0 });
+                          document.getElementById("watchRow")?.scrollTo({ top: 0, behavior: "instant" });
                           setExpanded(open => !open);
                         }}>
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
