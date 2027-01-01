@@ -1,4 +1,6 @@
+import { unstable_cache } from "next/cache";
 import type { CompanySnapshot } from "@/lib/companyData";
+import { momentumOf, rsi14, type Momentum } from "@/lib/rsi";
 import { minimumTrailingGrowthByYear, trailingGrowth } from "@/lib/fiscalQuarter";
 import { displayCompanyName, isDisplayQuarantinedTicker, isKnownFund } from "@/lib/market";
 import { stockClassification } from "@/lib/sectorCatalog";
@@ -9,7 +11,7 @@ import type { MuseTag } from "@/lib/museDisruption";
 import {
   claimStrongBuysRefresh, listSignalHistoryTickers, publishStrongBuysCache,
   patchStrongBuysRows, readPendingScreenerRatings,
-  readStrongBuysCache, releaseStrongBuysLease, requestStrongBuysRefresh,
+  readRecentPriceHistories, readStrongBuysCache, releaseStrongBuysLease, requestStrongBuysRefresh,
 } from "@/lib/stockStore";
 import { loadScreenerSnapshots } from "@/lib/watchlistMetrics";
 
@@ -39,6 +41,7 @@ export function strongBuyRow(snap: CompanySnapshot) {
 
 export type StrongBuyRow = NonNullable<ReturnType<typeof strongBuyRow>> & {
   businessRisk?: MuseTag["exposure"] | null;
+  momentum?: Momentum | null;
 };
 type ScanProgress = { rows: StrongBuyRow[]; tickerCount: number; scanned: number };
 const scanListeners = new Set<(progress: ScanProgress) => void>();
@@ -138,6 +141,18 @@ export function loadStrongBuys() {
   return pending;
 }
 
+/** RSI needs price history, so read it once per closing date and keep only the result. */
+const readMomentum = unstable_cache(async (tickers: string[], _closeDate: string) => {
+  const states: Record<string, Momentum | null> = {};
+  for (let i = 0; i < tickers.length; i += 40) {
+    const histories = await readRecentPriceHistories(tickers.slice(i, i + 40), true);
+    for (const [ticker, history] of histories) {
+      states[ticker] = momentumOf(history ? rsi14(history.closes).at(-1) : null);
+    }
+  }
+  return states;
+}, ["research-momentum-v1"], { revalidate: 21600 });
+
 export async function getPublishedStrongBuys() {
   const [snapshot, assessments] = await Promise.all([readStrongBuysCache(), currentRiskAssessments()]);
   if (!snapshot?.rows || !snapshot.computed_at) return null;
@@ -164,9 +179,14 @@ export async function getPublishedStrongBuys() {
   }
   const ratings = rows.some(row => row.adjustedTtmPe === undefined)
     ? await readRatingCatalog().catch(() => null) : null;
+  const closeDate = rows.reduce((latest, row) => (row.priceAsOf ?? "") > latest ? row.priceAsOf! : latest, "");
+  // Momentum is optional. The list still loads if price history is unavailable.
+  const momentum: Record<string, Momentum | null> =
+    await readMomentum(rows.map(row => row.ticker).sort(), closeDate).catch(() => ({}));
   return {
     rows: rows.map(row => ({
       ...row,
+      momentum: momentum[row.ticker] ?? null,
       adjustedTtmPe: row.adjustedTtmPe === undefined ? ratings?.adjustedPe[row.ticker] ?? null : row.adjustedTtmPe,
       businessRisk: assessments.get(row.ticker)?.level ?? null,
     })),

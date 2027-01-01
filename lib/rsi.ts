@@ -11,3 +11,9 @@ export function rsi14(closes: number[]) {
     return gain + loss ? 100 * gain / (gain + loss) : 50;
   });
 }
+
+export type Momentum = "oversold" | "balanced" | "overbought";
+
+export function momentumOf(rsi: number | null | undefined): Momentum | null {
+  return rsi == null ? null : rsi > 70 ? "overbought" : rsi < 30 ? "oversold" : "balanced";
+}

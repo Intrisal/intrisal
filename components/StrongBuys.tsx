@@ -23,6 +23,7 @@ export type StrongBuyRow = {
   name: string;
   signal: "Strong Buy" | "Buy" | "Hold" | "Sell";
   revenueGrowth: number | null;
+  momentum?: "oversold" | "balanced" | "overbought" | null;
   minimumRevenueGrowthByYears?: (number | null)[];
   price: number | null;
   change: number | null;
@@ -88,8 +89,11 @@ function FilterIcon() {
 const SIGNAL_OPTIONS = ["Strong Buy", "Buy", "Hold", "Sell"] as const;
 type SignalFilter = (typeof SIGNAL_OPTIONS)[number];
 const DEFAULT_SIGNAL_FILTERS: SignalFilter[] = ["Strong Buy", "Buy"];
-const RISK_OPTIONS = ["very-low", "low", "med", "high", "insufficient-data"] as const satisfies readonly (keyof typeof businessRiskLabels)[];
+const RISK_OPTIONS = ["very-low", "low", "med", "high"] as const satisfies readonly (keyof typeof businessRiskLabels)[];
 type RiskFilter = (typeof RISK_OPTIONS)[number];
+const MOMENTUM_OPTIONS = ["oversold", "balanced", "overbought"] as const;
+type MomentumFilter = (typeof MOMENTUM_OPTIONS)[number];
+const MOMENTUM_LABELS: Record<MomentumFilter, string> = { oversold: "Oversold", balanced: "Balanced", overbought: "Overbought" };
 const SECTOR_OPTIONS = [...STOCK_SECTORS, "Unclassified"] as const;
 type SectorFilter = (typeof SECTOR_OPTIONS)[number];
 
@@ -99,6 +103,7 @@ const DEFAULT_FILTERS = {
   sort: "marketCap" as StrongBuySort,
   selectedSignals: new Set<SignalFilter>(DEFAULT_SIGNAL_FILTERS),
   selectedRisks: new Set<RiskFilter>(RISK_OPTIONS),
+  selectedMomentum: new Set<MomentumFilter>(MOMENTUM_OPTIONS),
   selectedSectors: new Set<SectorFilter>(),
   selectedIndustry: "",
   includeCaution: true,
@@ -140,6 +145,7 @@ export function StrongBuysPanel({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedSignals, setSelectedSignals] = useState(initialFilters.selectedSignals);
   const [selectedRisks, setSelectedRisks] = useState(initialFilters.selectedRisks);
+  const [selectedMomentum, setSelectedMomentum] = useState(initialFilters.selectedMomentum);
   const [selectedSectors, setSelectedSectors] = useState(initialFilters.selectedSectors);
   const [industryQuery, setIndustryQuery] = useState("");
   const [selectedIndustry, setSelectedIndustry] = useState(initialFilters.selectedIndustry);
@@ -154,10 +160,10 @@ export function StrongBuysPanel({
   useEffect(() => {
     if (sandbox) return;
     rememberedFilters = {
-      sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry,
+      sort, selectedSignals, selectedRisks, selectedMomentum, selectedSectors, selectedIndustry,
       includeCaution, revenueGrowthEnabled, minimumRevenueGrowth, revenueGrowthYears,
     };
-  }, [sandbox, sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry,
+  }, [sandbox, sort, selectedSignals, selectedRisks, selectedMomentum, selectedSectors, selectedIndustry,
     includeCaution, revenueGrowthEnabled, minimumRevenueGrowth, revenueGrowthYears]);
 
   useEffect(() => {
@@ -269,22 +275,25 @@ export function StrongBuysPanel({
     const growth = revenueGrowthYears === 1
       ? row.revenueGrowth : row.minimumRevenueGrowthByYears?.[revenueGrowthYears - 2];
     return selectedSignals.has(row.signal)
-      && selectedRisks.has(row.businessRisk ?? "insufficient-data")
+      // A stock with no rating stays listed until that filter is narrowed.
+      && (row.businessRisk && row.businessRisk !== "insufficient-data"
+        ? selectedRisks.has(row.businessRisk) : selectedRisks.size === RISK_OPTIONS.length)
+      && (row.momentum ? selectedMomentum.has(row.momentum) : selectedMomentum.size === MOMENTUM_OPTIONS.length)
       && (!selectedSectors.size || selectedSectors.has(row.sector ?? "Unclassified"))
       && (!selectedIndustry || row.industry === selectedIndustry)
       && (includeCaution || !row.caution)
       && (!revenueGrowthEnabled || (growth != null && growth >= minimumRevenueGrowth));
-  }), sort), [allRows, sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth, revenueGrowthYears]);
+  }), sort), [allRows, sort, selectedSignals, selectedRisks, selectedMomentum, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth, revenueGrowthYears]);
   const stillBootstrapping = result === null;
 
   useEffect(() => {
     setVisibleCount(PREVIEW_SIZE);
-  }, [sort, selectedSignals, selectedRisks, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth, revenueGrowthYears]);
+  }, [sort, selectedSignals, selectedRisks, selectedMomentum, selectedSectors, selectedIndustry, includeCaution, revenueGrowthEnabled, minimumRevenueGrowth, revenueGrowthYears]);
 
   const usesDefaultSignals = selectedSignals.size === DEFAULT_SIGNAL_FILTERS.length
     && DEFAULT_SIGNAL_FILTERS.every((signal) => selectedSignals.has(signal));
   const activeFilterCount = Number(revenueGrowthEnabled) + Number(!usesDefaultSignals) + Number(!includeCaution)
-    + Number(selectedRisks.size !== RISK_OPTIONS.length) + Number(selectedSectors.size > 0) + Number(Boolean(selectedIndustry));
+    + Number(selectedRisks.size !== RISK_OPTIONS.length) + Number(selectedMomentum.size !== MOMENTUM_OPTIONS.length) + Number(selectedSectors.size > 0) + Number(Boolean(selectedIndustry));
 
   function closeFilters() {
     setFiltersOpen(false);
@@ -294,6 +303,7 @@ export function StrongBuysPanel({
   function clearFilters() {
     setSelectedSignals(new Set(DEFAULT_SIGNAL_FILTERS));
     setSelectedRisks(new Set(RISK_OPTIONS));
+    setSelectedMomentum(new Set(MOMENTUM_OPTIONS));
     setSelectedSectors(new Set());
     setIndustryQuery("");
     setSelectedIndustry("");
@@ -393,6 +403,27 @@ export function StrongBuysPanel({
                         <span className="context-trigger" data-risk={risk} style={{ color: "var(--risk)" }}>
                           {businessRiskLabels[risk]}
                         </span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="signal-history-filter-section">
+                  <span className="signal-history-filter-label" id="signalFilterMomentum">Momentum</span>
+                  <div className="signal-history-signal-options" role="group" aria-labelledby="signalFilterMomentum">
+                    {MOMENTUM_OPTIONS.map((momentum) => (
+                      <label key={momentum}>
+                        <input
+                          type="checkbox"
+                          checked={selectedMomentum.has(momentum)}
+                          onChange={() => setSelectedMomentum((current) => {
+                            const next = new Set(current);
+                            if (next.has(momentum)) next.delete(momentum);
+                            else next.add(momentum);
+                            return next;
+                          })}
+                        />
+                        <span className="signal-history-checkmark" aria-hidden="true" />
+                        <span>{MOMENTUM_LABELS[momentum]}</span>
                       </label>
                     ))}
                   </div>

@@ -14,7 +14,7 @@ import { baselineBands } from "@/lib/baselineBands";
 import type { GraphOverview } from "@/lib/companyData";
 import { DAY_MS } from "@/lib/fiscalQuarter";
 import { movingAverageSeries, stockSignalClass, type SignalFactorAvailability } from "@/lib/stockSignal";
-import { rsi14 } from "@/lib/rsi";
+import { momentumOf, rsi14 } from "@/lib/rsi";
 import { graphHoverSignal, recentSignalChanges, type SignalChange } from "@/lib/signalHistory";
 import { recentTrendChanges, trendClass, type TrendChange } from "@/lib/trendHistory";
 import type { HistoryState } from "@/lib/useMarketData";
@@ -1213,7 +1213,7 @@ export function StockDetail({ defaultRange = "1Y", ticker, snapshot, snapshotLoa
             <dd>
               <span className="stock-trend-row">
                 <span className={historicalClass} style={{ color: rsi != null && (rsi > 70 || rsi < 30) ? "var(--stock-red)" : "inherit" }}>
-                  {rsi == null ? "—" : showRsi ? rsi.toFixed(1) : rsi > 70 ? "Overbought" : rsi < 30 ? "Oversold" : "Balanced"}
+                  {rsi == null ? "—" : showRsi ? rsi.toFixed(1) : ({ oversold: "Oversold", balanced: "Balanced", overbought: "Overbought" })[momentumOf(rsi)!]}
                 </span>
                 <button type="button" className="signal-history-toggle" aria-expanded={showRsi}
                   aria-label={showRsi ? "Show momentum rating" : "Show RSI details"} onClick={() => setShowRsi(value => !value)}>
