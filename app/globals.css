@@ -1071,14 +1071,25 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .results .tk { font-weight: 800; letter-spacing: 0.04em; min-width: 74px; }
       .results .nm { color: var(--ink-2); font-size: 14.5px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .results .tag {
-        flex: none; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+        flex: none; font-family: var(--font-display), system-ui, sans-serif;
+        font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
         color: var(--ink-3); padding: 8px 12px; border-radius: 999px; border: 0; background: transparent;
       }
       .results .tag.in { color: var(--ink); }
       .results .tag.add {
         cursor: pointer; color: var(--btn-ink); background: var(--btn-bg); min-height: 34px;
       }
+      html[data-theme="dark"]:has(.platform-sky) .results .tag.add {
+        color: #dce4ef;
+        background: #3c74d0;
+        font-weight: 650;
+        box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%);
+      }
       .results .tag.add:hover { opacity: 0.9; }
+      html[data-theme="dark"]:has(.platform-sky) .results .tag.add:hover {
+        opacity: 1;
+        background: #4580dc;
+      }
       .results .tag.add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
       .results .empty { padding: 18px; color: var(--ink-2); font-size: 14.5px; }
 
