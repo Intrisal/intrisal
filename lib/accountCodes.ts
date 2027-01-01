@@ -1,7 +1,7 @@
 import { createHmac, randomInt } from "node:crypto";
 import { adminData } from "./adminData";
 import { resolveAuthSecret } from "./authSecret";
-import { sendEmail } from "./mail";
+import { accountCodeEmail, sendEmail } from "./mail";
 import { checkRateLimit } from "./authRateLimit";
 
 export async function verifyAccountCode(id: string, version: number, email: string, purpose: string, input: unknown) {
@@ -23,7 +23,6 @@ export async function verifyAccountCode(id: string, version: number, email: stri
     prefer: "resolution=merge-duplicates,return=minimal",
     body: { user_id: id, purpose, digest, expires_at: new Date(Date.now() + 600000).toISOString() },
   });
-  const text = `Your Intrisal code for ${purpose} is ${code}. It expires in 10 minutes. Never share this code.`;
-  await sendEmail({ to: email, subject: "Intrisal verification code", text, html: `<p>${text}</p>` });
+  await sendEmail({ to: email, ...accountCodeEmail({ code, purpose }) });
   return "sent";
 }

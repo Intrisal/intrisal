@@ -74,6 +74,8 @@ Billing migration `20261205010000_billing_and_referrals.sql` was applied in the 
 - Accounts with `subscription_status` of `active` or `trialing`: **0**.
 - Billing account names and emails are not listed in this file. Query `app_users` in Supabase for them.
 
+Migration `20261231220000_product_email_opt_out.sql` adds `app_users.product_email_opt_out` (boolean, not null, default false) for unsubscribing from product announcement emails. Verified by live query on Dec 31, 2026: 0 of 11 accounts had opted out. This adds no ticker coverage.
+
 ## Dividend payment history
 
 Supabase held 2,268 stored cash payments across 513 of 948 tracked tickers at the final check, with 0 tickers above five payments and 0 future payment dates. The daily refresh checks due tickers. The dropdown shows up to five payments that have already been paid, newest first. A zero count means no verified payment history is stored.

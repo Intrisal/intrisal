@@ -10,7 +10,6 @@ export type SettingsProps = {
   onDisplay: (value: SettingsProps["display"]) => void;
   experience?: "beginner" | "experienced";
   onExperience: (value: "beginner" | "experienced") => void;
-  onRestart: (value: "setup" | "quick" | "full") => void;
 };
 
 export async function saveAccount(data: object) {
@@ -51,7 +50,7 @@ export function NotificationOptions({ account, onAccount }: Pick<SettingsProps, 
           ))}
         </div>
       ))}
-      <p>Earnings reminders use estimated reporting dates. Dividend alerts use upcoming payments found in issuer and SEC reports.</p>
+      <p>Dividend alerts use upcoming payments found in issuer and SEC reports.</p>
       {error && <p role="alert">{error}</p>}
     </div>
   );

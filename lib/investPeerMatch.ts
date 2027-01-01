@@ -1,4 +1,4 @@
-export type PeerHolding = { ticker: string | null; name: string; weight: number };
+export type PeerHolding = { ticker: string | null; symbol?: string; name: string; weight: number };
 export type PeerManager = {
   cik: string;
   name: string;

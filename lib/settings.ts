@@ -1,9 +1,7 @@
 export const topics = {
   signals: "Watchlist signal changes",
-  earnings: "Earnings reminders",
   filings: "New SEC filings",
   dividends: "Dividend announcements",
-  weekly: "Weekly research digest",
 };
 
 export type Channels = Record<keyof typeof topics, { email: boolean; app: boolean }>;

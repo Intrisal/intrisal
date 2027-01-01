@@ -4,7 +4,7 @@ import { getSessionFromCookieHeader } from "@/lib/authSession";
 import { hasProductEntitlement } from "@/lib/billing";
 import { consumeProductBudget } from "@/lib/productRequestBudget";
 import { readSessionAccount } from "@/lib/sessionAccount";
-import { peerPortfolios } from "@/lib/thirteenF/catalog";
+import { peerPortfolios, withTickers } from "@/lib/thirteenF/catalog";
 
 import history from "@/lib/thirteenF/history.json";
 import comparisons from "@/lib/thirteenF/comparisons.json";
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   }).catch(() => []);
   const managers = peerPortfolios(rows.map(row => row.snapshot));
   const disclosures = new URL(request.url).searchParams.has("disclosures")
-    ? { history: { ...comparisons, ...history } }
+    ? { history: withTickers({ ...comparisons, ...history }) }
     : undefined;
   return managers.length ? json({ managers, disclosures }) : json({ managers: [], error: "No recent verified holdings" }, 503);
 }

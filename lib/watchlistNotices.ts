@@ -1,8 +1,7 @@
 import { adminData } from "./adminData";
 import type { BillingUserRecord } from "./billing";
-import { sendEmail } from "./mail";
+import { sendEmail, watchlistNoticesEmail } from "./mail";
 import { channelsFor, type Channels } from "./settings";
-import { buildWatchlistDigest } from "./watchlistDigest";
 import { claimDelivery } from "./workflowDelivery";
 
 const day = 86400000;
@@ -28,19 +27,6 @@ export async function deliverNotices(user: BillingUserRecord, tickers: string[],
     });
     if (events.length) messages.dividends = "Dividend announcements · " + events.map(row => row.ticker + " payable " + row.payment_date).join(", ");
   }
-  if (enabled("earnings")) {
-    const prior = await adminData<{ ticker: string }[]>("edgar_filings", {
-      query: { ticker, select: "ticker", form: "in.(10-Q,10-K)", filing_date: "eq." + at(-357).slice(0, 10) },
-    });
-    if (prior.length) messages.earnings = "Estimated earnings week · " + [...new Set(prior.map(row => row.ticker))].join(", ") +
-      " may report next week based on last year’s SEC filing dates.";
-  }
-  if (enabled("weekly") && new Date(midnight).getUTCDay() === 5) {
-    const digest = await buildWatchlistDigest(symbols, 7);
-    messages.weekly = digest.changes.length
-      ? "Weekly research · " + digest.changes.slice(0, 12).map(row => row.ticker + " " + row.from + " → " + row.to).join(", ")
-      : "Weekly research · No signal changes in your watchlist this week.";
-  }
 
   const mail: string[] = [];
   for (const key of Object.keys(messages) as (keyof Channels)[]) {
@@ -56,10 +42,8 @@ export async function deliverNotices(user: BillingUserRecord, tickers: string[],
   if (!mail.length) return;
   const delivery = await claimDelivery("watchlist-digest", "notices:" + date + ":" + user.id);
   if (delivery.state !== "claimed") return;
-  const text = mail.join("\n\n") + "\n\nManage email preferences in Settings → Notifications at " + origin + "/home";
   await sendEmail({
-    to: user.email, subject: "Intrisal watchlist updates · " + date, text,
-    html: "<p>" + text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll("\n", "<br>") + "</p>",
+    to: user.email, ...watchlistNoticesEmail({ date, messages: mail, origin }),
     idempotencyKey: "notices-" + date + "-" + user.id,
   });
   await delivery.complete();

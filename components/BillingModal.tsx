@@ -4,6 +4,8 @@ import Link from "next/link";
 import { AccountSettings, NotificationOptions, type SettingsProps } from "./AccountSettings";
 import { STOCK_RANGE_OPTIONS } from "@/lib/chartRanges";
 import { ThemeChoices } from "./ThemeChoices";
+import { RemoveIcon } from "@/components/Icons";
+import { MenuSelect } from "./MenuSelect";
 import { useEffect, useRef, useState } from "react";
 import { ResearchDisclaimer } from "@/components/ResearchDisclaimer";
 import type { BillingAccessStatus } from "@/lib/billing";
@@ -37,7 +39,7 @@ const tabIcons = [
 const tabOrder = [3, 0, 1, 2, 4, 5];
 
 export function BillingModal({
-  account, onAccount, display, onDisplay, experience, onExperience, systemTheme, onRestart,
+  account, onAccount, display, onDisplay, experience, onExperience, systemTheme,
   panel,
   theme,
   onThemeChange,
@@ -64,6 +66,29 @@ export function BillingModal({
     element.showModal();
     return () => element.close();
   }, []);
+
+  // Slides the highlight behind the selected tab, including after layout changes.
+  const tabList = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = tabList.current;
+    if (!list) return;
+    const move = () => {
+      const tab = list.querySelector<HTMLElement>('[aria-selected="true"]');
+      const pill = list.querySelector<HTMLElement>(".account-tab-pill");
+      if (!tab?.offsetWidth || !pill) return;
+      pill.style.width = `${tab.offsetWidth}px`;
+      pill.style.height = `${tab.offsetHeight}px`;
+      pill.style.transform = `translate(${tab.offsetLeft}px, ${tab.offsetTop}px)`;
+      if (pill.dataset.ready === undefined) {
+        void pill.offsetWidth; // place it before transitions start
+        pill.dataset.ready = "";
+      }
+    };
+    move();
+    const observer = new ResizeObserver(move);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [activeTab, panel]);
 
   async function dismiss() {
     const element = dialog.current;
@@ -236,12 +261,13 @@ export function BillingModal({
       <div className="account-body">
         <header>
           <h2 id="account-title">{panel === "settings" ? "Settings" : "Referrals"}</h2>
-          <button type="button" className="billing-modal-close" aria-label="Close" disabled={busy === "cancel"} onClick={dismiss}>×</button>
+          <button type="button" className="billing-modal-close" aria-label="Close" disabled={busy === "cancel"} onClick={dismiss}><RemoveIcon /></button>
         </header>
         {error && !confirming && <p className="paywall-error" role="alert">{error}</p>}
         {panel === "settings" ? (
           <>
-            <div role="tablist" aria-orientation={vertical ? "vertical" : "horizontal"} aria-label="Settings" className="account-tabs">
+            <div role="tablist" aria-orientation={vertical ? "vertical" : "horizontal"} aria-label="Settings" className="account-tabs" ref={tabList}>
+              <span className="account-tab-pill" aria-hidden="true" />
               {tabOrder.map((index, position) => (
                 <button key={index} type="button" role="tab" id={`account-tab-${index}`}
                   aria-controls={`account-panel-${index}`} aria-selected={activeTab === index}
@@ -383,12 +409,14 @@ export function BillingModal({
               <div className="settings-form">
                 <label className="account-email">Match system<input role="switch" type="checkbox" checked={systemTheme}
                   onChange={event => onThemeChange(event.target.checked ? "system" : theme)} /></label>
-                <label>Chart colors<select value={display.chart} onChange={event => onDisplay({ ...display, chart: event.target.value })}>
-                  <option>Classic</option><option>Blue & orange</option><option>Teal & purple</option>
-                </select></label>
-                <label>Text size<select value={display.size} onChange={event => onDisplay({ ...display, size: event.target.value })}>
-                  <option>Standard</option><option>Large</option><option>Extra large</option>
-                </select></label>
+                <MenuSelect label="Chart colors" value={display.chart}
+                  options={["Classic", "Blue & orange", "Teal & purple", "Blue & red", "Cyan & pink", "Indigo & amber"].map(chart => ({
+                    value: chart, label: chart, icon: <i className="chart-swatch" data-swatch={chart} aria-hidden="true" />,
+                  }))}
+                  onChange={chart => onDisplay({ ...display, chart })} />
+                <MenuSelect label="Text size" value={display.size}
+                  options={["Standard", "Large", "Extra large"].map(size => ({ value: size, label: size }))}
+                  onChange={size => onDisplay({ ...display, size })} />
                 <label className="account-email">Reduce motion<input role="switch" type="checkbox" checked={display.reduced}
                   onChange={event => onDisplay({ ...display, reduced: event.target.checked })} /></label>
               </div>
@@ -407,16 +435,12 @@ export function BillingModal({
             <div role="tabpanel" id="account-panel-4" aria-labelledby="account-tab-4" hidden={activeTab !== 4}>
               <div className="settings-form">
                 <h3>Preferences</h3>
-                <label>Default stock chart timeframe<select value={display.range} onChange={event => onDisplay({ ...display, range: event.target.value })}>
-                  {STOCK_RANGE_OPTIONS.map(range => <option key={range}>{range}</option>)}
-                </select></label>
-                <label>Investor experience<select value={experience ?? ""} onChange={event => onExperience(event.target.value === "beginner" ? "beginner" : "experienced")}>
-                  <option disabled value="">Choose experience</option><option value="beginner">Beginner</option><option value="experienced">Experienced</option>
-                </select></label>
-                <strong>Getting started</strong>
-                <button type="button" onClick={() => onRestart("setup")}>Restart Quick Setup</button>
-                <button type="button" onClick={() => onRestart("quick")}>Quick walkthrough</button>
-                <button type="button" onClick={() => onRestart("full")}>Full walkthrough</button>
+                <MenuSelect label="Default stock chart timeframe" value={display.range}
+                  options={STOCK_RANGE_OPTIONS.map(range => ({ value: range, label: range }))}
+                  onChange={range => onDisplay({ ...display, range })} />
+                <MenuSelect label="Investor experience" value={experience ?? ""} placeholder="Choose experience"
+                  options={[{ value: "beginner", label: "Beginner" }, { value: "experienced", label: "Experienced" }]}
+                  onChange={value => onExperience(value === "beginner" ? "beginner" : "experienced")} />
               </div>
             </div>
           </>

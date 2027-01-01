@@ -54,9 +54,9 @@ function PortfolioCard({ manager, open }: { manager: Profile; open: () => void }
         <span aria-hidden="true">↗</span>
       </span>
       <span className="manager-caption">Top holdings <span>Weight</span></span>
-      {top.map(({ ticker, name, weight }, i) => (
+      {top.map(({ ticker, symbol, name, weight }, i) => (
         <span className="manager-position" key={i}>
-          <span className="manager-logo">{ticker ? <BrandLogo tk={ticker} /> : i + 1}</span>
+          <span className="manager-logo">{ticker ?? symbol ? <BrandLogo tk={(ticker ?? symbol)!} /> : i + 1}</span>
           <span>{name}</span><b>{percent(weight)}</b>
         </span>
       ))}

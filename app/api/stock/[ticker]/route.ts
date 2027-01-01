@@ -4,6 +4,7 @@ import { getFundamentalSnapshot } from "@/lib/fundamentalSnapshot";
 import { lookupStockKind } from "@/lib/edgar";
 import { exchangeOf, isKnownFund, isDisplayQuarantinedTicker, normalizeTicker } from "@/lib/market";
 import { hasCompanyKpis, hasStockStore, readGraphOverview, readRecentPriceHistory, readStoredStockKind, saveGraphOverview, type CurrentStockRating } from "@/lib/stockStore";
+import { isHoldingSymbol } from "@/lib/thirteenF/catalog";
 import { supplementalMetrics } from "@/lib/secAdvanced";
 import { loadCurrentStockRatings } from "@/lib/watchlistMetrics";
 import { currentRiskSignalRules } from "@/lib/currentBusinessRisk";
@@ -71,7 +72,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
   if (!isFund && !exchangeOf(ticker)) {
     try {
       const storedKind = hasStockStore() ? await readStoredStockKind(ticker).catch(() => null) : null;
-      const kind = storedKind ?? await lookupStockKind(ticker);
+      const kind = storedKind ?? await lookupStockKind(ticker) ?? (isHoldingSymbol(ticker) ? "company" : null);
       if (!kind) return NextResponse.json({ error: "Ticker not found" }, { status: 404 });
       isFund = kind === "fund";
     } catch {

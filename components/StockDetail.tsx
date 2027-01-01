@@ -1051,13 +1051,15 @@ export function StockDetail({ defaultRange = "1Y", ticker, snapshot, snapshotLoa
                   data-tooltip={earnings ? (earningsInRange.length ? "Show or hide earnings dates" : "No earnings dates in this range") : "Loading earnings dates"}
                   onClick={() => setShowEarnings(visible => !visible)}>Earnings</button>}
               </div>
-              <ChartRangeControl range={range} options={rangeOptions} onChange={(item) => {
-                setScrubIndex(null);
-                setSelection({ range: item, ticker });
-                if (item === "5Y" || item === "10Y" || item === "MAX") loadOlder();
-              }} />
+              <div className="stock-range-slot">
+                {pendingRange && loadingOlder && <span role="status" className="stock-older-status">Loading older prices…</span>}
+                <ChartRangeControl range={range} options={rangeOptions} onChange={(item) => {
+                  setScrubIndex(null);
+                  setSelection({ range: item, ticker });
+                  if (item === "5Y" || item === "10Y" || item === "MAX") loadOlder();
+                }} />
+              </div>
             </div>}
-            {pendingRange && loadingOlder && <span role="status" className="stock-scrub-hint">Loading older prices…</span>}
             <div className={"stock-chart-return" + (scrubActive ? " is-scrubbing" : "")}>
               {scrubActive && scrubPrice !== null && scrubDate ? (
                 <>

@@ -49,6 +49,10 @@
       "schedule": "30 1 * * *"
     },
     {
+      "path": "/api/cron/trial-ending",
+      "schedule": "0 15 * * *"
+    },
+    {
       "path": "/api/cron/health",
       "schedule": "0 */6 * * *"
     },

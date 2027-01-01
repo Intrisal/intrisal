@@ -2111,11 +2111,6 @@ export function Dashboard() {
           }}
           experience={experience}
           onExperience={saveExperience}
-          onRestart={mode => {
-            setAccountPanel(null);
-            if (mode === "setup") resumeOnboarding("appearance");
-            else startWalkthrough(mode);
-          }}
           theme={themeChoice}
           onThemeChange={chooseTheme}
           onClose={() => {

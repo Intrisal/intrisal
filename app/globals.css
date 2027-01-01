@@ -774,11 +774,11 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
       .layout.home .search-bar input:placeholder-shown::-webkit-search-cancel-button,
       .layout.home .search-bar input:placeholder-shown::-webkit-search-decoration { display: none; }
       .search-bar .home-invest-start {
-        --coin-face: linear-gradient(160deg, #fffaf0 0%, #fbe9b7 52%, #f3d588 100%);
-        --coin-rim: #c8962e;
-        --coin-ring: rgb(138 94 8 / 28%);
-        --coin-glyph: #6b4700;
-        --coin-shadow: inset 0 1px 0 rgb(255 255 255 / 85%), 0 1px 2px rgb(74 50 8 / 16%);
+        --coin-face: linear-gradient(160deg, #fff 0%, #f6f7f9 52%, #e4e7ec 100%);
+        --coin-rim: #c3c8d1;
+        --coin-ring: rgb(20 30 50 / 11%);
+        --coin-glyph: #d99a00;
+        --coin-shadow: inset 0 1px 0 #fff, 0 1px 2px rgb(20 30 50 / 18%);
         --coin-dot: #2459cf;
         --coin-dot-gap: #fff;
         position: relative;
@@ -799,11 +799,11 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
         -webkit-tap-highlight-color: transparent;
       }
       html[data-theme="dark"] .search-bar .home-invest-start {
-        --coin-face: linear-gradient(160deg, #243149 0%, #151c2b 54%, #0d121c 100%);
-        --coin-rim: #8d9bb2;
-        --coin-ring: rgb(200 218 246 / 20%);
-        --coin-glyph: #cfe0ff;
-        --coin-shadow: inset 0 1px 0 rgb(240 246 255 / 22%), 0 1px 2px rgb(0 0 0 / 60%);
+        --coin-face: linear-gradient(160deg, #26282d 0%, #131417 54%, #08090a 100%);
+        --coin-rim: #4a4f59;
+        --coin-ring: rgb(226 234 246 / 13%);
+        --coin-glyph: #6ea8ff;
+        --coin-shadow: inset 0 1px 0 rgb(240 246 255 / 20%), 0 1px 2px rgb(0 0 0 / 60%);
         --coin-dot: #efb938;
         --coin-dot-gap: #0a0a0b;
       }
@@ -4489,7 +4489,7 @@ button, [role="button"], select, summary, input:not([type="checkbox"], [type="ra
           width: 14px;
           touch-action: none;
           user-select: none;
-          color: #c99124;
+          color: #c4c7cc;
         }
         [data-theme="dark"] .page-scrollbar { color: #748299; }
         body:has(.public-page[data-theme="light"]) .page-scrollbar { color: #c99124; }

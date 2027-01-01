@@ -3,8 +3,30 @@ import { filingUrl, maxPositions, recentPeriod, validPeriod, type Snapshot } fro
 import bundled from "./bundled.json";
 import identifiers from "./identifiers.json";
 import managers from "./managers.json";
+import reviewed from "./reviewed.json";
+import symbols from "./symbols.json";
 
-const byCusip = new Map(Object.entries(identifiers.map));
+const byCusip = new Map(Object.entries({ ...identifiers.map, ...reviewed.map }));
+// Untracked securities: a symbol for the logo and stock page, never used for scoring or matching.
+// reviewed.symbols covers securities the OpenFIGI lookup has no record for.
+const bySymbol = new Map(Object.entries({ ...symbols.map, ...reviewed.symbols }));
+const shownSymbols = new Set(bySymbol.values());
+/** Acquired or delisted names drop out of SEC's ticker list but still appear in portfolios. */
+export const isHoldingSymbol = (ticker: string) => shownSymbols.has(ticker);
+const symbolFor = (cusip: string, ticker: string | null) => ticker ? undefined : bySymbol.get(cusip);
+
+/** Archived reports store the ticker known when they were built, so fill gaps on read. */
+export function withTickers<P extends { code: string; ticker: string | null }, R extends { positions: P[] }>(
+  history: Record<string, R[]>,
+) {
+  return Object.fromEntries(Object.entries(history).map(([cik, reports]) => [cik, reports.map(report => ({
+    ...report,
+    positions: report.positions.map(p => {
+      const ticker = p.ticker ?? byCusip.get(p.code) ?? null;
+      return { ...p, ticker, symbol: symbolFor(p.code, ticker) };
+    }),
+  }))]));
+}
 
 function validSnapshot(candidate: unknown, today: string): candidate is Snapshot {
   if (!candidate || typeof candidate !== "object") return false;
@@ -46,7 +68,7 @@ export function peerPortfolios(live: unknown[], today = new Date().toISOString()
     const total = positions.reduce((sum, [, , usd]) => sum + usd, 0);
     const holdings = positions.map(([cusip, issuer, usd]) => {
       const ticker = byCusip.get(cusip) ?? null;
-      return { ticker, name: displayCompanyName(ticker ?? "", issuer), value: usd, weight: (usd / total) * 100 };
+      return { ticker, symbol: symbolFor(cusip, ticker), name: displayCompanyName(ticker ?? "", issuer), value: usd, weight: (usd / total) * 100 };
     });
     return [{ cik, name, periodEnd, filedAt, url: filingUrl(cik, accessions.at(-1)!) + "-index.htm", holdings }];
   });

@@ -71,8 +71,7 @@ function Allocation({ allocation }: { allocation: EtfAllocation }) {
         <i style={{ background: color(i) }} />{label}<b>{percent.format(weight)}%</b>
       </button>)}
     </div>
-    <footer><a href={allocation.source} target="_blank" rel="noreferrer">{allocation.sourceLabel} ↗</a>
-      {allocation.asOf && formatDate(allocation.asOf)}</footer>
+    {allocation.asOf && <footer>{formatDate(allocation.asOf)}</footer>}
   </>;
 }
 
@@ -154,10 +153,7 @@ export function EtfAdvanced({ ticker, overview, onOpenTicker }: {
           </table>
         </div>
         {data.grossWeights && <p>Reported position weights include swaps and collateral. Gross weights can exceed 100%.</p>}
-        <footer>
-          {data.sourceLabel !== "Marketstack" && <a href={data.source} target="_blank" rel="noreferrer">{data.sourceLabel} ↗</a>}
-          {formatDate(data.asOf)}
-        </footer>
+        <footer>{formatDate(data.asOf)}</footer>
       </> : <p role="status">{data === undefined ? "Loading holdings…" : overview?.holdingsError ? "Holdings couldn’t be loaded." : "Holdings unavailable for this ETF."}</p>}
     </section>
     <section aria-busy={!result}>
@@ -167,8 +163,8 @@ export function EtfAdvanced({ ticker, overview, onOpenTicker }: {
         {views.map((name, i) => <button type="button" key={name} aria-pressed={i === view} onClick={() => setView(i)}>{name}</button>)}
       </div>
       <div key={view} className="fund-detail">
-        {view === 2 && median && <a className="fund-median" href={median.source} target="_blank" rel="noreferrer">
-          Median market cap <b>{median.value}</b> · Vanguard ↗ {median.asOf && formatDate(median.asOf)}</a>}
+        {view === 2 && median && <p className="fund-median">
+          Median market cap <b>{median.value}</b>{median.asOf && <> · {formatDate(median.asOf)}</>}</p>}
         {view === 3 && factors ? <>
           <div className="fund-factors">
             <h3>Factor sensitivity</h3>

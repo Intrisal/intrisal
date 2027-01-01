@@ -6,7 +6,7 @@ import { BrandLogo } from "./BrandLogo";
 import { PageScrollbar } from "./PageScrollbar";
 
 type HistoricalReport = typeof history["1649339"][number];
-type Position = Omit<HistoricalReport["positions"][number], "ticker"> & { ticker: string | null };
+type Position = Omit<HistoricalReport["positions"][number], "ticker"> & { ticker: string | null; symbol?: string };
 export type Report = Omit<HistoricalReport, "positions"> & { positions: Position[]; amendment?: string; amended?: string };
 export type Profile = PeerManager & { person?: string; reports?: Report[] };
 
@@ -68,7 +68,8 @@ function Breakdown({ slices, count, value }: { slices: Slice[]; count: number; v
   </section>;
 }
 
-function Security({ ticker, name, onSelect }: { ticker: string | null; name: string; onSelect: (ticker: string) => void }) {
+function Security({ ticker: tracked, symbol, name, onSelect }: { ticker: string | null; symbol?: string; name: string; onSelect: (ticker: string) => void }) {
+  const ticker = tracked ?? symbol ?? null;
   const linked = ticker && ticker !== "BRKR Series A";
   const content = <>
     <span className="manager-logo">{linked ? <BrandLogo tk={ticker} /> : name[0]}</span>
@@ -85,8 +86,8 @@ export function HoldingsView({ holdings, onSelect }: { holdings: (PeerManager["h
   const [search, setSearch] = useState(saved?.search ?? "");
   const term = search.trim().toLowerCase();
   const visible = holdings.map((position, rank) => ({ position, rank })).filter(({ position }) =>
-    !term || [position.name, position.ticker].some(value => value?.toLowerCase().includes(term)));
-  const slices: Slice[] = holdings.slice(0, 5).map(p => ({ label: p.ticker ?? p.name, value: p.weight }));
+    !term || [position.name, position.ticker, position.symbol].some(value => value?.toLowerCase().includes(term)));
+  const slices: Slice[] = holdings.slice(0, 5).map(p => ({ label: p.ticker ?? p.symbol ?? p.name, value: p.weight }));
   if (holdings.length > 5) slices.push({ label: "Other holdings", value: holdings.slice(5).reduce((sum, p) => sum + p.weight, 0) });
   return <div className="portfolio-layout">
     <Breakdown slices={slices} count={holdings.length} value={value} />
@@ -101,7 +102,7 @@ export function HoldingsView({ holdings, onSelect }: { holdings: (PeerManager["h
     <ol className="positions">
       {!visible.length && <li role="status">No matching holdings</li>}
       {visible.map(({ position: p, rank }) => <li key={rank} style={{ "--slice": colors[Math.min(rank, 5)] } as CSSProperties}>
-      <Security ticker={p.ticker} name={p.name} onSelect={onSelect} />
+      <Security ticker={p.ticker} symbol={p.symbol} name={p.name} onSelect={onSelect} />
       {value != null && p.value != null && <span className="holding-value" title={p.value.toLocaleString("en-US")}>{dollars.format(p.value)}</span>}
       {p.shares != null && <span className="holding-shares">{p.shares.toLocaleString("en-US")}</span>}
       <strong>{pct(p.weight)}<progress max={100} value={p.weight} /></strong>
@@ -125,7 +126,7 @@ function weightedPositions(report: Report) {
 
 export function portfolio(report: Report) {
   return weightedPositions(report).map(row => ({
-    ticker: row.ticker, shares: row.shares, value: row.value, name: displayCompanyName(row.ticker ?? "", row.name), weight: row.weight,
+    ticker: row.ticker, symbol: row.symbol, shares: row.shares, value: row.value, name: displayCompanyName(row.ticker ?? "", row.name), weight: row.weight,
   }));
 }
 
@@ -149,7 +150,7 @@ function Changes({ current, prior, onSelect }: { current: Report; prior: Report;
     {!changes.length && <p className="filing-note">No changes.</p>}
     <ol className="weight-changes">{changes.map(row => <li key={row.code}
       data-direction={row.delta > 0 ? "up" : row.delta < 0 ? "down" : "flat"}>
-      <Security ticker={row.position.ticker} name={displayCompanyName(row.position.ticker ?? "", row.position.name)} onSelect={onSelect} />
+      <Security ticker={row.position.ticker} symbol={row.position.symbol} name={displayCompanyName(row.position.ticker ?? "", row.position.name)} onSelect={onSelect} />
       <span className="weight-pair">
         {row.label && <small>{row.label}</small>}
         {row.from.toFixed(2)}% → <strong>{row.to.toFixed(2)}%</strong>
@@ -192,7 +193,7 @@ export function FundHistory({ reports, onSelect }: { reports: Report[]; onSelect
         <HoldingsView key={report.date} holdings={portfolio(report)} onSelect={onSelect} />
       </PortfolioReturn.Provider>
       {!!options.length && <><p className="filing-note">Options · Underlying shares</p>
-        <ol>{options.map(p => <li key={p.code + p.option}><span><b>{p.ticker}</b>{p.option}</span>
+        <ol>{options.map(p => <li key={p.code + p.option}><span><b>{p.ticker ?? p.symbol}</b>{p.option}</span>
           <strong>{p.shares.toLocaleString("en-US")}</strong></li>)}</ol></>}
     </>}
   </>;

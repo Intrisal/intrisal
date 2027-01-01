@@ -75,8 +75,8 @@ function WatchlistTitle({ count, picker }: { count:number; picker?:Picker }) {
       popoverTarget="watch-choices" onClick={event=>{
         const rect = event.currentTarget.getBoundingClientRect();
         const style = menu.current!.style;
-        style.left = Math.max(10,Math.min(rect.left,window.innerWidth-294))+"px";
-        style.top = Math.max(10,Math.min(rect.bottom+7,window.innerHeight-315))+"px";
+        style.left = Math.round(Math.max(10,Math.min(rect.left,window.innerWidth-310)))+"px";
+        style.top = Math.round(Math.max(10,Math.min(rect.bottom+7,window.innerHeight-390)))+"px";
       }}>
       <span className="watch-table-title">{picker?.name ?? "Watchlist"}</span>
       <span className="watchlist-count">{count}</span>
@@ -89,7 +89,10 @@ function WatchlistTitle({ count, picker }: { count:number; picker?:Picker }) {
         <small>Watchlists</small>
         <div className="list-items">{picker?.choices.map(i => <div className="list-choice" key={i.name}>
           <button type="button" aria-pressed={picker.name===i.name} onClick={()=>choose(i.name)}>
-            <span>{i.name}</span><b>{i.count}</b>
+            <i className="list-badge" aria-hidden="true">{i.name.charAt(0).toUpperCase()}</i>
+            <span>{i.name}</span>
+            <svg className="list-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>
+            <b>{i.count}</b>
           </button>
           <button type="button" aria-label={"Rename " + i.name} onClick={()=>{setDraft(i.name);setEditingName(i.name)}}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
@@ -97,7 +100,7 @@ function WatchlistTitle({ count, picker }: { count:number; picker?:Picker }) {
             </svg>
           </button>
         </div>)}</div>
-        <button type="button" className="list-add" onClick={()=>setEditingName("")}>＋ Add watchlist</button>
+        <button type="button" className="list-add" onClick={()=>setEditingName("")}><i className="list-badge" aria-hidden="true">＋</i>Add watchlist</button>
         <small>Extra lists and names stay in this browser.</small>
       </> : <form onSubmit={e=>{
         e.preventDefault();

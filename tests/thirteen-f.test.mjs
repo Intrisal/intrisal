@@ -139,6 +139,8 @@ test("bundled SEC reports have matching provenance, complete weights and exact, 
   const require = createRequire(import.meta.url);
   const { generated, verified } = require("../scripts/db_state_data/thirteen_f_coverage.json");
   const identifiers = require("../lib/thirteenF/identifiers.json").map;
+  const reviewed = require("../lib/thirteenF/reviewed.json").map;
+  const bundled = require("../lib/thirteenF/bundled.json");
   assert.equal(identifiers["02079K107"], "GOOG");
   assert.equal(identifiers["02079K305"], "GOOGL");
   assert.equal(identifiers["084670702"], "BRK.B");
@@ -151,7 +153,10 @@ test("bundled SEC reports have matching provenance, complete weights and exact, 
     assert.equal(manager.periodEnd, source.periodEnd);
     assert.equal(manager.filedAt, source.filedAt);
     assert.equal(manager.holdings.length, source.positions);
-    assert.equal(manager.holdings.filter(h => h.ticker).length, source.mapped);
+    const snapshot = bundled.find(item => item.cik === manager.cik);
+    assert.equal(snapshot.positions.filter(([id]) => identifiers[id]).length, source.mapped);
+    assert.equal(manager.holdings.filter(h => h.ticker).length,
+      snapshot.positions.filter(([id]) => identifiers[id] || reviewed[id]).length);
     assert.ok(manager.url.includes(source.accessions.at(-1)));
     assert.ok(manager.holdings.every(h => h.weight > 0 && h.weight <= 100));
     assert.ok(Math.abs(manager.holdings.reduce((sum, h) => sum + h.weight, 0) - 100) < 1e-8);
@@ -226,4 +231,26 @@ test("isolated migration: service-only, retain last good report on failures or s
   await save(null, false);
   assert.deepEqual(await query("select snapshot,failed from public.thirteen_f_portfolios"), [{ snapshot: good, failed: false }]);
   await assert.rejects(save({ ...good, positions: [] }, false));
+});
+
+test("reviewed identifiers fill directory gaps with tracked tickers only", () => {
+  const require = createRequire(import.meta.url);
+  const reviewed = require("../lib/thirteenF/reviewed.json").map;
+  const directory = require("../lib/thirteenF/identifiers.json").map;
+  const tracked = new Set(readFileSync(new URL("../DB_TICKERS.csv", import.meta.url), "utf8")
+    .split("\n").map(line => line.split(",")[0]));
+  for (const [cusip, ticker] of Object.entries(reviewed)) {
+    assert.match(cusip, /^[A-Z0-9]{9}$/);
+    assert.ok(tracked.has(ticker), `${ticker} is not tracked`);
+    assert.ok(!(cusip in directory), `${cusip} is already in the directory`);
+  }
+  assert.equal(reviewed["874039100"], "TSM");
+  assert.equal(reviewed["N07059210"], "ASML");
+});
+
+test("untracked holdings get a display symbol without becoming tracked tickers", () => {
+  const { generated } = createRequire(import.meta.url)("../scripts/db_state_data/thirteen_f_coverage.json");
+  const holdings = peerPortfolios([], generated.slice(0, 10)).flatMap(manager => manager.holdings);
+  assert.ok(holdings.some(h => !h.ticker && h.symbol));
+  assert.ok(holdings.every(h => !(h.ticker && h.symbol)));
 });

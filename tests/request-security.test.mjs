@@ -363,6 +363,7 @@ test("live Risk Outlook overrides cached Graph Analysis and watchlist signals to
   const common = { "@/lib/currentBusinessRisk": { currentRiskSignalRules: async () => rules } };
   const stock = load("../app/api/stock/[ticker]/route", {
     ...common,
+    "@/lib/thirteenF/catalog": { isHoldingSymbol: () => false },
     "@/lib/businessRiskHistory": { readTickerRisk: async ticker => ({
       history: [{ publishedDate: "2026-12-15", high: true }], rule: rules.get(ticker),
       availability: { businessRisk: true, cyclicality: false },
