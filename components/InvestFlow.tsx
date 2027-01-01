@@ -104,7 +104,8 @@ export default function InvestFlow({ ownerId, preferenceKey, onOpenTicker, onHol
       onClose();
       next?.();
     }
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
+    if (document.documentElement.dataset.reduced === "true"
+      || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
     setClosing(true);
     timer.current = window.setTimeout(finish, 240);
   }

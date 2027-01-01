@@ -357,7 +357,7 @@ function buildQuickSteps(showLearn: boolean): WalkthroughStep[] {
       id: "quick-search",
       chapter: "Home",
       title: "Find a stock or ETF",
-      body: "Search by name or ticker to open its chart and research. Select Add + on a result to save it, or use Invest on Home to explore ideas for a new deposit.",
+        body: "Search by name or ticker to open its chart and research. Select Add + on a result to save it, or use the coin in the Home search bar to explore ideas for a new deposit.",
       targets: ".search-bar",
       ready: ".search-bar",
       show: (driver) => driver.goHome(),
@@ -496,7 +496,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Home",
       scopes: ["full", "home"],
       title: "Explore ideas for a new deposit",
-      body: "In Invest, enter an amount and pick a risk level from Steady to Aggressive, based on business strength and price risk. Choose stock ideas or investor portfolios, then review buys you can record in Holdings.",
+      body: "Select the coin in the search bar, enter an amount, and pick a risk level from Steady to Aggressive, based on business strength and price risk. Choose stock ideas or investor portfolios, then review buys you can record in Holdings.",
       targets: ".home-invest-start",
       run: async (driver, cursor) => {
         driver.setSearch("", false);

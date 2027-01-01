@@ -275,6 +275,8 @@ export function Dashboard() {
   const [selected, setSelected] = useState("");
   const [stockOpen, setStockOpen] = useState(false);
   const [revealHomeWordmark, setRevealHomeWordmark] = useState(false);
+  const [homeBoot, setHomeBoot] = useState(false);
+  const [homeReturn, setHomeReturn] = useState(false);
   const [homeDigestSettled, setHomeDigestSettled] = useState(false);
   const markHomeDigestSettled = () => setHomeDigestSettled(true);
   const [analysis, setAnalysis] = useState<StockView>("graph");
@@ -744,6 +746,7 @@ export function Dashboard() {
       setSystemTheme(localStorage.getItem("intrisal-theme-choice") === "system");
       const saved = JSON.parse(localStorage.getItem("intrisal-display") || "{}");
       setDisplay(previous => ({ ...previous, ...saved }));
+      if (saved.reduced) document.documentElement.dataset.reduced = "true";
     } catch {}
     setThemeChoice(choice);
     setThemeReady(true);
@@ -758,6 +761,19 @@ export function Dashboard() {
     const arrival = decidePlatformArrival();
     if (arrival !== "pan") document.documentElement.classList.remove("platform-arriving");
     setSkyPhase(arrival === "pan" ? "panning" : "direct");
+    if (arrival !== "direct") {
+      document.documentElement.classList.remove("home-booting");
+      return;
+    }
+    let accountReduced = document.documentElement.dataset.reduced === "true";
+    try {
+      accountReduced = accountReduced || JSON.parse(localStorage.getItem("intrisal-display") || "{}").reduced === true;
+    } catch { /* Keep the live attribute. */ }
+    if (accountReduced || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.documentElement.classList.remove("home-booting");
+      return;
+    }
+    setHomeBoot(true);
   }, []);
 
   useEffect(() => {
@@ -770,6 +786,24 @@ export function Dashboard() {
     if (skyPhase !== "ready" && skyPhase !== "direct") return;
     document.documentElement.classList.remove("platform-arriving");
   }, [skyPhase]);
+  useEffect(() => {
+    if (!homeBoot) {
+      if (skyPhase === "direct" || skyPhase === "ready") {
+        document.documentElement.classList.remove("home-booting");
+      }
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setHomeBoot(false);
+      document.documentElement.classList.remove("home-booting");
+    }, 860);
+    return () => window.clearTimeout(timer);
+  }, [homeBoot, skyPhase]);
+  useEffect(() => {
+    if (!homeReturn) return;
+    const timer = window.setTimeout(() => setHomeReturn(false), 520);
+    return () => window.clearTimeout(timer);
+  }, [homeReturn]);
 
   useEffect(() => {
     void import("@/components/Panels");
@@ -901,8 +935,10 @@ export function Dashboard() {
     // Only replay the home wordmark when actually arriving on Home from another section.
     if (routeSection === "home" && prevRouteSection.current !== "home") {
       setRevealHomeWordmark(true);
+      setHomeReturn(true);
     } else if (routeSection !== "home") {
       setRevealHomeWordmark(false);
+      setHomeReturn(false);
     }
     prevRouteSection.current = routeSection;
   }, [routeSection]);
@@ -938,6 +974,7 @@ export function Dashboard() {
     setQuery("");
     setMenu(null);
     setRevealHomeWordmark(true);
+    setHomeReturn(true);
     if (pathname !== "/home") openPlatformPath("/home");
   }
 
@@ -1017,6 +1054,7 @@ export function Dashboard() {
     setRevealHomeWordmark(target === "/home");
     if (target === "/home") {
       setStockOpen(false);
+      setHomeReturn(true);
       if (pathname !== "/home") openPlatformPath("/home");
       return;
     }
@@ -1047,6 +1085,7 @@ export function Dashboard() {
       setQuery("");
       setMenu(null);
       setRevealHomeWordmark(true);
+      setHomeReturn(true);
     }
     if (item.id === "simulation") {
       setResultsOpen(false);
@@ -1229,6 +1268,7 @@ export function Dashboard() {
       setActiveIdx(-1);
       setQuery("");
       setRevealHomeWordmark(true);
+      setHomeReturn(true);
       if (pathname !== "/home") openPlatformPath("/home");
     },
     goSection: (sec) => {
@@ -1503,7 +1543,7 @@ export function Dashboard() {
     <h1 className="wordmark" data-home-reveal={revealHomeWordmark}>
       <button ref={wordmarkRef} type="button" onClick={goHome} aria-label="Intrisal home">
         {Array.from("Intrisal", (letter, index) => (
-          <span key={index} aria-hidden="true" style={{ animationDelay: `${360 + index * 28}ms` }}>{letter}</span>
+          <span key={index} aria-hidden="true" style={{ animationDelay: `${(homeBoot ? 0 : 360) + index * 28}ms` }}>{letter}</span>
         ))}
       </button>
     </h1>
@@ -1679,7 +1719,7 @@ export function Dashboard() {
             </button>
           </div></header>
 
-        <div className={"layout" + (section === "home" || section === "simulation" || isStock ? " " + (isStock ? "stock" : section) : "") + (compactSectionHeader ? " compact-section" : "")} id="layout"><nav className="sidenav" aria-label="Sections">
+        <div className={"layout" + (section === "home" || section === "simulation" || isStock ? " " + (isStock ? "stock" : section) : "") + (compactSectionHeader ? " compact-section" : "")} id="layout" data-home-boot={homeBoot && isHomeHub ? "true" : undefined} data-home-return={homeReturn && isHomeHub ? "true" : undefined}><nav className="sidenav" aria-label="Sections">
             <div className="sidenav-dock" id="navDock">
               <ul
                 id="navList"
@@ -1731,7 +1771,19 @@ export function Dashboard() {
                   }}
                   onClick={() => setResultsOpen(true)}
                   onKeyDown={onSearchKey}
-                /></div>
+                />
+                {isHomeHub && user && (
+                  <InvestLauncher
+                    key={walkthrough.open ? "tour" : user.id}
+                    ownerId={walkthrough.open ? "walkthrough" : user.id}
+                    resume={walkthrough.open ? tourInvestResume : resumeInvest}
+                    reveal={walkthrough.open || (watchlistReady && (watchlist.length === 0 || homeDigestSettled))}
+                    onOpen={() => setResultsOpen(false)}
+                    onOpenTicker={openStock}
+                    onHoldings={openHoldings}
+                  />
+                )}
+              </div>
               <div className={"results" + (showSearchMenu ? " open" : "")}
                 data-recent={showRecentSearches && recentSearches.length > 0}
                 inert={!showSearchMenu}>
@@ -1820,26 +1872,14 @@ export function Dashboard() {
                   </div>
                 </>
               ) : null}
-              {isHomeHub && (
+              {isHomeHub && watchlist.length > 0 && (
                 <div className="home-invest-actions">
-                  {user && (
-                    <InvestLauncher
-                      key={walkthrough.open ? "tour" : user.id}
-                      ownerId={walkthrough.open ? "walkthrough" : user.id}
-                      resume={walkthrough.open ? tourInvestResume : resumeInvest}
-                      reveal={walkthrough.open || (watchlistReady && (watchlist.length === 0 || homeDigestSettled))}
-                      onOpenTicker={openStock}
-                      onHoldings={openHoldings}
-                    />
-                  )}
-                  {watchlist.length > 0 && (
-                    <WatchlistDigestCard
-                      sandbox={walkthrough.open}
-                      onSettled={markHomeDigestSettled}
-                      onOpenTicker={(tk) => openStock(tk)}
-                      onOpenWatchlist={() => goToSection(NAV_ITEMS.find((item) => item.id === "watchlist")!)}
-                    />
-                  )}
+                  <WatchlistDigestCard
+                    sandbox={walkthrough.open}
+                    onSettled={markHomeDigestSettled}
+                    onOpenTicker={(tk) => openStock(tk)}
+                    onOpenWatchlist={() => goToSection(NAV_ITEMS.find((item) => item.id === "watchlist")!)}
+                  />
                 </div>
               )}
             </div>
@@ -1980,7 +2020,13 @@ export function Dashboard() {
                     </div>}
                   {stockAnalysis === "advanced" && (
                     <div className="stock-analysis-pane">
-                      {isFund ? <EtfAdvanced key={selected} ticker={selected} overview={etfOverview} />
+                      {isFund ? <EtfAdvanced key={selected} ticker={selected} overview={etfOverview}
+                        onOpenTicker={(tk) => {
+                          setStockReturnPath(pathname && /^\/home\/advanced\//i.test(pathname)
+                            ? pathname
+                            : "/home/advanced/" + encodeURIComponent(selected));
+                          openStock(tk);
+                        }} />
                         : advancedMetrics?.length ? <AdvancedKpis key={selected} ticker={selected} metrics={advancedMetrics} initialEarningsDates={kpiData?.earningsDates} sandbox={walkthrough.open} />
                         : <p className="panel" role="status">{kpis ? "KPI data unavailable." : "Loading Advanced data…"}</p>}
                     </div>

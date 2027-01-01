@@ -13,6 +13,29 @@ dialog.invest-overlay {
   overscroll-behavior: none;
 }
 .invest-overlay::backdrop { background: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  dialog.invest-overlay.watchlist-digest-overlay:not(.is-closing) {
+    animation: invest-overlay-in 320ms ease both;
+  }
+  dialog.invest-overlay.watchlist-digest-overlay:not(.is-closing) .invest-panel {
+    animation: invest-panel-in 460ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+  dialog.invest-overlay.watchlist-digest-overlay.is-closing .invest-panel {
+    animation: invest-panel-out 240ms ease both;
+  }
+}
+@keyframes invest-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes invest-panel-in {
+  from { opacity: 0; transform: translateY(22px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes invest-panel-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(14px) scale(0.97); }
+}
 .watchlist-digest-panel.invest-panel {
   width: min(100%, 690px);
   height: min(100%, 790px);
@@ -233,6 +256,8 @@ dialog.invest-overlay {
   .invest-segments::before, .invest-currency::before { transition: transform .36s cubic-bezier(.22, 1, .36, 1); }
   .invest-amount { transition: border-color .22s ease, box-shadow .22s ease; }
   .invest-card, .invest-peer, .invest-basket button { animation: digest-row-in 200ms ease both; }
+  .invest-panel .invest-pill { transition: background 160ms ease, color 160ms ease, transform 160ms ease; }
+  .invest-panel .invest-pill:active { transform: scale(.97); }
 }
 
 html:not([data-theme="dark"]) .invest-panel :is(.invest-segments, .invest-currency)::before {

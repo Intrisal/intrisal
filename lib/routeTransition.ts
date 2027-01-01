@@ -7,7 +7,7 @@ import { markComingFromAuth, resetLandingSkyDecision } from "@/components/landin
 export const ROUTE_FROM_LANDING_KEY = "intrisal-from-landing";
 
 /** Blocking inline boot: hide a landing arrival before the finished home page can paint. */
-export const ROUTE_BOOT_SCRIPT = `(function(){try{var r=window.matchMedia("(prefers-reduced-motion: reduce)").matches;if(!r&&sessionStorage.getItem("${ROUTE_FROM_LANDING_KEY}")==="1"){document.documentElement.classList.add("platform-arriving");}}catch(e){}})();`;
+export const ROUTE_BOOT_SCRIPT = `(function(){try{var d=document.documentElement;var r=window.matchMedia("(prefers-reduced-motion: reduce)").matches;var saved={};try{saved=JSON.parse(localStorage.getItem("intrisal-display")||"{}");}catch(e){}if(saved.reduced)d.dataset.reduced="true";if(r||saved.reduced)return;if(sessionStorage.getItem("${ROUTE_FROM_LANDING_KEY}")==="1"){d.classList.add("platform-arriving");return;}var p=location.pathname;if(p==="/home"||p==="/home/"){d.classList.add("home-booting");window.setTimeout(function(){d.classList.remove("home-booting");},1800);}}catch(e){}})();`;
 
 export type RouteHop = "to-platform" | "to-landing";
 

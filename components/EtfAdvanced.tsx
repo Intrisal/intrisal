@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from "react";
 
+import { BrandLogo } from "@/components/BrandLogo";
 import type { EtfAllocation, EtfExposure, EtfOverview } from "@/lib/etfHoldingsTypes";
+import { exchangeOf, isKnownFund, isSearchableTicker, normalizeTicker } from "@/lib/market";
+import universe from "@/lib/marketstackUniverse.json";
+
+const coveredTickers = new Set([...universe.stocks, ...universe.etfs].map(normalizeTicker));
 
 const cachedExposure = new Map<string, { data: EtfExposure; expires: number }>();
 const percent = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -13,6 +18,30 @@ const formatDate = (value: string) => date.format(new Date(value + "T00:00:00Z")
 const views = ["Sector", "Geography", "Market cap", "Factors"] as const;
 const colors = ["#518dfa", "#53cdb3", "#b098ef", "#f1b767", "#eb868b", "#64c4ed", "#aaca70", "#e59fd3"];
 function color(i: number) { return colors[i] ?? `hsl(${(i * 137.508) % 360} 62% 65%)`; }
+
+function holdingTicker(symbol: string | null) {
+  if (!symbol?.trim()) return "";
+  return normalizeTicker(symbol.trim().replace("/", "."));
+}
+
+function logoTicker(symbol: string | null) {
+  const ticker = holdingTicker(symbol);
+  return /^[A-Z][A-Z0-9.]{0,10}$/.test(ticker) ? ticker : "";
+}
+
+function canOpenHolding(ticker: string) {
+  return Boolean(ticker)
+    && /^[A-Z][A-Z0-9]{0,7}(?:[.-][A-Z0-9]{1,3})?$/.test(ticker)
+    && isSearchableTicker(ticker)
+    && (coveredTickers.has(ticker) || Boolean(exchangeOf(ticker)) || isKnownFund(ticker));
+}
+
+function HoldingMark({ symbol, name }: { symbol: string | null; name: string }) {
+  const ticker = logoTicker(symbol);
+  return <span className="fund-holding-logo" aria-hidden="true">
+    {ticker ? <BrandLogo tk={ticker} /> : (name.trim().charAt(0).toUpperCase() || "•")}
+  </span>;
+}
 
 function Allocation({ allocation }: { allocation: EtfAllocation }) {
   const [selected, select] = useState(0);
@@ -47,7 +76,11 @@ function Allocation({ allocation }: { allocation: EtfAllocation }) {
   </>;
 }
 
-export function EtfAdvanced({ ticker, overview }: { ticker: string; overview: Partial<EtfOverview> | null }) {
+export function EtfAdvanced({ ticker, overview, onOpenTicker }: {
+  ticker: string;
+  overview: Partial<EtfOverview> | null;
+  onOpenTicker?: (ticker: string) => void;
+}) {
   const [result, setResult] = useState<{ data?: EtfExposure; failed?: boolean } | null>(
     () => {
       const cached = cachedExposure.get(ticker);
@@ -104,11 +137,20 @@ export function EtfAdvanced({ ticker, overview }: { ticker: string; overview: Pa
         <div className="fund-table">
           <table>
             <thead><tr><th>Holding</th>{!showQuantity && <th>Symbol</th>}<th>{showQuantity ? "Troy ounces" : "Weight"}</th></tr></thead>
-            <tbody>{top.map(({name, symbol, weight, ounces}, i) =>
-              <tr key={i}><th scope="row"><i style={{ background: color(i) }} />{name}</th>
+            <tbody>{top.map(({name, symbol, weight, ounces}, i) => {
+              const openTicker = holdingTicker(symbol);
+              const openHolding = canOpenHolding(openTicker) && onOpenTicker ? () => onOpenTicker(openTicker) : undefined;
+              return <tr key={i} data-open={openHolding ? "true" : undefined} onClick={openHolding}>
+                <th scope="row">{openHolding
+                  ? <button type="button" className="fund-holding-open" aria-label={"View " + name + " (" + openTicker + ")"}
+                    onClick={event => { event.stopPropagation(); openHolding(); }}>
+                    <HoldingMark symbol={symbol} name={name} />{name}
+                  </button>
+                  : <><HoldingMark symbol={symbol} name={name} />{name}</>}</th>
                 {!showQuantity && <td>{symbol ?? "—"}</td>}
                 <td>{ounces !== undefined ? ounces.toLocaleString("en-US") : weight === null ? "—" : weight.toFixed(2) + "%"}</td>
-              </tr>)}</tbody>
+              </tr>;
+            })}</tbody>
           </table>
         </div>
         {data.grossWeights && <p>Reported position weights include swaps and collateral. Gross weights can exceed 100%.</p>}

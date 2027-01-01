@@ -1027,61 +1027,17 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
   gap: 8px;
   width: 100%;
 }
-.home-invest-actions :is(.home-invest-start, .watchlist-digest-launch) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  margin-top: 16px;
-  min-height: 34px;
-  padding: 0 14px;
-  border: 1px solid color-mix(in srgb, var(--line) 88%, var(--ink) 12%);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--panel, var(--bg)) 82%, transparent);
-  color: var(--ink);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
-  cursor: pointer;
-  box-shadow: none;
-  opacity: 0;
-  animation: digest-launch-in 230ms ease-out both;
-  transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
-}
-.home-invest-actions :is(.home-invest-start, .watchlist-digest-launch):hover {
+.home-invest-actions .watchlist-digest-launch:hover {
   color: var(--ink);
   border-color: color-mix(in srgb, var(--line) 60%, var(--ink) 40%);
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
-.home-invest-actions :is(.home-invest-start, .watchlist-digest-launch):focus-visible {
+.home-invest-actions .watchlist-digest-launch:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
-.home-invest-start[data-pending="true"] {
-  opacity: 0;
-  animation: none;
-  pointer-events: none;
-}
-.home-invest-start[data-reminder]::after {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-[data-theme="dark"] .home-invest-actions :is(.home-invest-start, .watchlist-digest-launch) {
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
-  border-color: color-mix(in srgb, var(--line) 70%, transparent);
-}
 @media (max-width: 500px) {
   .home-invest-actions { gap: 6px; }
-  .home-invest-actions :is(.home-invest-start, .watchlist-digest-launch) {
-    min-height: 38px;
-    padding: 0 12px;
-    font-size: 12px;
-  }
 }
 .watchlist-digest-launch {
   display: inline-flex;
@@ -1109,6 +1065,13 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
   color: var(--ink);
   border-color: color-mix(in srgb, var(--line) 60%, var(--ink) 40%);
   background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .watchlist-digest-launch {
+    transition: color 160ms ease, border-color 160ms ease, background 160ms ease, transform 180ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .watchlist-digest-launch:hover { transform: translateY(-1px); }
+  .watchlist-digest-launch:active { transform: translateY(0) scale(.98); }
 }
 .watchlist-digest-launch:focus-visible {
   outline: 2px solid var(--focus);
@@ -1360,6 +1323,12 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
 }
 @media (prefers-reduced-motion: reduce) {
   .home-invest-start,
+  .home-invest-start .invest-coin-face,
+  .home-invest-start[data-reminder]::after,
+  .home-invest-start[data-pulse]::before,
+  html.home-booting .layout.home :is(.wordmark button > span, .search-wrap, .watch-dock),
+  .layout.home[data-home-boot="true"] :is(.wordmark button > span, .search-wrap, .watch-dock),
+  .layout.home[data-home-return="true"] .home-hero,
   .watchlist-digest-launch,
   .watchlist-digest-overlay,
   .watchlist-digest-overlay.is-closing,
@@ -1374,6 +1343,9 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
   }
   .home-invest-start[data-pending="true"] {
     opacity: 0;
+  }
+  html.home-booting .layout.home :is(.wordmark button > span, .search-wrap, .watch-dock) {
+    opacity: 1;
   }
 }
 @media (max-width: 640px) {
@@ -2388,9 +2360,34 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
 .fund-table :is(th,td) {text-align:left;padding:11px 4px;border-bottom:1px solid var(--line)}
 .fund-table thead th {font-size:12px;color:var(--ink-2);font-weight:500}
 .fund-table tbody th {font-weight:550;overflow-wrap:anywhere}
+.fund-holding-logo {
+  display:inline-grid; place-items:center; vertical-align:middle;
+  width:26px; height:26px; margin-right:10px; flex:none;
+  border-radius:50%; overflow:hidden; position:relative;
+  background:var(--panel-2); color:var(--ink-2);
+  font:750 11px/1 var(--font-display),system-ui,sans-serif; letter-spacing:-.03em;
+}
+.fund-holding-logo .brand-logo { width:100%; height:100%; pointer-events:none; }
+.fund-holding-logo .brand-logo.brand-cdn {
+  position:absolute; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  display:block; visibility:hidden; object-fit:cover; object-position:center; border-radius:50%;
+}
+.fund-holding-logo .brand-logo.brand-cdn[data-loaded="true"] { visibility:visible; }
+.fund-holding-logo .brand-logo.brand-monogram {
+  width:58%; height:58%; display:grid; place-items:center;
+  font:750 11px/1 var(--font-display),system-ui,sans-serif;
+}
 .fund-table td:not(:last-child) {color:var(--ink-2);font-size:12px}
 .fund-table tr > :last-child {text-align:right;font-weight:650}
 .fund-table tr:hover {background:var(--wash)}
+.fund-table tbody tr[data-open="true"] { cursor:pointer; }
+.fund-holding-open {
+  display:inline-flex; align-items:center; max-width:100%;
+  min-height:0; text-align:left; font-weight:inherit;
+}
+.fund-holding-open:focus-visible {
+  outline:2px solid var(--focus); outline-offset:2px; border-radius:8px;
+}
 .fund-table i,.fund-key i {display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px}
 .etf-advanced button {font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;padding:0}
 .fund-switch {display:grid;grid-template-columns:repeat(4,1fr);position:relative;padding:4px;border-radius:24px;background:var(--wash);margin:18px 0 12px;font-size:14px;font-weight:600}
@@ -2424,6 +2421,8 @@ html body:has(.walkthrough-layer) .research .signal-history-filter-menu {
   .etf-advanced > section + section {border-left:none;border-top:1px solid var(--line)}
   .fund-switch,.fund-table table {font-size:13px}
   .fund-table {max-height:none}
+  .fund-holding-logo { width:22px; height:22px; margin-right:8px; font-size:10px; }
+  .fund-holding-logo .brand-logo.brand-monogram { font-size:10px; }
 }
 
 .stock-signal-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; }
