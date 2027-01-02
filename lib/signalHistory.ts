@@ -141,7 +141,8 @@ export function withRatedRoic(
   if (!end || !available || available < end || value == null || !Number.isFinite(value)
     || (rating?.priceAsOf ?? "") < available) return history;
   const saved = history?.find(point => point.end === end);
-  if (saved?.value === value) return history;
+  // A refiling can date the same figure after the prices the rating used.
+  if (saved?.value === value && saved.available <= rating!.priceAsOf!) return history;
   return [...(history ?? []).filter(point => point.end < end),
     { end, available: saved && saved.available < available ? saved.available : available, value }];
 }

@@ -104,6 +104,9 @@ test("replayed sessions end on the same inputs as the current rating", () => {
   const rating = { priceAsOf: dates[last], signalInputs: [4, true, true, null, 6] };
   assert.deepEqual(withRatedRoic([{ end: "2025-12-31", available: "2026-02-01", value: 5 }], rating, "2026-03-31", "2026-04-20"),
     [{ end: "2025-12-31", available: "2026-02-01", value: 5 }, { end: "2026-03-31", available: "2026-04-20", value: 6 }]);
+  // A refiling dated after the rated price must not hide a figure the rating used.
+  const refiled = { end: "2026-03-31", available: "2099-01-01", value: 6 };
+  assert.deepEqual(withRatedRoic([refiled], rating, "2026-03-31", "2026-04-20"), [{ ...refiled, available: "2026-04-20" }]);
   assert.deepEqual(withRatedRoic([], rating, "2026-03-31", undefined), []);
   assert.deepEqual(withRatedRoic([], { ...rating, priceAsOf: "2026-04-01" }, "2026-03-31", "2026-04-20"), []);
 });
