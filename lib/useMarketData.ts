@@ -10,6 +10,9 @@ export type StockHistory = {
   dates: string[];
   closes: number[];
   rawCloses?: (number | null)[];
+  volumes?: (number | null)[];
+  rawHighs?: (number | null)[];
+  rawLows?: (number | null)[];
   price: number;
   change: number;
   high52: number;

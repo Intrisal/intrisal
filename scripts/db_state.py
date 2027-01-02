@@ -666,7 +666,7 @@ def main():
         lines.append(f"{'#' * level} {text}\n")
 
     # ------------------------------------------------------------------ counts
-    tables = ["tickers", "price_history", "complete_price_history", "fundamentals_quarterly",
+    tables = ["tickers", "price_history", "complete_price_history", "volume_history", "fundamentals_quarterly",
               "adjusted_eps_history", "valuation_history",
               "valuation_history_review", "user_watchlists",
               "company_kpi_history", "edgar_filings", "dividend_payment_history",
@@ -1031,6 +1031,13 @@ def main():
                  "to each ticker's last close into verified, lossless market_archive batches. "
                  "The complete_price_history view includes both tiers, with live corrections taking priority. "
                  "Ticker coverage includes archived dates. Only superseded legacy valuation copies are cleared.")
+    volume_tickers = sorted({row["ticker"] for row in sb_get("/volume_history", {"select": "ticker", "year": "gte.2026", "limit": "1000"}) or []})
+    if volume_tickers:
+        listed = ": " + ", ".join(volume_tickers) if len(volume_tickers) <= 20 else ""
+        lines.append("- **Trading volume.** `volume_history` stores split-adjusted daily volume from Marketstack, plus unadjusted highs and lows for recent years, "
+                     "one row per ticker and year, written by `save_volume_history`. It is separate from "
+                     "price_history so loading it does not requeue ratings. Direct access is restricted to the "
+                     f"server role. Tickers covered since 2026: **{len(volume_tickers)}**{listed}.")
     if latest and earliest:
         lines.append(f"Price history spans **{earliest} → {latest}** "
                      f"({counts.get('complete_price_history') or '?'} rows).\n")
@@ -1439,9 +1446,7 @@ def main():
                  "only; EODHD Fundamentals feed from €59.99/mo is the cheapest listed "
                  "price that contains consensus estimates — display rights to confirm "
                  "in writing).")
-    lines.append("- **Marketstack Basic display confirmation** still awaiting APILayer's "
-                 "written reply (Ron's email, Nov 21, 2026). Do not pay until it "
-                 "confirms display to paying users is covered.")
+    lines.append("- **Marketstack display rights:** confirmed. Marketstack replied that Intrisal may use and display its data (reported by Neil, Jan 1, 2027). This does not cover prices loaded from Yahoo; replace those using `scripts/refetch-marketstack-prices.mjs`.")
     lines.append("- **Include 6-K tickers or not?** Open. **Forward P/E** still not "
                  "covered by Marketstack/EDGAR.")
     lines.append("")
@@ -1450,7 +1455,7 @@ def main():
     lines.append("- **Free tier: 500 MB per database.** Exact byte count is not "
                  "readable via the API — get it in the SQL Editor with "
                  "`select pg_size_pretty(pg_database_size('postgres'));`.")
-    lines.append("- **Latest estimate (Codex audit, Nov 28, 2026): ~257 MB used.** "
+    lines.append("- **Measured Jan 1, 2027: 382 MB used** (`pg_database_size`).\n- **Earlier estimate (Codex audit, Nov 28, 2026): ~257 MB used.** "
                  "Price history is ~220 MB (~86% of usage). This is an estimate from "
                  "row counts, not an exact byte count.")
     lines.append("- Growth: daily price refreshes ≈ +20 MB/yr. Bulk loads are the "

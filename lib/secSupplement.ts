@@ -117,7 +117,7 @@ export function recoverValuationInputs(ticker: string, filing: EdgarFundamentals
   const balances = { ...filing.balances };
   for (const [end, cover] of Object.entries(entry.covers)) {
     const existing = balances[end];
-    if (!existing || existing.reportedShares != null || existing.shares != null) continue;
+    if (!existing || existing.reportedShares || existing.shares) continue;
     const shares = Object.values(cover.classes).reduce((a,b) => a+b, 0) / 1e9;
     if (shares > 0) balances[end] = { ...existing, shares, sharesEstimated: cover.asOf !== end };
   }

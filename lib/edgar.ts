@@ -1,6 +1,9 @@
 import { capitalMetrics, parentAmounts, normalizedRate, operatingCash } from "@/lib/capitalReturns";
 import { operatingReturn } from "@/lib/roic";
 import { debtByPeriod, supplementalDebt } from "@/lib/secDebt";
+import { repairFiling } from "@/lib/filingRepairs";
+import { issuerCapitalSpending } from "@/lib/displayValuation";
+import { VERIFIED_SHARE_SPLITS } from "@/lib/shareSplits";
 import { ANNUAL_REVENUE_TAGS, mergeInlineFilingFacts, type SegmentFact } from "@/lib/inlineFilingFacts";
 import { priceSplits, rawPriceSplitFactor, sharesOnPriceBasis } from "@/lib/valuationReview";
 import type { StockHistory } from "@/lib/marketstack";
@@ -87,6 +90,9 @@ export type EdgarFundamentals = {
   }>;
   /** Instant shares outstanding (billions) */
   sharesOutstandingBillions: number | null;
+  /** Date of a share count read from a filing cover, in units of the listed security. */
+  sharesOutstandingAsOf?: string;
+  sharesOutstandingSource?: string;
   /** Instant cash, USD billions */
   cashBillions: number | null;
   /** Instant interest-bearing debt approx, USD billions */
@@ -300,10 +306,15 @@ async function loadRegistrantFacts(cik: number, refresh: boolean, notBefore: num
 export async function loadCompanyFacts(cik: number, refresh = false, notBefore = 0): Promise<CompanyFacts> {
   const current = await loadRegistrantFacts(cik, refresh, notBefore);
   if (cik !== CIK_OVERRIDES.XOM) return current;
+  return withPredecessorFacts(current, XOM_PREDECESSOR_CIK);
+}
+
+/** Add the history filed by the company this registrant replaced in a one-for-one reorganization. */
+export async function withPredecessorFacts(current: CompanyFacts, predecessorCik: number): Promise<CompanyFacts> {
 
   // The July 2026 redomiciliation exchanged shares one-for-one. The successor
   // reports the same consolidated group and inherits the predecessor's history.
-  const predecessor = await loadRegistrantFacts(XOM_PREDECESSOR_CIK, false, 0);
+  const predecessor = await loadRegistrantFacts(predecessorCik, false, 0);
   const facts = predecessor.facts ?? {};
   for (const [taxonomy, concepts] of Object.entries(current.facts ?? {})) {
     const combined = facts[taxonomy] ??= {};
@@ -834,13 +845,17 @@ function latestSharesOutstanding(facts: CompanyFacts): number | null {
     ...(facts.facts?.dei?.EntityCommonStockSharesOutstanding?.units?.shares ?? []),
   ];
   const instant = latestInstant(instantPts);
-  if (instant && instant.val > 0) return instant.val;
-
   const weightedPts = pickBestUnit(
     facts,
     ["WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic"],
     ["shares"],
   );
+  // Issuers with several share classes stop reporting a total, which leaves an
+  // old or single-class count behind. Do not use one from an earlier year.
+  const latestPeriod = weightedPts.reduce((end, point) => point.end > end ? point.end : end, "");
+  if (instant && instant.val > 0
+    && (!latestPeriod || Date.parse(latestPeriod) - Date.parse(instant.end) <= 200 * 86400000)) return instant.val;
+
   const quarterly = quarterlyPoints(weightedPts);
   if (quarterly.length && quarterly[quarterly.length - 1].val > 0) {
     return quarterly[quarterly.length - 1].val;
@@ -889,6 +904,19 @@ function revenueSeries(facts: CompanyFacts, currency: ReportingCurrency, ticker:
       return other == null ? [] : [[end, amount + other] as const];
     })));
   }
+  // Synchrony has no net revenue tag. Pretax income plus provision and noninterest expense
+  // gives net interest income after retailer share arrangements plus other income.
+  if (ticker === "SYF") {
+    const [pretax, provision, expense] = [
+      ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"],
+      ["ProvisionForLoanLossesExpensed"], ["NoninterestExpense"],
+    ].map((tags) => consolidatedQuarters(facts, tags, currency));
+    return seriesFromQuarterMap(new Map([...pretax].flatMap(([end, income]) => {
+      const losses = provision.get(end);
+      const costs = expense.get(end);
+      return losses == null || costs == null ? [] : [[end, income + losses + costs] as const];
+    })));
+  }
   // SoFi's contract-revenue tag covers only part of consolidated net revenue.
   if (ticker === "SOFI") {
     return seriesFromQuarterMap(consolidatedQuarters(facts, ["RevenuesNetOfInterestExpense"], currency));
@@ -930,6 +958,15 @@ function revenueSeries(facts: CompanyFacts, currency: ReportingCurrency, ticker:
   // The 2025 annual tag also contains a partial revenue observation. Use the
   // standalone fourth-quarter income statement filed with the SEC.
   if (ticker === "JAKK" && currency === "USD") quarters.set("2025-12-31", 127_114_000);
+  // APA's 2024 filings do not tag total revenue. Full year 9,737 less nine months 7,025 (in
+  // millions), both excluding derivatives, divestitures, previously sold properties and other.
+  // https://www.sec.gov/Archives/edgar/data/1841666/000204026625000007/R3.htm
+  // https://www.sec.gov/Archives/edgar/data/1841666/000204026624000003/R2.htm
+  if (ticker === "APA" && currency === "USD" && !quarters.has("2024-12-31")) quarters.set("2024-12-31", 2_712_000_000);
+  // Clorox files its annual statements as an untagged exhibit. Fiscal 2026 net sales of
+  // 6,720 less the three reported quarters, in millions.
+  // https://www.sec.gov/Archives/edgar/data/21076/000002107626000034/R3.htm
+  if (ticker === "CLX" && currency === "USD" && !quarters.has("2026-06-30")) quarters.set("2026-06-30", 1_948_000_000);
   // Aptiv's Q3 2026 exhibit recasts these comparatives after the Versigent spin-off.
   if (ticker === "APTV" && currency === "USD" && quarters.has("2026-09-30")) {
     quarters.set("2025-03-31", 2_987_000_000);
@@ -1068,73 +1105,6 @@ function shareCountReference(facts: CompanyFacts) {
   };
 }
 
-// Apple IR confirms the split ratios. Use the first split-adjusted trading dates
-// because the stored "raw" Apple prices can already be on the adjusted basis.
-// https://investor.apple.com/faq/
-const APPLE_SHARE_SPLITS = [
-  { date: "1987-06-16", factor: 2 },
-  { date: "2000-06-21", factor: 2 },
-  { date: "2005-02-28", factor: 2 },
-  { date: "2014-06-09", factor: 7 },
-  { date: "2020-08-31", factor: 4 },
-];
-
-// Exchange trading dates from issuer announcements and SEC filings.
-const VERIFIED_SHARE_SPLITS: Record<string, { date: string; factor: number }[]> = {
-  AAPL: APPLE_SHARE_SPLITS,
-  // https://investors.arista.com/Communications/Press-Releases-and-Events/Press-Release-Detail/2021/Arista-Networks-Completes-Four-for-One-Stock-Split/
-  // https://s21.q4cdn.com/861911615/files/doc_news/2024/Dec/04/Arista-Networks-Completes-Four-for-One-Stock-Split-2024-v2.pdf
-  ANET: [{ date: "2021-11-18", factor: 4 }, { date: "2024-12-04", factor: 4 }],
-  // https://investors.amphenol.com/stock-information/dividend-and-stock-split-history/default.aspx
-  APH: [{ date: "2014-10-10", factor: 2 }, { date: "2021-03-05", factor: 2 },
-    { date: "2024-06-12", factor: 2 }, { date: "2026-09-03", factor: 2 }],
-  // https://www.sec.gov/Archives/edgar/data/1058090/000105809024000024/cmg-20240606.htm
-  CMG: [{ date: "2024-06-26", factor: 50 }],
-  // https://www.sec.gov/Archives/edgar/data/1535527/000153552726000025/crwd-20260430.htm
-  CRWD: [{ date: "2026-07-02", factor: 4 }],
-  // https://www.sec.gov/Archives/edgar/data/71508/000006598425000012/etr-20241231.htm
-  ETR: [{ date: "2024-12-13", factor: 2 }],
-  // https://ir.edwards.com/resources/investor-faqs/stock-split-faqs/default.aspx
-  EW: [{ date: "2020-06-01", factor: 3 }],
-  // https://www.sec.gov/Archives/edgar/data/1120193/000119312522197571/d346485dex992.htm
-  NDAQ: [{ date: "2022-08-29", factor: 3 }],
-  // https://www.sec.gov/Archives/edgar/data/947484/000094748418000057/acgl10q63018.htm
-  ACGL: [{ date: "2018-06-21", factor: 3 }],
-  // https://www.sec.gov/Archives/edgar/data/4977/000000497718000114/afl6301810q.htm
-  AFL: [{ date: "2018-03-19", factor: 2 }],
-  // https://www.sec.gov/Archives/edgar/data/79282/000007928219000006/bro-20181231x10k.htm
-  BRO: [{ date: "2018-03-29", factor: 2 }],
-  // https://investors.centene.com/2019-02-07-Centene-Corporation-Announces-Two-For-One-Stock-Split-Is-Effective
-  CNC: [{ date: "2019-02-07", factor: 2 }],
-  // https://www.m-x.ca/f_circulaires_en/049-22_en.pdf
-  CM: [{ date: "2022-05-16", factor: 2 }],
-  // https://www.cnrl.com/investors/stock-information/
-  CNQ: [{ date: "2024-06-11", factor: 2 }],
-  // https://www.costargroup.com/press-room/2021/costar-group-announces-ten-one-stock-split
-  CSGP: [{ date: "2021-06-28", factor: 10 }],
-  // https://www.sec.gov/Archives/edgar/data/1690820/000169082026000039/cvna-20260505.htm
-  CVNA: [{ date: "2026-05-08", factor: 5 }],
-  // https://www.sec.gov/Archives/edgar/data/753308/000075330820000186/nee10q3q2020.htm
-  NEE: [{ date: "2020-10-27", factor: 4 }],
-  // https://investor.servicenow.com/news/news-details/2025/ServiceNow-Shareholders-Approve-5-for-1-Stock-Split/default.aspx
-  NOW: [{ date: "2025-12-18", factor: 5 }],
-  // https://www.sec.gov/Archives/edgar/data/92108/000009210824000006/a2023sempraannualreport.pdf
-  SRE: [{ date: "2023-08-22", factor: 2 }],
-  // https://www.sec.gov/Archives/edgar/data/1811074/000181107426000018/tpl-20251231.htm
-  TPL: [{ date: "2024-03-27", factor: 3 }, { date: "2025-12-23", factor: 3 }],
-  // https://www.sec.gov/Archives/edgar/data/916365/000091636525000076/tsco-20241228.htm
-  TSCO: [{ date: "2024-12-20", factor: 5 }],
-  // https://investor.henryschein.com/news-releases/news-release-details/2017/Henry-Schein-Announces-2-for-1-Stock-Split-08-16-2017/default.aspx
-  HSIC: [{ date: "2017-09-15", factor: 2 }],
-  // https://chartexchange.com/symbol/nyse-rol/historical/splits/
-  ROL: [{ date: "2018-12-11", factor: 1.5 }, { date: "2020-12-11", factor: 1.5 }],
-  // https://www.sec.gov/Archives/edgar/data/11544/000001154425000005/wrb-20241231.htm
-  // https://www.investing.com/equities/wr-berkley-corp-historical-data-splits
-  WRB: [{ date: "2019-04-03", factor: 1.5 }, { date: "2022-03-24", factor: 1.5 }, { date: "2024-07-11", factor: 1.5 }],
-  // https://www.sec.gov/Archives/edgar/data/1375365/000137536525000009/smci-20250424.htm
-  SMCI: [{ date: "2024-10-01", factor: 10 }],
-};
-
 /** Resolve filing-backed splits even when the vendor's raw prices were already adjusted. */
 export function filingShareSplits(facts: CompanyFacts, history: StockHistory, ticker: string, priced = priceSplits(history)) {
   const verified = (VERIFIED_SHARE_SPLITS[ticker] ?? [])
@@ -1222,10 +1192,13 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
   const empty = { ends: [], values: [] } satisfies QuarterlySeries;
   const cik = filingFacts?.cik ?? await resolveCik(ticker);
   if (cik == null) return { profitMargin: empty, capexIntensity: empty, grossMargin: empty, roic: empty, fcfYield: empty, sharesOutstanding: empty, roicHistory: [] as RoicSignalPoint[] };
-  const [facts, savedShareData] = await Promise.all([
+  const [filedFacts, savedShareData] = await Promise.all([
     filingFacts ?? loadCompanyFacts(cik, false, factsNotBefore),
     roicOnly || !history ? null : import("../data/shares-outstanding.json", { with: { type: "json" } }),
   ]);
+  const issuerSpending = roicOnly || currency !== "USD" ? null : issuerCapitalSpending(filedFacts, ticker);
+  const facts: CompanyFacts = issuerSpending?.points.length ? { ...filedFacts, facts: { ...filedFacts.facts,
+    "us-gaap": { ...filedFacts.facts?.["us-gaap"], StatementCapex: { units: { USD: issuerSpending.points } } } } } : filedFacts;
   const grossTags = ["GrossProfit"];
   const costTags = ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold", "CostOfSales"];
   if (["CTSH", "DASH", "EFX", "GDDY", "IONQ", "IQV", "IRM", "LIN", "UBER"].includes(ticker)) costTags.push("CostOfGoodsAndServiceExcludingDepreciationDepletionAndAmortization");
@@ -1254,6 +1227,12 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     }
   }
   const cash = instants(["CashAndCashEquivalentsAtCarryingValue", "CashAndCashEquivalents"]);
+  // Some issuers stopped tagging the balance-sheet line. Their cash flow
+  // statement still reports the same balance, plus any restricted cash.
+  for (const [end, amount] of instants(["CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsIncludingDisposalGroupAndDiscontinuedOperations"])) {
+    if (!cash.has(end)) cash.set(end, amount);
+  }
   const periodDebt = roicOnly ? null : debtByPeriod(tag => pickUnit(facts, [tag], [currency]));
   const leaseDebt = instants(["DebtAndFinanceLeaseObligations", "DebtAndCapitalLeaseObligations"]);
   const totalDebt = instants(["DebtCurrentAndNoncurrent", "DebtLongtermAndShorttermCombinedAmount", "Borrowings"]);
@@ -1379,7 +1358,8 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
     }
     return result;
   }
-  const capexTags = [...CAPEX_CONCEPTS, "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"];
+  const capexTags = issuerSpending?.replacesTags ? ["StatementCapex"]
+    : [...(issuerSpending?.points.length ? ["StatementCapex"] : []), ...CAPEX_CONCEPTS, "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities"];
   const ttmCapex = !roicOnly && !annual && !quarterly ? trailingCashFlow(capexTags) : undefined;
   function extraRatios(ends: string[], sales: Map<string, number>, amounts: (tags: string[], cashFlow?: boolean) => Map<string, number>) {
     const gross = roicOnly ? new Map<string, number>() : amounts(grossTags);
@@ -1421,12 +1401,22 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
         dates.forEach((date, i) => pretax.set(date, derived[i]));
       }
     }
-    const interest = amounts(["InterestExpense", "InterestExpenseDebt", "InterestAndDebtExpense", "InterestExpenseOnBorrowings"]);
+    bridgePretax(ends, pretax, tax, amounts);
     const isFinancial = pickUnit(facts, ["InterestExpenseDeposits", "RevenuesNetOfInterestExpense"], [currency]).length > 0;
+    const sector = (require("../data/stock-sectors.json") as Record<string,{industry:string;cik:number}>)[ticker];
+    const financial = sector && sector.cik === Number(cik)
+      ? ["Banks","Insurance","Consumer Finance","Capital Markets"].includes(sector.industry)
+      : isFinancial || pickUnit(facts, ["PremiumsEarnedNet","InsuranceRevenue"], [currency]).length > 0;
+    const interest = amounts(["InterestExpense", ...(financial ? [] : ["InterestExpenseNonoperating"]), "InterestExpenseDebt", "InterestAndDebtExpense",
+      "InterestExpenseOnBorrowings", ...(financial ? [] : ["InterestExpenseOperating"])]);
+    // Issuers that only report interest net of interest income. Income is positive.
+    const netInterest = financial ? new Map<string, number>() : amounts(["InterestIncomeExpenseNonoperatingNet", "InterestIncomeExpenseNet"]);
     if (!isFinancial) {
       for (const [end, pre] of pretax) {
         const expense = interest.get(end);
-        if (!operating.has(end) && expense != null && expense >= 0) operating.set(end, pre + expense);
+        if (operating.has(end)) continue;
+        if (expense != null && expense >= 0) operating.set(end, pre + expense);
+        else if (expense == null && netInterest.has(end)) operating.set(end, pre - netInterest.get(end)!);
       }
     }
     const cfo = roicOnly ? new Map<string, number>() : amounts(cfoTags, true);
@@ -1500,10 +1490,6 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       period.reduce((result, end) => result + (values.get(end) ?? NaN), 0);
     const grossByEnd = new Map(ends.map((end) =>
       [end, gross.get(end) ?? ((sales.get(end) ?? NaN) - (costs.get(end) ?? NaN))]));
-    const sector = (require("../data/stock-sectors.json") as Record<string,{industry:string;cik:number}>)[ticker];
-    const financial = sector && sector.cik === Number(cik)
-      ? ["Banks","Insurance","Consumer Finance","Capital Markets"].includes(sector.industry)
-      : isFinancial || pickUnit(facts, ["PremiumsEarnedNet","InsuranceRevenue"], [currency]).length > 0;
     const positions = new Map(ends.map((date,index)=>[date,index]));
     const invested = (date: string) => {
       const base = capital(date), index = positions.get(date);
@@ -1536,7 +1522,7 @@ export async function loadFundamentalRatios(ticker: string, currency: ReportingC
       for (const taxonomy of Object.values(facts.facts ?? {})) {
         for (const [tag, fact] of Object.entries(taxonomy)) {
           if (![...operatingTags, ...taxTags, ...pretaxTags].includes(tag) && !/Revenue|Sales/.test(tag)
-            && !/^(Assets|Liabilities)$|Equity|Debt|Borrowing|InterestExpense|CashAndCashEquivalents|CashEquivalentsAtCarryingValue|ContinuingOperations/.test(tag)) continue;
+            && !/^(Assets|Liabilities)$|Equity|Debt|Borrowing|InterestExpense|CashAndCashEquivalents|CashCashEquivalentsRestrictedCash|CashEquivalentsAtCarryingValue|ContinuingOperations|^ProfitLoss$|^NetIncomeLoss/.test(tag)) continue;
           for (const point of fact.units?.[currency] ?? []) {
             if (point.filed && point.filed > (filingsByEnd.get(point.end) ?? "")) filingsByEnd.set(point.end, point.filed);
           }
@@ -1964,11 +1950,12 @@ export async function fetchEdgarFundamentals(
   const cfoPts = pickBestUnit(facts, ["NetCashProvidedByUsedInOperatingActivities", "CashFlowsFromUsedInOperatingActivities"], money);
   const cashPts = pickUnit(facts, ["CashAndCashEquivalentsAtCarryingValue", "CashAndCashEquivalents"], money);
   const cashCombinedPts = pickUnit(facts, ["CashCashEquivalentsAndShortTermInvestments"], money);
-  const cashFallbackPts = pickUnit(facts, [
+  const cashFallbacks = [
     "CashAndDueFromBanks",
     "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
     "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalentsIncludingDisposalGroupAndDiscontinuedOperations",
-  ], money);
+  ].map((tag) => pickUnit(facts, [tag], money));
+  const cashFallbackPts = cashFallbacks.find((points) => points.length) ?? [];
   const debtTotal = pickBestInstantUnit(facts, [
     "DebtLongtermAndShorttermCombinedAmount",
     "DebtCurrentAndNoncurrent",
@@ -2045,6 +2032,12 @@ export async function fetchEdgarFundamentals(
         const interest = interestMap.get(end);
         operatingMap.set(end, interest != null && Number.isFinite(interest) && interest > 0 ? pre + interest : pre);
       }
+    }
+  }
+  if (reportingCurrency === "USD") {
+    const replace = id in OPERATING_FROM_COSTS || NET_PLUS_TAX.has(id) || INTEREST_RELABELED.has(id);
+    for (const [end, value] of derivedOperatingIncome(facts, id, reportingCurrency)) {
+      if (replace || !operatingMap.has(end)) operatingMap.set(end, value);
     }
   }
   const operatingIncome = seriesFromQuarterMap(operatingMap);
@@ -2144,6 +2137,12 @@ export async function fetchEdgarFundamentals(
     }
     return best?.val;
   };
+  const lateCoverShares = (date: string) => {
+    const late = coverShares.find(([d, val]) => val > 0 && d > date && Date.parse(d) - Date.parse(date) <= 60 * 86_400_000);
+    const prior = coverShares.findLast(([d, val]) => val > 0 && d <= date && Date.parse(date) - Date.parse(d) <= 100 * 86_400_000);
+    // A count for one share class would not be close to the previous total.
+    return late && prior && Math.abs(Math.log(late[1] / prior[1])) < 0.1 ? late[1] : undefined;
+  };
   const balances: EdgarFundamentals["balances"] = {};
   for (const date of new Set([...revenue.ends, ...operatingIncome.ends])) {
     const noncurrent = long.get(date);
@@ -2193,13 +2192,16 @@ export async function fetchEdgarFundamentals(
     }
     const rawCash = cashByDate.get(date);
     const combinedCash = rawCash == null ? cashCombinedByDate.get(date) : undefined;
-    const cashVal = rawCash ?? combinedCash ?? cashFallbackByDate.get(date) ?? null;
+    const cashVal = rawCash ?? combinedCash ?? cashFallbackByDate.get(date)
+      ?? cashFallbacks.map((points) => byDate(points).get(date)).find((value) => value != null) ?? null;
     // Do not subtract STI separately if cash came from CashCashEquivalentsAndShortTermInvestments.
     const sti = combinedCash != null
       ? undefined
       : investments.map((series) => series.get(date)).find((value) => value != null);
     const coverShareVal = nearestCoverShares(date);
-    const shareVal = coverShareVal ?? averageSharesByDate.get(date) ?? null;
+    const shareVal = coverShareVal ?? averageSharesByDate.get(date)
+      // An annual report's cover can be dated up to 60 days after the year ends.
+      ?? lateCoverShares(date) ?? null;
     balances[date] = {
       debt,
       debtStatus,
@@ -2243,7 +2245,7 @@ export async function fetchEdgarFundamentals(
     operatingIncome.ends[operatingIncome.ends.length - 1] ||
     null;
 
-  return {
+  return repairFiling({
     ticker: id,
     cik,
     entityName: id === "BAC" ? "Bank of America Corporation" : facts.entityName || id,
@@ -2268,7 +2270,110 @@ export async function fetchEdgarFundamentals(
     dividendPerShare,
     lastReportEnd,
     source: "edgar",
-  };
+  });
+}
+
+/**
+ * Consolidated net income plus income tax equals pretax income. Use that for
+ * untagged periods unless it disagrees with a pretax figure the issuer reported.
+ */
+function bridgePretax(ends: string[], pretax: Map<string, number>, tax: Map<string, number>,
+  amounts: (tags: string[]) => Map<string, number>) {
+  if (!ends.some(end => !pretax.has(end) && tax.has(end))) return;
+  const consolidated = amounts(["ProfitLoss"]);
+  const parent = amounts(["NetIncomeLoss"]);
+  const minority = amounts(["NetIncomeLossAttributableToNoncontrollingInterest"]);
+  const discontinued = amounts(["IncomeLossFromDiscontinuedOperationsNetOfTax", "IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity"]);
+  const matches: boolean[] = [];
+  for (const end of ends) {
+    const expense = tax.get(end);
+    const income = consolidated.get(end) ?? (minority.get(end) ? undefined : parent.get(end));
+    if (expense == null || income == null || discontinued.get(end)) continue;
+    const derived = income + expense;
+    const reported = pretax.get(end);
+    if (reported != null) matches.push(Math.abs(derived - reported) <= Math.max(1, Math.abs(reported) * .01));
+    else if (matches.slice(-8).every(Boolean)) pretax.set(end, derived);
+  }
+}
+
+const INTEREST_TAGS = ["InterestExpense", "InterestExpenseDebt", "InterestAndDebtExpense",
+  "InterestExpenseNonoperating", "InterestExpenseOperating", "InterestExpenseBorrowings"];
+const PRETAX_TAGS = [
+  "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+  "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+];
+// These homebuilders tag the pretax line of the income statement as domestic income.
+const DOMESTIC_PRETAX = new Set(["NVR", "PHM"]);
+// Filed annual pretax income equals net income plus tax, but the quarters are untagged.
+const NET_PLUS_TAX = new Set(["ACGL", "BNY"]);
+// REITs whose statements give revenue and total expenses but no tagged operating income.
+// The value says whether total expenses include interest, which is added back.
+const OPERATING_FROM_COSTS: Record<string, boolean> = { BXP: false, INVH: true, PSA: true };
+// Interest moved to a new tag in 2024, so later quarters would otherwise leave it out.
+const INTEREST_RELABELED = new Set(["O", "WELL"]);
+const RECENT_OPERATING_START = "2019-01-01";
+// Income statement figures in filings whose quarter cannot be derived from tagged data.
+// Full-year pretax income and interest, in billions, less the three reported quarters.
+const FILED_YEARS: Record<string, { end: string; pretax: number; interest: number; url: string }> = {
+  WELL: { end: "2025-12-31", pretax: -0.480025, interest: 0.651955,
+    url: "https://www.sec.gov/Archives/edgar/data/766704/000076670426000010/R4.htm" },
+  CLX: { end: "2026-06-30", pretax: 0.791, interest: 0.130,
+    url: "https://www.sec.gov/Archives/edgar/data/21076/000002107626000034/R3.htm" },
+};
+
+/**
+ * Operating income for quarters without a tagged figure, as pretax income plus interest
+ * expense. Empty when that disagrees with the operating income the issuer does report.
+ */
+export function derivedOperatingIncome(facts: CompanyFacts, ticker: string, currency: ReportingCurrency) {
+  const amounts = (tags: string[]) => new Map([...consolidatedQuarters(facts, tags, currency)]
+    .filter(([end]) => end >= RECENT_OPERATING_START));
+  const interest = amounts(INTEREST_TAGS);
+  if (ticker in OPERATING_FROM_COSTS) {
+    const sales = amounts(["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax"]);
+    const result = new Map<string, number>();
+    for (const [end, costs] of amounts(["CostsAndExpenses"])) {
+      const revenue = sales.get(end);
+      const expense = OPERATING_FROM_COSTS[ticker] ? interest.get(end) : 0;
+      if (revenue != null && expense != null) result.set(end, revenue - costs + expense);
+    }
+    return result;
+  }
+  const tax = amounts(["IncomeTaxExpenseBenefit", "IncomeTaxExpenseContinuingOperations"]);
+  const pretax = amounts([...PRETAX_TAGS,
+    ...(DOMESTIC_PRETAX.has(ticker) ? ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic"] : [])]);
+  if (NET_PLUS_TAX.has(ticker)) {
+    const parent = amounts(["NetIncomeLoss"]);
+    const consolidated = amounts(["ProfitLoss"]);
+    pretax.clear();
+    for (const [end, expense] of tax) {
+      const income = consolidated.get(end) ?? parent.get(end);
+      if (income != null) pretax.set(end, income + expense);
+    }
+  } else {
+    bridgePretax([...new Set([...pretax.keys(), ...tax.keys()])].sort(), pretax, tax, amounts);
+  }
+  const sector = (require("../data/stock-sectors.json") as Record<string, { industry: string }>)[ticker]?.industry;
+  // Interest is a cost of sales for banks and brokers.
+  const bank = ["Banks", "Consumer Finance", "Capital Markets"].includes(sector ?? "");
+  const derived = new Map<string, number>();
+  for (const [end, income] of pretax) {
+    // Homebuilders charge almost all interest to cost of sales.
+    const expense = bank ? 0 : interest.get(end) ?? (DOMESTIC_PRETAX.has(ticker) ? 0 : undefined);
+    if (expense != null && expense >= 0) derived.set(end, income + expense);
+  }
+  const filed = FILED_YEARS[ticker];
+  if (filed && !derived.has(filed.end)) {
+    const yearStart = new Date(Date.parse(filed.end) - 360 * 86400000).toISOString().slice(0, 10);
+    const quarters = [...derived].filter(([end]) => end > yearStart && end < filed.end);
+    if (quarters.length === 3) {
+      derived.set(filed.end, (filed.pretax + filed.interest) * 1e9 - quarters.reduce((sum, [, value]) => sum + value, 0));
+    }
+  }
+  const tagged = amounts(["OperatingIncomeLoss"]);
+  const gaps = [...derived].filter(([end]) => tagged.has(end)).sort(([a], [b]) => b.localeCompare(a)).slice(0, 8)
+    .map(([end, value]) => Math.abs(value - tagged.get(end)!) / Math.max(1, Math.abs(tagged.get(end)!))).sort((a, b) => a - b);
+  return gaps.length && gaps[Math.floor(gaps.length / 2)] > 0.05 ? new Map<string, number>() : derived;
 }
 
 /** Extend an existing annual series from exact full-year facts in a formal report. */

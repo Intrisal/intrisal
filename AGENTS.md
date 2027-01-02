@@ -3,6 +3,8 @@
 ## UI
 
 - Verify desktop and mobile. Adapt the mobile landing layout as needed.
+- Use the Motion library (`motion/react`, formerly framer-motion) for all animations.
+- Never teleport elements across state updates. Keep component keys stable, add `layout` or a matching `layoutId` to elements that move, wrap conditional renders in `<AnimatePresence>`, and animate with x/y transforms instead of toggling `display` or layout classes.
 - Use Outfit for new UI in both themes. Inherit it in controls, chart labels, and portaled menus and dialogs. Use `var(--font-display), system-ui, sans-serif` from `app/layout.tsx` when setting it explicitly. Match existing sizes and weights, and verify typography on desktop and mobile.
 
 ## Display names

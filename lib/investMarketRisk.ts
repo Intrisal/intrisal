@@ -43,8 +43,14 @@ export function marketMetrics(rows:Point[], benchmark:Point[], asOf:string) {
   const vol=Math.sqrt(52*dot(weekly,weekly)/(weekly.length-1));
   const x=centered(returns(aligned,2)), y=centered(returns(aligned,1));
   const xx=dot(x,x), xy=dot(x,y), yy=dot(y,y);
-  const beta=x.length>=100 && x.length>=weekly.length*.9 && xx>0 && yy>0 && xy*xy/(xx*yy)>=.25 ? xy/xx : null;
-  return { beta, band: priceBand(vol,drawdown,beta) };
+  const slope=x.length>=100 && x.length>=weekly.length*.9 && xx>0 && yy>0 ? xy/xx : null;
+  // A weak link to the market is a real reading, usually a low beta. Withhold only
+  // estimates too imprecise to mean anything, such as a history with a corrupt price.
+  const error=slope===null ? Infinity : Math.sqrt(Math.max(0,yy-slope*xy)/(x.length-2)/xx);
+  const beta=error<=1 ? slope : null;
+  // Invest bands count beta only when the market explains at least a quarter of the moves.
+  const bandBeta=slope!==null && xy*xy/(xx*yy)>=.25 ? slope : null;
+  return { beta, band: priceBand(vol,drawdown,bandBeta) };
 }
 
 export function marketBand(rows: Point[], benchmark: Point[], asOf: string) {

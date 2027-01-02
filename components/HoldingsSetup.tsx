@@ -76,8 +76,8 @@ export function HoldingsSetup({ skipped, saving, watchlist, onImport, onBegin, o
       {onCancelDeposit && <button type="button" onClick={onCancelDeposit}>Dismiss deposit plan</button>}
     </> : <>
       <p>Choose stocks or ETFs now. Enter your share counts with Edit after setup.</p>
-      <input type="search" aria-label="Search stocks and ETFs" placeholder="Search by name or ticker" value={query}
-        onChange={e => setQuery(e.target.value)} />
+      <div className="portfolio-search"><input type="search" aria-label="Search stocks and ETFs" placeholder="Search by name or ticker" value={query}
+        onChange={e => setQuery(e.target.value)} /></div>
       {term && <div className="portfolio-results">
         {!matches.length && <p role="status">{searchStatus}</p>}
         {matches.map(([tk, name]) => <button key={tk} disabled={saving} aria-pressed={selected.includes(tk)} onClick={() => toggle(tk)}>

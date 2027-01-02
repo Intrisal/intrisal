@@ -16,6 +16,7 @@ import { unstable_cache } from "next/cache";
 import { normalizedRate } from "@/lib/capitalReturns";
 import { EPS_SPLIT_BASIS_VERSION, extendAnnualFundamentals, fetchEdgarFundamentals, hasTrailingFilingSeries, listFinancialFilings, loadSignalRoic, latestFinancialFiling, loadFormalFilingFacts, resolveCik, splitAdjustedEps, type EdgarFundamentals, type FinancialFiling, type QuarterlySeries, type ReportingCurrency, type RoicSignalPoint } from "@/lib/edgar";
 import { marketstackSymbol } from "@/lib/marketstack";
+import { readListedShares } from "@/lib/coverShares";
 import { currentMarketCap } from "@/lib/marketCap";
 import { displayCompanyName, isDisplayQuarantinedTicker, isKnownFund, normalizeTicker } from "@/lib/market";
 import { calculateValuations, hasStockStore, isStoredFund, markFilingsChecked, readAdjustedEps, readReportedTrailingEps, readIndexedFinancialFilings, readPrices, readQuarterlyFundamentals, readStoredQuotes, readTicker, readValuationReview, readValuations, saveFundamentals, saveIndexedFinancialFilings, saveValuationReview, saveValuations, type CurrentValuation, type ValuationPoint } from "@/lib/stockStore";
@@ -757,6 +758,10 @@ export async function refreshCompanyFilings(ticker: string, repairRecent = false
       filing.dilutedEps.values.push(release.dilutedEps / splitAdjustedEps(facts, []).factorAtFiling(release.filed));
     }
   }
+  if (latestFiling) Object.assign(filing, await readListedShares(ticker, cik, latestFiling).catch(error => {
+    console.warn("Could not read the cover share count for " + ticker, error);
+    return null;
+  }));
   const merged = await saveFundamentals(ticker, filing);
   await publishCharts(merged, facts);
   await refreshStoredValuations(ticker, merged).catch(error => {

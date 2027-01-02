@@ -1,0 +1,67 @@
+/* One menu for everything that can be added to the price chart. */
+.chart-options { position: relative; }
+.chart-options-toggle {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 38px; overflow: clip; padding: 0 13px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--ink-2);
+  font-family: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer;
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+.chart-options-toggle:hover, .chart-options-toggle[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--stock-earnings-accent) 65%, var(--line)); color: var(--ink);
+}
+.chart-options :is(.chart-options-toggle, .chart-option):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.chart-options-icon { display: grid; flex: none; }
+.chart-options-count {
+  display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding-inline: 4px; border-radius: 999px;
+  background: color-mix(in srgb, var(--stock-earnings-accent) 20%, transparent); color: var(--stock-earnings-accent);
+  font-size: 10.5px; font-variant-numeric: tabular-nums;
+}
+.chart-options-toggle:not([data-active]) .chart-options-count { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink-2); }
+
+.chart-options-menu.signal-history-menu {
+  inset-inline: auto 0; top: calc(100% + 8px); z-index: 12; display: grid; gap: 2px;
+  width: 272px; max-width: calc(100vw - 48px); max-height: none; padding: 6px; transform-origin: 80% 0;
+}
+/* Solid, so the price and chart do not show through. */
+[data-theme="dark"] body:has(.platform-sky) .shell .chart-options-menu.signal-history-menu { background-color: #0b0c10; }
+.chart-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 9px 10px;
+  border: 0; border-radius: 10px; background: transparent; color: var(--ink); font-family: inherit; text-align: start; cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.chart-option:not(:disabled):hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.chart-option:disabled { cursor: default; }
+.chart-option:disabled :is(strong, .chart-option-track) { opacity: .45; }
+.chart-option-text { display: grid; gap: 1px; min-width: 0; }
+.chart-option strong { font-size: 13px; font-weight: 700; line-height: 1.35; }
+.chart-option small { color: var(--ink-2); font-size: 11.5px; font-weight: 500; line-height: 1.35; }
+.chart-option-track {
+  position: relative; flex: none; width: 32px; height: 19px; border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 22%, transparent); transition: background-color 200ms ease;
+}
+.chart-option-knob {
+  position: absolute; inset-block-start: 2.5px; inset-inline-start: 2.5px; width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .3);
+}
+.chart-option[aria-checked="true"] .chart-option-track { background: var(--stock-earnings-accent); }
+.chart-option[data-option="total-return"][aria-checked="true"] .chart-option-track { background: var(--reinvested); }
+[data-theme="dark"] .chart-option[aria-checked="true"] .chart-option-knob { background: #17141f; }
+
+/* Where space is tight the button shows only its icon and count. */
+.stock-detail .stock-chart-panel { container: price-chart / inline-size; }
+@media (min-width: 681px) {
+  .stock-detail .analysis-quote-price { flex: none; }
+  .stock-detail .stock-chart-menu { min-width: 0; }
+  .stock-chart-controls { flex-wrap: wrap-reverse; justify-content: flex-end; }
+}
+@media (min-width: 681px) and (max-width: 1289px) {
+  @container price-chart (min-width: 500px) and (max-width: 640px) { .chart-options-label { display: none; } }
+}
+@media (min-width: 1290px) {
+  @container price-chart (min-width: 500px) and (max-width: 640px) { [data-fund] .chart-options-label { display: none; } }
+  .stock-detail[data-profile] .stock-chart-controls { flex-wrap: nowrap; }
+}
+@media (max-width: 680px) {
+  .chart-options-toggle { min-height: 32px; padding-inline: 11px; }
+  .chart-option { padding-block: 11px; }
+}

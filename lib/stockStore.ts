@@ -2,6 +2,7 @@ import { isForeignIssuer } from "@/lib/foreignQuarter";
 import { annualRange } from "@/lib/annualRange";
 import { asmlHistory, asmlRatios } from "@/lib/asmlFundamentals";
 import { normalizedRate } from "@/lib/capitalReturns";
+import { repairFiling } from "@/lib/filingRepairs";
 import { restoreDebt } from "@/lib/secDebt";
 import { supplementalCharts, supplementalPe } from "@/lib/secSupplement";
 import { cachedMarketData, readMarketBlocks, rememberMarketData } from "@/lib/marketReadCache";
@@ -685,7 +686,7 @@ function withReviewedDebt(row: StoredTicker) {
   if (row.ticker === "ASML" && row.edgar_snapshot && (!row.edgar_snapshot.periodFrequency || row.edgar_snapshot.asmlQuarters)) {
     return { ...row, edgar_snapshot: asmlHistory(row.edgar_snapshot).asmlSnapshot(row.edgar_snapshot) };
   }
-  return row.edgar_snapshot ? { ...row, edgar_snapshot: restoreDebt(row.ticker, row.edgar_snapshot) } : row;
+  return row.edgar_snapshot ? { ...row, edgar_snapshot: repairFiling(restoreDebt(row.ticker, row.edgar_snapshot)) } : row;
 }
 
 export async function readTicker(ticker: string) {
@@ -928,7 +929,10 @@ export async function readIndexedFinancialFilings(ticker: string) {
     report_date: "not.is.null", form: "in.(10-Q,10-K,20-F,40-F)", order: "filing_date.desc", limit: "1000",
   });
   const filings = rows.map(row => ({ date: row.report_date, filed: row.filing_date }));
-  return snapshot?.exhibitFilings ? [...filings, ...snapshot.exhibitFilings] : filings;
+  // A 6-K snapshot is dated by the filing that reported its latest quarter.
+  const latest = snapshot?.source === "edgar-6k" && snapshot.asOf && snapshot.lastReportEnd
+    && snapshot.asOf >= snapshot.lastReportEnd ? [{ date: snapshot.lastReportEnd, filed: snapshot.asOf }] : [];
+  return [...filings, ...(snapshot?.exhibitFilings ?? []), ...latest];
 }
 
 export async function saveIndexedFinancialFilings(ticker: string, cik: number, filings: readonly FinancialFiling[]) {
@@ -1008,6 +1012,12 @@ export async function saveMissingBatchPrices(
       "ticker",
       touchedTickers.map((ticker) => ({ ticker, prices_fetched_at: fetchedAt })),
     );
+  }
+}
+
+export async function saveVolumes(bars: { ticker: string; date: string; volume: number; high?: number; low?: number }[]) {
+  for (let offset = 0; offset < bars.length; offset += 5000) {
+    await rest("rpc/save_volume_history", {}, { bars: bars.slice(offset, offset + 5000) });
   }
 }
 
@@ -1249,6 +1259,13 @@ const readChartPrices = cacheAvailablePriceHistory("stock-price-chart-v2", async
     : history;
 });
 
+const readVolumes = unstable_cache(async (ticker: string, fromYear: number, _closeVersion: string) => {
+  const rows = await rest<{ dates: string[]; volumes: number[]; highs: (number | null)[] | null; lows: (number | null)[] | null }[]>(
+    "volume_history", { ticker: "eq." + ticker, year: "gte." + fromYear, select: "dates,volumes,highs,lows", order: "year.asc" });
+  return rows.flatMap(({ dates, volumes, highs, lows }) => dates.map((date, index) =>
+    [date, { volume: volumes[index]!, high: highs?.[index] ?? null, low: lows?.[index] ?? null }] as const));
+}, ["stock-volume-v2"], { revalidate: 3600, tags: ["stock-prices"] });
+
 export async function readLatestChartHistory(ticker: string, shortChart: boolean) {
   // Match the Watchlist's stored close even when prices were imported outside the Next.js cron.
   const recent = await priceRows(ticker, 2);
@@ -1258,7 +1275,20 @@ export async function readLatestChartHistory(ticker: string, shortChart: boolean
     (shortChart ? readChartPrices : cachedPrices)(ticker, false, closeVersion),
     readCachedAllTimeClosingHigh(ticker, closeVersion).catch(() => null),
   ]);
-  return history ? { ...history, allTimeClosingHigh } : null;
+  if (!history) return null;
+  // Prices still load when volume cannot be read.
+  const saved = new Map(await readVolumes(ticker, Number(history.dates[0]!.slice(0, 4)), closeVersion).catch((error) => {
+    console.error("Could not read trading volume", error);
+    return [];
+  }));
+  return {
+    ...history, allTimeClosingHigh,
+    ...(saved.size ? {
+      volumes: history.dates.map(date => saved.get(date)?.volume ?? null),
+      rawHighs: history.dates.map(date => saved.get(date)?.high ?? null),
+      rawLows: history.dates.map(date => saved.get(date)?.low ?? null),
+    } : {}),
+  };
 }
 
 const cachedMarketSessions = unstable_cache(async (_closeVersion?: string) => {

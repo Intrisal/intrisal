@@ -1,6 +1,9 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
+import { MotionSettings } from "@/components/MotionSettings";
+import { MENU_MOTION } from "@/components/StockChartMotion";
 import { displayCompanyName } from "@/lib/market";
 
 type DescriptionResult = {
@@ -65,11 +68,13 @@ export function CompanyDescriptionButton({ ticker }: { ticker: string }) {
         type="button"
         aria-label={`Company description for ${ticker}`}
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
         onClick={() => void toggle()}
       >i</button>
-        <section className="company-description-popover" id={panelId} aria-label="Company description" role="dialog"
-          data-open={open} inert={!open}>
+      <MotionSettings>
+      <AnimatePresence>
+        {open && <motion.section key="description" {...MENU_MOTION} className="company-description-popover" id={panelId} aria-label="Company description" role="dialog"
+          data-open>
           <div className="company-description-popover-head">
             <strong>{displayName}</strong>
             <button type="button" className="company-description-popover-close" aria-label="Close company description" onClick={() => {
@@ -81,7 +86,9 @@ export function CompanyDescriptionButton({ ticker }: { ticker: string }) {
             : failed ? <p className="company-description-status">Description couldn’t be loaded. Try again.</p>
               : profile?.description ? <p>{profile.description}</p>
                 : <p className="company-description-status">Company description unavailable.</p>}
-        </section>
+        </motion.section>}
+      </AnimatePresence>
+      </MotionSettings>
     </div>
   );
 }

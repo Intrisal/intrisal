@@ -40,6 +40,10 @@ Write an `overview` for each rated stock. Use a short, specific phrase for `prim
 
 Use `entering_downturn` when dated evidence shows that a recurring external cycle has begun to weaken a material part of the business. A High cyclicality rating paired with `near_peak` or `entering_downturn` caps Strong Buy at Buy. High Business Model Risk still forces Sell. Historical signals use the cycle position recorded on each date.
 
+### Historical business risk replay
+
+`data/business-risk-backfill.json` dates High Business Model Risk ratings to the evidence behind them, so graph history can apply the force-sell rule before the rating was published. Use the evidence's publication date and make it effective no earlier than that date. Do not apply a rating to dates before its evidence was public. Set `rescored` when a stored score lands in a different band after the December 30, 2026 range change. A rescored entry also replaces the band published before that date. Add entries when the score ranges change again.
+
 ### Historical cycle replay
 
 Run `node scripts/backfill-cycle-history.mjs` to refresh the checked-in filing replay for the active snapshot's High cyclicality cohort. The script reads Supabase and SEC Company Facts. It uses original filing accessions and currencies, builds trailing revenue and operating income from comparable reports, and applies a new observation after its filing date. Published assessments take precedence starting with the first published rating for the ticker.

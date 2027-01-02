@@ -2,9 +2,26 @@
   "ADBE": [{
     "evidenceDate": "2026-12-09",
     "effectiveDate": "2026-12-10",
-    "high": true,
-    "reason": "Adobe forecast flat Creativity subscription revenue for the following fiscal year as AI competition increased.",
+    "high": false,
+    "rescored": true,
+    "reason": "Adobe forecast flat Creativity subscription revenue, a Medium business risk under the current score ranges.",
     "source": "https://news.adobe.com/news/2026/12/adobe-q4fy26-financial-results"
+  }],
+  "ASTS": [{
+    "evidenceDate": "2026-11-09",
+    "effectiveDate": "2026-11-10",
+    "high": true,
+    "rescored": true,
+    "reason": "AST SpaceMobile delayed its satellite coverage target while rival Starlink service was already commercial.",
+    "source": "https://app.edgar.tools/filing/1780312/0001193125-26-453758/asts-ex99_1.htm"
+  }],
+  "BMY": [{
+    "evidenceDate": "2026-11-24",
+    "effectiveDate": "2026-11-25",
+    "high": true,
+    "rescored": true,
+    "reason": "Amgen secured a 2028 launch for an Opdivo biosimilar, adding to the expected loss of Eliquis exclusivity.",
+    "source": "https://www.prnewswire.com/news-releases/amgen-secures-pathway-for-us-launch-of-biosimilar-to-opdivo-following-settlement-agreement-302949586.html"
   }],
   "CHTR": [{
     "evidenceDate": "2026-11-06",
@@ -13,12 +30,60 @@
     "reason": "Charter reported that losses in its core internet subscriber base had accelerated.",
     "source": "https://ir.charter.com/news-releases/news-release-details/charter-announces-third-quarter-2026-results-and-launches-new"
   }],
+  "CNC": [{
+    "evidenceDate": "2026-10-27",
+    "effectiveDate": "2026-10-28",
+    "high": true,
+    "rescored": true,
+    "reason": "Centene reported a 42% drop in Marketplace membership and lower Medicaid enrollment.",
+    "source": "https://app.edgar.tools/filing/1071739/0001071739-26-000194/a20261027ex991pressrelease.htm"
+  }],
   "ECHO": [{
     "evidenceDate": "2026-11-03",
     "effectiveDate": "2026-11-03",
     "high": true,
     "reason": "EchoStar's filing showed continued subscriber losses across its remaining pay-TV and wireless businesses.",
     "source": "https://www.sec.gov/Archives/edgar/data/1415404/000110465926121675/sats-20260930x10q.htm"
+  }],
+  "FICO": [{
+    "evidenceDate": "2026-10-08",
+    "effectiveDate": "2026-10-09",
+    "high": true,
+    "rescored": true,
+    "reason": "FHA agreed to accept VantageScore 4.0, a month after Fannie Mae and Freddie Mac opened it to all approved lenders.",
+    "source": "https://www.hud.gov/sites/dfiles/hudclips/documents/2026-11hsgml.pdf"
+  }],
+  "FISV": [{
+    "evidenceDate": "2026-11-03",
+    "effectiveDate": "2026-11-04",
+    "high": true,
+    "rescored": true,
+    "reason": "Fiserv reported falling Merchant Solutions revenue and guided to flat or lower organic revenue for the year.",
+    "source": "https://pro.ceo.ca/@GlobeNewswire/fiserv-reports-third-quarter-2026-results"
+  }],
+  "FSLR": [{
+    "evidenceDate": "2026-10-29",
+    "effectiveDate": "2026-10-30",
+    "high": true,
+    "rescored": true,
+    "reason": "First Solar reported a 23% drop in quarterly sales and lowered its full-year volume and sales guidance.",
+    "source": "https://investor.firstsolar.com/news/news-details/2026/First-Solar-Inc--Announces-Third-Quarter-2026-Financial-Results-Updates-Guidance-and-Announces-500-Million-Share-Repurchase-Program/"
+  }],
+  "INCY": [{
+    "evidenceDate": "2026-02-10",
+    "effectiveDate": "2026-02-11",
+    "high": true,
+    "rescored": true,
+    "reason": "Incyte's annual report said Jakafi, most of its revenue, is expected to decline once exclusivity ends in 2028.",
+    "source": "https://app.edgar.tools/filing/879169/0000879169-26-000010/incy-20251231.htm"
+  }],
+  "INTC": [{
+    "evidenceDate": "2026-10-29",
+    "effectiveDate": "2026-10-30",
+    "high": true,
+    "rescored": true,
+    "reason": "Intel reported lower client revenue and continued heavy losses in its foundry business.",
+    "source": "https://www.intc.com/news-events/press-releases/detail/1786/intel-reports-third-quarter-2026-financial-results?utm_source=videocardz.com"
   }],
   "LULU": [{
     "evidenceDate": "2026-12-08",
@@ -27,12 +92,44 @@
     "reason": "lululemon reported a 19% drop in Americas comparable sales and forecast further revenue declines.",
     "source": "https://corporate.lululemon.com/newsroom/press-releases/2026/12-08-2026-210549350"
   }],
+  "MRNA": [{
+    "evidenceDate": "2026-11-06",
+    "effectiveDate": "2026-11-09",
+    "high": true,
+    "rescored": true,
+    "reason": "Moderna reported continued losses as its COVID vaccine revenue remained far below its peak.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1682852/000168285226000194/exhibit9912026q3pressrelea.htm"
+  }],
+  "MSTR": [{
+    "evidenceDate": "2026-11-02",
+    "effectiveDate": "2026-11-03",
+    "high": true,
+    "rescored": true,
+    "reason": "Strategy's quarterly filing showed preferred dividends far above software revenue, funded by share and bitcoin sales.",
+    "source": "https://www.sec.gov/Archives/edgar/data/1050446/000105044626000060/mstr-20260930.htm"
+  }],
   "NKE": [{
     "evidenceDate": "2026-11-17",
     "effectiveDate": "2026-11-18",
     "high": true,
     "reason": "Nike's Investor Day outlook showed continued declines and a recovery expected to take several years.",
     "source": "https://investors.nike.com/news-events/ir-calendar/detail/20261117-nike-inc-investor-day-2026/transcript"
+  }],
+  "ORCL": [{
+    "evidenceDate": "2026-12-14",
+    "effectiveDate": "2026-12-15",
+    "high": true,
+    "rescored": true,
+    "reason": "Oracle reported a sixth straight quarter of negative free cash flow and lower contracted backlog.",
+    "source": "https://investor.oracle.com/investor-news/news-details/2026/Oracle-announces-Strong-Q2-Results-beating-revenue-guidance-by-nearly-1-billion/"
+  }],
+  "PFE": [{
+    "evidenceDate": "2026-12-15",
+    "effectiveDate": "2026-12-16",
+    "high": true,
+    "rescored": true,
+    "reason": "Pfizer guided to lower 2027 revenue as patent losses outweigh growth from newer products.",
+    "source": "https://www.businesswire.com/news/home/20261215485126/en/Pfizer-Reaffirms-Full-Year-2026-Guidance-and-Provides-Full-Year-2027-Guidance"
   }],
   "SKYD": [{
     "evidenceDate": "2026-11-09",
@@ -47,5 +144,13 @@
     "high": true,
     "reason": "T1 Energy disclosed that tax credits it depended on for liquidity had yet to be monetized and expansion financing was unfinished.",
     "source": "https://www.sec.gov/Archives/edgar/data/1992243/000121390026118327/ea031199401ex99-1.htm"
+  }],
+  "TROW": [{
+    "evidenceDate": "2026-10-29",
+    "effectiveDate": "2026-10-30",
+    "high": true,
+    "rescored": true,
+    "reason": "T. Rowe Price reported $28.3 billion of quarterly client outflows and a lower effective fee rate.",
+    "source": "https://www.troweprice.com/content/dam/public/enterprise/press/2026/earnings-press-release-q3-2026.pdf"
   }]
 }

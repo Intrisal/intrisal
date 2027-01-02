@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { createPortal } from "react-dom";
+import { MotionDialog } from "@/components/MotionDialog";
 import { stockSignalClass, type SignalFactorAvailability, type StockSignal } from "@/lib/stockSignal";
 
 const factors = [
@@ -22,34 +23,16 @@ export function SignalExplanation({ ticker, isFund, signal, availability, riskOv
   cycleCap?: boolean;
   loading: boolean;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
   const [open, setOpen] = useState(false);
-  const [closing, setClosing] = useState(false);
-  const bindDialog = useCallback((node: HTMLDialogElement | null) => {
-    dialog.current = node;
-    if (!node || node.open) return;
-    // A modal dialog would make the walkthrough controls inert.
-    if (document.querySelector(".walkthrough-layer")) node.show();
-    else node.showModal();
-  }, []);
-
-  function close() {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) dialog.current?.close();
-    else setClosing(true);
-  }
+  const [mounted, setMounted] = useState(false);
+  const close = () => setOpen(false);
 
   return <>
     <button type="button" className="signal-explanation-trigger" aria-haspopup="dialog"
-      onClick={() => setOpen(true)}>Signal Guide</button>
-    {open && createPortal(
-      <dialog ref={bindDialog} className="cmp signal-explanation" aria-labelledby={heading} data-closing={closing}
-        onCancel={event => { event.preventDefault(); close(); }}
-        onClose={() => { setOpen(false); setClosing(false); }}
-        onAnimationEnd={event => {
-          if (closing && event.target === event.currentTarget && event.animationName === "cmp-exit") dialog.current?.close();
-        }}
-        onClick={event => { if (event.target === event.currentTarget) close(); }}>
+      onClick={() => { setMounted(true); setOpen(true); }}>Signal Guide</button>
+    {mounted && createPortal(
+      <MotionDialog open={open} onClose={close} onClosed={() => setMounted(false)} className="cmp signal-explanation" labelledBy={heading}>
         <div className="cmp-shell">
           <header className="cmp-top">
             <h2 id={heading}>Signal Guide</h2>
@@ -80,7 +63,7 @@ export function SignalExplanation({ ticker, isFund, signal, availability, riskOv
             ? "Included factors were supplied to the rating calculation. Unavailable factors had no usable input."
             : "No current rating has been published for this ticker."}</p>
         </div>
-      </dialog>,
+      </MotionDialog>,
       document.body,
     )}
   </>;

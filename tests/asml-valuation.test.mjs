@@ -88,6 +88,8 @@ test("ASML timeline uses the discrete quarters and follows recent price changes 
   t.mock.method(store, "readTicker", async () => ({ ticker:"ASML", cik:937966, edgar_snapshot:asmlSnapshot({balances}) }));
   t.mock.method(store, "readPrices", async () => history);
   t.mock.method(store, "readIndexedFinancialFilings", async () => asmlFilings);
+  t.mock.method(store, "readMarketSessions", async () => dates);
+  t.mock.method(store, "readCurrentStockRatings", async () => []);
   t.mock.method(store, "readAdjustedEps", async () => rows.map(row => ({
     filed_on:row.filed, ttm_quarter:row.end, adjusted_ttm_eps:39, reported_ttm_eps:39,
   })));

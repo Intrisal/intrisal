@@ -13,8 +13,9 @@
 | `tickers` | 948 |
 | `price_history` | 2232990 |
 | `complete_price_history` | 2238383 |
+| `volume_history` | 10 |
 | `fundamentals_quarterly` | 56018 |
-| `adjusted_eps_history` | 25313 |
+| `adjusted_eps_history` | 25379 |
 | `valuation_history` | 176 |
 | `valuation_history_review` | 618 |
 | `user_watchlists` | 7 |
@@ -29,7 +30,7 @@
 | `app_users` | 11 |
 | `auth_rate_buckets` | 233 |
 | `edgar_refresh_jobs` | 17 |
-| `fundamental_projections` | 623 |
+| `fundamental_projections` | 640 |
 | `current_stock_ratings` | 948 |
 | `stock_valuation_read_models` | 648 |
 | `workflow_runs` | 3970 |
@@ -41,6 +42,13 @@
 | `thirteen_f_portfolios` | unverified |
 
 `fundamental_projections` stores filing-derived TTM and quarterly chart payloads per ticker. It adds no ticker coverage. Direct access is restricted to the server role.
+
+- **Share counts and ROIC backfill (Jan 1, 2027):** `scripts/backfill-cap-roic.mjs` corrected `sharesOutstandingBillions` in `tickers.edgar_snapshot` for stocks whose count was old or covered one share class. Counts read from a 10-Q or 10-K cover also carry `sharesOutstandingAsOf` and `sharesOutstandingSource`. Foreign issuers use `data/listed-share-counts.json`, which holds ordinary shares and the depositary ratio from the annual report and expires after 550 days. The same run filled ROIC through the latest reported quarter for 484 of 649 stocks (356 before). `node scripts/audit-cap-roic.mjs` rechecks both figures. No tickers were added.
+- **Ratings recalculated (Jan 1, 2027):** 115 `current_stock_ratings` rows were republished with the new ROIC, and 53 `signal_history` rows were rebuilt to match. A caution still means revenue growth or overall valuation is missing; ROIC does not affect it. It cleared for ASML, ED, EIX and URI.
+- **Valuation inputs filled from SEC filings (Jan 1, 2027):** `scripts/backfill-valuation-inputs.mjs` added missing operating income, cash, shares and revenue to 22 `tickers.edgar_snapshot` rows; DLR debt (previously term loans only) was rebuilt from balance sheets for 22 quarters. Missing debt for 12 more stocks is in `data/sec-period-debt.json`. 34 ratings and `signal_history` rows were republished, and the caution cleared for 33 (290 to 257). AMCR, ANET, CMG, TPL and WAT also rely on code repairs (`lib/filingRepairs.ts`, `lib/shareSplits.ts`), and the debt file is read by code, so a rating refresh by an older deployment can bring those cautions back. Backup: `.cache/valuation-inputs-backup-2027-01-01.json`.
+- **Splits inside raw prices:** many `price_history` raw closes already include splits while older share counts do not. `lib/shareSplits.ts` lists the confirmed splits and `sharesOnPriceBasis` restates the counts when read; stored counts are unchanged. **Published Jan 1, 2027:** corrected ratings and histories for APH, COO, DECK, HON, NDAQ, NOW, SRE, TECH and TSCO (only DECK's signal changed, Hold to Strong Buy). A refresh by a deployment without this code can undo them. Backup: `.cache/split-fix-backup-2027-01-01.json`. DD is not corrected, because its old prices also include a spin-off adjustment.
+
+- **Blank earnings filled from SEC filings (Jan 2, 2027):** `scripts/backfill-adjusted-eps.mjs` filled 172 blank trailing EPS periods in `adjusted_eps_history` for ADI, ARES, GDDY, HAL, HSY, HWM, KIM, NWS, NWSA, STZ, TDG and V, and corrected seven HAL quarters stored a million times too large. Values printed in a filing but not usably tagged are in `data/filed-eps-lines.json`. With these, PPG and VTR, 14 ratings and `signal_history` rows were republished and their cautions cleared (256 to 242). Signals changed for ARES (Buy to Hold) and HSY, TDG and PPG (Hold to Buy). V, ARES, PPG and VTR also rely on code (`lib/filingRepairs.ts`, `data/sec-supplement.json`), so a refresh by an older deployment can bring those cautions back. Backup: `.cache/caution-fix-backup-2027-01-02.json`. REG, ERIE, KKR, SPG and CPT were left cautioned: ROIC is missing or one-off gains distort earnings.
 
 `current_stock_ratings` stores the shared rating and caution flag for Graph Analysis and Watchlist. Price and financial input changes queue a recalculation. The same rows store the revisioned Graph Analysis overview, both valuation histories, and the verified Advanced earnings dates. These projections use existing ticker data and add no ticker coverage. Direct access is restricted to the server role.
 
@@ -62,6 +70,7 @@ Migration `20261215183708_disruption_evidence.sql` adds the Disruption Watch evi
 
 Migration `20261215203953_muse_disruption_snapshots.sql` adds versioned Muse stock-context snapshots. The active snapshot is published atomically. Reads and writes use the service role. The stock directory and rating tables are independent.
 
+- **Trading volume.** `volume_history` stores split-adjusted daily volume from Marketstack, plus unadjusted highs and lows for recent years, one row per ticker and year, written by `save_volume_history`. It is separate from price_history so loading it does not requeue ratings. Direct access is restricted to the server role. Tickers covered since 2026: **1**: NVDA.
 - **Price retention.** Weekly maintenance moves closes older than 11 years relative to each ticker's last close into verified, lossless market_archive batches. The complete_price_history view includes both tiers, with live corrections taking priority. Ticker coverage includes archived dates. Only superseded legacy valuation copies are cleared.
 Price history spans **2015-11-30 → 2026-12-30** (2238383 rows).
 
@@ -96,7 +105,7 @@ Supabase held 2,268 stored cash payments across 513 of 948 tracked tickers at th
 
 ## Price coverage
 
-- **Marketstack nightly coverage:** The ranked list in `lib/marketstackUniverse.json` covers 356 stocks, 20 U.S. ETFs, and 10 Canadian ETFs. The ETF rankings use net assets by listing market. SPY, VFV, and XEQT are included. On Dec 9, 2026, 88 missing closes were inserted and verified for the 10 newly added Canadian ETFs and VXUS. All 11 had a stored Dec 9 close after the backfill.
+- **Marketstack nightly coverage:** The ranked list in `lib/marketstackUniverse.json` covers 359 stocks, 20 U.S. ETFs, and 10 Canadian ETFs. The ETF rankings use net assets by listing market. SPY, VFV, and XEQT are included. On Dec 9, 2026, 88 missing closes were inserted and verified for the 10 newly added Canadian ETFs and VXUS. All 11 had a stored Dec 9 close after the backfill.
 
 - **Price access functions (Dec 1, 2026):** Migration `20261201230103_batch_stock_prices.sql` adds two functions restricted to the service role. `recent_price_rows` uses the existing ticker/date primary key to read recent prices in batches. `upsert_changed_price_rows` skips identical updates while preserving corrections and new closes. The migration adds no tables and leaves historical coverage intact.
 
@@ -183,11 +192,12 @@ Supabase held 2,268 stored cash payments across 513 of 948 tracked tickers at th
 
 - **EV/Sales alongside EV/NOPAT, or drop it?** Unanswered since Nov 26, 2026 (EV/NOPAT stays the metric; hidden where TTM operating income is negative).
 - **Estimates source for the site.** Cheapest legitimate display licence still to be decided (FMP self-serve plans are personal-use only; EODHD Fundamentals feed from €59.99/mo is the cheapest listed price that contains consensus estimates — display rights to confirm in writing).
-- **Marketstack Basic display confirmation** still awaiting APILayer's written reply (Ron's email, Nov 21, 2026). Do not pay until it confirms display to paying users is covered.
+- **Marketstack display rights:** confirmed. Marketstack replied that Intrisal may use and display its data (reported by Neil, Jan 1, 2027). This does not cover prices loaded from Yahoo; replace those using `scripts/refetch-marketstack-prices.mjs`.
 - **Include 6-K tickers or not?** Open. **Forward P/E** still not covered by Marketstack/EDGAR.
 
 ## Storage
 
 - **Free tier: 500 MB per database.** Exact byte count is not readable via the API — get it in the SQL Editor with `select pg_size_pretty(pg_database_size('postgres'));`.
-- **Latest estimate (Codex audit, Nov 28, 2026): ~257 MB used.** Price history is ~220 MB (~86% of usage). This is an estimate from row counts, not an exact byte count.
+- **Measured Jan 1, 2027: 382 MB used** (`pg_database_size`).
+- **Earlier estimate (Codex audit, Nov 28, 2026): ~257 MB used.** Price history is ~220 MB (~86% of usage). This is an estimate from row counts, not an exact byte count.
 - Growth: daily price refreshes ≈ +20 MB/yr. Bulk loads are the jumps (the ETF load added ~660k rows ≈ 60 MB). A full 10y→15y price extension ≈ +120 MB would approach the cap.

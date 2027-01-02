@@ -5,14 +5,12 @@
 
 import { asmlSignalRoic } from "@/lib/asmlFundamentals";
 import { DAY_MS, filingAvailability, isFiscalQuarterGap } from "@/lib/fiscalQuarter";
-import { verifiedAdjustment } from "@/lib/adjustedPe";
 import { isKnownFund } from "@/lib/market";
-import { latestSignalHistory, recentSignalChanges, type BusinessRiskChange, type SignalChange } from "@/lib/signalHistory";
+import { latestSignalHistory, recentSignalChanges, withRatedRoic, type BusinessRiskChange, type SignalChange } from "@/lib/signalHistory";
 import { readBusinessRiskHistory } from "@/lib/businessRiskHistory";
 import { sanitizeHistory } from "@/lib/stockSignal";
 import {
   isStoredFund,
-  readAdjustedEps,
   readIndexedFinancialFilings,
   readPrices,
   readCurrentStockRatings,
@@ -24,12 +22,13 @@ import {
   type CurrentValuation,
   type ValuationPoint,
 } from "@/lib/stockStore";
-import { priceSplits } from "@/lib/valuationReview";
+import { loadStockValuation } from "@/lib/stockValuationProjection";
+import { buildAdjustedPeHistory } from "@/lib/adjustedPe";
+import { buildDailyValuationHistory } from "@/lib/dailyValuation";
 import {
   canReviewValuation,
   prepareValuationReview,
   resolveValuationDisplay,
-  valuationHistorySpanYears,
 } from "@/lib/valuationReview";
 import { hasTrailingFilingSeries, listFinancialFilings, loadSignalRoic, type EdgarFundamentals, type QuarterlySeries, type RoicSignalPoint } from "@/lib/edgar";
 
@@ -117,47 +116,6 @@ function displayValuationPoints(
   return display.points;
 }
 
-function day(date: string) {
-  return Date.parse(date) / DAY_MS;
-}
-
-/** Adjusted P/E series from stored EPS — same math as loadAdjustedPe, without next/cache. */
-async function adjustedPeDays(ticker: string, history: Awaited<ReturnType<typeof readPrices>>) {
-  const periods = await readAdjustedEps(ticker);
-  if (!history || !periods.length) return [] as { date: string; pe: number | null }[];
-
-  const marketSplits = priceSplits(history);
-  const cutoff = new Date(history.asOf);
-  cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 10);
-  const startDate = cutoff.toISOString().slice(0, 10);
-
-  let active: (typeof periods)[number] | undefined;
-  let next = 0;
-  return history.dates.flatMap((date, index) => {
-    if (date < startDate) return [];
-    while (periods[next] && periods[next].filed_on < date) active = periods[next++];
-    const close = history.rawCloses?.[index];
-    if (!active || close == null || !Number.isFinite(close) || close <= 0) return [];
-    const fresh = day(date) - day(active.ttm_quarter) <= 225;
-    const adjustedEps = fresh ? verifiedAdjustment(active.adjusted_ttm_eps, active.reported_ttm_eps) : null;
-    const factor = marketSplits.reduce((product, split) => date < split.date ? product * split.factor : product, 1);
-    const normalizedClose = close / factor;
-    const pe = adjustedEps != null && adjustedEps > 0 ? normalizedClose / adjustedEps : null;
-    return [{ date, pe: pe != null && Number.isFinite(pe) ? pe : null }];
-  });
-}
-
-function dailyEvSeries(ticker: string, edgar: EdgarFundamentals, history: NonNullable<Awaited<ReturnType<typeof readPrices>>>,
-  filings: { date: string; filed?: string }[],
-) {
-  if ((edgar.reportingCurrency ?? "USD") !== "USD" || !canReviewValuation(ticker, edgar)) return [];
-  const calculator = prepareValuationReview(ticker, edgar, history);
-  const daily = calculator.dailyHistory(filings);
-  const coveredDates = daily.flatMap(({ date, point }) => point ? [{ quarter: date }] : []);
-  const enoughHistory = valuationHistorySpanYears(coveredDates) >= 4.75 && coveredDates.length >= 1000;
-  return enoughHistory ? daily : [];
-}
-
 /** Compute the newest 5 signal changes for one ticker. */
 export async function computeSignalHistory(ticker: string, limit = 5, businessRiskHistory?: BusinessRiskChange[]): Promise<SignalChange[]> {
   const stored = await readTicker(ticker);
@@ -182,11 +140,16 @@ export async function computeSignalHistory(ticker: string, limit = 5, businessRi
     revenueValues = revenue.values;
     revenueEnds = revenue.ends;
     const asml = ticker === "ASML" ? prepareValuationReview(ticker, edgar, historyRaw) : null;
-    const [indexed, roic, review, pe] = await Promise.all([
+    // The rating and chart use this valuation series, so the replay does too.
+    const [indexed, roic, review, valuation, [current]] = await Promise.all([
       readIndexedFinancialFilings(ticker).catch(() => []),
       ticker === "ASML" ? asmlSignalRoic(edgar) : loadSignalRoic(ticker, edgar.reportingCurrency ?? "USD", edgar.periodFrequency === "annual", 0, edgar.cik).catch(() => []),
       asml ? { points: asml.history(), current: asml.atLatestClose() } : readValuationReview(ticker),
-      adjustedPeDays(ticker, historyRaw),
+      asml ? Promise.all([
+        buildDailyValuationHistory(ticker, Promise.resolve(historyRaw)),
+        buildAdjustedPeHistory(ticker, Promise.resolve(historyRaw)),
+      ]).then(([daily, adjustedPe]) => ({ daily, adjustedPe })) : loadStockValuation(ticker, true),
+      readCurrentStockRatings([ticker]),
     ]);
     const cik = edgar.cik ?? stored?.cik;
     const indexedDates = new Set(indexed.map(row => row.date));
@@ -195,16 +158,17 @@ export async function computeSignalHistory(ticker: string, limit = 5, businessRi
       ? [...indexed, ...await listFinancialFilings(cik, history.dates[0], false, { includeForeignAnnual: true }).catch(() => [])]
       : indexed;
     revenueAvailable = filingAvailability(filings);
-    roicHistory = roic;
+    const latestEnd = revenueEnds.at(-1);
+    roicHistory = withRatedRoic(roic, current?.rating, latestEnd, latestEnd && revenueAvailable[latestEnd]) ?? [];
     const displayPoints = displayValuationPoints(ticker, edgar, review.points, review.current, history.price);
     evQuarters = displayPoints.map(({ quarter, ev_nopat }) => ({ date: quarter, value: ev_nopat }));
 
-    peDays = pe;
-    dailyEv = dailyEvSeries(ticker, edgar, history, filings).map(({ date, point }) => ({
+    peDays = valuation.adjustedPe.daily.map(({ date, pe }) => ({ date, pe }));
+    // Foreign-filer multiples are display-only and never enter signals.
+    const usesEv = canReviewValuation(ticker, edgar) && (edgar.reportingCurrency ?? "USD") === "USD" && !valuation.daily.basis;
+    dailyEv = (usesEv ? valuation.daily.daily : []).map(({ date, point }) => ({
       date,
-      point: point && point.ev_nopat > 0
-        ? { quarter: point.quarter, ev_nopat: point.ev_nopat }
-        : null,
+      point: point && point.ev_nopat > 0 ? { quarter: point.quarter, ev_nopat: point.ev_nopat } : null,
     }));
   }
 

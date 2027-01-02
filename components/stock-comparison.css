@@ -194,20 +194,14 @@ html:has(.cmp[open]), body:has(.cmp[open]) { overflow: hidden; }
   .cmp-table { font-size: 13px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cmp[open],.cmp-results,.cmp-picker { animation: cmp-rise .32s ease-out both; }
-  .cmp-id:first-child { animation: cmp-left .46s cubic-bezier(.22,.8,.26,1) both; }
-  .cmp-id:last-child,.cmp-empty { animation: cmp-rise .38s .09s ease-out both; }
-  /* Reveal by width so responsive SVG scaling never shortens the stroke. */
-  .cmp-plot polyline { animation: cmp-draw .85s ease-out backwards; }
-  .cmp-plot polyline:nth-of-type(2) { animation-delay: .1s; }
+  .cmp[open]:not([data-motion]) { animation: cmp-rise .32s ease-out both; }
 }
 @keyframes cmp-rise { from { opacity: 0; transform: translateY(14px); } }
 .cmp[open][data-closing="true"] { pointer-events: none; animation: cmp-exit .2s ease-in both; }
 .cmp[data-closing="true"]::backdrop { animation: cmp-backdrop-exit .2s ease-in both; }
 @keyframes cmp-exit { to { opacity: 0; transform: translateY(12px); } }
 @keyframes cmp-backdrop-exit { to { opacity: 0; } }
-@keyframes cmp-left { from { opacity: 0; transform: translateX(48%); } }
-@keyframes cmp-draw { from { clip-path: inset(-4px 100% -4px -4px); } to { clip-path: inset(-4px); } }
+.cmp[data-motion]::backdrop { opacity: var(--backdrop, 1); }
 
 /* Risk Outlook uses the comparison dialog shell and motion. */
 :where(.context-trigger,.stock-context) { --risk: var(--ink-2); }
@@ -285,6 +279,9 @@ button.context-trigger:hover { border-color: currentColor; background: color-mix
 .stock-context .cmp-matchup[data-beta]::after { display:none; }
 .stock-context .cmp-matchup[data-beta] > div + div { border-left:1px solid var(--line); }
 .stock-context .cmp-matchup[data-beta] div:last-child .context-score-caption { display:flex; justify-content:space-between; }
+/* Average market sensitivity is neither good nor bad, so it stays neutral. */
+.stock-context .cmp-matchup[data-beta] div:last-child [data-risk="med"] { --risk: var(--ink); }
+.stock-context .cmp-matchup[data-beta] div:last-child .context-score-track { background: linear-gradient(90deg, #65d29f, color-mix(in srgb, var(--ink-2) 65%, transparent), #ff8c7c); }
 @media(max-width:640px) {
   .stock-context .cmp-matchup[data-beta] { grid-template-columns:1fr; }
   .stock-context .cmp-matchup[data-beta] > div + div { border-left:0; border-top:1px solid var(--line); }

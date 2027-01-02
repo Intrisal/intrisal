@@ -1,8 +1,12 @@
 "use client";
 
-import { useCallback, useId, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useId, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, animate, motion } from "motion/react";
+import { MotionSettings, prefersReducedMotion } from "@/components/MotionSettings";
 import { AnimatedPrice, AnimatedReturn, formatReturn } from "@/components/AnimatedPrice";
-import { ChartReveal } from "@/components/ChartReveal";
+import { ChartOptionsMenu, type ChartOption } from "@/components/ChartOptionsMenu";
+import { ChartDetails, ChartLayer, ChartSpinner, LoadingDots, MENU_MOTION, StockChartReveal } from "@/components/StockChartMotion";
 import { EtfHoldingsPanel } from "@/components/EtfHoldingsPanel";
 import { MuseDisruptionContext, type RiskFactorAvailability } from "@/components/MuseDisruptionContext";
 import { SignalExplanation } from "@/components/SignalExplanation";
@@ -10,6 +14,9 @@ import { SignalDataWarning } from "@/components/SignalDataWarning";
 import { graphRanges, ChartRangeControl, monthsBefore, RANGE_MONTHS, STOCK_RANGE_OPTIONS, type ChartRange } from "@/components/ChartRangeControl";
 import { fmt, isCanadianFund } from "@/lib/market";
 import { priceChartAxis } from "@/lib/chartAxis";
+import { volumeBars, type VolumeBars } from "@/lib/volumeBars";
+import { volumeProfile, type VolumeProfile } from "@/lib/volumeProfile";
+import { ProfileBars, VolumeProfilePanel, type ProfileBar } from "@/components/VolumeProfilePanel";
 import { baselineBands } from "@/lib/baselineBands";
 import type { GraphOverview } from "@/lib/companyData";
 import { DAY_MS } from "@/lib/fiscalQuarter";
@@ -78,7 +85,7 @@ function SnapshotGlow({ label }: { label: string }) {
 
 function SignalHistoryChevron({ open }: { open: boolean }) {
   return (
-    <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" className={open ? "is-open" : undefined}>
+    <motion.svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" initial={false} animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.18 }}>
       <path
         d="M4.4 6.3 8 9.9l3.6-3.6"
         fill="none"
@@ -87,7 +94,7 @@ function SignalHistoryChevron({ open }: { open: boolean }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-    </svg>
+    </motion.svg>
   );
 }
 
@@ -165,12 +172,13 @@ function SignalHistoryMenu({
       >
         <SignalHistoryChevron open={open} />
       </button>
+      <AnimatePresence>
       {open ? (
-        <div ref={menuRef} className={`signal-history-menu ${placement}`} id={menuId} role="region" aria-label="Signal history">
+        <motion.div key="menu" {...MENU_MOTION} ref={menuRef} className={`signal-history-menu ${placement}`} id={menuId} role="region" aria-label="Signal history">
           <p className="signal-history-heading">Signal history</p>
           {loading ? (
             <p className="signal-history-empty" role="status" aria-label="Loading signal history">
-              <span className="stock-detail-loading"><span /><span /><span /></span>
+              <span className="stock-detail-loading"><LoadingDots /></span>
             </p>
           ) : changes.length ? (
             <ul>
@@ -190,8 +198,9 @@ function SignalHistoryMenu({
           ) : (
             <p className="signal-history-empty">No signal changes yet</p>
           )}
-        </div>
+        </motion.div>
       ) : null}
+      </AnimatePresence>
     </div>
   );
 }
@@ -225,8 +234,9 @@ function TrendHistoryMenu({
       >
         <SignalHistoryChevron open={open} />
       </button>
+      <AnimatePresence>
       {open ? (
-        <div ref={menuRef} className={`signal-history-menu ${placement}`} id={menuId} role="region" aria-label="Market trend history">
+        <motion.div key="menu" {...MENU_MOTION} ref={menuRef} className={`signal-history-menu ${placement}`} id={menuId} role="region" aria-label="Market trend history">
           <p className="signal-history-heading">Trend history</p>
           {loading && <p className="signal-history-empty" role="status">Loading older prices…</p>}
           {changes.length ? (
@@ -247,8 +257,9 @@ function TrendHistoryMenu({
           ) : !loading ? (
             <p className="signal-history-empty">No trend changes yet</p>
           ) : null}
-        </div>
+        </motion.div>
       ) : null}
+      </AnimatePresence>
     </div>
   );
 }
@@ -310,8 +321,9 @@ function DividendHistoryMenu({ ticker, isFund, allowDiscovery, payments, onPayme
         aria-controls={menuId} aria-label={heading} onClick={() => setOpen((value) => !value)}>
         <SignalHistoryChevron open={open} />
       </button>
+      <AnimatePresence>
       {open && (
-        <div ref={menuRef} className={`signal-history-menu ${placement}`} id={menuId} role="region" aria-label={heading}>
+        <motion.div key="menu" {...MENU_MOTION} ref={menuRef} className={`signal-history-menu ${placement}`} id={menuId} role="region" aria-label={heading}>
           <p className="signal-history-heading">{payments[0]?.exDate ? "Ex-dividend dates" : heading}</p>
           {payments.length ? <ul>
             {payments.slice(0, 5).map(({ date, amount, currency }) => (
@@ -326,12 +338,14 @@ function DividendHistoryMenu({ ticker, isFund, allowDiscovery, payments, onPayme
           </ul> : <p className="signal-history-empty" role="status">
             {checking ? "Checking payment history…" : "No verified payments available."}
           </p>}
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }
 
+const VOLUME_FORMAT = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const PRICE_CHART_WIDTH = 720;
 const PRICE_CHART_HEIGHT = 378;
 
@@ -339,6 +353,8 @@ function usePriceChartHeight(hasEarningsDates: boolean) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(PRICE_CHART_HEIGHT);
   const [targetIntervals, setTargetIntervals] = useState(4);
+  // Where the chart sits inside the card, so the volume profile can line up with it.
+  const [box, setBox] = useState({ top: 0, height: 0 });
 
   useLayoutEffect(() => {
     const wrap = wrapRef.current;
@@ -351,8 +367,16 @@ function usePriceChartHeight(hasEarningsDates: boolean) {
 
     function fit() {
       if (!wrap || !panel) return;
+      // Read the layout itself, not the on-screen box, which Motion may be moving.
+      const card = wrap.closest<HTMLElement>(".stock-detail");
+      const zoom = wrap.currentCSSZoom ?? 1;
+      const cardTop = card ? card.getBoundingClientRect().top + card.clientTop * zoom : 0;
+      let offsetTop = 0;
+      for (let node: HTMLElement | null = wrap; node && node !== card; node = node.offsetParent as HTMLElement | null) {
+        offsetTop += node.offsetTop + (node === wrap ? 0 : node.clientTop);
+      }
       if (desktop.matches) {
-        const top = wrap.getBoundingClientRect().top + window.scrollY;
+        const top = cardTop + offsetTop * zoom + window.scrollY;
         const belowChart = footer.reduce((sum, element) => {
           const style = getComputedStyle(element);
           return sum + element.offsetHeight + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
@@ -362,10 +386,13 @@ function usePriceChartHeight(hasEarningsDates: boolean) {
       } else {
         wrap.style.removeProperty("--stock-chart-height-limit");
       }
-      const bounds = wrap.getBoundingClientRect();
-      if (bounds.width <= 0 || bounds.height <= 0) return;
-      setHeight(desktop.matches ? PRICE_CHART_WIDTH * bounds.height / bounds.width : PRICE_CHART_HEIGHT);
-      setTargetIntervals(bounds.height < 210 ? 2 : bounds.height < 300 ? 3 : 4);
+      const size = getComputedStyle(wrap);
+      const nextWidth = parseFloat(size.width);
+      const nextHeight = parseFloat(size.height);
+      if (!(nextWidth > 0 && nextHeight > 0)) return;
+      setBox(box => Math.abs(box.top - offsetTop) < 0.1 && Math.abs(box.height - nextHeight) < 0.1 ? box : { top: offsetTop, height: nextHeight });
+      setHeight(desktop.matches ? PRICE_CHART_WIDTH * nextHeight / nextWidth : PRICE_CHART_HEIGHT);
+      setTargetIntervals(nextHeight * zoom < 210 ? 2 : nextHeight * zoom < 300 ? 3 : 4);
     }
 
     fit();
@@ -380,15 +407,55 @@ function usePriceChartHeight(hasEarningsDates: boolean) {
     };
   }, [hasEarningsDates]);
 
-  return { wrapRef, height, targetIntervals };
+  return { wrapRef, height, targetIntervals, box };
 }
+
+/** Slides from 0 to 1, by default in the same 230ms as the earnings dates. */
+function useSlide(open: boolean, duration = 230, initial = open ? 1 : 0) {
+  const target = open ? 1 : 0;
+  const [shown, setShown] = useState(initial);
+  const current = useRef(initial);
+
+  useEffect(() => {
+    const from = current.current;
+    if (from === target) return;
+    const show = (next: number) => {
+      current.current = next;
+      setShown(next);
+    };
+    if (prefersReducedMotion()) {
+      show(target);
+      return;
+    }
+    const slide = animate(from, target, { duration: duration / 1000, ease: "easeInOut", onUpdate: show });
+    return () => slide.stop();
+  }, [target, duration]);
+
+  return shown;
+}
+
+// The window needs the same room as the ETF holdings window.
+const PROFILE_WINDOW = "(min-width: 1290px)";
+// Up to here, the open window leaves no room for the chart options label.
+const PROFILE_TIGHT = "(min-width: 1290px) and (max-width: 1439px)";
+function useMediaQuery(media: string) {
+  const subscribe = useCallback((onChange: () => void) => {
+    const query = window.matchMedia(media);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, [media]);
+  return useSyncExternalStore(subscribe, () => window.matchMedia(media).matches, () => false);
+}
+
+/** Bar sizes by vertical position, kept so a new range can reshape from the last one. */
+type ProfileShape = { from: number; to: number; size: number }[];
 
 function PriceChart({
   ticker,
   lines,
   range,
   seriesLabel,
-  quickReveal,
+  slowReveal,
   dates,
   hoverIndex,
   hoverSignal,
@@ -396,13 +463,20 @@ function PriceChart({
   showLongSma,
   showEarnings,
   earningsDates,
+  showVolume,
+  volume,
+  volumes,
+  profile,
+  showProfile,
+  profileHost,
+  profileShape,
   onScrub,
 }: {
   ticker: string;
   lines: number[][];
   range: ChartRange;
   seriesLabel: string;
-  quickReveal: boolean;
+  slowReveal: boolean;
   dates: string[];
   hoverIndex: number | null;
   hoverSignal: ReturnType<typeof graphHoverSignal>;
@@ -410,26 +484,51 @@ function PriceChart({
   showLongSma: boolean;
   showEarnings: boolean;
   earningsDates: string[];
+  showVolume: boolean;
+  volume: VolumeBars | null;
+  volumes: (number | null)[] | undefined;
+  profile: VolumeProfile | null;
+  showProfile: boolean;
+  profileHost: HTMLElement | null;
+  profileShape: RefObject<ProfileShape | null>;
   onScrub?: (index: number | null) => void;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ pointerId: number; start: number; clientX: number } | null>(null);
   const [comparison, setComparison] = useState<{ start: number; end: number; complete: boolean } | null>(null);
-  const { wrapRef, height, targetIntervals } = usePriceChartHeight(earningsDates.length > 0);
+  const { wrapRef, height, targetIntervals, box } = usePriceChartHeight(earningsDates.length > 0);
   const right = 704;
   const top = 14;
-  const bottom = height - 34;
+  const plotBottom = height - 34;
+  // Volume sits in its own strip so bars never cover the price line.
+  const volumeSlide = useSlide(showVolume && volume !== null);
+  const volumeHeight = (plotBottom - top) * 0.17 * volumeSlide;
+  const bottom = plotBottom - volumeHeight - 12 * volumeSlide;
+  const profileOpen = showProfile && profile !== null;
+  const profileSlide = useSlide(profileOpen, 320);
+  const profileGrow = useSlide(profileOpen, 700, 0);
+  const profileBeside = useMediaQuery(PROFILE_WINDOW);
+  const [profileRow, setProfileRow] = useState<number | null>(null);
+  const previousShape = useRef(profileShape.current);
   // Ignore non-positive glitch values so a bad close cannot pin the axis at $0.
   const closes = lines[0] ?? [];
   const visibleSeries = useMemo(() => lines
     .map((line, index) => ({ line, index }))
     .filter(({ index }) => index === 0 || (index === 1 ? showShortSma : showLongSma)), [lines, showShortSma, showLongSma]);
-  const { min, max, edgeStep, ticks: priceTicks } = useMemo(() => {
+  const axes = useMemo(() => {
     const values = visibleSeries.flatMap(({ line }) => line).filter((value) => Number.isFinite(value) && value > 0);
-    return priceChartAxis(values.length ? Math.min(...values) : 0, values.length ? Math.max(...values) : 1, targetIntervals);
-  }, [visibleSeries, targetIntervals]);
+    const low = values.length ? Math.min(...values) : 0;
+    const high = values.length ? Math.max(...values) : 1;
+    const closed = priceChartAxis(low, high, targetIntervals);
+    // Daily highs and lows can reach past the closing prices.
+    return { closed, open: profile ? priceChartAxis(Math.min(low, profile.low), Math.max(high, profile.high), targetIntervals) : closed };
+  }, [visibleSeries, targetIntervals, profile]);
+  const { edgeStep, ticks } = profileOpen ? axes.open : axes.closed;
+  const min = axes.closed.min + (axes.open.min - axes.closed.min) * profileSlide;
+  const max = axes.closed.max + (axes.open.max - axes.closed.max) * profileSlide;
+  const priceTicks = ticks.filter(value => value >= min - edgeStep / 100 && value <= max + edgeStep / 100);
   const priceDecimals = edgeStep.toFixed(12).replace(/0+$/, "").split(".")[1]?.length ?? 0;
-  const left = Math.max(34, fmt(max, priceDecimals).length * 11 + 19);
+  const left = Math.max(34, fmt(ticks.at(-1)!, priceDecimals).length * 11 + 19);
   const timestamps = useMemo(() => dates.map((date) => Date.parse(date + "T00:00:00Z")), [dates]);
   const last = timestamps[timestamps.length - 1];
   // Keep the calendar ticks for a full 10Y range, even when the cutoff falls on a closed day.
@@ -550,6 +649,7 @@ function PriceChart({
     price: closes[hoverIndex]!,
     date: dates[hoverIndex]!,
     signal: hoverSignal,
+    volume: showVolume && volume ? volumes?.[hoverIndex] : null,
   } : null;
   const tipLeft = scrub ? `${(scrub.x / PRICE_CHART_WIDTH) * 100}%` : "0%";
   const startPrice = comparison ? closes[comparison.start] : undefined;
@@ -557,6 +657,34 @@ function PriceChart({
   const selectedReturn = startPrice != null && endPrice != null && startPrice > 0 && endPrice > 0
     && Number.isFinite(startPrice) && Number.isFinite(endPrice) ? (endPrice / startPrice - 1) * 100 : null;
   const formatComparisonDate = (index: number) => CLOSE_DATE_FORMAT.format(new Date(timestamps[index]!));
+  const profileBars: ProfileBar[] = profile && profileSlide > 0 ? profile.rows.map((row, index) => {
+    const y = yAt(row.high);
+    const middle = ((y + yAt(row.low)) / 2 - top) / (bottom - top);
+    const before = previousShape.current?.find(bar => middle >= bar.from && middle < bar.to)?.size ?? 0;
+    // Bars start one after another from the lowest price up.
+    const progress = Math.min(1, Math.max(0, profileGrow * 1.7 - 0.7 * index / profile.rows.length));
+    const grown = 1 - (1 - progress) ** 3;
+    const volume = row.up + row.down;
+    return {
+      y: y + 0.5, height: Math.max(0.5, yAt(row.low) - y - 1), level: row.level,
+      size: before + (volume / profile.max - before) * grown, upShare: volume ? row.up / volume : 0,
+    };
+  }) : [];
+  useEffect(() => {
+    if (!profileOpen) {
+      previousShape.current = null;
+      profileShape.current = null;
+    } else if (profileGrow === 1) {
+      profileShape.current = profileBars.map(bar => ({
+        from: (bar.y - 0.5 - top) / (bottom - top), to: (bar.y + bar.height + 0.5 - top) / (bottom - top), size: bar.size,
+      }));
+    }
+  // Record the settled shape only.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileOpen, profileGrow === 1, profile]);
+  const scrubRow = scrub && profile ? profile.rows.findIndex(row => scrub.price >= row.low && scrub.price < row.high) : -1;
+  const activeRow = !profileOpen ? null : profileRow !== null && profileRow < (profile?.rows.length ?? 0) ? profileRow : scrubRow >= 0 ? scrubRow : null;
+  const volumeBarWidth = volume ? Math.min(14, (right - left) * DAY_MS / span * volume.days * 0.78) : 0;
   const earningsMarkers = earningsDates.map(date => ({
     date,
     x: xAt(Date.parse(date)),
@@ -564,13 +692,14 @@ function PriceChart({
   }));
 
   return (
-    <div ref={wrapRef} className={"stock-chart-wrap" + (scrub ? " is-scrubbing" : "")}>
+    <motion.div ref={wrapRef} className={"stock-chart-wrap" + (scrub ? " is-scrubbing" : "")}
+      initial={{ opacity: 0.45 }} animate={{ opacity: 1 }} transition={{ duration: 0.26, ease: "easeOut" }}>
       <svg
         ref={svgRef}
         className="stock-chart"
         viewBox={`0 0 ${PRICE_CHART_WIDTH} ${height}`}
         role="img"
-        aria-label={`${ticker} ${seriesLabel.toLowerCase()} against a starting value of $${fmt(baselinePrice, 2)}${showShortSma ? " with 50-day moving average" : ""}${showLongSma ? " with 200-day moving average" : ""}. Hover for details, or drag between dates to measure the return.`}
+        aria-label={`${ticker} ${seriesLabel.toLowerCase()} against a starting value of $${fmt(baselinePrice, 2)}${showShortSma ? " with 50-day moving average" : ""}${showLongSma ? " with 200-day moving average" : ""}${showVolume && volume ? ", with trading volume below" : ""}. Hover for details, or drag between dates to measure the return.`}
         onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
         onPointerDown={onPointerDown}
@@ -589,9 +718,32 @@ function PriceChart({
             </g>
           );
         })}
-        <ChartReveal left={left} right={right} top={top} bottom={bottom} quick={quickReveal || undefined} animateWidth>
+        {profile && profileSlide > 0 && <g opacity={profileGrow} aria-hidden="true">
+          {profile.zones.map(zone => (
+            <rect key={zone.low} className="volume-profile-zone" data-level={zone.level}
+              x={left} width={right - left} y={yAt(zone.high)} height={yAt(zone.low) - yAt(zone.high)} />
+          ))}
+          <line className="volume-profile-peak" x1={left} x2={right}
+            y1={yAt((profile.rows[profile.peak]!.low + profile.rows[profile.peak]!.high) / 2)}
+            y2={yAt((profile.rows[profile.peak]!.low + profile.rows[profile.peak]!.high) / 2)} />
+          {profileRow !== null && profileBars[profileRow] && <rect className="volume-profile-hover"
+            x={left} width={right - left} y={profileBars[profileRow].y} height={profileBars[profileRow].height} />}
+          {!profileBeside && <g className="volume-profile-overlay">
+            <ProfileBars bars={profileBars} x={left} width={(right - left) * 0.3} active={activeRow} />
+          </g>}
+        </g>}
+        <StockChartReveal left={left} right={right} top={top} bottom={plotBottom}
+          duration={slowReveal ? 0.68 : 0.28} ease={slowReveal ? [0.22, 0.61, 0.36, 1] : [0.25, 0.46, 0.45, 0.94]}>
+          {volume && volumeSlide > 0 && <g opacity={volumeSlide}>{volume.bars.map((bar) => {
+            const barHeight = Math.max(volumeSlide, bar.value / volume.max * volumeHeight);
+            return (
+              <rect key={bar.start} className="stock-chart-volume"
+                data-active={scrub && scrub.index >= bar.start && scrub.index <= bar.end || undefined}
+                x={xAt(bar.time) - volumeBarWidth / 2} y={plotBottom - barHeight} width={volumeBarWidth} height={barHeight} />
+            );
+          })}</g>}
           {closeBands.map((band, index) => (
-            <polygon key={`fill-${index}`} className="stock-chart-band" data-side={band.side} points={band.fill} />
+            <polygon key={`fill-${index}`} className="stock-chart-band" data-side={band.side} points={band.fill} opacity={1 - profileSlide} />
           ))}
           <line className="stock-chart-baseline" x1={left} x2={right} y1={baselineY} y2={baselineY} />
           {closeBands.map((band, index) => (
@@ -604,19 +756,27 @@ function PriceChart({
               points={points}
             />
           ))}
-        </ChartReveal>
-        {earningsMarkers.length > 0 && <g className="stock-chart-earnings-layer" data-visible={showEarnings} aria-hidden="true">
-          {earningsMarkers.map(({ date, x }) => (
-            <line key={date} className="stock-chart-earnings-guide" x1={x} x2={x} y1={top} y2={bottom} />
+        </StockChartReveal>
+        {profile && profileSlide > 0 && <g opacity={profileGrow} aria-hidden="true">
+          {profile.zones.filter(zone => yAt(zone.low) - yAt(zone.high) >= (profileBeside ? 15 : 20)).map(zone => (
+            <text key={zone.low} className="volume-profile-label" data-level={zone.level} x={right - 6}
+              y={(yAt(zone.low) + yAt(zone.high)) / 2} textAnchor="end" dominantBaseline="central">
+              {zone.level === "high" ? "High volume" : "Low volume"}
+            </text>
           ))}
         </g>}
+        <ChartLayer show={showEarnings && earningsMarkers.length > 0} className="stock-chart-earnings-layer">
+          {earningsMarkers.map(({ date, x }) => (
+            <line key={date} className="stock-chart-earnings-guide" x1={x} x2={x} y1={top} y2={plotBottom} />
+          ))}
+        </ChartLayer>
         {comparison && timestamps[comparison.start] != null && timestamps[comparison.end] != null && (
           <rect
             className="stock-chart-selection"
             x={Math.min(xAt(timestamps[comparison.start]!), xAt(timestamps[comparison.end]!))}
             y={top}
             width={Math.abs(xAt(timestamps[comparison.end]!) - xAt(timestamps[comparison.start]!))}
-            height={bottom - top}
+            height={plotBottom - top}
             aria-hidden="true"
           />
         )}
@@ -638,7 +798,7 @@ function PriceChart({
             {[comparison.start, comparison.end].map((index, endpoint) => {
               const x = xAt(timestamps[index]!);
               return <g key={endpoint}>
-                <line className="stock-chart-crosshair" x1={x} x2={x} y1={top} y2={bottom} />
+                <line className="stock-chart-crosshair" x1={x} x2={x} y1={top} y2={plotBottom} />
                 <circle className="stock-chart-dot" cx={x} cy={yAt(closes[index]!)} r="5.5" />
               </g>;
             })}
@@ -650,16 +810,16 @@ function PriceChart({
           x={left}
           y={top}
           width={right - left}
-          height={bottom - top}
+          height={plotBottom - top}
           fill="transparent"
         />
         {scrub ? (
           <g className="stock-chart-scrub" aria-hidden="true">
-            <line className="stock-chart-crosshair" x1={scrub.x} x2={scrub.x} y1={top} y2={bottom} />
+            <line className="stock-chart-crosshair" x1={scrub.x} x2={scrub.x} y1={top} y2={plotBottom} />
             <circle className="stock-chart-dot" cx={scrub.x} cy={scrub.y} r="5.5" />
           </g>
         ) : null}
-        {earningsMarkers.length > 0 && <g className="stock-chart-earnings-layer" data-visible={showEarnings} aria-hidden="true">
+        <ChartLayer show={showEarnings && earningsMarkers.length > 0} className="stock-chart-earnings-layer">
           {earningsMarkers.map(({ date, x, label }) => (
             <g key={date} className="stock-chart-earnings-marker" transform={`translate(${x} ${top + 11})`}
               data-tooltip={`Earnings · ${label}`}>
@@ -667,7 +827,7 @@ function PriceChart({
               <text textAnchor="middle" dominantBaseline="central">E</text>
             </g>
           ))}
-        </g>}
+        </ChartLayer>
       </svg>
       {comparison && selectedReturn !== null && (
         <div className="stock-chart-tip stock-chart-comparison">
@@ -685,6 +845,7 @@ function PriceChart({
         >
           <strong>${fmt(scrub.price, 2)}</strong>
           <span>{CLOSE_DATE_FORMAT.format(new Date(scrub.date + "T00:00:00Z"))}</span>
+          {scrub.volume ? <span>Volume {VOLUME_FORMAT.format(scrub.volume)}</span> : null}
           {scrub.signal ? (
             <span className={"stock-chart-tip-signal " + (stockSignalClass(scrub.signal.value) ?? "")} data-tooltip={scrub.signal.title}>
               {scrub.signal.label}
@@ -692,7 +853,12 @@ function PriceChart({
           ) : null}
         </div>
       ) : null}
-    </div>
+      {profile && profileSlide > 0 && profileBeside && profileHost && createPortal(
+        <VolumeProfilePanel ticker={ticker} range={range} profile={profile} bars={profileBars}
+          plot={{ top: box.top, height: box.height, units: height }} active={activeRow} onHover={setProfileRow} />,
+        profileHost,
+      )}
+    </motion.div>
   );
 }
 
@@ -713,6 +879,10 @@ export function StockDetail({ defaultRange = "1Y", ticker, snapshot, snapshotLoa
   const [scrubIndex, setScrubIndex] = useState<number | null>(null);
   const [showShortSma, setShowShortSma] = useState(true);
   const [showLongSma, setShowLongSma] = useState(true);
+  const [showVolume, setShowVolume] = useState(true);
+  const [showProfile, setShowProfile] = useState(false);
+  const [profileHost, setProfileHost] = useState<HTMLElement | null>(null);
+  const profileShape = useRef<ProfileShape | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [trendHistoryOpen, setTrendHistoryOpen] = useState(false);
   const [timeline, setTimeline] = useState<{ ticker: string; snapshot: typeof snapshot; changes: SignalChange[] } | null>(null);
@@ -909,7 +1079,7 @@ export function StockDetail({ defaultRange = "1Y", ticker, snapshot, snapshotLoa
   const graphDataLoading = loading || snapshotLoading;
   const etfAssets = etfOverview?.facts?.assets;
   const etfExpenseRatio = etfOverview?.facts?.expenseRatio;
-  const loadingPlaceholder = <span className="stock-detail-loading" role="status" aria-label="Loading data"><span /><span /><span /></span>;
+  const loadingPlaceholder = <span className="stock-detail-loading" role="status" aria-label="Loading data"><LoadingDots /></span>;
 
   const year = chart.closes.slice(-252).filter((value) => value > 0 && Number.isFinite(value));
   const lowCandidate = history?.low52 && history.low52 > 0 ? history.low52 : null;
@@ -968,7 +1138,32 @@ export function StockDetail({ defaultRange = "1Y", ticker, snapshot, snapshotLoa
       longSma: movingAverageSeries(prices, 200),
     };
   }, [chart, history]);
+  // ETFs already use the left window for holdings.
+  const hasProfile = !isFund && Boolean(history?.rawHighs?.some(high => high != null));
+  // Older, cheaper prices traded far more shares and would swamp a long range.
+  const profileRange = range !== undefined && range !== "5Y" && range !== "10Y" && range !== "MAX" && !showTotalReturn;
+  const profile = useMemo(() => {
+    const raw = history?.rawCloses;
+    if (!hasProfile || !profileRange || !history || !raw) return null;
+    const closes = priceOnlyChart?.closes ?? chart.closes;
+    return volumeProfile(closes.slice(rangeStart).map((close, offset) => {
+      const index = rangeStart + offset;
+      // Put the day's range on the same split-adjusted scale as the charted close.
+      const scale = raw[index] ? close / raw[index]! : null;
+      const high = history.rawHighs?.[index];
+      const low = history.rawLows?.[index];
+      return {
+        close, volume: history.volumes?.[index] ?? null, up: index === 0 || close >= closes[index - 1]!,
+        high: high != null && scale ? high * scale : null, low: low != null && scale ? low * scale : null,
+      };
+    }));
+  }, [history, hasProfile, profileRange, priceOnlyChart, chart.closes, rangeStart]);
+  const profileOpen = showProfile && profile !== null;
   const seriesLabel = showTotalReturn ? "Reinvested value" : priceOnlyChart ? "Closing price" : "Adjusted close";
+  const { rangeVolumes, volume } = useMemo(() => {
+    const rangeVolumes = history?.volumes?.slice(rangeStart);
+    return { rangeVolumes, volume: volumeBars(chart.dates.slice(rangeStart), rangeVolumes) };
+  }, [history, chart.dates, rangeStart]);
   const { rangeCloses, rangeDates, rangeLines } = useMemo(() => {
     const { closes, shortSma, longSma } = showTotalReturn ? chart : priceOnlyChart ?? chart;
     const startingClose = closes[rangeStart];
@@ -1023,11 +1218,55 @@ export function StockDetail({ defaultRange = "1Y", ticker, snapshot, snapshotLoa
       { date: priceDate, signal: signalLoading ? null : signal });
   }, [scrubIndex, scrubActive, scrubSignalInputs, rangeStart, chart.dates, priceDate, signal, signalLoading, isFund, snapshot?.businessRiskHistory]);
 
+  const profileBeside = useMediaQuery(PROFILE_WINDOW);
+  const profileTight = useMediaQuery(PROFILE_TIGHT);
+  const cardRef = useRef<HTMLElement>(null);
+  const [heldHeight, setHeldHeight] = useState<number | null>(null);
+  useEffect(() => {
+    if (heldHeight === null) return;
+    const release = () => setHeldHeight(null);
+    window.addEventListener("resize", release);
+    return () => window.removeEventListener("resize", release);
+  }, [heldHeight]);
+  // Only the volume profile window moves these parts.
+  const moves = { layout: "position", layoutDependency: profileOpen } as const;
+  const shortRangeOnly = "Available for ranges up to 1 year";
+  const chartOptions: ChartOption[] = [
+    ...(paysDividend ? [{
+      id: "total-return", label: "Total Return", detail: "Value of $100 with dividends reinvested", on: showTotalReturn,
+      onToggle: () => {
+        setScrubIndex(null);
+        setTotalReturnTicker(showTotalReturn ? null : ticker);
+      },
+    }] : []),
+    ...(!isFund ? [{
+      id: "earnings", label: "Earnings", on: showEarnings, disabled: earningsInRange.length === 0,
+      detail: !canShowEarnings ? shortRangeOnly : !earnings ? "Loading earnings dates…"
+        : earningsInRange.length ? "Marks report dates" : "No earnings dates in this range",
+      onToggle: () => setShowEarnings(visible => !visible),
+    }] : []),
+    ...(volume ? [{
+      id: "volume", label: "Volume", detail: "Shares traded over time", on: showVolume,
+      onToggle: () => setShowVolume(visible => !visible),
+    }] : []),
+    ...(hasProfile ? [{
+      id: "volume-profile", label: "Volume Profile", on: showProfile, disabled: !profile,
+      detail: profile ? "Shares traded at each price" : showTotalReturn ? "Not available with Total Return" : shortRangeOnly,
+      onToggle: () => {
+        // Hold the card's height so the page below doesn't move when the chart gets smaller.
+        setHeldHeight(!showProfile && profileBeside ? cardRef.current?.offsetHeight ?? null : null);
+        setShowProfile(visible => !visible);
+      },
+    }] : []),
+  ];
+
   return (
-    <section className="panel stock-detail" data-fund={isFund || undefined} aria-label={ticker + (isFund ? " ETF details" : " stock details")}>
+    <MotionSettings>
+    <section ref={cardRef} style={heldHeight !== null && profileOpen ? { minHeight: heldHeight } : undefined} className="panel stock-detail" data-fund={isFund || undefined} data-profile={hasProfile ? profileOpen ? "open" : "closed" : undefined} aria-label={ticker + (isFund ? " ETF details" : " stock details")}>
       <article className="stock-chart-panel" data-total-return={showTotalReturn || undefined}>
         <header className="analysis-quote">
-          <div>
+          <motion.span layout layoutDependency={profileOpen} className="analysis-quote-rule" aria-hidden="true" />
+          <motion.div {...moves} className="analysis-quote-price">
             <h2 className="analysis-eyebrow">{ticker} / Closing price</h2>
             <div className={price === null ? "stock-snapshot-unavailable" : "stock-snapshot-price"}>
               {price === null ? graphDataLoading ? loadingPlaceholder : "Data unavailable" : <AnimatedPrice price={price} />}
@@ -1035,25 +1274,14 @@ export function StockDetail({ defaultRange = "1Y", ticker, snapshot, snapshotLoa
             {priceDate && <time className="stock-snapshot-date" dateTime={priceDate}>
               Close as of {CLOSE_DATE_FORMAT.format(new Date(priceDate + "T00:00:00Z"))}
             </time>}
-          </div>
+          </motion.div>
           <div className="stock-chart-menu">
             {range && <div className="stock-chart-controls">
-              <div className="stock-chart-filters">
-                {paysDividend && <button type="button" className="stock-earnings-filter stock-total-return" aria-pressed={showTotalReturn}
-                  data-tooltip="Show the value of $100 with dividends reinvested, using adjusted closes"
-                  onClick={() => {
-                    setScrubIndex(null);
-                    setTotalReturnTicker(showTotalReturn ? null : ticker);
-                  }}>Total Return</button>}
-                {!isFund && canShowEarnings && <button type="button" className="stock-earnings-filter"
-                  aria-label="Show earnings dates" aria-pressed={showEarnings && earningsInRange.length > 0}
-                  disabled={earningsInRange.length === 0}
-                  data-tooltip={earnings ? (earningsInRange.length ? "Show or hide earnings dates" : "No earnings dates in this range") : "Loading earnings dates"}
-                  onClick={() => setShowEarnings(visible => !visible)}>Earnings</button>}
-              </div>
+              <ChartOptionsMenu key={ticker} options={chartOptions} compact={profileOpen && profileTight} />
               <div className="stock-range-slot">
                 {pendingRange && loadingOlder && <span role="status" className="stock-older-status">Loading older prices…</span>}
-                <ChartRangeControl range={range} options={rangeOptions} onChange={(item) => {
+                <ChartRangeControl range={range} options={rangeOptions} thumb={<motion.span className="stock-range-thumb" aria-hidden="true"
+                  initial={false} animate={{ x: `${rangeOptions.indexOf(range) * 100}%` }} transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }} />} onChange={(item) => {
                   setScrubIndex(null);
                   setSelection({ range: item, ticker });
                   if (item === "5Y" || item === "10Y" || item === "MAX") loadOlder();
@@ -1089,15 +1317,16 @@ export function StockDetail({ defaultRange = "1Y", ticker, snapshot, snapshotLoa
         </div>
         {loading && !history ? (
           <div className="stock-chart-loading" role="status" aria-label="Loading closing prices">
-            <span className="stock-chart-spinner" aria-hidden="true" />
+            <ChartSpinner />
           </div>
         ) : range && rangeCloses.length > 1 ? (
+          <motion.div layout layoutDependency={profileOpen}>
           <PriceChart
             key={ticker + ":" + range + ":" + showTotalReturn}
             ticker={ticker}
             range={range}
             seriesLabel={seriesLabel}
-            quickReveal
+            slowReveal={showTotalReturn}
             dates={rangeDates}
             hoverIndex={scrubIndex}
             hoverSignal={scrubSignal}
@@ -1106,34 +1335,56 @@ export function StockDetail({ defaultRange = "1Y", ticker, snapshot, snapshotLoa
             showLongSma={showLongSma}
             showEarnings={showEarnings}
             earningsDates={earningsInRange}
+            showVolume={showVolume}
+            volume={volume}
+            volumes={rangeVolumes}
+            profile={profile}
+            showProfile={showProfile}
+            profileHost={profileHost}
+            profileShape={profileShape}
             onScrub={index => {
               if (index !== null && !isFund && !valuationReady) onRequestValuation?.();
               setScrubIndex(index);
             }}
           />
+          </motion.div>
         ) : (
           <p className="stock-chart-status">Data unavailable. {error || "No price history available yet."}</p>
         )}
         <ul className="stock-legend" aria-label="Chart legend">
-          <li className="stock-close">{showTotalReturn ? "Value of $100 · dividends reinvested" : seriesLabel}</li>
-          {range && rangeCloses.length > 1 && <li className="stock-baseline-key">Baseline ${fmt(rangeCloses[0]!, 2)}</li>}
-          <li className={"stock-sma-short" + (!showShortSma ? " is-hidden" : "")}>
+          <motion.li {...moves} className="stock-close">{showTotalReturn ? "Value of $100 · dividends reinvested" : seriesLabel}</motion.li>
+          {range && rangeCloses.length > 1 && <motion.li {...moves} className="stock-baseline-key">Baseline ${fmt(rangeCloses[0]!, 2)}</motion.li>}
+          <motion.li {...moves} className={"stock-sma-short" + (!showShortSma ? " is-hidden" : "")}>
             <button type="button" className="stock-legend-toggle" aria-pressed={showShortSma} onClick={() => setShowShortSma((visible) => !visible)}>50-day SMA</button>
-          </li>
-          <li className={"stock-sma-long" + (!showLongSma ? " is-hidden" : "")}>
+          </motion.li>
+          <motion.li {...moves} className={"stock-sma-long" + (!showLongSma ? " is-hidden" : "")}>
             <button type="button" className="stock-legend-toggle" aria-pressed={showLongSma} onClick={() => setShowLongSma((visible) => !visible)}>200-day SMA</button>
-          </li>
+          </motion.li>
+          {volume && <motion.li {...moves} initial={false} animate={{ opacity: showVolume ? 1 : 0 }} transition={{ duration: 0.23 }} className="stock-volume-key" aria-hidden={!showVolume}>
+            {volume.days === 1 ? "Volume" : volume.days === 7 ? "Volume · weekly average" : "Volume · monthly average"}
+          </motion.li>}
+          <AnimatePresence initial={false}>
+            {profileOpen && <motion.li key="profile" className="volume-profile-legend" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              Volume by price · up and down days, estimated
+            </motion.li>}
+          </AnimatePresence>
         </ul>
-        {earningsInRange.length > 0 && <div className="stock-chart-earnings-list" data-visible={showEarnings} aria-hidden={!showEarnings}>
-          <div className="stock-chart-earnings-list-clip">
+        {earningsInRange.length > 0 && <motion.div {...moves} className="stock-chart-earnings-list">
+          <ChartDetails show={showEarnings}>
             <p className="stock-chart-earnings-dates">
               <strong>Earnings dates</strong>
               {earningsInRange.map(date => <time key={date} dateTime={date}>{CLOSE_DATE_FORMAT.format(new Date(date))}</time>)}
             </p>
-          </div>
-        </div>}
+          </ChartDetails>
+        </motion.div>}
       </article>
       {isFund && <EtfHoldingsPanel overview={etfOverview} />}
+      {hasProfile && <aside className="volume-profile-panel" aria-label="Volume profile" aria-hidden={!profileOpen}>
+        <AnimatePresence initial={false}>
+          {profileOpen && <motion.div key="profile" ref={setProfileHost} className="volume-profile-window"
+            initial={{ opacity: 0, x: -32 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -32, transition: { duration: 0.2, ease: "easeIn" } }} />}
+        </AnimatePresence>
+      </aside>}
       <aside className="stock-snapshot" aria-label="Signal and market statistics">
 
         <dl>
@@ -1294,6 +1545,7 @@ export function StockDetail({ defaultRange = "1Y", ticker, snapshot, snapshotLoa
         </dl>
       </aside>
     </section>
+    </MotionSettings>
   );
 }
 

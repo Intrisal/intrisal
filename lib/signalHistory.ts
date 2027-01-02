@@ -3,11 +3,12 @@
  * Uses the same helpers as the live Current signal (stockSignal + overallValuationFromSeries).
  */
 
-import { trailingGrowth } from "@/lib/fiscalQuarter";
+import { isAnnualSeries, trailingGrowth } from "@/lib/fiscalQuarter";
 import { fundSignalAt, roicAsOf, signalFromAverages, signalWithRiskOutlook, stockSignal, type RiskSignalRule, type SignalInputs, type StockSignal } from "@/lib/stockSignal";
 import {
   DEFAULT_SIGNAL_MEDIAN_YEARS,
   monthsBefore,
+  evNopatBenchmark,
   medianOf,
   multipleGapPercent,
   overallValuationFromSeries,
@@ -33,7 +34,8 @@ export function riskRuleAsOf(changes: readonly BusinessRiskChange[] | undefined,
 }
 
 /** Keep newly published transitions ahead of the reconstructed daily history.
- * Trigger rows have raw ratings. Replayed rows already include risk decisions.
+ * Trigger rows have raw ratings. Saved rows with reasons came from an earlier replay,
+ * so a fresh replay replaces them instead of sitting behind outdated rules.
  */
 export function latestSignalHistory(
   replay: SignalChange[], saved: SignalChange[], risk: BusinessRiskChange[], limit = 5,
@@ -41,7 +43,7 @@ export function latestSignalHistory(
   const recent: SignalChange[] = [];
   const head = replay[0];
   for (const entry of saved) {
-    if (head && entry.date < head.date) break;
+    if (head && (entry.date < head.date || entry.reasons?.length)) break;
     const rule = entry.reasons?.length ? undefined : riskRuleAsOf(risk, entry.date);
     const from = signalWithRiskOutlook(entry.from, rule);
     const to = signalWithRiskOutlook(entry.to, rule);
@@ -113,17 +115,35 @@ function lastIndexAtOrBefore(dates: string[], target: string, from = 0) {
   return dates[index]! <= target ? index : -1;
 }
 
+/**
+ * Once a period is public, every earlier period is too, including interim reports
+ * without a dated filing. Like the current rating, annual-only filers have no growth input.
+ */
 function revenueAsOf(inputs: SignalHistoryInputs, date: string) {
-  const ends: string[] = [];
-  const values: number[] = [];
-  inputs.revenueEnds.forEach((end, index) => {
+  const latest = inputs.revenueEnds.findLastIndex(end => {
     const available = inputs.revenueAvailable?.[end];
-    if (available && available >= end && available < date) {
-      ends.push(end);
-      values.push(inputs.revenueValues[index]);
-    }
+    return available && available >= end && available < date;
   });
-  return { growth: trailingGrowth(values, ends), end: ends.at(-1) };
+  const ends = inputs.revenueEnds.slice(0, latest + 1);
+  const growth = isAnnualSeries(inputs.revenueEnds) ? null
+    : trailingGrowth(inputs.revenueValues.slice(0, latest + 1), ends);
+  return { growth, end: ends.at(-1) };
+}
+
+/** Add the ROIC behind the current rating, dated by the filing that reported it. */
+export function withRatedRoic(
+  history: SignalHistoryInputs["roicHistory"],
+  rating: { priceAsOf?: string; signalInputs?: SignalInputs | null } | null | undefined,
+  end: string | undefined,
+  available: string | undefined,
+) {
+  const value = rating?.signalInputs?.[4];
+  if (!end || !available || available < end || value == null || !Number.isFinite(value)
+    || (rating?.priceAsOf ?? "") < available) return history;
+  const saved = history?.find(point => point.end === end);
+  if (saved?.value === value) return history;
+  return [...(history ?? []).filter(point => point.end < end),
+    { end, available: saved && saved.available < available ? saved.available : available, value }];
 }
 
 /**
@@ -154,7 +174,10 @@ export function stockSignalAsOf(inputs: SignalHistoryInputs, dayIndex: number): 
   const evCurrent = point?.ev_nopat ?? null;
   const evQuarterCap = point?.quarter || asOf;
 
-  const quartersAt = evQuarters.filter(({ date }) => date <= evQuarterCap);
+  const quartersAt = evNopatBenchmark(
+    dailyEv.flatMap(({ date, point }) => point && date <= asOf ? [{ date, value: point.ev_nopat }] : []),
+    evQuarters.flatMap(({ date, value }) => value != null && date <= evQuarterCap ? [{ date, value }] : []),
+  ).points;
   const side = overallValuationFromSeries({
     evCurrent,
     evQuarters: quartersAt,
@@ -235,6 +258,13 @@ export function stockSignalSeries(inputs: SignalHistoryInputs, onSession?: (day:
   let revenue: ReturnType<typeof revenueAsOf> = { growth: null, end: undefined };
 
   let quarterEnd = -1;
+  // Without two comparable quarters, the chart benchmarks against daily multiples.
+  const firstEvDate = dailyEv.find(({ point }) => point)?.date ?? "";
+  const firstQuarter = evQuarters.findIndex(({ date }) => date >= firstEvDate);
+  const evDays: { date: string; value: number }[] = [];
+  let evSeen = -1;
+  let evLeft = 0;
+  const evWindow: number[] = [];
 
   // Running SMA-50 and SMA-200 sums (day 0 seeded).
   let sum50 = closes[0]!;
@@ -271,6 +301,13 @@ export function stockSignalSeries(inputs: SignalHistoryInputs, onSession?: (day:
     while (evEnd + 1 < dailyEv.length && dailyEv[evEnd + 1]!.date <= asOf) evEnd++;
     const evPoint = dailyEv[evEnd]?.date === asOf ? dailyEv[evEnd]?.point : null;
     const lastEvCurrent = evPoint?.ev_nopat ?? null;
+    while (evSeen < evEnd) {
+      const { date, point } = dailyEv[++evSeen]!;
+      if (point) {
+        evDays.push({ date, value: point.ev_nopat });
+        if (Number.isFinite(point.ev_nopat) && point.ev_nopat > 0) sortedInsert(evWindow, point.ev_nopat);
+      }
+    }
 
     // Advance revenue pointer (recompute trailingGrowth only when a new filing arrives).
     const initialRevenueEvent = revenueEvent;
@@ -285,8 +322,25 @@ export function stockSignalSeries(inputs: SignalHistoryInputs, onSession?: (day:
     while (quarterCap && quarterEnd + 1 < evQuarters.length && evQuarters[quarterEnd + 1]!.date <= quarterCap) {
       quarterEnd += 1;
     }
-    const evMedian = evPoint ? medianOf(valuationBenchmarkSample(evQuarters.slice(0, quarterEnd + 1),
-      asOf, DEFAULT_SIGNAL_MEDIAN_YEARS, false)) : null;
+    const eligibleQuarters = firstQuarter < 0 ? []
+      : evQuarters.slice(firstQuarter, quarterEnd + 1).filter(({ value }) => value != null);
+    const evStart = monthsBefore(new Date(asOf), months).getTime();
+    while (evLeft < evDays.length && Date.parse(evDays[evLeft]!.date) <= evStart) {
+      const { value } = evDays[evLeft++]!;
+      if (Number.isFinite(value) && value > 0) sortedRemove(evWindow, value);
+    }
+    let evMedian: number | null = null;
+    if (evPoint && eligibleQuarters.length >= 2) {
+      evMedian = medianOf(valuationBenchmarkSample(eligibleQuarters, asOf, DEFAULT_SIGNAL_MEDIAN_YEARS, false));
+    } else if (evPoint && evDays[evLeft] && Date.parse(evDays[evLeft]!.date) <= evStart + 100 * 86_400_000) {
+      // The benchmark excludes the session being rated.
+      sortedRemove(evWindow, evPoint.ev_nopat);
+      if (evWindow.length >= DEFAULT_SIGNAL_MEDIAN_YEARS * 3) {
+        const mid = evWindow.length >>> 1;
+        evMedian = evWindow.length % 2 ? evWindow[mid]! : (evWindow[mid - 1]! + evWindow[mid]!) / 2;
+      }
+      if (evPoint.ev_nopat > 0) sortedInsert(evWindow, evPoint.ev_nopat);
+    }
 
     // Combine EV/NOPAT + adjusted P/E gaps in O(1).
     let side: ValuationOverallSide | null = null;

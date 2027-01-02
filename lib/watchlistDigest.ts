@@ -133,7 +133,7 @@ export function digestSignalChanges(
 
 const replayDigestHistory = unstable_cache(
   (ticker: string, _computedAt: string, _date: string, risk: BusinessRiskChange[]) => computeSignalHistory(ticker, 30, risk),
-  ["digest-signal-reasons-v1"], { revalidate: 900, tags: ["fundamental-ratios", "stock-prices"] },
+  ["digest-signal-reasons-v2"], { revalidate: 900, tags: ["fundamental-ratios", "stock-prices"] },
 );
 
 /** Build digest payload for a set of watchlist tickers. */

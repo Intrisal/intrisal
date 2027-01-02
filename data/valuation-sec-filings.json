@@ -871,6 +871,11 @@
         "tag": "Revenues",
         "start": "2026-01-01",
         "val": 6711264000
+      },
+      {
+        "tag": "PaymentsForNuclearFuel",
+        "start": "2026-01-01",
+        "val": 199768000
       }
     ]
   },
@@ -1921,6 +1926,231 @@
         "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
         "start": "2026-01-01",
         "val": 12099000000
+      }
+    ]
+  },
+  {
+    "ticker": "CHD",
+    "accn": "0000950170-25-061624",
+    "url": "https://www.sec.gov/Archives/edgar/data/313927/000095017025061624/chd-20250331.htm",
+    "form": "10-Q",
+    "end": "2025-03-31",
+    "filed": "2025-05-01",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2025-01-01",
+        "val": 185700000
+      }
+    ]
+  },
+  {
+    "ticker": "EBAY",
+    "accn": "0001065088-25-000061",
+    "url": "https://www.sec.gov/Archives/edgar/data/1065088/000106508825000061/ebay-20250331.htm",
+    "form": "10-Q",
+    "end": "2025-03-31",
+    "filed": "2025-05-01",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2025-01-01",
+        "val": 787000000
+      }
+    ]
+  },
+  {
+    "ticker": "CHD",
+    "accn": "0000950170-25-101235",
+    "url": "https://www.sec.gov/Archives/edgar/data/313927/000095017025101235/chd-20250630.htm",
+    "form": "10-Q",
+    "end": "2025-06-30",
+    "filed": "2025-08-01",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2025-01-01",
+        "val": 416500000
+      }
+    ]
+  },
+  {
+    "ticker": "EBAY",
+    "accn": "0001065088-25-000077",
+    "url": "https://www.sec.gov/Archives/edgar/data/1065088/000106508825000077/ebay-20250630.htm",
+    "form": "10-Q",
+    "end": "2025-06-30",
+    "filed": "2025-07-31",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2025-01-01",
+        "val": 480000000
+      }
+    ]
+  },
+  {
+    "ticker": "CHD",
+    "accn": "0001193125-25-260515",
+    "url": "https://www.sec.gov/Archives/edgar/data/313927/000119312525260515/chd-20250930.htm",
+    "form": "10-Q",
+    "end": "2025-09-30",
+    "filed": "2025-10-31",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2025-01-01",
+        "val": 852000000
+      }
+    ]
+  },
+  {
+    "ticker": "DRI",
+    "accn": "0000940944-25-000054",
+    "url": "https://www.sec.gov/Archives/edgar/data/940944/000094094425000054/dri-20250824.htm",
+    "form": "10-Q",
+    "end": "2025-08-24",
+    "filed": "2025-09-26",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2025-05-26",
+        "val": 342500000
+      }
+    ]
+  },
+  {
+    "ticker": "NEM",
+    "accn": "0001164727-24-000031",
+    "url": "https://www.sec.gov/Archives/edgar/data/1164727/000116472724000031/nem-20240331.htm",
+    "form": "10-Q",
+    "end": "2024-03-31",
+    "filed": "2024-04-29",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2024-01-01",
+        "val": 776000000
+      }
+    ]
+  },
+  {
+    "ticker": "PNR",
+    "accn": "0000077360-26-000045",
+    "url": "https://www.sec.gov/Archives/edgar/data/77360/000007736026000045/pnr-20260630.htm",
+    "form": "10-Q",
+    "end": "2026-06-30",
+    "filed": "2026-07-28",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 504400000
+      }
+    ]
+  },
+  {
+    "ticker": "PNR",
+    "accn": "0000077360-26-000058",
+    "url": "https://www.sec.gov/Archives/edgar/data/77360/000007736026000058/pnr-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-10-27",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 673700000
+      }
+    ]
+  },
+  {
+    "ticker": "RTX",
+    "accn": "0000101829-19-000038",
+    "url": "https://www.sec.gov/Archives/edgar/data/101829/000010182919000038/a2019-06x3010xq.htm",
+    "form": "10-Q",
+    "end": "2019-06-30",
+    "filed": "2019-07-26",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2019-01-01",
+        "val": 3611000000
+      }
+    ]
+  },
+  {
+    "ticker": "RTX",
+    "accn": "0000101829-19-000047",
+    "url": "https://www.sec.gov/Archives/edgar/data/101829/000010182919000047/a2019-09x3010xq.htm",
+    "form": "10-Q",
+    "end": "2019-09-30",
+    "filed": "2019-10-25",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2019-01-01",
+        "val": 6101000000
+      }
+    ]
+  },
+  {
+    "ticker": "RTX",
+    "accn": "0000101829-20-000013",
+    "url": "https://www.sec.gov/Archives/edgar/data/101829/000010182920000013/utx-20191231_d2.htm",
+    "form": "10-K",
+    "end": "2019-12-31",
+    "filed": "2020-02-06",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2019-01-01",
+        "val": 8883000000
+      }
+    ]
+  },
+  {
+    "ticker": "RTX",
+    "accn": "0000101829-20-000034",
+    "url": "https://www.sec.gov/Archives/edgar/data/101829/000010182920000034/utx-20200331.htm",
+    "form": "10-Q",
+    "end": "2020-03-31",
+    "filed": "2020-05-07",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2020-01-01",
+        "val": 661000000
+      }
+    ]
+  },
+  {
+    "ticker": "CLX",
+    "accn": "0000021076-26-000034",
+    "url": "https://www.sec.gov/Archives/edgar/data/21076/000002107626000034/clx-20260630.htm",
+    "form": "10-K",
+    "end": "2026-06-30",
+    "filed": "2026-08-07",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2025-07-01",
+        "val": 612000000
+      }
+    ]
+  },
+  {
+    "ticker": "BXP",
+    "accn": "0001037540-26-000043",
+    "url": "https://www.sec.gov/Archives/edgar/data/1037540/000103754026000043/bxp-20260930.htm",
+    "form": "10-Q",
+    "end": "2026-09-30",
+    "filed": "2026-11-06",
+    "rows": [
+      {
+        "tag": "NetCashProvidedByUsedInOperatingActivities",
+        "start": "2026-01-01",
+        "val": 937392000
       }
     ]
   }

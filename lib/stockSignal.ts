@@ -134,22 +134,31 @@ export function stockSignalClass(signal: StockSignal | null | undefined) {
 
 /** Drop invalid chart closes and recalculate the price summary if any were removed. */
 export function sanitizeHistory<T extends {
-  dates: string[]; closes: number[]; rawCloses?: (number | null)[]; price: number; change: number; high52: number; low52: number;
+  dates: string[]; closes: number[]; rawCloses?: (number | null)[]; volumes?: (number | null)[];
+  rawHighs?: (number | null)[]; rawLows?: (number | null)[];
+  price: number; change: number; high52: number; low52: number;
 }>(history: T): T {
   const dates: string[] = [];
   const closes: number[] = [];
   const rawCloses: (number | null)[] = [];
+  const volumes: (number | null)[] = [];
+  const rawHighs: (number | null)[] = [];
+  const rawLows: (number | null)[] = [];
   for (let index = 0; index < history.closes.length; index++) {
     const close = history.closes[index];
     if (!Number.isFinite(close) || close <= 0) continue;
     dates.push(history.dates[index] ?? "");
     closes.push(close);
     if (history.rawCloses) rawCloses.push(history.rawCloses[index] ?? null);
+    if (history.volumes) volumes.push(history.volumes[index] ?? null);
+    if (history.rawHighs) rawHighs.push(history.rawHighs[index] ?? null);
+    if (history.rawLows) rawLows.push(history.rawLows[index] ?? null);
   }
   if (closes.length === history.closes.length || closes.length < 2) return history;
   const price = closes[closes.length - 1];
   const previous = closes[closes.length - 2];
-  return { ...history, dates, closes, ...(history.rawCloses ? { rawCloses } : {}), price, change: (price / previous - 1) * 100,
+  return { ...history, dates, closes, ...(history.rawCloses ? { rawCloses } : {}), ...(history.volumes ? { volumes } : {}),
+    ...(history.rawHighs ? { rawHighs } : {}), ...(history.rawLows ? { rawLows } : {}), price, change: (price / previous - 1) * 100,
     ...annualRange(dates, closes, price) };
 }
 

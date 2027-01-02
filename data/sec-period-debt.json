@@ -283,6 +283,71 @@
         20.698,
         "https://www.sec.gov/Archives/edgar/data/874761/000087476115000062/R2.htm",
         "recourse debt|non-recourse debt|recourse debt|non-recourse debt (0 + 2300 + 5107 + 13291) × 1000000"
+      ],
+      "2021-09-30": [
+        20.011,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476121000074/R2.htm",
+        "recourse and non-recourse debt (1494 + 3393 + 15124) × 1000000"
+      ],
+      "2021-12-31": [
+        18.699,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476122000022/R3.htm",
+        "recourse and non-recourse debt (1367 + 3729 + 13603) × 1000000"
+      ],
+      "2022-03-31": [
+        20.252,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476122000046/R2.htm",
+        "recourse and non-recourse debt (2254 + 3982 + 14016) × 1000000"
+      ],
+      "2022-06-30": [
+        21.376,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476122000064/R2.htm",
+        "recourse and non-recourse debt (2202 + 4177 + 14997) × 1000000"
+      ],
+      "2022-09-30": [
+        22.205,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476122000073/R2.htm",
+        "recourse and non-recourse debt (2007 + 4668 + 15530) × 1000000"
+      ],
+      "2022-12-31": [
+        23.498,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476123000010/R3.htm",
+        "recourse and non-recourse debt (1758 + 3894 + 17846) × 1000000"
+      ],
+      "2023-09-30": [
+        27.391,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476123000080/R2.htm",
+        "recourse and non-recourse debt (700 + 4864 + 3060 + 18767) × 1000000"
+      ],
+      "2023-12-31": [
+        26.878,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476124000011/R3.htm",
+        "recourse and non-recourse debt, where current recourse debt is total current liabilities less the other itemized lines (200 + 4264 + 3932 + 18482) × 1000000"
+      ],
+      "2024-03-31": [
+        29.603,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476124000038/R2.htm",
+        "recourse and non-recourse debt (200 + 5095 + 4033 + 20275) × 1000000"
+      ],
+      "2024-06-30": [
+        28.554,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476124000054/R2.htm",
+        "recourse and non-recourse debt (890 + 5256 + 2176 + 20232) × 1000000"
+      ],
+      "2024-09-30": [
+        29.452,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476124000070/R2.htm",
+        "recourse and non-recourse debt (1709 + 4840 + 3237 + 19666) × 1000000"
+      ],
+      "2024-12-31": [
+        29.018,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476125000013/R3.htm",
+        "recourse and non-recourse debt, where current recourse debt is total current liabilities less the other itemized lines (899 + 4805 + 2688 + 20626) × 1000000"
+      ],
+      "2025-12-31": [
+        29.897,
+        "https://www.sec.gov/Archives/edgar/data/874761/000087476126000063/R3.htm",
+        "recourse and non-recourse debt, where current recourse debt is total current liabilities less the other itemized lines (879 + 5105 + 2232 + 21681) × 1000000"
       ]
     }
   },
@@ -1443,6 +1508,66 @@
         17.500322,
         "https://www.sec.gov/Archives/edgar/data/1276187/000127618712000018/R2.htm",
         "current maturities of long-term debt|long-term debt, less current maturities (109127 + 17391195) × 1000"
+      ],
+      "2021-03-31": [
+        47.735,
+        "0001276187-21-000050",
+        "LongTermDebtNoncurrent LongTermDebtCurrent (47712000000 + 23000000)"
+      ],
+      "2021-06-30": [
+        46.286,
+        "0001276187-21-000067",
+        "LongTermDebtNoncurrent LongTermDebtCurrent (45612000000 + 674000000)"
+      ],
+      "2022-09-30": [
+        47.415,
+        "0001276187-22-000072",
+        "LongTermDebtNoncurrent LongTermDebtCurrent (47413000000 + 2000000)"
+      ],
+      "2024-03-31": [
+        53.476,
+        "0001276187-24-000040",
+        "LongTermDebtNoncurrent LongTermDebtCurrent (52295000000 + 1181000000)"
+      ],
+      "2024-06-30": [
+        57.616,
+        "0001276187-24-000083",
+        "LongTermDebtNoncurrent LongTermDebtCurrent (57359000000 + 257000000)"
+      ],
+      "2024-09-30": [
+        59.258,
+        "0001276187-24-000108",
+        "LongTermDebtNoncurrent LongTermDebtCurrent (58995000000 + 263000000)"
+      ],
+      "2025-03-31": [
+        59.789,
+        "0001276187-25-000056",
+        "LongTermDebtNoncurrent LongTermDebtCurrent (59782000000 + 7000000)"
+      ],
+      "2025-06-30": [
+        60.755,
+        "0001276187-25-000086",
+        "LongTermDebtNoncurrent LongTermDebtCurrent (60749000000 + 6000000)"
+      ],
+      "2026-03-31": [
+        69.336,
+        "0001276187-26-000026",
+        "LongTermDebtNoncurrent LongTermDebtCurrent (69317000000 + 19000000)"
+      ],
+      "2026-06-30": [
+        68.405,
+        "0001276187-26-000038",
+        "LongTermDebtNoncurrent LongTermDebtCurrent (68393000000 + 12000000)"
+      ],
+      "2022-03-31": [
+        49.478,
+        "0001276187-22-000041",
+        "LongTermDebtNoncurrent LongTermDebtCurrent (48826000000 + 652000000); excludes debt held for sale"
+      ],
+      "2022-06-30": [
+        48.106,
+        "0001276187-22-000058",
+        "LongTermDebtNoncurrent LongTermDebtCurrent (48104000000 + 2000000); excludes debt held for sale"
       ]
     }
   },
@@ -2972,6 +3097,46 @@
         0,
         "https://www.sec.gov/Archives/edgar/data/865752/000110465925107944/mnst-20250930x10q.htm",
         "No outstanding borrowings: September 30, 2025"
+      ],
+      "2021-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465921135130/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465922114849/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465923056507/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465923087927/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465923114789/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000141057824000605/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465922057028/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/865752/000110465922086741/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
       ]
     }
   },
@@ -3081,6 +3246,41 @@
         0,
         "https://www.sec.gov/Archives/edgar/data/1811074/000181107424000015/tpl-20231231.htm",
         "No outstanding borrowings: December 31, 2023"
+      ],
+      "2021-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107421000052/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2021-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107422000014/R3.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107422000027/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107422000052/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107422000071/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107423000014/R3.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1811074/000181107423000025/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
       ]
     }
   },
@@ -3379,6 +3579,1208 @@
         0,
         "https://www.sec.gov/Archives/edgar/data/1403568/000155837024012542/ulta-20240803x10q.htm",
         "No outstanding borrowings: August 3, 2024"
+      ]
+    }
+  },
+  "ASST": {
+    "cik": 1920406,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1920406/000162828026071332/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1920406/000162828025052343/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "CPRT": {
+    "cik": 900075,
+    "currency": "USD",
+    "balances": {
+      "2026-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/900075/000119312526492197/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/900075/000119312525291660/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "DJCO": {
+    "cik": 783412,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0.020787,
+        "https://www.sec.gov/Archives/edgar/data/783412/000143774926040689/R2.htm",
+        "investment margin account borrowings|note payable collateralized by real estate|long-term note payable collateralized by real estate (20000 + 175 + 612) × 1000"
+      ]
+    }
+  },
+  "EME": {
+    "cik": 105634,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/105634/000010563426000130/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/105634/000010563425000078/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "EXPD": {
+    "cik": 746515,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000119312526446859/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000119312525268710/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2021-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000156459021054396/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2021-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000156459022010381/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000156459022018771/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000156459022027960/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000156459022037052/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000095017023005412/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000095017023017600/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000095017023039847/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000095017023061159/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000095017024056466/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000095017024093558/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000095017024121496/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000095017025066562/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000074651525000007/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2026-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000119312526208834/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2026-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/746515/000119312526334457/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "GRPN": {
+    "cik": 1490281,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0.306394,
+        "https://www.sec.gov/Archives/edgar/data/1490281/000162828026072167/R2.htm",
+        "current portion of convertible senior notes, net|convertible senior notes, net (46028 + 260366) × 1000"
+      ],
+      "2025-09-30": [
+        0.343696,
+        "https://www.sec.gov/Archives/edgar/data/1490281/000162828025050187/R2.htm",
+        "current portion of convertible senior notes, net|convertible senior notes, net (33632 + 310064) × 1000"
+      ]
+    }
+  },
+  "INCY": {
+    "cik": 879169,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/879169/000087916926000066/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/879169/000087916925000118/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "IXHL": {
+    "cik": 1873875,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1873875/000162828026073147/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1873875/000121390025110299/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "KIM": {
+    "cik": 879101,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        8.472021,
+        "https://www.sec.gov/Archives/edgar/data/879101/000119312526437341/R2.htm",
+        "notes payable, net|mortgages payable, net (8043092 + 428929) × 1000"
+      ],
+      "2025-09-30": [
+        8.22484,
+        "https://www.sec.gov/Archives/edgar/data/879101/000119312525258133/R2.htm",
+        "notes payable, net|mortgages payable, net (7754717 + 470123) × 1000"
+      ]
+    }
+  },
+  "MAA": {
+    "cik": 912595,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        5.839258,
+        "https://www.sec.gov/Archives/edgar/data/912595/000119312526437813/R2.htm",
+        "unsecured notes payable, net|secured notes payable, net (5478771 + 360487) × 1000"
+      ],
+      "2025-09-30": [
+        5.197359,
+        "https://www.sec.gov/Archives/edgar/data/912595/000119312525258570/R2.htm",
+        "unsecured notes payable, net|secured notes payable, net (4836998 + 360361) × 1000"
+      ]
+    }
+  },
+  "NYT": {
+    "cik": 71691,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/71691/000007169126000041/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/71691/000007169125000126/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "ORCL": {
+    "cik": 1341439,
+    "currency": "USD",
+    "balances": {
+      "2026-11-30": [
+        134.851,
+        "https://www.sec.gov/Archives/edgar/data/1341439/000119312526497485/R2.htm",
+        "notes payable and other borrowings, current|notes payable and other borrowings, non-current (9924 + 124927) × 1000000"
+      ],
+      "2025-11-30": [
+        108.075,
+        "https://www.sec.gov/Archives/edgar/data/1341439/000119312525315925/R2.htm",
+        "notes payable and other borrowings, current|notes payable and other borrowings, non-current (8091 + 99984) × 1000000"
+      ]
+    }
+  },
+  "PANW": {
+    "cik": 1327567,
+    "currency": "USD",
+    "balances": {
+      "2026-10-31": [
+        1.93,
+        "https://www.sec.gov/Archives/edgar/data/1327567/000132756726000033/R2.htm",
+        "short-term convertible senior notes (1930) × 1000000"
+      ],
+      "2025-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1327567/000132756725000035/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "PBSV": {
+    "cik": 1304161,
+    "currency": "USD",
+    "balances": {
+      "2026-07-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1304161/000165495426008346/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-07-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1304161/000165495425010775/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "RGTI": {
+    "cik": 1838359,
+    "currency": "USD",
+    "balances": {
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1838359/000110465925109141/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "UUUU": {
+    "cik": 1385849,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0.680904,
+        "https://www.sec.gov/Archives/edgar/data/1385849/000138584926000037/R4.htm",
+        "debt note 10|convertible senior notes, net notes 10 and 17 (2210 + 678694) × 1000"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1385849/000138584925000044/R3.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "BXP": {
+    "cik": 1037540,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        16.590522,
+        "https://www.sec.gov/Archives/edgar/data/1037540/000103754026000043/R2.htm",
+        "mortgage notes payable, net|unsecured senior notes, net|unsecured exchangeable senior notes, net|unsecured line of credit|unsecured term loans, net|unsecured commercial paper (4309813 + 9506144 + 979894 + 247000 + 797671 + 750000) × 1000"
+      ],
+      "2025-09-30": [
+        16.604696,
+        "https://www.sec.gov/Archives/edgar/data/1037540/000103754025000013/R2.htm",
+        "mortgage notes payable, net|unsecured senior notes, net|unsecured exchangeable senior notes, net|unsecured term loans, net|unsecured commercial paper (4279482 + 9803336 + 975080 + 796798 + 750000) × 1000"
+      ]
+    }
+  },
+  "FRT": {
+    "cik": 34903,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        4.883584,
+        "https://www.sec.gov/Archives/edgar/data/34903/000003490326000056/R2.htm",
+        "mortgages payable, net|notes payable, net|senior notes and debentures, net (496694 + 997121 + 3389769) × 1000"
+      ],
+      "2025-09-30": [
+        4.723344,
+        "https://www.sec.gov/Archives/edgar/data/34903/000003490325000063/R2.htm",
+        "mortgages payable, net|notes payable, net|senior notes and debentures, net (511318 + 849558 + 3362468) × 1000"
+      ]
+    }
+  },
+  "AUR": {
+    "cik": 1828108,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1828108/000182810826000094/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1828108/000182810825000157/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "DECK": {
+    "cik": 910521,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/910521/000162828026068116/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/910521/000091052125000044/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "ERII": {
+    "cik": 1421517,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1421517/000142151726000093/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1421517/000142151725000134/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "FFIV": {
+    "cik": 1048695,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1048695/000104869526000077/R3.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1048695/000104869525000157/R3.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "GGG": {
+    "cik": 42888,
+    "currency": "USD",
+    "balances": {
+      "2026-09-25": [
+        0.134458,
+        "https://www.sec.gov/Archives/edgar/data/42888/000004288826000145/R4.htm",
+        "notes payable to banks|current portion of long-term debt|long-term debt (29979 + 677 + 103802) × 1000"
+      ],
+      "2025-09-26": [
+        0.036742,
+        "https://www.sec.gov/Archives/edgar/data/42888/000004288825000047/R4.htm",
+        "notes payable to banks|current portion of long-term debt (35127 + 1615) × 1000"
+      ]
+    }
+  },
+  "HUT": {
+    "cik": 1964789,
+    "currency": "USD",
+    "balances": {
+      "2025-09-30": [
+        0.347472,
+        "https://www.sec.gov/Archives/edgar/data/1964789/000110465925105874/R2.htm",
+        "loans, notes payable, and other financial liabilities, current portion|loans, notes payable, and other financial liabilities, less current portion (130085 + 217387) × 1000"
+      ]
+    }
+  },
+  "IONQ": {
+    "cik": 1824920,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0.06561,
+        "https://www.sec.gov/Archives/edgar/data/1824920/000119312526449829/R2.htm",
+        "current portion of long-term debt|long-term debt, net of current portion (8849 + 56761) × 1000"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1824920/000119312525266942/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "JAKK": {
+    "cik": 1009829,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1009829/000143774926033558/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1009829/000118518525001590/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "MRNA": {
+    "cik": 1682852,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        3.549,
+        "https://www.sec.gov/Archives/edgar/data/1682852/000168285226000197/R2.htm",
+        "long-term debt|convertible notes (591 + 2958) × 1000000"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1682852/000168285225000075/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "OPEN": {
+    "cik": 1801169,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        3.062,
+        "https://www.sec.gov/Archives/edgar/data/1801169/000180116926000028/R2.htm",
+        "asset-backed debt current portion|convertible senior notes current portion|asset-backed debt net of current portion|convertible senior notes net of current portion (2016 + 59 + 348 + 639) × 1000000"
+      ],
+      "2025-09-30": [
+        1.779,
+        "https://www.sec.gov/Archives/edgar/data/1801169/000180116925000092/R2.htm",
+        "non-recourse asset-backed debt current portion|convertible senior notes current portion|non-recourse asset-backed debt net of current portion (374 + 439 + 966) × 1000000"
+      ]
+    }
+  },
+  "P": {
+    "cik": 1474432,
+    "currency": "USD",
+    "balances": {
+      "2026-11-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1474432/000147443226000114/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-11-02": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1474432/000147443225000065/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "PAYD": {
+    "cik": 1017655,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1017655/000143774926037227/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1017655/000143774925035211/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "PMCB": {
+    "cik": 1157075,
+    "currency": "USD",
+    "balances": {
+      "2026-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1157075/000168316826009537/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1157075/000168316825009259/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "SHOP": {
+    "cik": 1594805,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000068/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0.92,
+        "https://www.sec.gov/Archives/edgar/data/1594805/000159480525000089/R2.htm",
+        "convertible senior notes (920) × 1000000"
+      ]
+    }
+  },
+  "TXRH": {
+    "cik": 1289460,
+    "currency": "USD",
+    "balances": {
+      "2026-09-29": [
+        0.05,
+        "https://www.sec.gov/Archives/edgar/data/1289460/000162828026071362/R2.htm",
+        "long-term debt (50000) × 1000"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1289460/000110465925108178/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "WSM": {
+    "cik": 719955,
+    "currency": "USD",
+    "balances": {
+      "2026-11-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/719955/000071995526000248/R4.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-11-02": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/719955/000071995525000049/R4.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "COIN": {
+    "cik": 1679788,
+    "currency": "USD",
+    "balances": {
+      "2026-09-30": [
+        6.696622,
+        "https://www.sec.gov/Archives/edgar/data/1679788/000167978826000122/R2.htm",
+        "short-term borrowings|long-term debt (748778 + 5947844) × 1000"
+      ],
+      "2025-09-30": [
+        7.588351,
+        "https://www.sec.gov/Archives/edgar/data/1679788/000167978825000208/R2.htm",
+        "current portion of long-term debt|crypto asset borrowings|long-term debt (1268081 + 386823 + 5933447) × 1000"
+      ]
+    }
+  },
+  "TROW": {
+    "cik": 1113169,
+    "currency": "USD",
+    "balances": {
+      "2021-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316921000033/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2021-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316922000005/R3.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316922000011/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316922000017/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316922000025/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316923000007/R3.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316923000014/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316923000024/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316923000044/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316924000007/R3.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316924000013/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316924000019/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316924000030/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316925000007/R3.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316925000015/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316925000023/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000162828025047751/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000162828026008002/R3.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2026-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000162828026028712/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2026-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000162828026051335/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1113169/000111316926000005/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "BFC": {
+    "cik": 1746109,
+    "currency": "USD",
+    "balances": {
+      "2021-09-30": [
+        0.026679,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000141057821000055/R2.htm",
+        "notes payable|subordinated notes (9179 + 17500) × 1000"
+      ],
+      "2021-12-31": [
+        0.025511,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000141057822000397/R2.htm",
+        "notes payable|subordinated notes (8011000 + 17500000) × 1"
+      ],
+      "2022-03-31": [
+        0.025247,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000141057822001254/R2.htm",
+        "notes payable|subordinated notes (7747 + 17500) × 1000"
+      ],
+      "2022-06-30": [
+        0.019235,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000155837022012801/R2.htm",
+        "notes payable|subordinated notes (1735 + 17500) × 1000"
+      ],
+      "2022-09-30": [
+        0.026069,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000155837022017085/R2.htm",
+        "notes payable|subordinated notes (2569 + 23500) × 1000"
+      ],
+      "2022-12-31": [
+        0.025429,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000155837023003499/R2.htm",
+        "notes payable|subordinated notes (1929000 + 23500000) × 1"
+      ],
+      "2023-03-31": [
+        0.070994,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000155837023009084/R2.htm",
+        "notes payable|subordinated notes|junior subordinated notes (36577 + 23500 + 10917) × 1000"
+      ],
+      "2023-06-30": [
+        0.070269,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000155837023014172/R2.htm",
+        "notes payable|subordinated notes|junior subordinated notes (35825 + 23500 + 10944) × 1000"
+      ],
+      "2023-09-30": [
+        0.070319,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000155837023018518/R2.htm",
+        "notes payable|subordinated notes|junior subordinated notes (35847 + 23500 + 10972) × 1000"
+      ],
+      "2023-12-31": [
+        0.051394,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000155837024002199/R2.htm",
+        "notes payable|subordinated notes|junior subordinated notes (35270000 + 12000000 + 4124000) × 1"
+      ],
+      "2024-03-31": [
+        0.051419,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000155837024007636/R2.htm",
+        "notes payable|subordinated notes|junior subordinated debenture (35295 + 12000 + 4124) × 1000"
+      ],
+      "2024-06-30": [
+        0.106445,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000155837024011327/R2.htm",
+        "notes payable|subordinated notes|junior subordinated debenture (90321 + 12000 + 4124) × 1000"
+      ],
+      "2024-09-30": [
+        0.15147,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000155837024015290/R2.htm",
+        "notes payable|subordinated notes|junior subordinated debenture (135346 + 12000 + 4124) × 1000"
+      ],
+      "2024-12-31": [
+        0.151496,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000155837025001937/R2.htm",
+        "notes payable|subordinated notes|junior subordinated debenture (135372 + 12000 + 4124) × 1000"
+      ],
+      "2025-03-31": [
+        0.14689,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000155837025007166/R2.htm",
+        "notes payable|subordinated notes (134890 + 12000) × 1000"
+      ],
+      "2025-06-30": [
+        0.121915,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000155837025010992/R2.htm",
+        "notes payable|subordinated notes (109915 + 12000) × 1000"
+      ],
+      "2025-09-30": [
+        0.221941,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000110465925108332/R2.htm",
+        "notes payable|subordinated notes (209941 + 12000) × 1000"
+      ],
+      "2025-12-31": [
+        0.121966,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000110465926021567/R2.htm",
+        "notes payable|subordinated notes (109966 + 12000) × 1000"
+      ],
+      "2026-03-31": [
+        0.124845,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000110465926058557/R2.htm",
+        "notes payable|subordinated notes|junior subordinated debenture (99992 + 16603 + 8250) × 1000"
+      ],
+      "2026-06-30": [
+        0.104846,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000110465926092556/R2.htm",
+        "notes payable|subordinated notes|junior subordinated debenture (80000 + 16596 + 8250) × 1000"
+      ],
+      "2026-09-30": [
+        0.079839,
+        "https://www.sec.gov/Archives/edgar/data/1746109/000110465926123798/R2.htm",
+        "notes payable|subordinated notes|junior subordinated debenture (55000 + 16589 + 8250) × 1000"
+      ]
+    }
+  },
+  "CASY": {
+    "cik": 726958,
+    "currency": "USD",
+    "balances": {
+      "2026-10-31": [
+        2.431527,
+        "https://www.sec.gov/Archives/edgar/data/726958/000072695826000094/R2.htm",
+        "current maturities of long-term debt and finance lease obligations|long-term debt and finance lease obligations (107670 + 2323857) × 1000"
+      ]
+    }
+  },
+  "GRMN": {
+    "cik": 1121788,
+    "currency": "USD",
+    "balances": {
+      "2021-09-25": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017021002333/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2021-12-25": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017022001303/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-03-26": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017022006271/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-06-25": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017022013146/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-09-24": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017022020097/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017023003566/R4.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-04-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017023016873/R4.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-07-01": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017023036762/R4.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017023057115/R4.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-12-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017024017559/R4.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-03-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1121788/000095017024050879/R4.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "VEEV": {
+    "cik": 1393052,
+    "currency": "USD",
+    "balances": {
+      "2021-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305221000040/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-01-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305222000017/R3.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-04-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305222000025/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-07-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305222000036/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305222000048/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-01-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305223000025/R3.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-04-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305223000034/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-07-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305223000051/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-10-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305223000066/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-01-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305224000013/R3.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-04-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1393052/000139305224000024/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "BSVN": {
+    "cik": 1746129,
+    "currency": "USD",
+    "balances": {
+      "2021-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036121036825/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2021-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036122012281/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036122019016/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036122029630/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036122041387/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2022-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036123013727/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036123024806/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036123038773/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036123052295/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2023-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036124014984/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036124026111/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036124036309/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036124045199/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2024-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036125008438/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036125018373/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036125029593/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036125041162/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2025-12-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036126009657/R3.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2026-03-31": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036126020594/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2026-06-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036126032024/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ],
+      "2026-09-30": [
+        0,
+        "https://www.sec.gov/Archives/edgar/data/1746129/000114036126042788/R2.htm",
+        "No outstanding borrowings among the itemized liabilities, which add up to total liabilities"
+      ]
+    }
+  },
+  "BKU": {
+    "cik": 1504008,
+    "currency": "USD",
+    "balances": {
+      "2021-09-30": [
+        3.351541,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400821000034/R2.htm",
+        "federal funds purchased|fhlb advances|notes and other borrowings (199000 + 2431014 + 721527) × 1000"
+      ],
+      "2021-12-31": [
+        2.825416,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400822000009/R4.htm",
+        "federal funds purchased|fhlb advances|notes and other borrowings (199000 + 1905000 + 721416) × 1000"
+      ],
+      "2022-03-31": [
+        4.315291,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400822000020/R2.htm",
+        "federal funds purchased|fhlb advances|notes and other borrowings (199000 + 3395000 + 721291) × 1000"
+      ],
+      "2022-06-30": [
+        4.726166,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400822000030/R2.htm",
+        "fhlb advances|notes and other borrowings (4005000 + 721166) × 1000"
+      ],
+      "2022-09-30": [
+        6.016045,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400822000037/R2.htm",
+        "fhlb advances|notes and other borrowings (5295000 + 721045) × 1000"
+      ],
+      "2022-12-31": [
+        6.330923,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400823000007/R4.htm",
+        "federal funds purchased|fhlb advances|notes and other borrowings (190000 + 5420000 + 720923) × 1000"
+      ],
+      "2023-03-31": [
+        8.270787,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400823000014/R2.htm",
+        "fhlb advances|notes and other borrowings (7550000 + 720787) × 1000"
+      ],
+      "2023-06-30": [
+        6.690302,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400823000029/R2.htm",
+        "fhlb advances|notes and other borrowings (5975000 + 715302) × 1000"
+      ],
+      "2023-09-30": [
+        5.880197,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400823000034/R2.htm",
+        "fhlb advances|notes and other borrowings (5165000 + 715197) × 1000"
+      ],
+      "2023-12-31": [
+        5.823973,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400824000006/R4.htm",
+        "fhlb advances|notes and other borrowings (5115000 + 708973) × 1000"
+      ],
+      "2024-03-31": [
+        4.613978,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400824000013/R2.htm",
+        "fhlb advances|notes and other borrowings (3905000 + 708978) × 1000"
+      ],
+      "2024-06-30": [
+        3.993835,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400824000022/R2.htm",
+        "fhlb advances|notes and other borrowings (3285000 + 708835) × 1000"
+      ],
+      "2024-09-30": [
+        4.288694,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400824000030/R2.htm",
+        "fhlb advances|notes and other borrowings (3580000 + 708694) × 1000"
+      ],
+      "2024-12-31": [
+        3.638553,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400825000005/R4.htm",
+        "fhlb advances|notes and other borrowings (2930000 + 708553) × 1000"
+      ],
+      "2025-03-31": [
+        3.114091,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400825000012/R2.htm",
+        "fhlb advances|notes and other borrowings (2405000 + 709091) × 1000"
+      ],
+      "2025-06-30": [
+        2.963937,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400825000022/R2.htm",
+        "fhlb advances|notes and other borrowings (2255000 + 708937) × 1000"
+      ],
+      "2025-09-30": [
+        2.400431,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400825000046/R2.htm",
+        "fhlb advances|notes and other borrowings (2080000 + 320431) × 1000"
+      ],
+      "2025-12-31": [
+        1.87474,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400826000011/R3.htm",
+        "fhlb advances|notes and other borrowings (1555000 + 319740) × 1000"
+      ],
+      "2026-03-31": [
+        2.07434,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400826000043/R2.htm",
+        "fhlb advances|notes and other borrowings (1755000 + 319340) × 1000"
+      ],
+      "2026-06-30": [
+        2.213936,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400826000079/R2.htm",
+        "federal funds purchased|fhlb advances|notes and other borrowings (265000 + 1630000 + 318936) × 1000"
+      ],
+      "2026-09-30": [
+        2.473525,
+        "https://www.sec.gov/Archives/edgar/data/1504008/000150400826000091/R2.htm",
+        "federal funds purchased|fhlb advances|notes and other borrowings (229993 + 1925000 + 318532) × 1000"
       ]
     }
   }

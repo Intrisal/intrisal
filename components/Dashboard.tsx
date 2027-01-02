@@ -73,6 +73,11 @@ import {
 } from "@/lib/watchlistStorage";
 import "@/components/platform-arrival.css";
 import "@/components/stock-comparison.css";
+import "@/components/volume-profile.css";
+import { AnimatePresence, motion } from "motion/react";
+import { MotionSettings } from "@/components/MotionSettings";
+import { MENU_MOTION } from "@/components/StockChartMotion";
+import "@/components/chart-options.css";
 
 const StockComparison = dynamic(() => import("./StockComparison"));
 
@@ -230,13 +235,15 @@ function PendingFiling({ ticker, company, period, filed }: {
         <circle cx="10" cy="10" r="8" /><path d="M10 5.5V10l3 2" />
       </svg>Filing pending
     </button>
-    {open && <div id="pending-filing-details" className="pending-filing-details">
+    <MotionSettings><AnimatePresence>
+    {open && <motion.div key="details" {...MENU_MOTION} id="pending-filing-details" className="pending-filing-details">
       <strong>Why do the quarters differ?</strong>
       <p>{company} has released earnings for the quarter ended {date}, but some financial details are only available in the full {form === "10‑Q" ? "quarterly filing (10‑Q)" : form === "10‑K" ? "annual filing (10‑K)" : "filing"}.</p>
       <p>The remaining charts will update automatically {filed
         ? "when the newly filed figures are available."
         : <>once {company} publishes its {form ?? "full filing"}.</>}</p>
-    </div>}
+    </motion.div>}
+    </AnimatePresence></MotionSettings>
   </div>;
 }
 

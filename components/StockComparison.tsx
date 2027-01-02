@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
+import { MotionDialog } from "./MotionDialog";
 import { BrandLogo } from "./BrandLogo";
 import { ComparisonChart } from "./ComparisonChart";
 import { SignalDataWarning } from "./SignalDataWarning";
@@ -27,6 +29,8 @@ type Props = {
 };
 const defaults = ["NVDA", "AMD", "AAPL", "MSFT", "GOOGL", "AMZN"];
 const defaultFunds = ["SPY", "VOO", "QQQ", "VTI", "VFV", "XEQT"];
+/** Sections of the comparison rise into place. */
+const RISE = { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, transition: { duration: 0.12 } }, transition: { duration: 0.32, ease: "easeOut" } } as const;
 const number = (value: number | null | undefined, suffix = "") =>
   value != null && Number.isFinite(value) ? fmt(value, 2) + suffix : null;
 const quote = (tk: string, value?: number | null) => value != null && value > 0
@@ -61,7 +65,7 @@ function Picker({ ticker, recent, isFund, pick }: Pick<Props, "ticker" | "recent
     : others.length ? others : (isFund ? defaultFunds : defaults).map(t => [t, displayCompanyName(t)] as Entry);
   const matches = rows.filter(([tk], i) => normalizeTicker(tk) !== normalizeTicker(ticker)
     && rows.findIndex(([id]) => id === tk) === i).slice(0, 6);
-  return <div className="cmp-picker">
+  return <motion.div {...RISE} className="cmp-picker">
     <input type="search" autoComplete="off" aria-label={isFund ? "Search for a second ETF" : "Search for a second stock"} placeholder={isFund ? "ETF name or ticker" : "Name or ticker"}
       value={term} onChange={e => setTerm(e.target.value)}
       onKeyDown={e => { if (e.key === "Enter" && matches[0]) pick([matches[0][0], matches[0][1]]); }} />
@@ -72,18 +76,19 @@ function Picker({ ticker, recent, isFund, pick }: Pick<Props, "ticker" | "recent
     {matches.map(([tk, name]) => <button key={tk} onClick={() => pick([tk, name])}>
       <Logo ticker={tk} /><span>{displayCompanyName(tk, name)}</span><b>{tk}</b>
     </button>)}
-  </div>;
+  </motion.div>;
 }
 
 function Identity({ ticker, name, price, change }: { ticker: string; name: string; price?: number | null; change?: () => void }) {
-  return <div className="cmp-id">
+  return <motion.div className="cmp-id" initial={change ? { opacity: 0, y: 14 } : { opacity: 0, x: "48%" }} animate={{ opacity: 1, x: 0, y: 0 }}
+    exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={change ? { duration: 0.38, delay: 0.09, ease: "easeOut" } : { duration: 0.46, ease: [0.22, 0.8, 0.26, 1] }}>
     <Logo ticker={ticker} />
     <div className="cmp-company"><b>{ticker}</b><span>{displayCompanyName(ticker, name)}</span></div>
     <span className="cmp-price">
       <strong>{quote(ticker, price)}</strong>
       {change && <button onClick={change} aria-label="Change comparison stock">Change</button>}
     </span>
-  </div>;
+  </motion.div>;
 }
 
 function priceCagr(state: HistoryState, years: number, end?: string) {
@@ -233,8 +238,8 @@ function Advanced({ left, right, ticker, enabled }: { left?: CompanyKpiHistory[]
 }
 
 export default function StockComparison({ ticker, name, history, valuation, metrics, graphOnly, recent, isFund, onClose }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [closing, setClosing] = useState(false);
+  const shell = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(true);
   const [selection, setSelection] = useState<Entry>();
   const [period, setPeriod] = useState(5);
   const other = selection?.[0] ?? "";
@@ -248,13 +253,8 @@ export default function StockComparison({ ticker, name, history, valuation, metr
   const ratiosA = useFundamentalRatios(ticker, allowA);
   const ratiosB = useFundamentalRatios(other, allowB);
   useEffect(() => {
-    const node = dialog.current!;
-    node.showModal();
-    return () => node.close();
-  }, []);
-  useEffect(() => {
-    dialog.current?.scrollTo(0, 0);
-    dialog.current?.querySelector<HTMLElement>(other ? ".cmp-id button" : "input")?.focus({ preventScroll: true });
+    shell.current?.closest("dialog")?.scrollTo(0, 0);
+    shell.current?.querySelector<HTMLElement>(other ? ".cmp-id button" : "input")?.focus({ preventScroll: true });
   }, [other]);
   const [cagrYears, setCagrYears] = useState(1);
   const end = [history.history?.dates.at(-1), otherHistory.history?.dates.at(-1)].sort()[0];
@@ -281,37 +281,26 @@ export default function StockComparison({ ticker, name, history, valuation, metr
   const fb = fundamentals(allowB ? b : null, ratiosB.data, period);
   const loading = left.loading || right.loading || ratiosA.loading || ratiosB.loading
     || (allowA && valuation.daily === undefined) || (allowB && otherValuation.daily === undefined);
-  function finishClose() {
-    dialog.current?.close();
-    onClose();
-  }
-  function requestClose() {
-    if (closing) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) finishClose();
-    else setClosing(true);
-  }
+  const requestClose = () => setOpen(false);
   const title = isFund ? "Compare ETFs" : "Compare stocks";
-  return createPortal(<dialog ref={dialog} className="cmp" data-closing={closing} aria-label={title}
-    onCancel={e => { e.preventDefault(); requestClose(); }}
-    onAnimationEnd={e => {
-      if (e.target === e.currentTarget && e.animationName === "cmp-exit") finishClose();
-    }}
-    onClick={e => { if (e.target === e.currentTarget) requestClose(); }}>
-    <div className="cmp-shell">
+  return createPortal(<MotionDialog open={open} onClose={requestClose} onClosed={onClose} className="cmp" label={title}>
+    <div ref={shell} className="cmp-shell">
       <header>
         <div className="cmp-top"><h2>{title}</h2><button onClick={requestClose} aria-label="Close comparison">×</button></div>
         <div className="cmp-matchup">
           <Identity ticker={ticker} name={a?.name ?? name} price={first.price} />
           <span className="cmp-versus" aria-hidden="true">VS</span>
+          <AnimatePresence mode="popLayout">
           {selection ? <Identity key={other} ticker={other} name={b?.name ?? selection[1]} price={second.price}
-            change={() => setSelection(undefined)} /> : <div className="cmp-empty">{isFund ? "Choose an ETF" : "Choose a stock"}</div>}
+            change={() => setSelection(undefined)} /> : <motion.div key="empty" {...RISE} className="cmp-empty">{isFund ? "Choose an ETF" : "Choose a stock"}</motion.div>}
+          </AnimatePresence>
         </div>
       </header>
       {!selection ? <div className="cmp-pair cmp-start">
         <div>{rows(["Intrisal signal", "Market cap", "Dividend yield", "Trailing P/E"]).map(([label, value]) =>
           <p key={label}>{label}<strong>{value ?? "—"}</strong></p>)}</div>
         <Picker ticker={ticker} recent={recent} isFund={isFund} pick={setSelection} />
-      </div> : <div key={other} className="cmp-results">
+      </div> : <motion.div key={other} {...RISE} className="cmp-results">
         {(left.error || right.error) && <p role="alert">Couldn’t load company data for {[left.error && ticker, right.error && other].filter(Boolean).join(" and ")}.</p>}
         {history.history && otherHistory.history ? <ComparisonChart left={history.history} right={otherHistory.history}
           loadingOlder={history.loadingOlder || otherHistory.loadingOlder}
@@ -331,7 +320,7 @@ export default function StockComparison({ ticker, name, history, valuation, metr
           <Advanced left={metrics} ticker={ticker} right={other} enabled={!!b?.hasAdvancedKpis && allowB} />
         </>}
         <p>— indicates unavailable data or insufficient history. Growth requires positive starting and ending values.</p>
-      </div>}
+      </motion.div>}
     </div>
-  </dialog>, document.body);
+  </MotionDialog>, document.body);
 }

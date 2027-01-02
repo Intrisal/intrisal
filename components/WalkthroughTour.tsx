@@ -336,8 +336,10 @@ const evChart = `${valuationPanel} article.valuation-history:nth-of-type(1)`;
 const peChart = `${valuationPanel} article.valuation-history:nth-of-type(2)`;
 const fundamentalPanel = '.stock-analysis-panels[data-analysis="fundamental"]';
 const fundamentalCard = ".fundamental-grid > article.fundamental-card:has(.fundamental-chart-action)";
-const totalReturn = ".stock-chart-filters .stock-earnings-filter:first-child";
-const earningsToggle = '.stock-chart-filters [aria-label="Show earnings dates"]';
+const chartOptionsToggle = ".chart-options-toggle";
+const chartOptionsMenu = '.chart-options-menu[data-open="true"]';
+const totalReturn = '.chart-option[data-option="total-return"]';
+const earningsToggle = '.chart-option[data-option="earnings"]';
 const researchFilters = "#signalHistoryFilters:not([hidden])";
 const planModal = ".hold-plan-backdrop[data-open='true'] .hold-plan-modal";
 const learnJourney = ".learn-gallery > header > div:has(#learn-start)";
@@ -679,7 +681,7 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
       chapter: "Graph Analysis",
       scopes: ["full", "stock"],
       title: "Add dividends and earnings to the chart",
-      body: "Total Return shows how $100 would have grown with dividends reinvested. Earnings marks report dates on ranges up to 1Y. Select a 50-day or 200-day average in the legend to hide or show it.",
+      body: "Open Chart options to change what the chart shows. Total Return shows how $100 would have grown with dividends reinvested. Earnings marks report dates on ranges up to 1Y. Select a 50-day or 200-day average in the legend to hide or show it.",
       targets: ".stock-chart-panel",
       padding: 10,
       cleanup: () => {
@@ -687,17 +689,17 @@ function buildSteps(showLearn: boolean): WalkthroughStep[] {
           const toggle = q<HTMLButtonElement>(selector);
           if (toggle?.dataset.tourEnabled) {
             delete toggle.dataset.tourEnabled;
-            if (toggle.getAttribute("aria-pressed") === "true") toggle.click();
+            if (toggle.getAttribute("aria-checked") === "true") toggle.click();
           }
         }
+        q(chartOptionsToggle + '[aria-expanded="true"]')?.click();
       },
       run: async (driver, cursor) => {
         driver.openStock("NVDA", "graph");
-        await cursor.waitFor(totalReturn, LOAD_MS);
-        await cursor.frameNow();
+        if (!(await expand(cursor, chartOptionsToggle, chartOptionsMenu))) return;
         for (const selector of [totalReturn, earningsToggle + ":not(:disabled)"]) {
           const toggle = await cursor.waitFor(selector, 1800);
-          if (toggle instanceof HTMLElement && toggle.getAttribute("aria-pressed") === "false") {
+          if (toggle instanceof HTMLElement && toggle.getAttribute("aria-checked") === "false") {
             toggle.dataset.tourEnabled = "true";
             await cursor.click(selector);
             await cursor.wait(400);

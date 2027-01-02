@@ -124,6 +124,7 @@ type EodResponse = {
     close?: number;
     adj_close?: number;
     volume?: number | null;
+    adj_volume?: number | null;
   }>;
 };
 
@@ -135,6 +136,11 @@ function yearsAgoIso(years: number) {
   const d = new Date();
   d.setUTCFullYear(d.getUTCFullYear() - years);
   return d.toISOString().slice(0, 10);
+}
+
+/** Split-adjusted volume, which Marketstack sometimes leaves blank. */
+function sharesTraded(row: { volume?: number | null; adj_volume?: number | null }) {
+  return row.adj_volume || row.volume || null;
 }
 
 function isValidClose(close: number | null | undefined): close is number {
@@ -185,7 +191,7 @@ export async function fetchStockHistory(ticker: string, lastDate?: string): Prom
     const close = isValidClose(row.adj_close) ? row.adj_close : row.close;
     bars.set(date, {
       date, close, rawClose: row.close,
-      open: row.open ?? close, high: row.high ?? close, low: row.low ?? close, volume: row.volume ?? null,
+      open: row.open ?? close, high: row.high ?? close, low: row.low ?? close, volume: sharesTraded(row),
     });
   }
   return bars.size ? buildHistory(ticker, [...bars.values()]) : null;
@@ -240,7 +246,7 @@ export async function fetchBatchLatestEod(
       const close = isValidClose(row.adj_close) ? row.adj_close : row.close;
       const bar: EodBar = {
         date, close, rawClose: row.close,
-        open: row.open ?? close, high: row.high ?? close, low: row.low ?? close, volume: row.volume ?? null,
+        open: row.open ?? close, high: row.high ?? close, low: row.low ?? close, volume: sharesTraded(row),
       };
       for (const ticker of matched) {
         let map = byTicker.get(ticker);

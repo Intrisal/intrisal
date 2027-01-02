@@ -5,6 +5,13 @@ import backfill from "@/data/business-risk-backfill.json";
 import cycleBackfill from "@/data/cycle-history-backfill.json";
 import { riskSignalRule } from "@/lib/stockSignal";
 
+/** First publication using today's score ranges. Older ratings are replayed through those ranges. */
+const currentScoreRangesDate = "2026-12-30";
+
+type ReviewedRisk = { evidenceDate: string; effectiveDate: string; high: boolean; reason: string; source: string;
+  /** The stored score lands in a different band under today's ranges, so this replaces earlier published bands. */
+  rescored?: boolean };
+
 const marketDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/New_York" });
 
 export async function readBusinessRiskHistory(ticker: string): Promise<BusinessRiskChange[]> {
@@ -22,10 +29,11 @@ export async function readTickerRisk(ticker: string) {
   const byDate = new Map<string, BusinessRiskChange>();
   const firstPublished = rows.find(row => row.rubric_version === businessModelRiskRubricVersion && row.risk != null);
   const firstPublishedDate = firstPublished ? marketDate.format(new Date(firstPublished.created_at)) : undefined;
-  const reviewed = backfill[ticker as keyof typeof backfill] ?? [];
+  const reviewed: ReviewedRisk[] = backfill[ticker as keyof typeof backfill] ?? [];
+  const rescored = reviewed.filter(assessment => assessment.rescored);
   for (const assessment of reviewed) {
     if (assessment.effectiveDate < assessment.evidenceDate
-      || (firstPublishedDate && assessment.effectiveDate >= firstPublishedDate)) continue;
+      || (firstPublishedDate && assessment.effectiveDate >= (assessment.rescored ? currentScoreRangesDate : firstPublishedDate))) continue;
     byDate.set(assessment.effectiveDate, {
       publishedDate: assessment.effectiveDate,
       high: assessment.high,
@@ -35,12 +43,16 @@ export async function readTickerRisk(ticker: string) {
   for (const row of rows) {
     const publishedDate = marketDate.format(new Date(row.created_at));
     if (!firstPublishedDate || publishedDate < firstPublishedDate) continue;
+    const correction = publishedDate < currentScoreRangesDate
+      ? rescored.findLast(assessment => assessment.effectiveDate <= publishedDate) : undefined;
+    const risk = correction ? (correction.high ? "high" : "med") : row.risk;
     const rule = row.rubric_version === businessModelRiskRubricVersion
-      ? riskSignalRule({ business_model_risk: row.risk, cyclicality: row.cyclicality, cycle_position: row.cycle_position })
+      ? riskSignalRule({ business_model_risk: risk, cyclicality: row.cyclicality, cycle_position: row.cycle_position })
       : undefined;
     byDate.set(publishedDate, {
       publishedDate,
       high: rule === "force-sell",
+      ...(correction?.high ? { historicalReason: correction.reason } : {}),
       ...(rule === "cap-at-buy" ? { cycleCap: true } : {}),
     });
   }

@@ -13,6 +13,7 @@ import {
   hasStockStore,
   readRecentPriceRows,
   saveMissingBatchPrices,
+  saveVolumes,
 } from "@/lib/stockStore";
 import universe from "@/lib/marketstackUniverse.json";
 
@@ -127,6 +128,7 @@ async function run(request: Request) {
   if (failure && !quotaReached) console.error("Batch price refresh failed", failure);
 
   const newRows: { ticker: string; date: string; close: number; adjusted_close: number }[] = [];
+  const newVolumes: { ticker: string; date: string; volume: number; high?: number; low?: number }[] = [];
   const updatedTickers: string[] = [];
   const touchedTickers: string[] = [];
 
@@ -139,6 +141,12 @@ async function run(request: Request) {
     if (!freshBars.length) continue;
     touchedTickers.push(ticker);
     for (const bar of freshBars) {
+      if (bar.volume) {
+        const close = bar.rawClose;
+        // Keep a range only when it holds the unadjusted close.
+        const ranged = close != null && bar.low > 0 && bar.low <= close * 1.001 && bar.high >= close * 0.999;
+        newVolumes.push({ ticker, date: bar.date, volume: bar.volume, ...(ranged ? { high: bar.high, low: bar.low } : {}) });
+      }
       if (bar.rawClose != null) {
         newRows.push({ ticker, date: bar.date, close: bar.rawClose, adjusted_close: bar.close });
       }
@@ -149,6 +157,9 @@ async function run(request: Request) {
   }
 
   await saveMissingBatchPrices(newRows, touchedTickers, fetchedAt);
+  if (newVolumes.length) {
+    await saveVolumes(newVolumes).catch((error) => console.error("Could not save trading volume", error));
+  }
 
   if (newRows.length) {
     revalidateTag("stock-prices", "max");

@@ -1,0 +1,326 @@
+{
+  "AEM": {
+    "shares": 500046600,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/2809/000110465926032153/aem-20251231x40f.htm"
+  },
+  "AMX": {
+    "shares": 60264000000,
+    "perListedShare": 20,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1129137/000114036126017486/ef20060642_20f.htm"
+  },
+  "AZN": {
+    "shares": 1550907927,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/901832/000110465926019130/azn-20251231x20f.htm"
+  },
+  "BABA": {
+    "shares": 18669888147,
+    "perListedShare": 8,
+    "date": "2026-05-18",
+    "source": "https://www.sec.gov/Archives/edgar/data/1577552/000119312526231755/baba-20260331.htm"
+  },
+  "BHP": {
+    "shares": 5081391706,
+    "perListedShare": 2,
+    "date": "2026-06-30",
+    "source": "https://www.sec.gov/Archives/edgar/data/811809/000119312526354647/bhp-20260630.htm"
+  },
+  "BMO": {
+    "shares": 690160059,
+    "perListedShare": 1,
+    "date": "2026-10-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/927971/000119312526485117/d12340d40f.htm"
+  },
+  "BN": {
+    "shares": 2476767072,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1001085/000100108526000006/bn-20251231.htm"
+  },
+  "BNS": {
+    "shares": 1210212001,
+    "perListedShare": 1,
+    "date": "2026-10-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/9631/000119312526484375/d168818d40f.htm"
+  },
+  "BP": {
+    "shares": 16486312994,
+    "perListedShare": 6,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/313807/000031380726000006/bp-20251231.htm"
+  },
+  "BTI": {
+    "shares": 2312454501,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1303523/000130352326000017/bti-20251231.htm"
+  },
+  "BUD": {
+    "shares": 1797199994,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1668717/000119312526088105/d65314d20f.htm"
+  },
+  "CCEP": {
+    "shares": 449086551,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1650107/000165010726000029/cce-20251231.htm"
+  },
+  "CM": {
+    "shares": 900650718,
+    "perListedShare": 1,
+    "date": "2026-10-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1045520/000119312526485997/d426334d40f.htm"
+  },
+  "CNI": {
+    "shares": 614433951,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/16868/000110465926010352/tm261145d1_40f.htm"
+  },
+  "CNQ": {
+    "shares": 2081578000,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1017413/000101741326000018/cnq-20251231.htm"
+  },
+  "E": {
+    "shares": 3146765114,
+    "perListedShare": 2,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1002242/000155485526000390/e-20251231.htm"
+  },
+  "EQNR": {
+    "shares": 2500271030,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1140625/000114062526000013/eqnr-20251231.htm"
+  },
+  "FER": {
+    "shares": 720626181,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1468522/000162828026011789/fer-20251231.htm"
+  },
+  "FFH": {
+    "shares": 21655316,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/915191/000110465926024781/ffh-20251231x40f.htm"
+  },
+  "GSK": {
+    "shares": 4315445026,
+    "perListedShare": 2,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1131399/000113139926000004/gsk-20251231.htm"
+  },
+  "HDB": {
+    "shares": 15393368328,
+    "perListedShare": 3,
+    "date": "2026-03-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1144967/000119312526322004/d88195d20f.htm"
+  },
+  "IBN": {
+    "shares": 7160112569,
+    "perListedShare": 2,
+    "date": "2026-03-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1103838/000095010326010820/dp249803_20f.htm"
+  },
+  "ING": {
+    "shares": 2902437688,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1039765/000162828026011979/ing-20251231.htm"
+  },
+  "ITUB": {
+    "shares": 11026524530,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1132597/000113259726000132/itub-20251231.htm"
+  },
+  "LYG": {
+    "shares": 58885743602,
+    "perListedShare": 4,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1160106/000116010626000010/lyg-20251231_d2.htm"
+  },
+  "MFC": {
+    "shares": 1677180680,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1086888/000108688826000003/mfc-20251231_d2.htm"
+  },
+  "MFG": {
+    "shares": 2489848594,
+    "perListedShare": 2,
+    "date": "2026-03-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1335730/000119312526283791/d119090d20f.htm"
+  },
+  "MUFG": {
+    "shares": 11867710920,
+    "perListedShare": 1,
+    "date": "2026-03-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/67088/000162828026047095/mufg-20260331.htm"
+  },
+  "NGG": {
+    "shares": 5198968690,
+    "perListedShare": 5,
+    "date": "2026-03-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1004315/000100431526000006/nggtf-20260331.htm"
+  },
+  "NTES": {
+    "shares": 3192111251,
+    "perListedShare": 5,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1110646/000110465926043468/ntes-20251231x20f.htm"
+  },
+  "NVO": {
+    "shares": 4465000000,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/353278/000035327826000012/nvo-20251231.htm"
+  },
+  "NVS": {
+    "shares": 1908151679,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1114448/000111444826000004/nvs-20251231.htm"
+  },
+  "PBR": {
+    "shares": 12888732761,
+    "perListedShare": 2,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1119639/000129281426002168/pbrform20f_2025.htm"
+  },
+  "PBR.A": {
+    "shares": 12888732761,
+    "perListedShare": 2,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1119639/000129281426002168/pbrform20f_2025.htm"
+  },
+  "PDD": {
+    "shares": 5693585848,
+    "perListedShare": 4,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1737806/000110465926050727/pdd-20251231x20f.htm"
+  },
+  "RACE": {
+    "shares": 177278893,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1648416/000164841626000024/race-20251231.htm"
+  },
+  "RELX": {
+    "shares": 1819061446,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/929869/000110465926017277/relx-20251231x20f.htm"
+  },
+  "RIO": {
+    "shares": 1627226528,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/863064/000162828026009531/rio-20251231.htm"
+  },
+  "RY": {
+    "shares": 1376250468,
+    "perListedShare": 1,
+    "date": "2026-10-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1000275/000119312526485878/d103274d40f.htm"
+  },
+  "SAN": {
+    "shares": 14689319502,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/891478/000089147826000030/san-20251231.htm"
+  },
+  "SAP": {
+    "shares": 1228504232,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1000184/000110465926020058/sap-20251231x20f.htm"
+  },
+  "SHEL": {
+    "shares": 5689891670,
+    "perListedShare": 2,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1306965/000162828026017024/shel-20251231.htm"
+  },
+  "SONY": {
+    "shares": 5907667254,
+    "perListedShare": 1,
+    "date": "2026-03-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/313838/000119312526274893/d28719d20f.htm"
+  },
+  "SPOT": {
+    "shares": 205832527,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1639920/000162828026006874/ck0001639920-20251231.htm"
+  },
+  "SU": {
+    "shares": 1193519494,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/311337/000110465926020411/su-20251231x40f.htm"
+  },
+  "T.TO": {
+    "shares": 1548656383,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/868675/000110465926013854/tu-20251231x40f.htm"
+  },
+  "TAK": {
+    "shares": 1579836830,
+    "perListedShare": 0.5,
+    "date": "2026-03-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1395064/000139506426000177/tak-20260331.htm"
+  },
+  "TD": {
+    "shares": 1623650399,
+    "perListedShare": 1,
+    "date": "2026-10-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/947263/000094726326000100/40f20261031.htm"
+  },
+  "TM": {
+    "shares": 13033931974,
+    "perListedShare": 10,
+    "date": "2026-03-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1094517/000119312526264811/d101983d20f.htm"
+  },
+  "TRI": {
+    "shares": 444962490,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1075124/000119312526094222/tri-20251231.htm"
+  },
+  "TTE": {
+    "shares": 2206585543,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/879764/000110465926035876/tot-20251231x20f.htm"
+  },
+  "TU": {
+    "shares": 1548656383,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/868675/000110465926013854/tu-20251231x40f.htm"
+  },
+  "UBS": {
+    "shares": 3341581714,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/1610520/000161052026000023/ubs-20251231.htm"
+  },
+  "UL": {
+    "shares": 2181005247,
+    "perListedShare": 1,
+    "date": "2025-12-31",
+    "source": "https://www.sec.gov/Archives/edgar/data/217410/000021741026000007/ul-20251231.htm"
+  }
+}

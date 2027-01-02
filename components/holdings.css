@@ -2508,6 +2508,25 @@ dialog.hold-storage-design::backdrop { background: radial-gradient(ellipse at 50
 
 .portfolio-start, .hold-storage-design { user-select: none; }
 .portfolio-start input, .hold-storage-design input { user-select: text; }
+/* A light travels around the border until the search is used. */
+.portfolio-start .portfolio-search {
+  position: relative; isolation: isolate; overflow: hidden;
+  width: 100%; padding: 1.5px; border-radius: 15px; background: var(--line);
+}
+.portfolio-search::before {
+  content: ""; position: absolute; z-index: -1; top: 50%; left: 50%; width: 110%; aspect-ratio: 1;
+  translate: -50% -50%; pointer-events: none;
+  background: conic-gradient(from -90deg, transparent 0 64%, var(--setup-accent) 89%, transparent 100%);
+}
+.portfolio-start .portfolio-search input { display: block; border: 0; border-radius: 13.5px; outline: none; }
+.portfolio-search:focus-within { background: var(--setup-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--setup-accent) 24%, transparent); }
+.portfolio-search:is(:focus-within, :has(input:not(:placeholder-shown)))::before { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .portfolio-search { transition: box-shadow .2s ease; }
+  .portfolio-search::before { animation: stock-watchlist-orbit 4s linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .portfolio-search::before { display: none; } }
+html[data-reduced="true"] .portfolio-search::before { display: none; }
 .hold-recovery-key {
   display: flex;
   flex-wrap: wrap;

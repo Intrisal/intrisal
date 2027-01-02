@@ -1,15 +1,18 @@
 import { after, NextResponse } from "next/server";
-import { getCompanySnapshot, type GraphOverview } from "@/lib/companyData";
+import { unstable_cache } from "next/cache";
+import { getCompanySnapshot, type CompanySnapshot, type GraphOverview } from "@/lib/companyData";
 import { getFundamentalSnapshot } from "@/lib/fundamentalSnapshot";
-import { lookupStockKind } from "@/lib/edgar";
+import { listFinancialFilings, lookupStockKind } from "@/lib/edgar";
+import { filingAvailability } from "@/lib/fiscalQuarter";
 import { exchangeOf, isKnownFund, isDisplayQuarantinedTicker, normalizeTicker } from "@/lib/market";
-import { hasCompanyKpis, hasStockStore, readGraphOverview, readRecentPriceHistory, readStoredStockKind, saveGraphOverview, type CurrentStockRating } from "@/lib/stockStore";
+import { hasCompanyKpis, hasStockStore, readGraphOverview, readIndexedFinancialFilings, readRecentPriceHistory, readStoredStockKind, readTicker, saveGraphOverview, type CurrentStockRating } from "@/lib/stockStore";
 import { isHoldingSymbol } from "@/lib/thirteenF/catalog";
 import { supplementalMetrics } from "@/lib/secAdvanced";
 import { loadCurrentStockRatings } from "@/lib/watchlistMetrics";
 import { currentRiskSignalRules } from "@/lib/currentBusinessRisk";
 import { applyRiskOutlookSignal, capSignalWithoutValuation, fundSignalAt, sanitizeHistory, type SignalFactorAvailability } from "@/lib/stockSignal";
 import { readTickerRisk } from "@/lib/businessRiskHistory";
+import { withRatedRoic } from "@/lib/signalHistory";
 
 function signalFactors(rating: CurrentStockRating | null | undefined, risk: SignalFactorAvailability | undefined): SignalFactorAvailability {
   const inputs = rating?.signalInputs;
@@ -22,6 +25,33 @@ function signalFactors(rating: CurrentStockRating | null | undefined, risk: Sign
     ...(typeof risk?.businessRisk === "boolean" ? { businessRisk: risk.businessRisk } : {}),
     ...(typeof risk?.cyclicality === "boolean" ? { cyclicality: risk.cyclicality } : {}),
   };
+}
+
+const listedAvailability = unstable_cache(async (ticker: string, _latestEnd: string, since: string) => {
+  const stored = await readTicker(ticker);
+  const cik = stored?.edgar_snapshot?.cik ?? stored?.cik;
+  return cik ? filingAvailability(await listFinancialFilings(cik, since, false, { includeForeignAnnual: true })) : {};
+}, ["signal-filing-availability-v1"], { revalidate: 3600, tags: ["fundamental-ratios"] });
+
+/** Dates the chart's signal inputs so its history ends on the current rating. */
+async function signalEvidence(
+  ticker: string,
+  { signalRoicHistory, signalRevenueAvailable, filingDates }: Partial<Pick<CompanySnapshot, "signalRoicHistory" | "signalRevenueAvailable" | "filingDates">>,
+  rating: CurrentStockRating | null | undefined,
+) {
+  const end = filingDates?.revenue?.at(-1);
+  if (!end) return { signalRoicHistory, signalRevenueAvailable };
+  let available = signalRevenueAvailable ?? {};
+  // The stored index can miss a foreign or newly added issuer's latest report.
+  if (!available[end]) {
+    const since = `${Number(end.slice(0, 4)) - 11}${end.slice(4)}`;
+    const [indexed, listed] = await Promise.all([
+      readIndexedFinancialFilings(ticker).then(filingAvailability).catch(() => ({})),
+      listedAvailability(ticker, end, since).catch(() => ({})),
+    ]);
+    available = { ...listed, ...indexed, ...available };
+  }
+  return { signalRevenueAvailable: available, signalRoicHistory: withRatedRoic(signalRoicHistory, rating, end, available[end]) };
 }
 
 export const dynamic = "force-dynamic";
@@ -61,7 +91,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
     const { history: businessRiskHistory, rule: riskRule, availability } = await risk();
     const rating = savedOverview.rating;
     return NextResponse.json(applyRiskOutlookSignal({
-      ...projection,
+      ...projection, ...await signalEvidence(ticker, projection, rating),
       hasAdvancedKpis: projection.hasAdvancedKpis || supplementalMetrics(ticker).length > 0 ||
         await hasCompanyKpis(ticker).catch(() => false),
       ...(rating && { signal: capSignalWithoutValuation(rating.signal, Boolean(rating.overallValuation)), signalCaution: rating.caution }),
@@ -112,9 +142,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ tick
       });
     }
     return NextResponse.json(applyRiskOutlookSignal({ ...projection, ...current,
+      ...await signalEvidence(ticker, projection, rating),
       businessRiskHistory: snapshot.isFund ? undefined : businessRiskHistory }, riskRule), { headers });
   }
   return NextResponse.json(applyRiskOutlookSignal({
-    ...snapshot, ...current, signalCaution, hasAdvancedKpis, businessRiskHistory: snapshot.isFund ? undefined : businessRiskHistory,
+    ...snapshot, ...current, ...(snapshot.isFund ? {} : await signalEvidence(ticker, snapshot, rating)), signalCaution, hasAdvancedKpis, businessRiskHistory: snapshot.isFund ? undefined : businessRiskHistory,
   }, riskRule), { headers });
 }

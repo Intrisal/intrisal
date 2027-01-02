@@ -1,3 +1,4 @@
+import { SPLITS_HIDDEN_IN_PRICES, VERIFIED_SHARE_SPLITS } from "@/lib/shareSplits";
 import { normalizedRate } from "@/lib/capitalReturns";
 import type { EdgarFundamentals, QuarterlySeries } from "@/lib/edgar";
 import type { StockHistory } from "@/lib/marketstack";
@@ -40,23 +41,50 @@ export function rawPriceSplitFactor(history: StockHistory, split: { date: string
   const after = history.rawCloses?.[index];
   if (!before || !after || before <= 0 || after <= 0) return null;
   const move = before / after;
-  const tolerance = Math.min(0.15, Math.abs(Math.log(split.factor)) / 3);
+  // A large split is unmistakable even on a day the price itself moved a lot.
+  const size = Math.abs(Math.log(split.factor));
+  const tolerance = Math.max(Math.min(0.15, size / 3), Math.min(0.25, size / 8));
   if (Math.abs(Math.log(move / split.factor)) <= tolerance) return split.factor;
   if (Math.abs(Math.log(move)) <= tolerance) return 1;
   return null;
+}
+
+/** Confirmed splits that the stored raw closes already include, so the price shows no jump. */
+function splitsInRawPrices(history: StockHistory) {
+  return (VERIFIED_SHARE_SPLITS[history.ticker] ?? []).filter((split) => rawPriceSplitFactor(history, split) === 1);
+}
+
+/** Filings restate counts at different times, so take the basis closest to the following quarter. */
+function restatedShares(counts: [string, number][], splits: { date: string; factor: number }[]) {
+  const result = new Map<string, number>();
+  let next: number | undefined;
+  for (const [date, count] of [...counts].sort(([a], [b]) => b.localeCompare(a))) {
+    const candidates = [count];
+    for (const split of splits.filter((item) => item.date > date).reverse()) candidates.push(candidates.at(-1)! * split.factor);
+    const value = next == null ? candidates.at(-1)!
+      : candidates.reduce((best, item) => Math.abs(Math.log(item / next!)) < Math.abs(Math.log(best / next!)) ? item : best);
+    result.set(date, value);
+    next = value;
+  }
+  return result;
 }
 
 /** Match potentially restated share counts to the raw closing price's split basis. */
 export function sharesOnPriceBasis(
   edgar: Pick<EdgarFundamentals, "operatingIncome" | "balances">,
   history: StockHistory,
-  splits = priceSplits(history),
+  splits = SPLITS_HIDDEN_IN_PRICES[history.ticker] ?? priceSplits(history),
 ) {
+  const builtIn = splits.length ? [] : splitsInRawPrices(history);
+  const restated = builtIn.length ? restatedShares(edgar.operatingIncome.ends.flatMap((date) => {
+    const count = edgar.balances[date]?.reportedShares ?? edgar.balances[date]?.shares;
+    return count != null && count > 0 ? [[date, count] as [string, number]] : [];
+  }), builtIn) : undefined;
   const shares = new Map<string, number>();
   let reference: { date: string; shares: number } | undefined;
   for (const date of [...edgar.operatingIncome.ends].reverse()) {
     const balance = edgar.balances[date];
-    const reported = balance?.reportedShares ?? balance?.shares;
+    const reported = restated?.get(date) ?? balance?.reportedShares ?? balance?.shares;
     if (reported == null || reported <= 0) continue;
     const futureSplits = splits.filter((split) => split.date > date);
     let normalized = reported;

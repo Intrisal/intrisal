@@ -1,3 +1,4 @@
+import { motion, useReducedMotionConfig } from "motion/react";
 import { useMemo, useState } from "react";
 import { graphRanges } from "./ChartRangeControl";
 import { fmt, isCanadianFund } from "@/lib/market";
@@ -14,6 +15,7 @@ export function ComparisonChart({ left, right, loadOlder, loadingOlder }: {
   left: StockHistory; right: StockHistory; loadOlder: () => void; loadingOlder: boolean;
 }) {
   const [range, setRange] = useState<typeof periods[number] | "MAX">("1Y");
+  const reduced = useReducedMotionConfig();
   const [scrubDate, setScrubDate] = useState<string>();
   const { options, selected, points, x, y, lines } = useMemo(() => {
     // Keep raw closing prices for the readout and use adjusted closes for return calculations.
@@ -86,7 +88,9 @@ export function ComparisonChart({ left, right, loadOlder, loadingOlder }: {
       }} onPointerLeave={() => setScrubDate(undefined)} onBlur={() => setScrubDate(undefined)}>
       <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true">
         <path d={`M0 ${y(0)}H1000`} stroke="var(--ink-3)" strokeDasharray="4 6" />
-        {(["a", "b"] as const).map(k => <polyline key={k + selected.range} fill="none" vectorEffect="non-scaling-stroke"
+        {(["a", "b"] as const).map(k => <motion.polyline key={k + selected.range}
+          initial={reduced ? false : { clipPath: "inset(-4px 100% -4px -4px)" }} animate={{ clipPath: "inset(-4px 0% -4px -4px)" }}
+          transition={{ duration: 0.85, delay: k === "b" ? 0.1 : 0, ease: "easeOut" }} fill="none" vectorEffect="non-scaling-stroke"
           stroke={`var(--cmp-${k})`} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"
           points={lines[k]} />)}
         <path d={`M${x(active)} 0V200`} stroke="var(--ink-3)" />

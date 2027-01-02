@@ -82,6 +82,7 @@ function load(name, overrides = {}) {
 
 test("price retries fetch only stale symbols and verify the stored close before clearing a gap", async () => {
   const calls = [];
+  const volumes = [];
   const saved = new Map([["AAPL", [{ date: "2099-01-01" }]]]);
   let persist = false;
   const route = load("../app/api/cron/prices/route", {
@@ -94,6 +95,10 @@ test("price retries fetch only stale symbols and verify the stored close before 
       saveMissingBatchPrices: async rows => {
         if (persist && rows.length) saved.set("VFV", rows);
       },
+      saveVolumes: async rows => {
+        volumes.push(...rows.map(({ ticker, volume }) => [ticker, volume]));
+        throw new Error("Volume storage is unavailable");
+      },
       requestStrongBuysRefresh: async () => {},
     },
     "@/lib/marketstack": {
@@ -102,7 +107,7 @@ test("price retries fetch only stale symbols and verify the stored close before 
       MarketstackQuotaError: class extends Error {},
       fetchBatchLatestEod: async (symbols, date) => {
         calls.push(symbols);
-        return { barsByTicker: new Map([["VFV", [{ date, rawClose: 184.65, close: 184.65 }]]]) };
+        return { barsByTicker: new Map([["VFV", [{ date, rawClose: 184.65, close: 184.65, volume: 1200 }]]]) };
       },
     },
   });
@@ -112,6 +117,8 @@ test("price retries fetch only stale symbols and verify the stored close before 
   assert.deepEqual((await run()).missingLatestClose, []);
   assert.deepEqual((await run()).missingLatestClose, []);
   assert.deepEqual(calls, [["VFV"], ["VFV"], []]);
+  // A volume failure must not stop the price refresh.
+  assert.deepEqual(volumes, [["VFV", 1200], ["VFV", 1200]]);
 });
 
 test("paused price refresh skips Marketstack and missed daily closes recover from the last stored session", async () => {
@@ -551,11 +558,13 @@ test("High cyclicality caps and restores Strong Buy on the dated assessments", (
   const recentDates = ["2026-01-05", "2026-01-06", "2026-01-08"];
   const inputs = {
     dates: [...priorDates, ...recentDates], closes: [...priorDates.map(() => 100), 90, 80, 70],
-    revenueEnds: ["2024-09-30", "2025-09-30"], revenueValues: [100, 110],
+    revenueEnds: ["2024-09-30", "2024-12-31", "2025-03-31", "2025-06-30", "2025-09-30"],
+    revenueValues: [100, 102, 104, 107, 110],
     revenueAvailable: { "2024-09-30": "2024-10-31", "2025-09-30": "2025-10-31" },
     peDays: [...benchmark.map(date => ({ date, pe: 20 })), ...recentDates.map(date => ({ date, pe: 10 }))],
     evQuarters: benchmark.map(date => ({ date, value: 20 })),
-    dailyEv: recentDates.map(date => ({ date, point: { quarter: "2026-01-02", ev_nopat: 10 } })),
+    dailyEv: [...benchmark.map(date => ({ date, point: { quarter: date, ev_nopat: 20 } })),
+      ...recentDates.map(date => ({ date, point: { quarter: "2026-01-02", ev_nopat: 10 } }))],
     businessRiskHistory: [
       { publishedDate: "2026-01-06", high: false, cycleCap: true },
       { publishedDate: "2026-01-07", high: false },

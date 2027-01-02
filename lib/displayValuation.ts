@@ -1,7 +1,8 @@
 import type { CompanyFacts, FactPoint, EdgarFundamentals } from "./edgar";
-import recoveredFilings from "../data/valuation-sec-filings.json";
-import filingLines from "../data/valuation-filing-lines.json";
-import { DAY_MS } from "./fiscalQuarter";
+import recoveredFilings from "../data/valuation-sec-filings.json" with { type: "json" };
+import filingLines from "../data/valuation-filing-lines.json" with { type: "json" };
+import spendingLines from "../data/capital-spending-lines.json" with { type: "json" };
+import { DAY_MS } from "@/lib/fiscalQuarter";
 
 export type DisplayMetric = "fcfYield" | "evGrossProfit";
 export type DisplayDay = { date: string; quarter: string; value: number; amount: number; estimatedEV?: boolean };
@@ -113,6 +114,49 @@ export function filingShares(
   return point ? { asOf: point[0], billions: point[1] / 1e9 } : null;
 }
 
+/**
+ * Capital spending under the lines the issuer's own cash-flow statement uses. Each option lists the
+ * lines that make up the total; "?" marks a line that only some reports show. An issuer that changed
+ * its tags has one option per layout, and every report uses the first option it fully matches.
+ */
+export function statementSpending(rows: (tag: string) => FactPoint[], options: readonly (readonly string[])[]) {
+  const key = (p: FactPoint) => [p.accn, p.start, p.end, p.filed].join("|");
+  const result = new Map<string, FactPoint>();
+  for (const option of options) {
+    const lines = option.map(tag => new Map(rows(tag.replace("?", "")).map(p => [key(p), p])));
+    for (const [id, first] of lines[0]) {
+      if (result.has(id)) continue;
+      const parts = lines.map(line => line.get(id));
+      if (parts.some((part, i) => !part && !option[i].endsWith("?"))) continue;
+      result.set(id, { ...first, val: parts.reduce((sum, part) => sum + (part?.val ?? 0), 0) });
+    }
+  }
+  return [...result.values()];
+}
+
+type Recovered = { ticker: string; accn: string; end: string; filed: string; form: string; rows: { tag: string; start: string; val: number }[] };
+
+/** SEC's facts for one tag, plus the same tag from filings that Company Facts is missing. */
+function usdRows(facts: CompanyFacts, ticker: string, tag: string): FactPoint[] {
+  const filed = facts.facts?.["us-gaap"]?.[tag]?.units?.USD ?? [];
+  const missing = (recoveredFilings as Recovered[]).filter(report => report.ticker === ticker);
+  return [...filed, ...missing.flatMap(({ rows, accn, end, filed: date, form }) => rows
+    .filter(row => row.tag === tag && !filed.some(p => p.accn === accn && p.start === row.start && p.end === end))
+    .map(row => ({ accn, end, filed: date, form, start: row.start, val: row.val })))];
+}
+
+/**
+ * Capital spending from the issuer's own statement, where the standard tags miss it or hold another
+ * amount. Lines SEC Company Facts leaves out are read from the filing by backfill-capital-spending.mjs.
+ */
+export function issuerCapitalSpending(facts: CompanyFacts, ticker: string): { points: FactPoint[]; replacesTags: boolean } {
+  const options = (spendingLines as Record<string, string[][]>)[ticker];
+  const disclosed = filingLines.flatMap(row => row.symbol === ticker && row.capex != null ? [{ ...row, val: row.capex }] : []);
+  const tagged = options ? statementSpending(tag => usdRows(facts, ticker, tag), options) : [];
+  return { points: [...disclosed, ...tagged.filter(p => !disclosed.some(row => row.accn === p.accn && row.end === p.end && row.start === p.start))],
+    replacesTags: options != null };
+}
+
 // Only combine matching fiscal periods that were public before this trading close.
 export function trailingFacts(facts: CompanyFacts, capexTags: readonly string[], ticker = "") {
   const gaap = facts.facts?.["us-gaap"];
@@ -120,17 +164,8 @@ export function trailingFacts(facts: CompanyFacts, capexTags: readonly string[],
   // Airbnb reconciles purchases of property and equipment to cash flow.
   // Thermo Fisher discloses separate product and service costs in XBRL dimensions.
   const statements = filingLines.filter(row => row.symbol === ticker);
-  // Backfill consolidated USD observations from the original inline XBRL
-  // filings. Prefer Company Facts if the SEC later restores a filing.
-  const recovered = recoveredFilings.filter(report => report.ticker === ticker);
   function concept(tag: string, extra: FactPoint[] = []) {
-    for (const { accn, end, filed, form, rows } of recovered) {
-      for (const row of rows) {
-        if (row.tag !== tag || gaap?.[tag]?.units?.USD?.some(p => p.accn === accn && p.start === row.start && p.end === end)) continue;
-        extra.push({ accn, end, filed, form, start: row.start, val: row.val });
-      }
-    }
-    const observations = [...(gaap?.[tag]?.units?.USD ?? []), ...extra].filter(p =>
+    const observations = [...usdRows(facts, ticker, tag), ...extra].filter(p =>
       p.start && p.filed && p.filed > p.end && Number.isFinite(p.val) && /^10-[QK](\/A)?$/.test(p.form ?? ""));
     const byEnd = new Map<string, FactPoint[]>();
     for (const point of observations.sort((a, b) => a.filed!.localeCompare(b.filed!))) {
@@ -184,9 +219,9 @@ export function trailingFacts(facts: CompanyFacts, capexTags: readonly string[],
     };
   }
   const cash = concept("NetCashProvidedByUsedInOperatingActivities", splitOperatingCashFlows(facts));
-  const spending = capexTags.map(tag => concept(tag));
-  const disclosedCapex = concept("FilingCapex", statements.flatMap(row =>
-    row.capex == null ? [] : [{ ...row, val: row.capex }]));
+  const issuerSpending = issuerCapitalSpending(facts, ticker);
+  const spending = [concept("StatementCapex", issuerSpending.points),
+    ...(issuerSpending.replacesTags ? [] : capexTags).map(tag => concept(tag))];
   const disclosedGross = concept("FilingGross", statements.flatMap(row =>
     row.gross == null ? [] : [{ ...row, val: row.gross }]));
   // Use alternate tags only where the cash-flow statement identifies
@@ -237,7 +272,7 @@ export function trailingFacts(facts: CompanyFacts, capexTags: readonly string[],
   return (end: string, date: string) => {
     const first = (sources: typeof spending) => sources.map(source => source(end, date)).find(v => v != null);
     const cfo = cash(end, date);
-    const capex = first(spending) ?? disclosedCapex(end, date);
+    const capex = first(spending);
     const productRevenue = goodsSales(end, date);
     const serviceRevenue = serviceSales(end, date);
     const revenue = first(sales) ?? (productRevenue != null && serviceRevenue != null ? productRevenue + serviceRevenue : null);

@@ -1,0 +1,74 @@
+/* Volume by price: a window beside the chart, or an overlay where there is no room for one. */
+.volume-profile-panel { display: none; }
+.volume-profile-bar rect { transition: opacity 160ms ease; opacity: .5; }
+.volume-profile-bar rect[data-side="up"], .volume-profile-key i[data-side="up"] { fill: var(--stock-green); background: var(--stock-green); }
+.volume-profile-bar rect[data-side="down"], .volume-profile-key i[data-side="down"] { fill: var(--stock-red); background: var(--stock-red); }
+.volume-profile-bar[data-level="high"] rect { opacity: .85; }
+.volume-profile-bar[data-level="low"] rect { opacity: .26; }
+.volume-profile-bar[data-active] rect { opacity: 1; }
+.volume-profile-overlay { pointer-events: none; }
+.volume-profile-overlay .volume-profile-bar rect { opacity: .3; }
+.volume-profile-overlay .volume-profile-bar[data-level="high"] rect { opacity: .48; }
+.volume-profile-overlay .volume-profile-bar[data-level="low"] rect { opacity: .18; }
+
+.volume-profile-zone { fill: color-mix(in srgb, var(--stock-earnings-accent) 13%, transparent); pointer-events: none; }
+.volume-profile-zone[data-level="low"] { fill: color-mix(in srgb, var(--ink-2) 7%, transparent); }
+.volume-profile-hover { fill: color-mix(in srgb, var(--ink) 13%, transparent); pointer-events: none; }
+.stock-chart .volume-profile-peak {
+  stroke: var(--stock-earnings-accent); stroke-width: 1.25; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke;
+}
+.stock-chart .volume-profile-label {
+  fill: var(--stock-earnings-accent); font-size: 11px; font-weight: 700; pointer-events: none;
+  paint-order: stroke; stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round;
+}
+.stock-chart .volume-profile-label[data-level="low"] { fill: var(--ink-2); }
+@media (max-width: 900px) { .stock-chart .volume-profile-label { font-size: 16px; } }
+
+.stock-legend .volume-profile-legend { color: var(--ink-2); }
+.stock-legend .volume-profile-legend::before {
+  width: 12px; height: 8px; border: 0; background: linear-gradient(90deg, var(--stock-green) 50%, var(--stock-red) 50%);
+}
+
+.stock-detail { position: relative; }
+.stock-detail .analysis-quote { position: relative; border-bottom-color: transparent; }
+.analysis-quote-rule { position: absolute; inset-inline: 0; bottom: -1px; height: 1px; background: var(--line); }
+
+/* The columns change in one step; Motion carries each part to its new place. */
+@media (min-width: 1290px) {
+  .panel.stock-detail[data-profile] {
+    grid-template-columns: 0px minmax(0, 1fr) minmax(215px, 20%);
+    grid-template-areas: "profile chart stats";
+  }
+  .panel.stock-detail[data-profile="open"] { grid-template-columns: 248px minmax(0, 1fr) minmax(215px, 20%); }
+  .stock-detail[data-profile] > .stock-chart-panel { grid-area: chart; }
+  .stock-detail[data-profile] > .stock-snapshot { grid-area: stats; }
+  .volume-profile-panel { grid-area: profile; display: block; position: relative; min-width: 0; border-start-start-radius: inherit; border-end-start-radius: inherit; }
+  .volume-profile-legend { display: none !important; }
+}
+@media (min-width: 1340px) {
+  .panel.stock-detail[data-profile] { grid-template-columns: 0px minmax(0, 1fr) minmax(220px, 24%); }
+  .panel.stock-detail[data-profile="open"] { grid-template-columns: 248px minmax(0, 1fr) minmax(220px, 24%); }
+}
+.volume-profile-window {
+  position: absolute; inset-block: 0; inset-inline-start: 0; width: 248px; overflow: hidden;
+  border-inline-end: 1px solid var(--line); border-start-start-radius: inherit; border-end-start-radius: inherit;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--ink-2) 6%, transparent), transparent 75%);
+}
+.volume-profile-inner { position: absolute; inset-block: 0; inset-inline-start: 0; width: 247px; padding: 18px 0 0 18px; }
+.volume-profile-inner .etf-holdings-head { margin: 0 14px 4px 0; }
+.volume-profile-readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 8px; margin: 0 14px 0 0; color: var(--ink-2); font-size: 12px; }
+.volume-profile-readout > span:first-child { flex-basis: 100%; }
+.volume-profile-readout strong { color: var(--ink); font-size: 17px; font-variant-numeric: tabular-nums; }
+.stock-detail .stock-chart.volume-profile-plot {
+  position: absolute; inset: auto; inset-inline-start: 18px; width: 217px; cursor: default; overflow: visible;
+}
+.volume-profile-footer {
+  position: absolute; inset-inline: 18px 14px; display: flex; flex-wrap: wrap; gap: 5px 14px;
+  padding-block-start: 10px; color: var(--ink-2); font-size: 12px; font-weight: 600;
+}
+.volume-profile-key { display: inline-flex; align-items: center; gap: 6px; }
+.volume-profile-key i { width: 9px; height: 9px; border-radius: 2px; }
+/* With room to spare, the statistics keep their width so their text doesn't rewrap as the profile opens. */
+@media (min-width: 1340px) {
+  .panel.stock-detail[data-profile="open"] { grid-template-columns: 248px minmax(0, 1fr) minmax(220px, 24%); }
+}

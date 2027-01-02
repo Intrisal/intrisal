@@ -358,7 +358,10 @@
     "RGTI",
     "IONQ",
     "IREN",
-    "T.TO"
+    "T.TO",
+    "BRK.A",
+    "BRK.B",
+    "FICO"
   ],
   "etfs": [
     "VOO",
